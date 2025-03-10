@@ -36,6 +36,8 @@ echo '<div id="body" class="body container-fluid">';
 // echo year_selector($controller, $year, $year_selector);
 
 echo heading("welcome_reports_title", 4);
+?>
+<?php
 $list = array(
 	// anchor (controller_url('rapports/annuel'), "Rapport d'activité annuel", array("class" => "jbutton")),
 	anchor(controller_url('rapports/financier'), $this->lang->line("welcome_financial_title"), array("class" => "jbutton")),
