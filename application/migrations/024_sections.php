@@ -66,7 +66,7 @@ class Migration_Sections extends CI_Migration {
 		$errors = 0;
 
 		$filename = getcwd() . '/application/migrations/sections.sql';
-		$res = $this->database->sqlfile($filename);
+		$this->database->sqlfile($filename);
 		gvv_info("Migration database up to " . $this->migration_number . ", errors=$errors");
 		return !$errors;
 	}
