@@ -1,12 +1,12 @@
 <?php
 if (!defined('BASEPATH'))
-    exit ('No direct script access allowed');
+    exit('No direct script access allowed');
 
-$CI = & get_instance();
+$CI = &get_instance();
 $CI->load->model('common_model');
 
 /**
- *	Accès base Terrainss
+ *	Accès base Terrains
  *
  *  C'est un CRUD de base, la seule chose que fait cette classe
  *  est de définir le nom de la table. Tous les méthodes sont 
@@ -25,11 +25,11 @@ class Terrains_model extends Common_Model {
         $this->gvvmetadata->store_table("vue_terrains", $select);
         return $select;
     }
-    
-    
+
+
     /**
-     * Retourne une chaine de caractère qui identifie une ligne de façon unique.
-     * Cette chaine est utilisé dans les affichages.
+     * Retourne une chaîne de caractère qui identifie une ligne de façon unique.
+     * Cette chaîne est utilisé dans les affichages.
      * Par défaut elle retourne la valeur de la clé, mais elle est conçue pour être
      * surchargée.
      */
@@ -43,7 +43,6 @@ class Terrains_model extends Common_Model {
             return "terrain inconnu $key";
         }
     }
-    
 }
 
 /* End of file */
