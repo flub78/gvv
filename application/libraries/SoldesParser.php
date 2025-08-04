@@ -102,6 +102,7 @@ class SoldesParser {
         $line = 0;
         $result = [];
         foreach ($table as $row) {
+
             $checkbox = '<input type="checkbox"'
                 . ' name="cb_' . $line . '"'
                 . ' onchange="toggleRowSelection(this)">';
@@ -110,6 +111,9 @@ class SoldesParser {
             $profil = $row[2];
             $solde = euro($row[4]);
             $associated_gvv = $CI->associations_of_model->get_gvv_account($id_of);
+
+            // hidden post parameters, They contains what is required to process the line
+            // and initialize the account
             $hidden = [
                 "solde" => $row[4],
                 "compte_gvv" =>  $associated_gvv
