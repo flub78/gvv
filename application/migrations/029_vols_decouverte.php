@@ -24,7 +24,7 @@ if (!defined('BASEPATH'))
 	exit('No direct script access allowed');
 
 /**
- * Augmente la taille des montants des écritures
+ * Vols_Decouverte
  *    
  * @author frederic
  *
