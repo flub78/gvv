@@ -13,7 +13,7 @@ class Migration_Configuration_File extends CI_Migration {
 
     function __construct() {
         parent::__construct();
-        $this->migration_number = 36;
+        $this->migration_number = 37;
     }
 
     private function run_queries($sqls = array()) {
