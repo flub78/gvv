@@ -693,6 +693,141 @@ $coverage->setData(array (
     ),
     307 => NULL,
   ),
+  '/home/frederic/git/gvv/application/helpers/bitfields_helper.php' => 
+  array (
+    31 => 
+    array (
+      0 => 'BitfieldsHelperTest::testArray2IntNominalCases',
+      1 => 'BitfieldsHelperTest::testArray2IntWithDuplicates',
+      2 => 'BitfieldsHelperTest::testArray2IntWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testArray2IntWithMixedKeys',
+      4 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      5 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    32 => 
+    array (
+      0 => 'BitfieldsHelperTest::testArray2IntNominalCases',
+      1 => 'BitfieldsHelperTest::testArray2IntWithDuplicates',
+      2 => 'BitfieldsHelperTest::testArray2IntWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testArray2IntWithMixedKeys',
+      4 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      5 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    33 => 
+    array (
+      0 => 'BitfieldsHelperTest::testArray2IntNominalCases',
+      1 => 'BitfieldsHelperTest::testArray2IntWithDuplicates',
+      2 => 'BitfieldsHelperTest::testArray2IntWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testArray2IntWithMixedKeys',
+      4 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      5 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    34 => 
+    array (
+      0 => 'BitfieldsHelperTest::testArray2IntNominalCases',
+      1 => 'BitfieldsHelperTest::testArray2IntWithDuplicates',
+      2 => 'BitfieldsHelperTest::testArray2IntWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testArray2IntWithMixedKeys',
+      4 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      5 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    37 => 
+    array (
+      0 => 'BitfieldsHelperTest::testArray2IntNominalCases',
+      1 => 'BitfieldsHelperTest::testArray2IntWithDuplicates',
+      2 => 'BitfieldsHelperTest::testArray2IntWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testArray2IntWithMixedKeys',
+      4 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      5 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    38 => NULL,
+    48 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    49 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    50 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    51 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    52 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    54 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    55 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    57 => 
+    array (
+      0 => 'BitfieldsHelperTest::testInt2ArrayNominalCases',
+      1 => 'BitfieldsHelperTest::testInt2ArrayEdgeCases',
+      2 => 'BitfieldsHelperTest::testInt2ArrayWithIncorrectData',
+      3 => 'BitfieldsHelperTest::testRoundtripArrayToIntToArray',
+      4 => 'BitfieldsHelperTest::testRoundtripIntToArrayToInt',
+      5 => 'BitfieldsHelperTest::testInt2ArrayKeysMatchValues',
+      6 => 'BitfieldsHelperTest::testPowersOfTwo',
+    ),
+    58 => NULL,
+  ),
   '/home/frederic/git/gvv/application/language/french/associations_ecriture_lang.php' => 
   array (
     6 => 
@@ -45765,84 +45900,6 @@ $coverage->setData(array (
     array (
     ),
     55 => 
-    array (
-    ),
-  ),
-  '/home/frederic/git/gvv/application/helpers/bitfields_helper.php' => 
-  array (
-    20 => 
-    array (
-    ),
-    21 => 
-    array (
-    ),
-    23 => 
-    array (
-    ),
-    31 => 
-    array (
-    ),
-    32 => 
-    array (
-    ),
-    33 => 
-    array (
-    ),
-    34 => 
-    array (
-    ),
-    35 => 
-    array (
-    ),
-    36 => 
-    array (
-    ),
-    37 => 
-    array (
-    ),
-    38 => 
-    array (
-    ),
-    39 => 
-    array (
-    ),
-    41 => 
-    array (
-    ),
-    48 => 
-    array (
-    ),
-    49 => 
-    array (
-    ),
-    50 => 
-    array (
-    ),
-    51 => 
-    array (
-    ),
-    52 => 
-    array (
-    ),
-    53 => 
-    array (
-    ),
-    54 => 
-    array (
-    ),
-    55 => 
-    array (
-    ),
-    56 => 
-    array (
-    ),
-    57 => 
-    array (
-    ),
-    58 => 
-    array (
-    ),
-    59 => 
     array (
     ),
   ),
@@ -3279812,7 +3279869,57 @@ $coverage->setData(array (
   ),
 ));
 $coverage->setTests(array (
-  'DebugExampleTest::testDebuggingExample' => 
+  'BitfieldsHelperTest::testArray2IntNominalCases' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testArray2IntWithDuplicates' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testArray2IntWithIncorrectData' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testArray2IntWithMixedKeys' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testInt2ArrayNominalCases' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testInt2ArrayEdgeCases' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testInt2ArrayWithIncorrectData' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testRoundtripArrayToIntToArray' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testRoundtripIntToArrayToInt' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testInt2ArrayKeysMatchValues' => 
+  array (
+    'size' => 'unknown',
+    'status' => 0,
+  ),
+  'BitfieldsHelperTest::testPowersOfTwo' => 
   array (
     'size' => 'unknown',
     'status' => 0,
