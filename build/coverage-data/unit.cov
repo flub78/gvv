@@ -1,6 +1,65 @@
 <?php
 $coverage = new SebastianBergmann\CodeCoverage\CodeCoverage;
 $coverage->setData(array (
+  '/home/frederic/git/gvv/application/helpers/assets_helper.php' => 
+  array (
+    26 => 
+    array (
+    ),
+    27 => 
+    array (
+    ),
+    28 => 
+    array (
+    ),
+    29 => NULL,
+    33 => 
+    array (
+    ),
+    34 => NULL,
+    39 => 
+    array (
+    ),
+    40 => NULL,
+    49 => 
+    array (
+    ),
+    50 => NULL,
+    55 => 
+    array (
+    ),
+    56 => NULL,
+    61 => 
+    array (
+    ),
+    62 => NULL,
+    67 => 
+    array (
+    ),
+    68 => 
+    array (
+    ),
+    69 => 
+    array (
+    ),
+    71 => 
+    array (
+    ),
+    73 => NULL,
+    79 => 
+    array (
+    ),
+    80 => 
+    array (
+    ),
+    81 => 
+    array (
+    ),
+    83 => 
+    array (
+    ),
+    84 => NULL,
+  ),
   '/home/frederic/git/gvv/application/libraries/Bitfield.php' => 
   array (
     53 => 
@@ -45744,138 +45803,6 @@ $coverage->setData(array (
     array (
     ),
     640 => 
-    array (
-    ),
-  ),
-  '/home/frederic/git/gvv/application/helpers/assets_helper.php' => 
-  array (
-    22 => 
-    array (
-    ),
-    23 => 
-    array (
-    ),
-    26 => 
-    array (
-    ),
-    27 => 
-    array (
-    ),
-    28 => 
-    array (
-    ),
-    29 => 
-    array (
-    ),
-    31 => 
-    array (
-    ),
-    33 => 
-    array (
-    ),
-    34 => 
-    array (
-    ),
-    35 => 
-    array (
-    ),
-    37 => 
-    array (
-    ),
-    39 => 
-    array (
-    ),
-    40 => 
-    array (
-    ),
-    41 => 
-    array (
-    ),
-    43 => 
-    array (
-    ),
-    49 => 
-    array (
-    ),
-    50 => 
-    array (
-    ),
-    51 => 
-    array (
-    ),
-    53 => 
-    array (
-    ),
-    55 => 
-    array (
-    ),
-    56 => 
-    array (
-    ),
-    57 => 
-    array (
-    ),
-    59 => 
-    array (
-    ),
-    61 => 
-    array (
-    ),
-    62 => 
-    array (
-    ),
-    63 => 
-    array (
-    ),
-    65 => 
-    array (
-    ),
-    67 => 
-    array (
-    ),
-    68 => 
-    array (
-    ),
-    69 => 
-    array (
-    ),
-    70 => 
-    array (
-    ),
-    71 => 
-    array (
-    ),
-    72 => 
-    array (
-    ),
-    73 => 
-    array (
-    ),
-    74 => 
-    array (
-    ),
-    77 => 
-    array (
-    ),
-    79 => 
-    array (
-    ),
-    80 => 
-    array (
-    ),
-    81 => 
-    array (
-    ),
-    82 => 
-    array (
-    ),
-    83 => 
-    array (
-    ),
-    84 => 
-    array (
-    ),
-    85 => 
     array (
     ),
   ),
