@@ -127,7 +127,9 @@ $this->load->view('bs_banner');
                                 <th>Rôle</th>
                                 <th>Toutes sections</th>
                                 <?php foreach ($sections as $section): ?>
-                                    <th><?= htmlspecialchars($section['nom']) ?></th>
+                                    <?php if ($section['id'] != 0): ?>
+                                        <th><?= htmlspecialchars($section['nom']) ?></th>
+                                    <?php endif; ?>
                                 <?php endforeach; ?>
                             </tr>
                         </thead>
@@ -143,29 +145,26 @@ $this->load->view('bs_banner');
                             <tr data-role-id="<?= $role['id'] ?>" data-role-scope="<?= $role['scope'] ?>">
                                 <td><?php if ($role['scope'] === 'global'): ?><strong><?php endif; ?><?= htmlspecialchars($role['nom']) ?><?php if ($role['scope'] === 'global'): ?></strong><?php endif; ?></td>
                                 <td class="text-center">
-                                    <?php if ($role['scope'] === 'global'): ?>
-                                        <!-- "Toutes sections" checkbox for global roles only -->
-                                        <input type="checkbox" class="form-check-input role-checkbox role-checkbox-all"
-                                               data-role-id="<?= $role['id'] ?>"
-                                               data-role-scope="<?= $role['scope'] ?>">
-                                    <?php else: ?>
-                                        <!-- No "Toutes sections" checkbox for section-specific roles -->
-                                        <span class="text-muted small">—</span>
-                                    <?php endif; ?>
+                                    <!-- "Toutes sections" checkbox for all roles -->
+                                    <input type="checkbox" class="form-check-input role-checkbox role-checkbox-all"
+                                           data-role-id="<?= $role['id'] ?>"
+                                           data-role-scope="<?= $role['scope'] ?>">
                                 </td>
                                 <?php foreach ($sections as $section): ?>
-                                    <td class="text-center">
-                                        <?php if ($role['scope'] === 'section'): ?>
-                                            <!-- Individual section checkboxes for section roles only -->
-                                            <input type="checkbox" class="form-check-input role-checkbox role-checkbox-section"
-                                                   data-role-id="<?= $role['id'] ?>"
-                                                   data-section-id="<?= $section['id'] ?>"
-                                                   data-role-scope="section">
-                                        <?php else: ?>
-                                            <!-- No section checkboxes for global roles -->
-                                            <span class="text-muted small">—</span>
-                                        <?php endif; ?>
-                                    </td>
+                                    <?php if ($section['id'] != 0): ?>
+                                        <td class="text-center">
+                                            <?php if ($role['scope'] === 'section'): ?>
+                                                <!-- Individual section checkboxes for section roles only -->
+                                                <input type="checkbox" class="form-check-input role-checkbox role-checkbox-section"
+                                                       data-role-id="<?= $role['id'] ?>"
+                                                       data-section-id="<?= $section['id'] ?>"
+                                                       data-role-scope="section">
+                                            <?php else: ?>
+                                                <!-- No section checkboxes for global roles -->
+                                                <span class="text-muted small">—</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    <?php endif; ?>
                                 <?php endforeach; ?>
                             </tr>
                             <?php endforeach; ?>
@@ -183,6 +182,13 @@ $this->load->view('bs_banner');
 
 <script>
 $(document).ready(function() {
+    // Store sections list globally for JavaScript access
+    var allSections = <?= json_encode(array_map(function($s) { return $s['id']; }, array_filter($sections, function($s) { return $s['id'] != 0; }))) ?>;
+    console.log('Available sections:', allSections);
+
+    // Flag to prevent recursive checkbox updates
+    var updatingToutesSections = false;
+
     // Initialize DataTable with error handling
     try {
         if ($.fn.DataTable && !$.fn.DataTable.isDataTable('#userRolesTable')) {
@@ -217,29 +223,56 @@ $(document).ready(function() {
 
     // Handle checkbox toggle
     $(document).on('change', '.role-checkbox', function() {
+        // Skip if we're programmatically updating checkboxes
+        if (updatingToutesSections) {
+            console.log('Skipping change event (updatingToutesSections=true)');
+            return;
+        }
+
         const $checkbox = $(this);
         const userId = $('#manageUserId').val();
         const roleId = $checkbox.data('role-id');
+        const roleScope = $checkbox.data('role-scope');
         const isAllSections = $checkbox.hasClass('role-checkbox-all');
+        const isSection = $checkbox.hasClass('role-checkbox-section');
         const isChecked = $checkbox.is(':checked');
 
-        // Determine section_id for AJAX call
-        // - For "Toutes sections" checkbox (global roles): use section_id=0
-        // - For individual section checkbox (section roles): use the specific section_id
-        const sectionId = isAllSections ? 0 : $checkbox.data('section-id');
-        const action = isChecked ? 'grant' : 'revoke';
-
-        console.log('Role change - userId:', userId, 'roleId:', roleId, 'sectionId:', sectionId, 'isAllSections:', isAllSections, 'action:', action);
-        console.log('Checkbox data attributes:', $checkbox.data());
+        console.log('Role change - userId:', userId, 'roleId:', roleId, 'roleScope:', roleScope, 'isAllSections:', isAllSections, 'isSection:', isSection, 'action:', isChecked ? 'grant' : 'revoke');
+        console.log('Checkbox classes:', $checkbox.attr('class'));
+        console.log('Checkbox HTML:', $checkbox[0].outerHTML);
 
         // Validate required parameters
-        if (!userId || !roleId || sectionId === undefined) {
-            console.error('Missing required parameters:', {userId, roleId, sectionId});
+        if (!userId || !roleId) {
+            console.error('Missing required parameters:', {userId, roleId});
             alert('Erreur: Paramètres manquants');
             $checkbox.prop('checked', !isChecked);
             return;
         }
 
+        if (isAllSections) {
+            // "Toutes sections" checkbox clicked
+            if (roleScope === 'global') {
+                // Global role: grant/revoke with section_id=0
+                handleRoleChange(userId, roleId, 0, isChecked ? 'grant' : 'revoke', $checkbox);
+            } else {
+                // Section role: grant/revoke for ALL sections
+                handleAllSectionsToggle(userId, roleId, isChecked, $checkbox);
+            }
+        } else {
+            // Individual section checkbox clicked
+            const sectionId = $checkbox.data('section-id');
+            if (sectionId === undefined) {
+                console.error('Missing section-id');
+                alert('Erreur: section-id manquant');
+                $checkbox.prop('checked', !isChecked);
+                return;
+            }
+            handleRoleChange(userId, roleId, sectionId, isChecked ? 'grant' : 'revoke', $checkbox);
+        }
+    });
+
+    // Handle role change for a single section
+    function handleRoleChange(userId, roleId, sectionId, action, $checkbox) {
         $checkbox.prop('disabled', true);
 
         $.ajax({
@@ -255,30 +288,128 @@ $(document).ready(function() {
             success: function(response) {
                 console.log('Server response:', response);
                 if (response.success) {
-                    // Show success feedback without closing modal
+                    // Show success feedback
                     const $row = $checkbox.closest('tr');
                     $row.addClass('table-success');
                     setTimeout(function() {
                         $row.removeClass('table-success');
                     }, 1000);
 
-                    // Update the main table's role badges in the background
+                    // Update the main table's role badges and modal checkboxes
                     updateUserRoleBadges(userId);
+
+                    // Also immediately update "Toutes sections" checkbox state
+                    // Check if all sections are now checked for this role
+                    if (!$checkbox.hasClass('role-checkbox-all')) {
+                        updateToutesSectionsCheckbox(roleId);
+                    }
                 } else {
                     alert('Erreur: ' + response.message);
-                    $checkbox.prop('checked', !isChecked);
+                    $checkbox.prop('checked', !$checkbox.is(':checked'));
                 }
             },
             error: function(xhr, status, error) {
                 console.error('AJAX error:', {xhr, status, error, responseText: xhr.responseText});
                 alert('Erreur lors de la modification du rôle');
-                $checkbox.prop('checked', !isChecked);
+                $checkbox.prop('checked', !$checkbox.is(':checked'));
             },
             complete: function() {
                 $checkbox.prop('disabled', false);
             }
         });
-    });
+    }
+
+    // Update "Toutes sections" checkbox based on individual section checkboxes
+    function updateToutesSectionsCheckbox(roleId) {
+        const $allSectionsCheckbox = $('.role-checkbox-all[data-role-id="' + roleId + '"][data-role-scope="section"]');
+
+        if ($allSectionsCheckbox.length === 0) {
+            // This is a global role, no need to update
+            console.log('updateToutesSectionsCheckbox: No checkbox found for role', roleId, '(might be global role)');
+            return;
+        }
+
+        const $sectionCheckboxes = $('.role-checkbox-section[data-role-id="' + roleId + '"]');
+        const totalSections = $sectionCheckboxes.length;
+        const checkedSections = $sectionCheckboxes.filter(':checked').length;
+
+        console.log('updateToutesSectionsCheckbox: role', roleId, 'has', checkedSections, 'of', totalSections, 'sections checked');
+
+        const shouldBeChecked = (checkedSections === totalSections && totalSections > 0);
+        const currentlyChecked = $allSectionsCheckbox.is(':checked');
+
+        // Only update if state needs to change (to avoid triggering unnecessary change events)
+        if (shouldBeChecked !== currentlyChecked) {
+            console.log('updateToutesSectionsCheckbox: Updating checkbox from', currentlyChecked, 'to', shouldBeChecked);
+            // Set flag to prevent change handler from firing
+            updatingToutesSections = true;
+            $allSectionsCheckbox.prop('checked', shouldBeChecked);
+            // Clear flag after a short delay
+            setTimeout(function() {
+                updatingToutesSections = false;
+            }, 100);
+        }
+    }
+
+    // Handle "Toutes sections" toggle for section-specific roles
+    function handleAllSectionsToggle(userId, roleId, grant, $checkbox) {
+        console.log('handleAllSectionsToggle START: grant=' + grant + ', role=' + roleId + ', user=' + userId + ', sections=' + JSON.stringify(allSections));
+
+        $checkbox.prop('disabled', true);
+        const action = grant ? 'grant' : 'revoke';
+        let completedCount = 0;
+        let errorCount = 0;
+
+        // Process each section sequentially
+        function processNextSection(index) {
+            if (index >= allSections.length) {
+                // All sections processed
+                console.log('handleAllSectionsToggle COMPLETE: completed=' + completedCount + ', errors=' + errorCount);
+                $checkbox.prop('disabled', false);
+                if (errorCount > 0) {
+                    alert('Erreur: ' + errorCount + ' sections ont échoué');
+                }
+                // Update badges and checkboxes
+                updateUserRoleBadges(userId);
+                return;
+            }
+
+            const sectionId = allSections[index];
+            console.log('Processing section ' + (index + 1) + '/' + allSections.length + ': sectionId=' + sectionId);
+
+            $.ajax({
+                url: '<?= site_url('authorization/edit_user_roles') ?>',
+                type: 'POST',
+                data: {
+                    user_id: userId,
+                    types_roles_id: roleId,
+                    section_id: sectionId,
+                    action: action
+                },
+                dataType: 'json',
+                success: function(response) {
+                    console.log('Section ' + sectionId + ' response:', response);
+                    if (response.success) {
+                        completedCount++;
+                    } else {
+                        errorCount++;
+                        console.error('Failed for section', sectionId, ':', response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    errorCount++;
+                    console.error('AJAX error for section', sectionId, ':', error);
+                },
+                complete: function() {
+                    // Process next section
+                    processNextSection(index + 1);
+                }
+            });
+        }
+
+        // Start processing
+        processNextSection(0);
+    }
 
     // Update the role badges for a user in the main table and modal
     function updateUserRoleBadges(userId) {
@@ -328,22 +459,38 @@ $(document).ready(function() {
         // Reset all checkboxes
         $('.role-checkbox').prop('checked', false);
 
-        // Check boxes for user's current roles
+        // Group roles by role_id to check if ALL sections are assigned
+        const rolesBySectionCount = {};
+
         userRoles.forEach(function(role) {
-            console.log('Processing role:', role, 'section_id:', role.section_id);
+            const roleId = role.types_roles_id;
 
             if (role.section_id == 0 || role.section_id === '0') {
-                // Cross-section role: check the "Toutes sections" checkbox
-                const selector = '.role-checkbox-all[data-role-id="' + role.types_roles_id + '"]';
-                console.log('Checking global role with selector:', selector);
-                $('.role-checkbox-all[data-role-id="' + role.types_roles_id + '"]').prop('checked', true);
+                // Global role (section_id=0)
+                $('.role-checkbox-all[data-role-id="' + roleId + '"]').prop('checked', true);
             } else {
-                // Section-specific role: check the individual section checkbox
-                const selector = '.role-checkbox-section[data-role-id="' + role.types_roles_id + '"][data-section-id="' + role.section_id + '"]';
-                console.log('Checking section role with selector:', selector);
-                const $checkbox = $(selector);
-                console.log('Found checkboxes:', $checkbox.length);
-                $checkbox.prop('checked', true);
+                // Section-specific role
+                // Check the individual section checkbox
+                $('.role-checkbox-section[data-role-id="' + roleId + '"][data-section-id="' + role.section_id + '"]')
+                    .prop('checked', true);
+
+                // Count how many sections this role has
+                if (!rolesBySectionCount[roleId]) {
+                    rolesBySectionCount[roleId] = 0;
+                }
+                rolesBySectionCount[roleId]++;
+            }
+        });
+
+        // For section-specific roles, check "Toutes sections" if ALL sections are assigned
+        Object.keys(rolesBySectionCount).forEach(function(roleId) {
+            const count = rolesBySectionCount[roleId];
+            console.log('Role', roleId, 'has', count, 'sections, total sections:', allSections.length);
+
+            if (count === allSections.length) {
+                // All sections have this role, check "Toutes sections"
+                $('.role-checkbox-all[data-role-id="' + roleId + '"][data-role-scope="section"]').prop('checked', true);
+                console.log('Checking "Toutes sections" for role', roleId);
             }
         });
     }
