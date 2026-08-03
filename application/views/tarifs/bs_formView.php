@@ -18,7 +18,7 @@
  *    You should have received a copy of the GNU General Public License
  *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
- * Formulaire de saisie tarifs
+ * Formulaire de saisie tarifs (historique de prix d'un produit)
  * @package vues
  */
 $this->load->view('bs_header');
@@ -41,34 +41,26 @@ echo form_open(controller_url($controller) . "/formValidation/" . $action, array
 
 // hidden contrller url for java script access
 echo form_hidden('controller_url', controller_url($controller), '"id"="controller_url"');
-echo form_hidden('saisie_par', $saisie_par, '');
 echo form_hidden('id', $id);
+// produit_id fixe : ce formulaire n'édite jamais l'identité du produit
+echo form_hidden('produit_id', $produit_id);
 
 $fields = array(
-	'reference' => $reference,
 	'date' => $date,
-	'date_fin' => $date_fin,
-	'description' => $description,
 	'prix' => $prix,
-	'compte' => $compte,
-	'public' => $public,
-	'is_cotisation' => $is_cotisation,
-	'nb_personnes_max' => isset($nb_personnes_max) ? $nb_personnes_max : 1,
 );
 
 if ($this->config->item('gestion_tickets')) {
 	$fields['nb_tickets'] = $nb_tickets;
-	$fields['type_ticket'] = $type_ticket;
 } else {
 	echo form_hidden('nb_tickets', 0);
+}
 
 // Add hidden field for original ID (required for MODIFICATION to work with race condition fix)
 if (isset($kid) && isset($$kid)) {
     echo form_hidden('original_' . $kid, $$kid);
 }
-}
 
-// echo validation_errors();
 echo ($this->gvvmetadata->form('tarifs', $fields));
 
 echo validation_button($action);
