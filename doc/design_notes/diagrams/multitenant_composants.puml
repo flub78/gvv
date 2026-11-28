@@ -1,0 +1,55 @@
+@startuml multitenant_composants
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "Membre /\nadministrateur de club" as member
+actor "Opérateur" as operator
+node "Cron" as cron
+
+package "Code GVV (servi par le web)" {
+  [Point d'entrée\n(index.php)] as entry
+  [Résolveur de club] as resolver
+  [Contexte de club] as context
+  [Application club\n(CodeIgniter)] as app
+  [Console opérateur] as console
+  [Orchestrateur\nmulti-clubs (CLI)] as orchestrator
+  [Provisionneur] as provisioner
+}
+
+package "Racine de données (hors web)" {
+  folder "plateforme/" as platformdir {
+    file "plateforme.php" as platformconf
+    folder "historique migrations" as history
+  }
+  folder "clubs/<club>/" as tenantdir {
+    file "club_plateforme.php" as tenantconf
+    folder "config/ uploads/\nbackups/ logs/" as tenantfiles
+  }
+}
+
+database "Base du club\n(utilisateur MySQL dédié)" as tenantdb
+cloud "Google Drive" as drive
+node "Hestia API / MySQL /\nopération manuelle" as infra
+
+member --> entry : https://<adresse du club>
+operator --> entry : https://<adresse opérateur>
+operator --> orchestrator : ssh
+cron --> orchestrator
+
+entry --> resolver
+resolver --> tenantconf : liste blanche\ndes adresses
+resolver --> context : construit
+context --> app : club
+context --> console : plateforme
+app --> tenantfiles
+app --> tenantdb
+console --> orchestrator : lance
+orchestrator --> app : un processus\npar club
+orchestrator --> history
+orchestrator --> drive : sauvegardes
+console --> tenantconf : écrit
+console --> provisioner
+provisioner --> infra
+provisioner ..> platformconf : secret de\nprovisionnement
+console ..> platformconf : authentification
+@enduml

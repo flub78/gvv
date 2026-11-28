@@ -1,0 +1,33 @@
+@startuml multitenant_resolution
+skinparam shadowing false
+start
+if (Racine de données configurée ?) then (non)
+  :Contexte « instance indépendante »\n(emplacements historiques);
+else (oui)
+  if (Ligne de commande ?) then (oui)
+    :Club désigné par GVV_TENANT;
+    if (Club connu et actif ?) then (non)
+      :Erreur, code de retour non nul;
+      stop
+    endif
+  else (web)
+    :Adresse demandée (en-tête Host);
+    if (Adresse de l'opérateur ?) then (oui)
+      :Contexte « plateforme »\n(console, sans base de club);
+      :Démarrage de CodeIgniter;
+      stop
+    endif
+    if (Adresse dans la liste blanche ?) then (non)
+      :Page « club inconnu » (404);
+      stop
+    endif
+    if (Adresse principale du club ?) then (non)
+      :Redirection 301 vers\nl'adresse principale;
+      stop
+    endif
+  endif
+  :Contexte du club\n(adresse principale, base, clé,\nchemins de stockage, configuration);
+endif
+:Démarrage de CodeIgniter\nbase_url, cookies, base et fichiers\nissus du contexte;
+stop
+@enduml
