@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-11-25. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-11-28. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -37,8 +37,10 @@ Modèle de fiche :
 
 | ID | Section | Suggestion | Bénéfice | Coût | Rapport | Statut |
 |---|---|---|---|---|---|---|
+| S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | proposée |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
+| S-006 | Architecture | Sortir le stockage de la racine web, en lot autonome | sécurité des fichiers, prérequis multi-clubs | L | moyen | proposée |
 | S-003 | Architecture | Un seul mécanisme de chiffrement des secrets (Secret_box) | une clé, une méthode | M | moyen | proposée |
 | S-001 | Saisie des vols | Accès à un carnet de vol ULM pour les membres | à évaluer | à évaluer | à évaluer | proposée |
 | S-002 | Membres | Seconde adresse email | à évaluer | à évaluer | à évaluer | proposée |
@@ -67,6 +69,16 @@ Découpage en modules, flux de données, dépendances, choix techniques.
 - **Coûts** : M. Migrer les secrets HelloAsso déjà chiffrés (déchiffrer avec l'ancienne clé, rechiffrer) ; risque de perdre l'accès HelloAsso si la migration échoue.
 - **Rapport** : moyen.
 - **Premier pas** : relever les lectures et écritures de secrets chiffrés dans `paiements_en_ligne_model.php`.
+- **Décision** :
+
+### S-006 · Sortir le stockage de la racine web, en lot autonome
+- **Statut** : proposée · **Date** : 2026-11-28 · **Origine** : au fil de l'eau (conception multi-clubs)
+- **Constat** : les fichiers déposés (`uploads/`), les sauvegardes (`backups/`) et les journaux sont dans l'arborescence servie par le web, et les fichiers de `uploads/` sont servis sans contrôle des droits. Environ 120 fichiers PHP construisent eux-mêmes un chemin vers `uploads/`. `doc/todo.md` prévoit déjà de déplacer ces répertoires ; la conception multi-clubs ([multitenant_design.md](design_notes/multitenant_design.md), §6) en fait un prérequis.
+- **Proposition** : traiter ce déplacement comme un premier lot indépendant du multi-clubs : un composant unique fournit les chemins de stockage à partir de la configuration, tous les accès directs passent par lui, et les fichiers sont servis par un contrôleur qui vérifie les droits.
+- **Bénéfices** : corrige la faille des fichiers servis sans contrôle pour toutes les instances, même si le multi-clubs n'aboutit pas ; prépare le stockage par club sans le rendre obligatoire ; découpe le plus gros chantier du multi-clubs en étapes livrables.
+- **Coûts** : L. Modification d'environ 120 fichiers, risque de régression sur chaque module qui lit ou écrit des fichiers ; déplacement des fichiers existants à prévoir lors de la mise à jour de chaque instance (question ouverte Q4 du PRD).
+- **Rapport** : moyen.
+- **Premier pas** : créer le composant de chemins avec les emplacements actuels par défaut, puis remplacer les accès directs à `uploads/` module par module.
 - **Décision** :
 
 ## 3. Méthodes de développement
@@ -115,6 +127,16 @@ de `CLAUDE.md`.
 
 ## 6. Transverses
 Performances, sécurité, qualité, documentation.
+
+### S-007 · Détecter l'échec de chaque requête d'une migration
+- **Statut** : proposée · **Date** : 2026-11-28 · **Origine** : au fil de l'eau (conception multi-clubs)
+- **Constat** : `MY_Migration::version()` ne lit l'erreur SQL qu'après l'exécution complète d'une migration, donc celle de sa dernière requête seulement. Si une requête du milieu échoue et que la dernière réussit, la migration est déclarée réussie et le niveau de la base avancé. MySQL n'annulant pas les changements de structure, la base reste alors modifiée en partie sans que personne le sache.
+- **Proposition** : contrôler le résultat de chaque requête exécutée pendant une migration, arrêter à la première erreur, et signaler une migration appliquée en partie.
+- **Bénéfices** : diagnostics fiables des mises à jour sur toutes les instances ; prérequis de la carte des migrations multi-clubs (EF24 du PRD multi-clubs).
+- **Coûts** : S. Risque : des migrations anciennes qui ignorent volontairement une erreur (table déjà existante…) seraient désormais bloquées ; à repérer.
+- **Rapport** : élevé.
+- **Premier pas** : écrire un test qui reproduit le cas (une requête fautive suivie d'une requête correcte).
+- **Décision** :
 
 ## 7. Idées pour d'autres projets
 Suggestions hors du périmètre actuel, gardées pour l'inspiration.

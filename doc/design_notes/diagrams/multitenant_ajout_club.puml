@@ -1,0 +1,21 @@
+@startuml multitenant_ajout_club
+skinparam shadowing false
+actor "Opérateur" as op
+participant "Console ou CLI" as console
+participant "Provisionneur" as prov
+participant "Registre des clubs" as reg
+participant "Orchestrateur" as orch
+database "Base du club" as db
+
+op -> console : identifiant, adresses,\npremier administrateur
+console -> reg : vérifie identifiant\net adresses libres
+console -> prov : créer base + utilisateur MySQL
+prov --> console : identifiants
+console -> reg : crée clubs/<club>/\n(statut « en préparation »)
+console -> orch : migrer le club au niveau courant
+orch -> db : migrations
+orch --> console : compte rendu
+console -> db : premier administrateur
+console -> reg : statut « actif »
+console --> op : club accessible ;\nreste à faire : DNS / certificat\nsi non automatisés
+@enduml
