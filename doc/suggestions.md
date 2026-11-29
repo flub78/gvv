@@ -40,7 +40,7 @@ Modèle de fiche :
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | proposée |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
-| S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML | diagrammes lisibles sans deviner les flèches | M | moyen | proposée |
+| S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML (audit fait) | diagrammes lisibles sans deviner les flèches, plus d'image cassée | M | moyen | proposée |
 | S-006 | Architecture | Sortir le stockage de la racine web, en lot autonome | sécurité des fichiers, prérequis multi-clubs | L | moyen | proposée |
 | S-003 | Architecture | Un seul mécanisme de chiffrement des secrets (Secret_box) | une clé, une méthode | M | moyen | proposée |
 | S-001 | Saisie des vols | Accès à un carnet de vol ULM pour les membres | à évaluer | à évaluer | à évaluer | proposée |
@@ -96,13 +96,47 @@ Workflow git, tests, CI, revues, documentation, usage de l'assistant.
 - **Décision** :
 
 ### S-008 · Mettre les diagrammes existants en conformité avec les conventions PlantUML
-- **Statut** : proposée · **Date** : 2026-11-29 · **Origine** : au fil de l'eau (conception multi-clubs)
-- **Constat** : `doc/development/plantuml_conventions.md` fixe depuis le 2026-11-29 le sens des flèches de chaque type de diagramme. Les 37 diagrammes de `doc/` lui sont antérieurs : certains utilisent des flèches en pointillés sans légende ni sens défini, et aucun ne renvoie à la page sous son image. La règle actuelle ne les corrige qu'au fil de leurs modifications.
-- **Proposition** : passer en revue les 37 diagrammes, corriger les flèches ou ajouter une légende, ajouter le lien vers les conventions sous chaque image, et régénérer les images.
-- **Bénéfices** : un lecteur ou un agent comprend tous les diagrammes avec la même règle ; les anciens diagrammes ne servent plus de mauvais exemple.
-- **Coûts** : M. Il faut relire chaque diagramme avec son document pour retrouver l'intention ; certains documents sont peut-être obsolètes et ne méritent pas la correction.
-- **Rapport** : moyen.
-- **Premier pas** : lister les diagrammes qui utilisent des flèches en pointillés sans légende.
+- **Statut** : proposée · **Date** : 2026-11-29 · **Origine** : au fil de l'eau (conception multi-clubs) ; audit des 37 diagrammes le 2026-11-29 ; types « états » et « Gantt » ajoutés aux conventions le même jour
+- **Constat** : `doc/development/plantuml_conventions.md` fixe depuis le 2026-11-29 le sens des flèches de chaque type de diagramme. Les 37 diagrammes de `doc/` lui sont antérieurs. Seuls les quatre diagrammes multi-clubs sont conformes. Écarts relevés :
+
+  **Écarts communs**
+  * Aucun document, hors multi-clubs, n'a le lien vers les conventions sous ses images (26 images dans 16 documents).
+  * Image absente, donc cassée sur GitHub : `email_lists_er.png` et `email_export_sequence.png`, affichées par `gestion_emails_design.md`.
+  * Couleurs sans légende : `maintenance_aeronefs_classes`, `statistiques_adherents_composants`, `veille_composants`, `reconciliation_schema`, `migration_timeline`, `dual_mode_operation`, `role_hierarchy_comparison`, `authorization_flow`.
+  * Libellés en anglais : `email_lists_er`, `rappels_email_reservations_architecture`, et les sept diagrammes de `doc/plans/diagrams/`.
+
+  **Composants**
+  * Pointillés avec un autre sens que « lit une configuration ou un secret » : `gestion_alarmes_composants` (« Lot 2 », « migrera vers » ; la légende n'explique que les couleurs), `synchronisation_agenda_google_composants` (signalement d'un changement), `veille_composants` (livrables remis à l'administrateur).
+  * Lecture d'une configuration ou d'un secret en trait plein : `synchronisation_agenda_google_composants` (`box --> keyfile`), `configuration_unifiee` (`club.php`).
+  * Flèche orientée de la donnée vers son utilisateur, au lieu de l'appelant vers l'appelé : `configuration_facturation_composants` (configurations, données et cas de référence vers le moteur), `rappels_email_reservations_architecture` (configuration vers l'ordonnanceur), `dual_mode_operation` (configuration et état de migration vers la décision).
+
+  **Classes**
+  * Tables de base dessinées en classes au lieu d'un diagramme entité-association : `maintenance_aeronefs_classes`, `database_schema`.
+  * Pointillés pour une référence enregistrée, au lieu d'une association : `configuration_facturation_donnees_regles`, `configuration_facturation_donnees_tables` (« référence », « version appliquée »), `maintenance_aeronefs_classes` (`entite_id`), `database_schema` (relations « OLD »).
+  * Création dessinée en association au lieu d'une dépendance : `reconciliation_schema` (« produit »).
+  * Héritage dessiné en flèche simple étiquetée « inherits » au lieu de `<|--` : `role_hierarchy_comparison`.
+
+  **Entité-association**
+  * Relations sans libellé : `abonnements_alarmes` (3), `desactivations_alarmes` (1).
+
+  **Activité**
+  * Conditions et branches en anglais (`yes`/`no`) : `authorization_flow`, `permission_resolution`.
+
+  **Gantt**
+  * Planning dessiné en rectangles au lieu d'un diagramme de Gantt : `migration_timeline`.
+
+  **Diagrammes orphelins**
+  Les sept diagrammes de `doc/plans/diagrams/` (migration des autorisations) et `doc/design_notes/reconciliation_schema.puml` ne sont affichés par aucun document et n'ont pas d'image. `reconciliation_schema.puml` n'est pas non plus dans un répertoire `diagrams/`.
+
+  Sont conformes, hors lien vers les conventions : le diagramme d'états `veille_workflow`, les diagrammes de séquence (`email_export_sequence`, `formulaires_sync_fichiers`, `gestion_documentaire_workflow`, `sauvegarde_hors_site_flow`), les autres schémas entité-association, `export_feuille_de_calcul_composants`, `gestion_documentaire_composants` et `gestion_documentaire_schema`.
+- **Proposition** :
+  1. Supprimer ou archiver les huit diagrammes orphelins plutôt que les corriger.
+  2. Régénérer les deux images manquantes.
+  3. Corriger les écarts ci-dessus document par document, en ajoutant le lien sous chaque image et en régénérant les images.
+- **Bénéfices** : un lecteur ou un agent comprend tous les diagrammes avec la même règle ; les anciens diagrammes ne servent plus de mauvais exemple ; plus d'image cassée sur GitHub.
+- **Coûts** : M. Il faut relire chaque diagramme avec son document pour retrouver l'intention. Les étapes 1 et 2 sont de coût S.
+- **Rapport** : moyen ; élevé pour les étapes 1 et 2.
+- **Premier pas** : régénérer `email_lists_er.png` et `email_export_sequence.png`, et décider du sort des huit diagrammes orphelins.
 - **Décision** :
 
 ## 4. Interface et parcours
