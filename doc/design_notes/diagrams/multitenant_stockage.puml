@@ -1,0 +1,36 @@
+@startuml multitenant_stockage
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Navigateur as N
+participant "Contrôleur\n(règles d'accès du module)" as C
+participant "Service de fichiers" as F
+participant "Stockage" as S
+participant "Contexte de club" as X
+database "Racine de données\nou emplacements historiques" as D
+
+== Écriture d'un fichier ==
+C -> S : chemin(uploads, « documents/pilots/… »)
+S -> X : racine de données, identifiant du club
+alt pas de racine de données (instance historique)
+  S --> C : <code>/uploads/documents/pilots/…
+else racine de données configurée
+  S --> C : <racine>/clubs/<club>/uploads/documents/pilots/…
+end
+C -> D : écrit le fichier
+C -> C : enregistre en base la référence\nrelative « documents/pilots/… »
+
+== Lecture par le navigateur ==
+N -> C : GET archived_documents/preview/42
+C -> C : vérifie les droits
+C -> F : servir(uploads, référence lue en base)
+F -> S : résoudre(uploads, référence)
+note right of S
+  accepte aussi les formes historiques
+  « ./uploads/… », « uploads/… », chemin absolu
+end note
+S --> F : chemin absolu
+F -> F : realpath() sous la racine du type ?
+F -> D : lit le fichier
+F --> N : contenu + en-têtes\n(inline pour image/PDF seulement)
+@enduml

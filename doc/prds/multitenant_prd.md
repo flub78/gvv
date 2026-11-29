@@ -23,7 +23,20 @@ L'objectif est de proposer, en plus du mode actuel, un **hébergement commun** :
 
 Chaque club garde ses propres données, qui restent séparées de celles des autres clubs.
 
-## 2. Objectifs
+## 2. Glossaire
+
+| Terme | Définition |
+|---|---|
+| **Instance indépendante** | Installation de GVV qui ne sert qu'un seul club, avec sa propre copie du code, sa propre base, sa propre configuration, ses propres fichiers et une seule adresse. C'est le mode de déploiement actuel de tous les clubs. |
+| **Instance historique** | Instance indépendante dont les fichiers (documents déposés, sauvegardes, journaux) sont encore rangés dans l'arborescence du code, donc sous la racine web, comme avant cette évolution. |
+| **Hébergement commun** (ou **plateforme**) | Installation unique de GVV qui sert plusieurs clubs, chacun avec sa base, ses fichiers et ses adresses. |
+| **Club hébergé** (ou **tenant**) | Club servi par un hébergement commun. Le club d'origine d'une instance indépendante convertie (CU8) est un club hébergé comme les autres, sans statut particulier. |
+| **Opérateur** | Personne qui administre l'hébergement commun (§4). |
+| **Adresse principale, adresse secondaire** | L'adresse principale est celle que GVV utilise dans les liens qu'il produit. Une adresse secondaire renvoie vers l'adresse principale (EF5). |
+| **Sauvegarde hors site** | Copie des sauvegardes de base et de fichiers envoyée hors du serveur, aujourd'hui sur un Google Drive. |
+| **Opération serveur** | Action à exécuter sur le serveur lors d'une mise à jour de GVV, qui ne porte pas sur la base de données (par exemple réorganiser les répertoires de fichiers). Elle est facultative : GVV fonctionne sans elle (§6.8). |
+
+## 3. Objectifs
 
 * O1 : servir plusieurs clubs depuis une seule installation, mise à jour en une seule fois. Le coût d'une mise à jour ne dépend pas du nombre de clubs.
 * O2 : à tout moment, tous les clubs sont au même niveau de code et de base de données, ou l'opérateur sait lesquels ne le sont pas et pourquoi.
@@ -32,7 +45,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * O5 : transformer une instance indépendante existante en hébergement commun sans la réinstaller.
 * O6 : continuer à permettre le déploiement indépendant actuel, sans changement pour les clubs qui l'utilisent.
 
-## 3. Acteurs
+## 4. Acteurs
 
 | Acteur | Rôle |
 |---|---|
@@ -40,7 +53,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 | **Administrateur de club** | Administre GVV pour son club, comme aujourd'hui sur une instance indépendante : configuration, utilisateurs, sauvegardes et restaurations. |
 | **Membre** | Utilise GVV pour son club, comme aujourd'hui. |
 
-## 4. Cas d'utilisation
+## 5. Cas d'utilisation
 
 * **CU1 — Accéder à son club.** Un membre ouvre l'adresse de son club et utilise GVV comme sur une instance indépendante.
 * **CU2 — Ajouter un club.** L'opérateur ajoute un nouveau club : il obtient une instance vide, à jour, accessible à l'adresse du club, avec un premier compte administrateur.
@@ -52,23 +65,23 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **CU8 — Convertir une instance indépendante.** L'opérateur transforme une instance indépendante en hébergement commun dont elle devient le premier club, sans réinstallation ni perte de données, puis y ajoute d'autres clubs.
 * **CU9 — Retirer un club.** L'opérateur retire un club. Ses données ne sont plus accessibles, et l'opérateur peut en remettre une sauvegarde complète au club.
 
-## 5. Exigences fonctionnelles
+## 6. Exigences fonctionnelles
 
-### 5.1 Comportement identique à une instance indépendante
+### 6.1 Comportement identique à une instance indépendante
 
 * **EF1** : Un club hébergé se comporte exactement comme s'il était déployé sur un serveur indépendant. Toutes les fonctions sont disponibles, y compris la sauvegarde et la restauration de la base et des fichiers.
 * **EF2** : Les adresses produites par GVV (liens dans les emails, QR codes, retours de paiement en ligne, liens d'agenda, pages publiques) désignent l'adresse principale du club concerné, y compris quand elles sont produites par une tâche automatique.
 * **EF3** : Les tâches automatiques (alarmes, relances, rappels de réservation, synchronisation d'agenda, sauvegardes planifiées) s'exécutent pour chaque club, avec ses propres données et sa propre configuration.
 * **EF4** : Chaque club choisit son module de facturation, comme aujourd'hui.
 
-### 5.2 Adresses des clubs
+### 6.2 Adresses des clubs
 
 * **EF5** : Un club a une adresse principale et peut avoir des adresses secondaires. Une adresse secondaire renvoie vers l'adresse principale, de sorte que les liens existants (QR codes imprimés, favoris) continuent de fonctionner.
 * **EF6** : Les adresses des clubs peuvent appartenir à des domaines différents (`aeroclub-abbeville.fr`, `gvv.org`…). Ajouter un domaine ne demande pas de réinstaller la plateforme ni de modifier les clubs existants.
 * **EF7** : Une adresse qui ne correspond à aucun club affiche un message clair et ne donne accès à aucune donnée.
 * **EF8** : Une requête ne peut pas amener GVV à produire des liens vers une adresse qui n'est pas celle du club.
 
-### 5.3 Isolation entre clubs
+### 6.3 Isolation entre clubs
 
 * **EF9** : Un club n'accède jamais aux données d'un autre club : base de données, documents et fichiers déposés, photos, sauvegardes, journaux.
 * **EF10** : Les fichiers de chaque club sont stockés séparément de ceux des autres clubs et ne sont jamais accessibles directement par le web : chaque accès passe par GVV, qui vérifie les droits.
@@ -79,14 +92,14 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **EF15** : Les identifiants et secrets propres à un club (paiement en ligne, agenda, envoi d'emails et de SMS) ne sont ni visibles ni utilisables par un autre club. Les identifiants propres à la plateforme ne figurent dans aucune donnée d'un club, ni dans ses sauvegardes.
 * **EF16** : Les fonctions qui agissent sur le serveur lui-même (génération de bases de test, commandes système, informations sur le serveur) sont absentes des clubs hébergés. Elles ne sont accessibles que depuis la console de l'opérateur.
 
-### 5.4 Console de l'opérateur
+### 6.4 Console de l'opérateur
 
 * **EF17** : La plateforme offre à l'opérateur une console web pour gérer les clubs : liste, ajout, modification des adresses, désactivation, retrait. Les mêmes opérations sont disponibles en ligne de commande.
 * **EF18** : La console n'est accessible qu'à l'opérateur. Son accès ne dépend d'aucun compte d'un club : aucun administrateur de club, ni aucune restauration de sauvegarde d'un club, ne peut en obtenir l'accès.
 * **EF19** : L'opérateur ajoute un club en indiquant ses adresses et son premier administrateur. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur.
 * **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète.
 
-### 5.5 Mises à jour et migrations de base
+### 6.5 Mises à jour et migrations de base
 
 * **EF21** : Une mise à jour de GVV met à jour la base de chaque club. L'opérateur peut lancer la mise à jour des bases pour tous les clubs ou pour un club donné, depuis la console ou en ligne de commande.
 * **EF22** : Avant toute mise à jour des bases, la console présente l'état de chaque club : niveau actuel de sa base, niveau attendu par la version installée, résultat et date de la dernière tentative. Les clubs ne sont pas supposés être au même niveau au départ.
@@ -96,20 +109,32 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **EF26** : En ligne de commande, la mise à jour produit le même compte rendu et signale un échec si au moins un club n'a pas atteint le niveau attendu.
 * **EF27** : Un club qui restaure une sauvegarde faite avec une version antérieure de GVV retrouve une base à jour, comme sur une instance indépendante.
 
-### 5.6 Sauvegardes
+### 6.6 Sauvegardes
 
 * **EF28** : L'opérateur sauvegarde hors site tous les clubs (base et fichiers) et peut restaurer un club donné sans toucher aux autres.
 * **EF29** : Les sauvegardes hors site de tous les clubs peuvent être envoyées vers un même espace Google Drive, rangées par club et par type (base, fichiers). La destination est réglable club par club, de sorte qu'un club puisse plus tard avoir son propre espace.
 * **EF30** : La surveillance des sauvegardes hors site signale un échec en indiquant le club et le type de sauvegarde concernés.
 * **EF31** : L'opérateur peut retirer un club et en obtenir une sauvegarde complète (base et fichiers) restaurable sur une instance indépendante.
+* **EF35** : Les sauvegardes automatiques et hors site sont chiffrées, avec une clé propre à chaque club. Une sauvegarde n'est lisible qu'avec la clé du club qu'elle concerne. Cela vaut aussi pour les instances indépendantes.
+* **EF36** : La clé d'un club ne figure ni dans sa base, ni dans ses sauvegardes, et l'administrateur du club ne peut pas la modifier. L'opérateur, ou l'administrateur d'une instance indépendante, en conserve une copie hors du serveur, pour que la perte du serveur ne rende pas les sauvegardes illisibles.
+* **EF37** : Les sauvegardes faites avant la mise en place du chiffrement restent restaurables.
 
-### 5.7 Compatibilité
+### 6.7 Compatibilité
 
 * **EF32** : Une instance indépendante continue de fonctionner comme aujourd'hui, sans configuration supplémentaire.
 * **EF33** : Une sauvegarde faite sur une instance indépendante se restaure sur un club hébergé, et inversement.
-* **EF34** : La conversion d'une instance indépendante en hébergement commun (CU8) conserve sa base, ses fichiers, son adresse et l'historique de ses sauvegardes hors site.
+* **EF34** : La conversion d'une instance indépendante en hébergement commun (CU8) conserve sa base, ses fichiers, son adresse et l'historique de ses sauvegardes hors site. Les sauvegardes hors site existantes sont déplacées à la main par l'opérateur dans le dossier du club, nommé d'après son identifiant.
+* **EF38** : Une instance indépendante peut, elle aussi, stocker ses fichiers hors de l'accès web direct, avec la même garantie que EF10. Le passage se fait par une opération serveur (§6.8).
 
-## 6. Exigences non fonctionnelles
+### 6.8 Opérations serveur
+
+* **EF39** : Une version de GVV peut proposer des opérations serveur. Chacune indique précisément ce qu'il faut exécuter, ce qu'elle change et pourquoi, et si elle relève de la sécurité.
+* **EF40** : GVV continue de fonctionner normalement tant qu'une opération serveur n'est pas faite, et même si l'administrateur décide de ne jamais la faire.
+* **EF41** : Les opérations serveur qui restent à faire sont signalées à l'administrateur d'une instance indépendante dans GVV, et à l'opérateur dans la console et en ligne de commande, jusqu'à ce qu'elles soient faites.
+* **EF42** : L'état d'une opération (faite ou non) reflète l'état réel du serveur, y compris après la restauration d'une sauvegarde, le transfert d'un club ou une opération faite à la main.
+* **EF43** : Une opération serveur peut être annulée pour revenir à l'état précédent.
+
+## 7. Exigences non fonctionnelles
 
 * **ENF1** : Le choix du club à partir de l'adresse n'introduit pas de délai notable dans les temps de réponse par rapport à une instance indépendante.
 * **ENF2** : L'ajout de clubs ne dégrade pas les temps de réponse des clubs existants, tant que les ressources du serveur sont suffisantes. Le nombre de clubs qu'un serveur peut accueillir est documenté.
@@ -117,32 +142,38 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **ENF4** : Les tests automatisés vérifient l'isolation entre deux clubs (EF9 à EF16).
 * **ENF5** : La plateforme ne dépend pas d'un panneau d'hébergement particulier. Hestia Control Panel est la plateforme de référence, et la procédure pour un serveur Linux sans panneau est documentée.
 
-## 7. Contraintes
+## 8. Contraintes
 
 * Tous les clubs hébergés utilisent la même version de GVV.
 * Toutes les adresses des clubs sont servies en HTTPS.
 * Tous les clubs d'une plateforme fonctionnent sous un même compte d'hébergement, sauf si un blocage est identifié.
 * Les sauvegardes de GVV sont le mécanisme de référence. Les sauvegardes propres au panneau d'hébergement ne sont pas utilisées.
 * Les modules de facturation propres à un club font partie du code commun : un nouveau module ou sa modification passe par l'opérateur, comme toute mise à jour de GVV.
+* Dans un premier temps, un club hébergé choisit son module de facturation par son nom, comme aujourd'hui. La configuration de la facturation sans programmation ([configuration_facturation_prd.md](configuration_facturation_prd.md)) n'est pas un préalable à l'hébergement commun.
+* Chaque club reste responsable de sa politique de gestion des données personnelles et de sa communication auprès de ses membres. L'hébergement commun ne donne pas lieu à un accord de sous-traitance entre l'opérateur et chaque club.
 
-## 8. Hors périmètre
+## 9. Hors périmètre
 
 * Un compte utilisateur commun à plusieurs clubs : un membre de deux clubs a un compte dans chacun.
 * La facturation de l'hébergement aux clubs et les quotas d'espace disque.
 * Le partage de données entre clubs (statistiques communes, annuaire).
-* L'auto-inscription des clubs (§9).
+* L'auto-inscription des clubs (§10).
 
-## 9. Évolution envisagée : auto-inscription
+## 10. Évolution envisagée : auto-inscription
 
 À terme, un club pourrait s'inscrire lui-même, payer une participation aux frais et disposer d'un GVV opérationnel sans intervention de l'opérateur. Ce n'est pas demandé pour cette version, mais les choix faits maintenant ne doivent pas l'empêcher :
 
 * l'ajout d'un club doit pouvoir s'exécuter de bout en bout sans étape manuelle, DNS et certificat compris ;
 * une demande d'inscription venant du public ne doit jamais donner accès aux moyens de créer ou de supprimer des clubs ;
-* il faudra alors traiter : le paiement au profit de l'opérateur, la vérification de l'email du demandeur, la protection contre les abus, les quotas, la suspension et la suppression des clubs qui ne paient pas, l'acceptation des conditions d'utilisation et de l'accord de sous-traitance RGPD.
+* il faudra alors traiter : le paiement au profit de l'opérateur, la vérification de l'email du demandeur, la protection contre les abus, les quotas, la suspension et la suppression des clubs qui ne paient pas, l'acceptation des conditions d'utilisation, qui rappellent que chaque club reste responsable de ses données personnelles.
 
-## 10. Questions ouvertes
+## 11. Questions ouvertes
 
-1. **Sauvegardes existantes** : lors de la conversion d'Abbeville (CU8), les sauvegardes hors site déjà présentes sur le Google Drive sont-elles déplacées sous le dossier du club, ou laissées en place et conservées jusqu'à leur échéance de rétention ?
-2. **Modules de facturation** : la configuration de la facturation sans programmation ([configuration_facturation_prd.md](configuration_facturation_prd.md)) est-elle un préalable à l'ouverture de l'hébergement commun à des clubs qui ont besoin d'un module propre ?
-3. **Données personnelles** : l'hébergement des données de plusieurs clubs par un même opérateur demande-t-il un accord de sous-traitance (RGPD) avec chaque club ?
-4. **Instances indépendantes** : le stockage des fichiers hors de l'accès web direct (EF10) s'applique-t-il aussi aux instances indépendantes ? Si oui, comment leurs fichiers existants sont-ils déplacés lors de la mise à jour ?
+Aucune. Les questions précédentes sont tranchées :
+
+| Question | Décision | Exigences |
+|---|---|---|
+| Sauvegardes hors site existantes lors de la conversion d'Abbeville | Déplacées à la main dans le dossier du club. Le club d'origine est un club hébergé comme les autres. | EF34, glossaire |
+| Facturation sans programmation préalable à l'hébergement commun | Non : sélection du module PHP par son nom, comme aujourd'hui. | §8 |
+| Accord de sous-traitance RGPD avec chaque club | Non : chaque club reste responsable de sa politique. Les sauvegardes sont chiffrées avec une clé par club. | §8, EF35 à EF37 |
+| Stockage hors web pour les instances indépendantes | Oui, par une opération serveur facultative. | EF38 à EF43 |
