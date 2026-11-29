@@ -12,6 +12,7 @@ package "Code GVV (servi par le web)" {
   [Contexte de club] as context
   [Application club\n(CodeIgniter)] as app
   [Console opérateur] as console
+  [Registre des clubs] as registry
   [Orchestrateur\nmulti-clubs (CLI)] as orchestrator
   [Provisionneur] as provisioner
 }
@@ -19,6 +20,7 @@ package "Code GVV (servi par le web)" {
 package "Racine de données (hors web)" {
   folder "plateforme/" as platformdir {
     file "plateforme.php" as platformconf
+    file "adresses.php" as addresses
     folder "historique migrations" as history
   }
   folder "clubs/<club>/" as tenantdir {
@@ -34,10 +36,12 @@ node "Hestia API / MySQL /\nopération manuelle" as infra
 member --> entry : https://<adresse du club>
 operator --> entry : https://<adresse opérateur>
 operator --> orchestrator : ssh
+operator --> registry : ssh
 cron --> orchestrator
 
 entry --> resolver
-resolver --> tenantconf : liste blanche\ndes adresses
+resolver ..> addresses : club de\nl'adresse
+resolver ..> tenantconf : réglages\ndu club
 resolver --> context : construit
 context --> app : club
 context --> console : plateforme
@@ -47,9 +51,16 @@ console --> orchestrator : lance
 orchestrator --> app : un processus\npar club
 orchestrator --> history
 orchestrator --> drive : sauvegardes
-console --> tenantconf : écrit
+console --> registry : ajoute, modifie,\nretire un club
+registry --> tenantconf : écrit
+registry --> addresses : régénère
 console --> provisioner
 provisioner --> infra
 provisioner ..> platformconf : secret de\nprovisionnement
 console ..> platformconf : authentification
+
+legend right
+  Flèche pleine : appel, transmission ou écriture
+  Flèche en pointillés : lecture d'une configuration ou d'un secret
+endlegend
 @enduml

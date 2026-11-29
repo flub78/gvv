@@ -220,7 +220,7 @@ Following `doc/development/workflow.md`:
 18. **Progress tracking**: When working on an implementation plan avoid to create new documents. Do not create additional summaries, todo lists or work description, just update the plan. When adding a new feature or modification to a plan, restructure if necessary, so it does not appeared to be patched.
 19. **Propagation**: When asked to modify a PRD also update the design document and plan if they exists. When asked to modify a design also update the PRD and plan if necessary. When asked to modify a plan, update design and PRD if they are impacted.
 20. **Do only what instructed**: When you are asked to do something, only do what is requested, do not create additional documents, refactor, change design, implement code if not explicitly requested. If you have suggestions about improvements, refactoring, missing parts or documentations, ask for permission (see "Improvement Suggestions" below)
-21. **Plantuml**: when generating diagrams, usually for design notes, manage them into separate files .puml, put them into a subdirectory named diagrams, generate the images and put a link in the design document. The images must appears embedded in the document on github.
+21. **Plantuml**: when generating diagrams, usually for design notes, manage them into separate files .puml, put them into a subdirectory named diagrams, generate the images and put a link in the design document. The images must appears embedded in the document on github. Before creating or modifying a diagram, read `doc/development/plantuml_conventions.md` and follow it: diagram types used in GVV, meaning of each arrow style, legend when a diagram departs from the convention, link to the conventions under each image.
 22. **Implementation completion**: When you are working on a whole feature (PRP), before to claim completion, run a phpunit smoke test and a playwright smoke test demonstrating that you can access the feature. In case of failure, enable the development mode in index.php, reproduce the error and fix it. Keep the tests in the test suite for future regression testing. No needs to create migration tests if there are tests that check the feature based on the migration.
 23. **Test users**: on the development platform, use the test users defined in the bin/create_test_users.sql script to do testing. If the users are not defined ask the permission to run the script.
 
@@ -243,13 +243,15 @@ A small share of the effort goes into spotting improvements. They are proposed, 
      - Does the current request reinforce an organization that should be questioned?
 - Before proposing, check `doc/suggestions.md`: do not propose again an idea that was refused, unless a new fact changes the picture (say so).
 - Format, one line per suggestion: **[domain] idea**: benefit; cost S/M/L; first step.
-- Then ask whether the suggestions should be recorded in `doc/suggestions.md`. **Never write to that file without the user's approval**, including from the commands below.
+- Then, for suggestions about the work in progress, ask the user to accept or reject them; for the others, ask whether they should be recorded in `doc/suggestions.md`. **Never write to that file without the user's approval**, including from the commands below.
 
 ### Domains
 Project system and organization · architecture · development methods · interface and user journeys · features (preferably extensions requiring few changes) · performance · security · quality and tests · documentation.
 
 ### Suggestions file: `doc/suggestions.md`
 - Ideas and improvement proposals that are not decided work live there (not in `doc/todo.md`, which holds decided work only).
+- It is a reminder for future work: it records suggestions for other branches or other features than the work in progress. It is not a place to park decisions that have not been made.
+- Suggestions about the work in progress never go there: the user accepts or rejects them. An accepted one becomes part of the current work (a step of its plan, or a change to its PRD or design); a rejected one is dropped.
 - Keep it organized (index, sections by theme, one card per suggestion): see the structure at the top of the file.
 - Never delete a costly, refused or postponed suggestion: change its status and record the reason. It may inspire a future project.
 - An accepted suggestion that is done gets the status « faite », with the commit.
