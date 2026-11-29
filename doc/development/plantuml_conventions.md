@@ -27,8 +27,10 @@ Syntaxe complète : [documentation PlantUML](https://plantuml.com/fr/).
 | [Séquence](#séquence) | Les échanges entre briques dans un scénario | `doc/design_notes/diagrams/multitenant_ajout_club.puml` |
 | [Classes](#classes) | Les relations entre classes PHP | |
 | [Activité](#activité) | Un algorithme ou une suite de décisions | `doc/design_notes/diagrams/multitenant_resolution.puml` |
+| [États](#états) | Le cycle de vie d'un objet (statuts et passages de l'un à l'autre) | `doc/design_notes/diagrams/veille_workflow.puml` |
+| [Gantt](#gantt) | Un planning : lots, durées, enchaînements, jalons | |
 
-Un autre type (états, déploiement…) peut être utilisé s'il est le plus clair ; il est alors ajouté à cette page avec sa convention.
+Un autre type (déploiement…) peut être utilisé s'il est le plus clair ; il est alors ajouté à cette page avec sa convention.
 
 ## Composants
 
@@ -153,4 +155,50 @@ if (Droit de lecture sur le document ?) then (non)
 endif
 :Envoi du fichier;
 stop
+```
+
+## États
+
+| Flèche | Syntaxe | Sens |
+|---|---|---|
+| Pleine | `A --> B : événement` | L'objet passe du statut A au statut B quand l'événement se produit |
+| Depuis le point de départ | `[*] --> A` | Statut à la création |
+| Vers le point d'arrivée | `A --> [*]` | Fin de vie de l'objet |
+
+* Chaque état est un statut réel de l'objet, tel que l'utilisateur le voit ou tel qu'il est enregistré.
+* Le libellé d'une transition dit ce qui la déclenche, et par qui si ce n'est pas évident (« l'administrateur valide »).
+* Une transition d'un état vers lui-même (`A --> A`) est une action qui ne change pas le statut.
+* Ce qui caractérise un état se décrit avec `state A : description`.
+
+```plantuml
+[*] --> brouillon : import de la version 1
+brouillon --> en_relecture : l'administrateur transmet
+en_relecture --> brouillon : nouvelle version importée
+brouillon --> validée : l'administrateur valide
+validée --> publiée : publication
+publiée --> [*]
+state en_relecture : remarques des relecteurs
+```
+
+## Gantt
+
+Le diagramme s'écrit entre `@startgantt` et `@endgantt`. La version de PlantUML installée (1.2020) n'accepte que `lasts` pour la durée d'une tâche.
+
+| Élément | Syntaxe | Sens |
+|---|---|---|
+| Tâche | `[Lot 1] lasts 15 days` | Un lot ou une étape et sa durée |
+| Enchaînement | `[Lot 2] starts at [Lot 1]'s end` | Le lot 2 ne commence qu'à la fin du lot 1 (flèche entre les deux barres) |
+| Jalon | `[Mise en production] happens at [Lot 2]'s end` | Un événement sans durée |
+| Début | `Project starts 2026/12/01` | Date de début du planning |
+
+* Les tâches sont les lots ou les étapes du plan auquel le diagramme appartient, avec les mêmes noms.
+* Une tâche longue reçoit un alias (`as [L1]`) pour alléger les enchaînements.
+* Un planning dont les dates ne sont pas connues omet la date de début ; l'axe montre alors des jours numérotés.
+
+```plantuml
+Project starts 2026/12/01
+[Stockage hors racine web] as [L1] lasts 15 days
+[Console opérateur] as [L2] lasts 10 days
+[L2] starts at [L1]'s end
+[Mise en production] happens at [L2]'s end
 ```
