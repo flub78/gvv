@@ -95,7 +95,14 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 ### 6.4 Console de l'opérateur
 
 * **EF17** : La plateforme offre à l'opérateur une console web pour gérer les clubs : liste, ajout, modification des adresses, désactivation, retrait. Les mêmes opérations sont disponibles en ligne de commande.
-* **EF18** : La console n'est accessible qu'à l'opérateur. Son accès ne dépend d'aucun compte d'un club : aucun administrateur de club, ni aucune restauration de sauvegarde d'un club, ne peut en obtenir l'accès.
+* **EF18** : La console n'est accessible qu'à l'opérateur. Son accès ne dépend d'aucun compte d'un club : aucun administrateur de club, ni aucune restauration de sauvegarde d'un club, ne peut en obtenir l'accès. En particulier :
+  * la console est servie sur une adresse qui n'est celle d'aucun club, et une session ouverte sur un club n'y donne aucun accès ;
+  * le mot de passe de l'opérateur ne se définit, ne se change et ne se réinitialise que par une commande exécutée sur le serveur ; la console ne propose aucune récupération par email ;
+  * après plusieurs échecs de connexion, les tentatives suivantes sont temporairement refusées, et l'opérateur voit pourquoi ;
+  * la session de la console expire après une période d'inactivité ;
+  * une action de la console ne peut être déclenchée que depuis la console elle-même, par l'opérateur connecté, et non par un lien ou une page tiers ;
+  * les connexions, les échecs de connexion et les actions de l'opérateur sont enregistrés hors de la base des clubs et consultables par l'opérateur ;
+  * l'accès à la console peut en outre être restreint par le serveur web (adresses réseau autorisées, authentification supplémentaire), indépendamment de GVV.
 * **EF19** : L'opérateur ajoute un club en indiquant ses adresses et son premier administrateur. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur.
 * **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète.
 
@@ -139,7 +146,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **ENF1** : Le choix du club à partir de l'adresse n'introduit pas de délai notable dans les temps de réponse par rapport à une instance indépendante.
 * **ENF2** : L'ajout de clubs ne dégrade pas les temps de réponse des clubs existants, tant que les ressources du serveur sont suffisantes. Le nombre de clubs qu'un serveur peut accueillir est documenté.
 * **ENF3** : Ajouter un club prend moins d'une heure à l'opérateur, DNS compris.
-* **ENF4** : Les tests automatisés vérifient l'isolation entre deux clubs (EF9 à EF16).
+* **ENF4** : Les tests automatisés vérifient l'isolation entre deux clubs (EF9 à EF16) et l'impossibilité d'accéder à la console avec une session ou un compte de club (EF18).
 * **ENF5** : La plateforme ne dépend pas d'un panneau d'hébergement particulier. Hestia Control Panel est la plateforme de référence, et la procédure pour un serveur Linux sans panneau est documentée.
 
 ## 8. Contraintes

@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-11-28. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-11-29. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -40,6 +40,7 @@ Modèle de fiche :
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | proposée |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
+| S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML | diagrammes lisibles sans deviner les flèches | M | moyen | proposée |
 | S-006 | Architecture | Sortir le stockage de la racine web, en lot autonome | sécurité des fichiers, prérequis multi-clubs | L | moyen | proposée |
 | S-003 | Architecture | Un seul mécanisme de chiffrement des secrets (Secret_box) | une clé, une méthode | M | moyen | proposée |
 | S-001 | Saisie des vols | Accès à un carnet de vol ULM pour les membres | à évaluer | à évaluer | à évaluer | proposée |
@@ -92,6 +93,16 @@ Workflow git, tests, CI, revues, documentation, usage de l'assistant.
 - **Coûts** : S. Un projet de plus dans `playwright.config.js` ; durée de la suite légèrement allongée.
 - **Rapport** : moyen.
 - **Premier pas** : lister les tests qui écrivent `program.php` ou passent par la page Configuration.
+- **Décision** :
+
+### S-008 · Mettre les diagrammes existants en conformité avec les conventions PlantUML
+- **Statut** : proposée · **Date** : 2026-11-29 · **Origine** : au fil de l'eau (conception multi-clubs)
+- **Constat** : `doc/development/plantuml_conventions.md` fixe depuis le 2026-11-29 le sens des flèches de chaque type de diagramme. Les 37 diagrammes de `doc/` lui sont antérieurs : certains utilisent des flèches en pointillés sans légende ni sens défini, et aucun ne renvoie à la page sous son image. La règle actuelle ne les corrige qu'au fil de leurs modifications.
+- **Proposition** : passer en revue les 37 diagrammes, corriger les flèches ou ajouter une légende, ajouter le lien vers les conventions sous chaque image, et régénérer les images.
+- **Bénéfices** : un lecteur ou un agent comprend tous les diagrammes avec la même règle ; les anciens diagrammes ne servent plus de mauvais exemple.
+- **Coûts** : M. Il faut relire chaque diagramme avec son document pour retrouver l'intention ; certains documents sont peut-être obsolètes et ne méritent pas la correction.
+- **Rapport** : moyen.
+- **Premier pas** : lister les diagrammes qui utilisent des flèches en pointillés sans légende.
 - **Décision** :
 
 ## 4. Interface et parcours

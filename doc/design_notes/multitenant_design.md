@@ -10,13 +10,15 @@ PRD : [multitenant_prd.md](../prds/multitenant_prd.md). Les termes « instance i
 2. **Ce qui définit un club n'est pas dans ses données.** Adresses, accès à la base, clé de chiffrement, statut et chemins sont dans un fichier propre au club, hors de sa base et de ses sauvegardes. Ni une restauration ni un administrateur de club ne peut les modifier (EF13, EF14).
 3. **L'isolation des bases repose sur MySQL.** Chaque club a son propre utilisateur MySQL, qui n'a de droits que sur sa base. Une sauvegarde piégée restaurée avec ces identifiants ne peut rien atteindre d'autre (EF13).
 4. **Aucun fichier de club n'est servi directement par le web.** Les données sont hors de l'arborescence du code, et tout accès à un fichier passe par GVV (EF10).
-5. **La plateforme n'est pas un club.** La console opérateur s'exécute dans un contexte « plateforme », sans base de club ni compte de club (EF16, EF18).
+5. **La plateforme de gestion des tenants n'est pas un club.** La console opérateur s'exécute dans un contexte « plateforme », sans base de club ni compte de club (EF16, EF18).
 
 Limite assumée : tous les clubs tournent sous un même utilisateur système et un même pool PHP. Les clubs ne sont pas isolés au niveau du système, mais par GVV et par MySQL.
 
 ## 2. Vue d'ensemble
 
 ![Composants](diagrams/multitenant_composants.png)
+
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#composants).*
 
 | Composant | Responsabilité |
 |---|---|
@@ -37,7 +39,9 @@ Limite assumée : tous les clubs tournent sous un même utilisateur système et 
 │   │                           provisionneur et son secret, destination des sauvegardes
 │   ├── adresses.php            index adresse → club, régénéré par le registre
 │   ├── historique/<club>/      comptes rendus des migrations
-│   └── logs/
+│   ├── sessions/               sessions de la console
+│   ├── securite/               compteurs d'échecs de connexion
+│   └── logs/                   dont le journal des connexions et actions de l'opérateur
 └── clubs/<club>/
     ├── club_plateforme.php     adresses, adresse principale, statut, accès à la base,
     │                           clé de chiffrement, destination des sauvegardes
@@ -57,6 +61,8 @@ Sur Hestia, la racine de données doit se trouver dans un chemin autorisé par l
 ## 4. Résolution d'une requête
 
 ![Résolution](diagrams/multitenant_resolution.png)
+
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#activité).*
 
 * **Liste blanche.** L'en-tête `Host` n'est utilisé que pour être cherché dans l'index des adresses, et n'est jamais recopié dans une URL (EF8). L'index est un tableau PHP lu par `include`, ce qui n'ajoute aucune requête à la base (ENF1).
 * **Adresse principale.** `base_url` est l'adresse principale du club, calculée dans `config.php` à partir du contexte, y compris en ligne de commande (EF2). Toute adresse secondaire est redirigée par une 301 avant le démarrage de CodeIgniter (EF5).
@@ -220,6 +226,8 @@ En mode historique, chaque type est associé à son emplacement actuel : `upload
 
 ![Stockage](diagrams/multitenant_stockage.png)
 
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#séquence).*
+
 **Compatibilité avec l'hébergement commun.** D'un club à l'autre, seul l'identifiant change dans le chemin. Le code de l'application ne connaît ni la racine ni l'identifiant. Deux évolutions possibles n'auraient d'effet que dans `Gvv_storage` :
 
 * placer un club sur un autre disque, par une clé facultative `storage_root` dans `club_plateforme.php` ;
@@ -349,9 +357,25 @@ Les tests qui écrivent des fichiers créent leur propre racine temporaire et la
 ## 7. Console opérateur et contexte plateforme
 
 * La console est servie sur une adresse dédiée déclarée dans `plateforme.php`. Cette adresse n'est celle d'aucun club.
-* Dans le contexte plateforme, les chargements automatiques propres aux clubs (base, session de club, modèle des membres) ne sont pas faits. La console a sa propre authentification (empreinte du mot de passe dans `plateforme.php`) et sa propre session, stockée dans le répertoire de la plateforme.
+* Dans le contexte plateforme, les chargements automatiques propres aux clubs (base, session de club, modèle des membres) ne sont pas faits. La console a sa propre authentification et sa propre session, stockée dans `plateforme/sessions/`.
 * La console ne dépend donc d'aucune table de club. Si elle reposait sur les sessions ou les utilisateurs d'un club, un administrateur de ce club pourrait s'en ouvrir l'accès en restaurant une base modifiée (EF18).
 * Les fonctions système, réservées aujourd'hui aux `dev_users`, sont absentes des contextes club en hébergement commun (EF16). Elles restent disponibles en instance indépendante.
+
+**Accès à la console (EF18).** Le contexte plateforme n'a ni base d'utilisateurs, ni messagerie, ni système d'authentification de club. Tout ce qui protège la console est donc dans le répertoire de la plateforme, et deux barrières indépendantes s'empilent :
+
+| Barrière | Portée | Mécanisme |
+|---|---|---|
+| Serveur web | facultative, recommandée | Le vhost de l'adresse de la console restreint l'accès : liste d'adresses IP autorisées ou authentification basique (§12). Elle ne dépend pas de PHP. |
+| Console | obligatoire | Mot de passe de l'opérateur, vérifié par GVV. |
+
+* **Compte.** Un seul opérateur. L'empreinte du mot de passe (`password_hash`) est dans `plateforme.php`. Des comptes nommés pourront être ajoutés avec l'auto-inscription, quand plusieurs personnes administreront la plateforme.
+* **Mot de passe.** Il se définit, se change et se réinitialise uniquement par `php index.php plateforme mot_de_passe`, exécutée sur le serveur. La console n'offre aucun écran de récupération : l'accès au serveur est la preuve d'identité.
+* **Essais répétés.** Les échecs sont comptés par adresse IP dans `plateforme/securite/`. Au-delà d'un seuil, les tentatives sont refusées pendant un délai croissant, et l'écran de connexion indique que l'accès est temporairement bloqué. Le décompte n'est pas en base, une restauration ne peut donc pas le remettre à zéro.
+* **Session.** Cookie au nom distinct de celui des clubs, sans attribut `Domain` (il n'est envoyé qu'à l'adresse de la console), avec `Secure`, `HttpOnly` et `SameSite=Strict`. Identifiant régénéré à la connexion. Expiration après inactivité et durée maximale. Un cookie posé par un club sur un domaine parent n'est jamais pris pour une session de console.
+* **Requêtes forgées.** Toute action qui modifie un état (ajout, retrait, migration, changement d'adresse) est faite en POST, avec un jeton lié à la session. Les actions irréversibles demandent en plus une confirmation explicite (EF20).
+* **Journal.** Les connexions, les échecs et chaque action de l'opérateur (date, adresse IP, action, club concerné, résultat) sont écrits dans `plateforme/logs/`. La console les affiche.
+
+Limite : tous les clubs tournent sous le même utilisateur PHP (§1). Une exécution de code arbitraire dans un club permettrait de lire `plateforme.php`, donc l'empreinte et le secret du provisionneur. La barrière du serveur web, qui ne dépend pas de PHP, garde alors son effet sur l'accès à la console. Un second facteur (TOTP) n'apporterait rien contre ce scénario, puisque son secret serait dans le même fichier. Il est reporté à l'auto-inscription.
 
 ## 8. Provisionnement
 
@@ -364,6 +388,8 @@ Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe 
 | **Manuelle** | L'opérateur crée la base dans son panneau et saisit les identifiants | Aucun |
 
 ![Ajout d'un club](diagrams/multitenant_ajout_club.png)
+
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#séquence).*
 
 Le retrait d'un club suit trois étapes : désactivation (l'adresse ne répond plus), production de l'archive complète (EF31), puis suppression de la base et des fichiers sur confirmation explicite de l'opérateur (EF20).
 
@@ -405,6 +431,7 @@ Le club d'origine n'a ensuite aucun statut particulier : c'est un club hébergé
 |---|---|---|
 | Plusieurs adresses vers le même code | Alias du domaine web de la plateforme | `server_name` multiples du vhost |
 | Certificats | Let's Encrypt par adresse, via Hestia | certbot par adresse |
+| Restriction de l'adresse de la console (§7) | Domaine web distinct avec modèle nginx personnalisé (`allow`/`deny` ou `auth_basic`) | Bloc `server` dédié avec `allow`/`deny` ou `auth_basic` |
 | Création des bases | Provisionneur Hestia ou manuel | Provisionneur MySQL ou manuel |
 | Tâches planifiées | Cron du compte Hestia | Cron de l'utilisateur du service |
 
