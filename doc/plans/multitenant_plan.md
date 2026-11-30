@@ -9,6 +9,7 @@
 | `doc/prds/multitenant_prd.md` | Exigences, dont EF10 (fichiers jamais servis directement), EF32 (instance indépendante inchangée sans configuration), EF38 (stockage hors web pour les instances indépendantes), EF40 (GVV fonctionne sans l'opération serveur) |
 | `doc/design_notes/multitenant_design.md` | **Conception de référence** |
 | `doc/design_notes/multitenant_detailed_design.md` | Conception détaillée (CD) : sortie des répertoires de travail de la racine web |
+| `doc/design_notes/format_sauvegarde.md` | Format des sauvegardes et règles de restauration |
 | `doc/security/exposition_directe_uploads.md` | Advisory de sécurité : faille critique, correctifs intérimaires déjà déployés, imprévisibilité des noms de fichiers par catégorie |
 | `doc/features/Backup.md`, `doc/design_notes/sauvegarde_hors_site_design.md` | Sauvegardes locales et hors site |
 | `doc/plans/attachments_improvement_plan.md` | Historique du sous-système pièces jointes |
@@ -226,6 +227,7 @@ Livre O4 et O5.
 - **Journaux** : `current_logfile()`, `helloasso_log_file`, lecture des journaux dans `admin.php`.
 - **Veille** : `Newsletter_files` prend sa racine dans `gvv_storage_path('newsletter/')` ; `newsletter_storage_path` devient relatif.
 - **Temporaires** : tous les `/tmp/…` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid()`). `uploads/restore/` reste au même endroit dans ce lot ; son passage dans `tmp/restore/` se fait au déplacement physique (lot 2).
+- **Restauration** : le répertoire de travail est vidé après chaque restauration, en succès comme en échec (archive copiée, zip déchiffré, sous-répertoires extraits) ; la restauration des fichiers ne vide plus `uploads/` avant d'avoir validé l'archive ([format_sauvegarde.md](../design_notes/format_sauvegarde.md) §4, règles 2 et 3).
 - **Divers** : fichiers restants du §3.4.1, dont `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`) et `config/attachments.php`.
 - **Validation** : test garde-fou §3.7.6 ; `php -l` sur tous les fichiers modifiés.
 
@@ -375,7 +377,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - Une entrée cron par tâche, passant par l'orchestrateur (§10, EF3).
 - Sauvegardes et envoi hors site par club, rétention et surveillance par dossier (§10, EF29, EF30).
 - Clé de sauvegarde par club et chiffrement des sauvegardes automatiques (§10, EF35 à EF37) ; écran de consultation et de téléchargement de la clé de sauvegarde par l'administrateur du club (§5, EF36).
-- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php` ; répertoire de configuration du club, clés comprises, inclus dans l'archive de sauvegarde de la base et restauré avec elle ; anciennes sauvegardes acceptées (§5, EF44, EF45). Utile aussi aux instances indépendantes.
+- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php` ; format 2 de la sauvegarde de la base : manifeste, répertoire de configuration du club, clés comprises, liste fermée d'entrées, compatibilité avec les versions qui ne connaissent que le format 1 ; anciennes sauvegardes acceptées (§5, EF44, EF45, [format_sauvegarde.md](../design_notes/format_sauvegarde.md) §5). Utile aussi aux instances indépendantes.
 
 ### Lot 6 — Conversion d'une instance indépendante
 

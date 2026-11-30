@@ -1,6 +1,6 @@
 # Design : Sauvegarde Hors-Site des Backups
 
-Complète `doc/prds/sauvegarde_hors_site_prd.md`, qui définit les exigences produit. Ce document ne les répète pas et se concentre sur le positionnement architectural du mécanisme et sur la question centrale : ce mécanisme doit-il être développé comme partie du projet GVV, ou peut-il être entièrement couvert par des outils externes ?
+Complète `doc/prds/sauvegarde_hors_site_prd.md`, qui définit les exigences produit. Le format des fichiers envoyés est décrit dans [format_sauvegarde.md](format_sauvegarde.md). Ce document ne les répète pas et se concentre sur le positionnement architectural du mécanisme et sur la question centrale : ce mécanisme doit-il être développé comme partie du projet GVV, ou peut-il être entièrement couvert par des outils externes ?
 
 ## 1. Positionnement architectural
 
