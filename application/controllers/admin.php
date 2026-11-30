@@ -371,7 +371,11 @@ class Admin extends MY_Controller {
         }
 
         $this->load->library('unzip');
-        $this->unzip->extract($dest, $upload_path);
+        if ($this->unzip->extract($dest, $upload_path) === FALSE) {
+            $error = array('error' => 'Archive de sauvegarde refusée : ' . html_escape($this->unzip->error_string('', ' ')), 'erase_db' => 1);
+            load_last_view('admin/restore_form', $error);
+            return;
+        }
 
         $sqlfiles = glob($upload_path . '*.sql');
         if (empty($sqlfiles)) {
@@ -593,7 +597,14 @@ class Admin extends MY_Controller {
             }
 
             // Les fichiers standards de backup sont des zip même sous Linux
-            $this->unzip->extract($filename, $upload_path);
+            if ($this->unzip->extract($filename, $upload_path) === FALSE) {
+                $error = array(
+                    'error' => 'Archive de sauvegarde refusée : ' . html_escape($this->unzip->error_string('', ' ')),
+                    'erase_db' => 1
+                );
+                load_last_view('admin/restore_form', $error);
+                return;
+            }
 
             // $sqlfile = str_replace('.zip', '.sql', $orig_name);
             $sqlfiles = glob($upload_path . '*.sql');
