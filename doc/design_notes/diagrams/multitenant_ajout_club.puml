@@ -7,15 +7,16 @@ participant "Registre des clubs" as reg
 participant "Orchestrateur" as orch
 database "Base du club" as db
 
-op -> console : identifiant, adresses,\npremier administrateur
+op -> console : identifiant, adresses, premier administrateur\n(identifiant, email, mot de passe)
 console -> reg : vérifie identifiant\net adresses libres
 console -> prov : créer base + utilisateur MySQL
 prov --> console : identifiants
-console -> reg : crée clubs/<club>/\n(statut « en préparation »)
+console -> reg : crée clubs/<club>/ (statut « en préparation ») :\nclub_plateforme.php, configuration issue des modèles,\nclés de session, de sauvegarde et de données
+console -> db : schéma initial
 console -> orch : migrer le club au niveau courant
 orch -> db : migrations
 orch --> console : compte rendu
 console -> db : premier administrateur
 console -> reg : statut « actif »
-console --> op : club accessible ;\nreste à faire : DNS / certificat\nsi non automatisés
+console --> op : club accessible ; clé de sauvegarde\naffichée une fois ; reste à faire :\nDNS / certificat si non automatisés
 @enduml

@@ -13,7 +13,7 @@ PRD : [multitenant_prd.md](../prds/multitenant_prd.md). Les termes « instance i
 5. **La plateforme de gestion des tenants n'est pas un club.** La console opérateur s'exécute dans un contexte « plateforme », sans base de club ni compte de club (EF16, EF18).
 6. **Les clés appartiennent au club et voyagent avec ses données.** Les clés qui chiffrent des données du club sont incluses dans sa sauvegarde, de sorte qu'une sauvegarde restaurée seule donne un club qui fonctionne. Seule la clé de sauvegarde reste hors des sauvegardes, et l'administrateur du club peut la récupérer (§5, EF36, EF44).
 
-Limite assumée : tous les clubs tournent sous un même utilisateur système et un même pool PHP. Les clubs ne sont pas isolés au niveau du système, mais par GVV et par MySQL.
+Limite assumée : tous les clubs tournent sous un même utilisateur système, ce qu'impose un compte d'hébergement unique (PRD §8). Les clubs ne sont pas isolés au niveau du système, mais par GVV et par MySQL. Les principes 3 et 4 protègent contre une sauvegarde ou une URL piégée, pas contre une exécution de code : une exécution de code arbitraire dans un seul club permet de lire les fichiers de tous les clubs et de la plateforme, donc d'accéder à toutes les bases et à toutes les clés.
 
 ## 2. Vue d'ensemble
 
@@ -79,6 +79,8 @@ Tout accès à un fichier de configuration passe par le répertoire de configura
 
 La configuration unifiée ([configuration_unifiee_design.md](configuration_unifiee_design.md)) écrit ses paramètres stockés dans des fichiers dans le répertoire de configuration du contexte, ce qui ne demande aucun changement de son modèle.
 
+**La configuration fait partie des sauvegardes.** La sauvegarde de la base est une archive qui contient le dump et tout le répertoire de configuration du club, et la restauration remet les deux ensemble (EF45). `club_plateforme.php`, qui définit le club sur la plateforme, n'en fait pas partie (EF14). Une sauvegarde plus ancienne, sans configuration, est restaurée en laissant la configuration en place.
+
 ### Clés du club
 
 Un club a quatre clés. Il est propriétaire de toutes celles qui protègent ses données, quel que soit son nombre de sections.
@@ -90,7 +92,7 @@ Un club a quatre clés. Il est propriétaire de toutes celles qui protègent ses
 | Clé de sauvegarde | sauvegardes de base et de fichiers | `club_plateforme.php` ; instance indépendante : `application/config/backup_key.php` | non, elle les chiffre | consultation et téléchargement |
 | Clé de session | sessions et cookies | `club_plateforme.php` ; instance indépendante : `config.php` | non, aucune donnée n'en dépend | aucun |
 
-* **Clés de données.** Elles sont dans un fichier du club et jamais dans une table : une fuite de la base seule ne livre pas les clés des secrets qu'elle contient. La sauvegarde de la base est une archive qui contient le dump et `cles_donnees.php` ; la restauration remet les deux ensemble, si bien que les données restaurées sont lisibles sur n'importe quel serveur (EF44). Une sauvegarde plus ancienne, sans ce fichier, est restaurée avec les clés déjà en place (EF37). Restaurer ces clés ne change pas ce qui définit le club sur la plateforme (EF14) : une sauvegarde piégée ne remplace que les clés de ce même club.
+* **Clés de données.** Elles sont dans un fichier du club et jamais dans une table : une fuite de la base seule ne livre pas les clés des secrets qu'elle contient. `cles_donnees.php` est dans le répertoire de configuration, donc dans l'archive de sauvegarde de la base : les données restaurées sont lisibles sur n'importe quel serveur (EF44). Une sauvegarde plus ancienne, sans ce fichier, est restaurée avec les clés déjà en place (EF37). Restaurer ces clés ne change pas ce qui définit le club sur la plateforme (EF14) : une sauvegarde piégée ne remplace que les clés de ce même club.
 * **Clé de sauvegarde.** Un écran réservé à l'administrateur du club l'affiche et la télécharge, après nouvelle saisie de son mot de passe ; chaque accès est journalisé. Ni cet écran ni une restauration ne peut la modifier. Son renouvellement se fait en ligne de commande, par l'opérateur (EF36).
 
 ## 6. Répertoires de travail hors de l'arborescence web
@@ -102,9 +104,10 @@ Situation actuelle, gains de sécurité, arborescence cible, mécanisme, exemple
 ## 7. Console opérateur et contexte plateforme
 
 * La console est servie sur une adresse dédiée déclarée dans `plateforme.php`. Cette adresse n'est celle d'aucun club.
-* Dans le contexte plateforme, les chargements automatiques propres aux clubs (base, session de club, modèle des membres) ne sont pas faits. La console a sa propre authentification et sa propre session, stockée dans `plateforme/sessions/`.
+* La liste des chargements automatiques dépend du type de contexte. Dans le contexte plateforme, ceux qui sont propres aux clubs (base, session de club, DX_Auth, modèle des membres) ne sont pas faits. La console a sa propre authentification et sa propre session, stockée dans `plateforme/sessions/`.
 * La console ne dépend donc d'aucune table de club. Si elle reposait sur les sessions ou les utilisateurs d'un club, un administrateur de ce club pourrait s'en ouvrir l'accès en restaurant une base modifiée (EF18).
-* Les fonctions système, réservées aujourd'hui aux `dev_users`, sont absentes des contextes club en hébergement commun (EF16). Elles restent disponibles en instance indépendante.
+* Les fonctions système, réservées aujourd'hui aux `dev_users`, sont absentes des contextes club en hébergement commun (EF16). Elles restent disponibles en instance indépendante. Comme `dev_users` désigne des logins et se trouve dans la configuration du club, c'est le type de contexte qui force le statut de développeur à faux, quelle que soit cette configuration.
+* L'installeur web (`install/`) est servi sans passer par `index.php`, donc sans résolution du club, et il écrit dans `application/config/`. Il refuse de fonctionner dès qu'une racine de données existe ; la création d'un club passe par la console ou la ligne de commande.
 
 **Accès à la console (EF18).** Le contexte plateforme n'a ni base d'utilisateurs, ni messagerie, ni système d'authentification de club. Tout ce qui protège la console est donc dans le répertoire de la plateforme, et deux barrières indépendantes s'empilent :
 
@@ -136,7 +139,20 @@ Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe 
 
 *Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#séquence).*
 
-Le retrait d'un club suit trois étapes : désactivation (l'adresse ne répond plus), production de l'archive complète, remise au club avec sa clé de sauvegarde (EF31), puis suppression de la base et des fichiers sur confirmation explicite de l'opérateur (EF20).
+* **Base initiale.** Comme l'installeur, la création charge le schéma initial (`install/gvv_init.sql`), puis l'orchestrateur applique les migrations jusqu'au niveau courant.
+* **Premier administrateur.** Comme dans l'installeur, l'opérateur saisit son identifiant, son email et son mot de passe, et les lui transmet. Aucun compte n'est attribué à la première personne qui se connecte : entre l'ouverture de l'adresse et cette connexion, n'importe qui pourrait prendre le club.
+* **Configuration et clés.** Les fichiers de configuration du club sont créés à partir des modèles `*.example.php`, et ses clés sont générées (§5). La clé de sauvegarde est affichée une fois à l'opérateur (§10).
+
+**Retrait d'un club (EF20, EF31).**
+
+1. Désactivation : l'adresse ne répond plus.
+2. Dernière sauvegarde complète.
+3. Remise au club de ce qui lui permet de réinstaller une instance indépendante ailleurs, ou de reprendre ses données dans un autre système :
+   * le contenu de son dossier hors site, avec toutes les sauvegardes conservées ; chaque sauvegarde de la base contient sa configuration et ses clés de données (§5) ;
+   * sa clé de sauvegarde ;
+   * le niveau de version de GVV et de sa base, pour installer une version compatible ;
+   * une procédure de déchiffrement avec des outils standard (`openssl`) : déchiffrement des sauvegardes, puis des secrets chiffrés en base avec les clés de données.
+4. Sur confirmation explicite de l'opérateur : suppression de la base, des fichiers et du dossier hors site.
 
 ## 9. Migrations multi-clubs
 
@@ -153,7 +169,7 @@ Le retrait d'un club suit trois étapes : désactivation (l'adresse ne répond p
 **Chiffrement par club (EF35 à EF37).** Aujourd'hui, seule la sauvegarde manuelle depuis l'interface peut être chiffrée, avec une phrase secrète saisie ou la `passphrase` de la configuration. Les sauvegardes automatiques (`tools/autobackup.py`, `tools/autobackup_media.py`) et leur envoi hors site par rclone ne le sont pas.
 
 * Chaque club a une clé de sauvegarde, rangée comme indiqué au §5. Pour une instance indépendante, `application/config/backup_key.php` n'est pas suivi par git, il est en lecture seule pour le serveur web et ignoré par les écrans de configuration. La clé n'est donc ni dans la base, ni dans les sauvegardes, ni modifiable depuis GVV ; l'administrateur du club peut la consulter et la télécharger (EF36).
-* La sauvegarde de la base contient les clés de données du club (§5, EF44).
+* La sauvegarde de la base contient la configuration du club, dont ses clés de données (§5, EF44, EF45).
 * Les sauvegardes automatiques de base et de fichiers sont chiffrées avant d'être écrites dans `backups/`. L'envoi hors site ne transporte donc que des fichiers chiffrés.
 * Le chiffrement réutilise `encrypt_file()` (AES-256-CBC, PBKDF2) en passant la clé par un descripteur ou une variable d'environnement, et non plus sur la ligne de commande d'`openssl`, où elle est visible dans la liste des processus.
 * La restauration déchiffre avec la clé du club. Elle accepte toujours les sauvegardes non chiffrées et celles chiffrées avec une phrase secrète saisie (EF37). Pour une sauvegarde venant d'un autre serveur (EF33), l'opérateur ou l'administrateur du club fournit la clé de sauvegarde d'origine ; les clés de données viennent de l'archive.
