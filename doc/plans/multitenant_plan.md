@@ -358,12 +358,14 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - Résolveur de club et contexte de club au point d'entrée ; `GVV_TENANT` en ligne de commande (§4).
 - Indirection par l'identifiant du club dans `Gvv_storage` (CD §1.4) ; base et utilisateur MySQL propres au club ; session et clé de session propres au club.
 - Configuration lue dans le répertoire du contexte, y compris les accès directs (`Secret_box`, clé HelloAsso) ; `GVV_HELLOASSO_CRYPTO_KEY` ignorée en hébergement commun ; `DX_website_name` et repli `HTTP_HOST` de `compta.php` remplacés par l'adresse principale (§4, §5).
-- Fonctions système absentes des contextes club en hébergement commun (EF16).
+- Fonctions système absentes des contextes club en hébergement commun : statut de développeur forcé à faux par le type de contexte (EF16).
+- Chargements automatiques selon le type de contexte ; installeur web bloqué dès qu'une racine de données existe (§7).
 
 ### Lot 4 — Console opérateur, registre des clubs, provisionnement
 
 - Contexte plateforme, authentification et session propres, protection contre les essais répétés, journal des actions (§7, EF18).
-- Registre des clubs : ajout, modification, retrait en trois temps (§8, EF20, EF31).
+- Registre des clubs : ajout (schéma initial, migrations, configuration issue des modèles, clés, premier administrateur saisi par l'opérateur), modification, retrait avec remise des sauvegardes, y compris hors site, et de la clé, puis suppression sur confirmation (§8, EF19, EF20, EF31).
+- Procédure de déchiffrement remise au club : sauvegardes, puis secrets chiffrés en base (§8, EF31).
 - Provisionneurs Hestia, MySQL et manuel (§8).
 - Déploiement : alias, certificats, restriction de l'adresse de la console (§12).
 
@@ -373,7 +375,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - Une entrée cron par tâche, passant par l'orchestrateur (§10, EF3).
 - Sauvegardes et envoi hors site par club, rétention et surveillance par dossier (§10, EF29, EF30).
 - Clé de sauvegarde par club et chiffrement des sauvegardes automatiques (§10, EF35 à EF37) ; écran de consultation et de téléchargement de la clé de sauvegarde par l'administrateur du club (§5, EF36).
-- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php`, incluses dans l'archive de sauvegarde de la base et restaurées avec elle ; anciennes sauvegardes acceptées (§5, EF44). Utile aussi aux instances indépendantes.
+- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php` ; répertoire de configuration du club, clés comprises, inclus dans l'archive de sauvegarde de la base et restauré avec elle ; anciennes sauvegardes acceptées (§5, EF44, EF45). Utile aussi aux instances indépendantes.
 
 ### Lot 6 — Conversion d'une instance indépendante
 
