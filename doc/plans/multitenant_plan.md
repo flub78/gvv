@@ -8,6 +8,7 @@
 |---|---|
 | `doc/prds/multitenant_prd.md` | Exigences, dont EF10 (fichiers jamais servis directement), EF32 (instance indépendante inchangée sans configuration), EF38 (stockage hors web pour les instances indépendantes), EF40 (GVV fonctionne sans l'opération serveur) |
 | `doc/design_notes/multitenant_design.md` | **Conception de référence** |
+| `doc/design_notes/multitenant_detailed_design.md` | Conception détaillée (CD) : sortie des répertoires de travail de la racine web |
 | `doc/security/exposition_directe_uploads.md` | Advisory de sécurité : faille critique, correctifs intérimaires déjà déployés, imprévisibilité des noms de fichiers par catégorie |
 | `doc/features/Backup.md`, `doc/design_notes/sauvegarde_hors_site_design.md` | Sauvegardes locales et hors site |
 | `doc/plans/attachments_improvement_plan.md` | Historique du sous-système pièces jointes |
@@ -18,9 +19,9 @@ La première étape sort les répertoires de travail de l'arborescence web. Elle
 
 | Lot | Contenu | Conception | État |
 |---|---|---|---|
-| **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | §6.6 phases 1 à 3 | détaillé (§3) |
-| 2 | Déplacement physique et opérations serveur, scripts externes | §6.6 phases 4 et 5, §14 | esquissé (§4) |
-| 3 | Résolution du club et isolation | §3 à §5, §6.4 | esquissé (§4) |
+| **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | CD §1.6 phases 1 à 3 | détaillé (§3) |
+| 2 | Déplacement physique et opérations serveur, scripts externes | CD §1.6 phases 4 et 5, §14 | esquissé (§4) |
+| 3 | Résolution du club et isolation | §3 à §5, CD §1.4 | esquissé (§4) |
 | 4 | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | esquissé (§4) |
 | 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§4) |
 | 6 | Conversion d'une instance indépendante | §11 | esquissé (§4) |
@@ -33,7 +34,7 @@ Les lots 1 et 2 sont utiles seuls, aux instances indépendantes. Chaque lot est 
 
 ### 3.1 Périmètre dans la migration
 
-La conception découpe la sortie des répertoires de travail en cinq phases (note de conception §6.6) :
+La conception découpe la sortie des répertoires de travail en cinq phases (conception détaillée §1.6) :
 
 | Phase | Contenu | Lot |
 |---|---|---|
@@ -148,7 +149,7 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 
 ### 3.5 Architecture cible du lot
 
-La conception détaillée est dans la note de conception §6.4. Résumé de ce que le lot 1 met en place :
+Le mécanisme est décrit en conception détaillée §1.4. Résumé de ce que le lot 1 met en place :
 
 - **Pointeur** `application/config/paths.php`, non versionné (`paths.example.php` versionné). Il renvoie un tableau `data_root` + `club`. Absent : mode historique. Il ne contient aucun secret.
 - **`Gvv_storage`**, chargeable avant CodeIgniter (`config.php` en a besoin pour `log_path`). C'est la seule classe qui connaît l'arborescence :
@@ -175,9 +176,9 @@ Indépendantes du reste, à faire en premier.
 
 #### Étape 1 — Cadrage et filet de tests (0,5 j)
 
-- Pas de nouvelle note de conception : `multitenant_design.md` §6 fait foi.
+- Pas de nouvelle note de conception : `multitenant_detailed_design.md` §1 fait foi.
 - Vérifier les colonnes « à vérifier » du §3.4.3 sur une copie de production.
-- Recenser les tests existants qui touchent aux fichiers (liste de départ dans la note de conception §6.7) et mesurer la couverture de départ.
+- Recenser les tests existants qui touchent aux fichiers (liste de départ dans la conception détaillée §1.7) et mesurer la couverture de départ.
 
 #### Étape 2 — Stockage centralisé (1 j)
 
@@ -281,12 +282,12 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 #### 3.7.6 Non-régression transverse
 
 - `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests et migrations, `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `APPPATH.'storage`, `application/logs` dans un chemin, ou une URL `base_url()` vers `uploads/`.
-- Suite complète en mode historique, puis avec une racine temporaire. Tests existants à surveiller : liste de la note de conception §6.7 (dont `FormsFileStorageTest`, `AttachmentStorageFeatureTest`, `ArchivedDocumentsVisibilityTest`, `ProceduresIntegrationTest`, `CartesMemberModelTest`, `LogHelperTest`, `DatabaseRestoreTest`, `CryptoHelperTest`).
+- Suite complète en mode historique, puis avec une racine temporaire. Tests existants à surveiller : liste de la conception détaillée §1.7 (dont `FormsFileStorageTest`, `AttachmentStorageFeatureTest`, `ArchivedDocumentsVisibilityTest`, `ProceduresIntegrationTest`, `CartesMemberModelTest`, `LogHelperTest`, `DatabaseRestoreTest`, `CryptoHelperTest`).
 - Couverture ≥ baseline.
 
 #### 3.7.7 Smoke test Playwright
 
-Scénario `uploads_serving.spec`, plus les smoke tests existants listés dans la note de conception §6.7 :
+Scénario `uploads_serving.spec`, plus les smoke tests existants listés dans la conception détaillée §1.7 :
 
 1. pilote → `archived_documents/my_documents` : la vignette d'un PDF s'affiche (route `thumbnail/<id>` = 200) ;
 2. admin → `archived_documents/page` : idem sur la liste ;
@@ -299,7 +300,7 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 ### 3.8 Documentation
 
 - **`doc/security/exposition_directe_uploads.md`** : `/backups/` fermé en production ; régression des vignettes et XSS `.html` résolues ; phrase secrète retirée de la ligne de commande ; renvoi vers ce plan et vers la note de conception multi-clubs pour le déplacement physique.
-- **`doc/design_notes/multitenant_design.md`** : mise à jour seulement si l'implémentation s'écarte de §6.4.
+- **`doc/design_notes/multitenant_detailed_design.md`** : mise à jour seulement si l'implémentation s'écarte de §1.4.
 - **`doc/features/Backup.md`** : la phrase secrète n'apparaît plus dans la liste des processus.
 - **Documentation utilisateur** : aucun changement visible attendu (mêmes écrans, mêmes vignettes, mêmes téléchargements). À confirmer au smoke test ; si un écran change, mettre à jour le guide concerné.
 - **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§5).
@@ -347,15 +348,15 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 ### Lot 2 — Déplacement physique et opérations serveur
 
 - Registre des opérations serveur dans `application/operations/`, état constaté sur le serveur, signalement à côté de l'état des migrations (§14, EF39 à EF43).
-- Opération `001_stockage_hors_racine_web` et script `bin/gvv_storage_move.php` : contrôles préalables, inventaires avant/après, bascule atomique de `paths.php`, contrôle en ligne, `--dry-run` et `--rollback` (§6.6 phase 4).
-- Commande `php index.php paths <type>` et adaptation des scripts externes : sauvegardes automatiques, envoi hors site, restauration des médias, installation, mise à jour, Ansible (§6.6 phase 5).
+- Opération `001_stockage_hors_racine_web` et script `bin/gvv_storage_move.php` : contrôles préalables, inventaires avant/après, bascule atomique de `paths.php`, contrôle en ligne, `--dry-run` et `--rollback` (CD §1.6 phase 4).
+- Commande `php index.php paths <type>` et adaptation des scripts externes : sauvegardes automatiques, envoi hors site, restauration des médias, installation, mise à jour, Ansible (CD §1.6 phase 5).
 - Exécution sur gvv.net, puis sur les instances indépendantes au moment choisi par chaque opérateur.
 
 ### Lot 3 — Résolution du club et isolation
 
 - Racine de données `plateforme/` et `clubs/<club>/`, `club_plateforme.php`, `adresses.php` (§3, §5).
 - Résolveur de club et contexte de club au point d'entrée ; `GVV_TENANT` en ligne de commande (§4).
-- Indirection par l'identifiant du club dans `Gvv_storage` (§6.4) ; base et utilisateur MySQL propres au club ; session et clé propres au club.
+- Indirection par l'identifiant du club dans `Gvv_storage` (CD §1.4) ; base et utilisateur MySQL propres au club ; session et clé propres au club.
 - Fonctions système absentes des contextes club en hébergement commun (EF16).
 
 ### Lot 4 — Console opérateur, registre des clubs, provisionnement
