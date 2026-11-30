@@ -1,6 +1,4 @@
-# Plan de développement — Sortie des répertoires de travail de l'arborescence web
-
-## Lot 1 : stockage centralisé, références relatives, service de fichiers
+# Plan de développement — Hébergement multi-clubs
 
 ---
 
@@ -8,13 +6,34 @@
 
 | Document | Rôle |
 |---|---|
-| `doc/security/exposition_directe_uploads.md` | Advisory de sécurité : faille critique, correctifs intérimaires déjà déployés |
-| `doc/prds/multitenant_prd.md` | Exigences EF10 (fichiers jamais servis directement), EF32 (instance indépendante inchangée sans configuration), EF38 (stockage hors web pour les instances indépendantes), EF40 (GVV fonctionne sans l'opération serveur) |
-| `doc/design_notes/multitenant_design.md` | **Conception de référence** : §6 (répertoires de travail hors racine web), §14 (opérations serveur) |
+| `doc/prds/multitenant_prd.md` | Exigences, dont EF10 (fichiers jamais servis directement), EF32 (instance indépendante inchangée sans configuration), EF38 (stockage hors web pour les instances indépendantes), EF40 (GVV fonctionne sans l'opération serveur) |
+| `doc/design_notes/multitenant_design.md` | **Conception de référence** |
+| `doc/security/exposition_directe_uploads.md` | Advisory de sécurité : faille critique, correctifs intérimaires déjà déployés, imprévisibilité des noms de fichiers par catégorie |
 | `doc/features/Backup.md`, `doc/design_notes/sauvegarde_hors_site_design.md` | Sauvegardes locales et hors site |
 | `doc/plans/attachments_improvement_plan.md` | Historique du sous-système pièces jointes |
 
-La conception découpe la migration en cinq phases (§6.6 de la note) :
+## 2. Découpage en lots
+
+La première étape sort les répertoires de travail de l'arborescence web. Elle sert d'abord la sécurité des instances indépendantes, et elle est la condition de l'isolation des fichiers entre clubs. Les lots suivants construisent l'hébergement commun.
+
+| Lot | Contenu | Conception | État |
+|---|---|---|---|
+| **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | §6.6 phases 1 à 3 | détaillé (§3) |
+| 2 | Déplacement physique et opérations serveur, scripts externes | §6.6 phases 4 et 5, §14 | esquissé (§4) |
+| 3 | Résolution du club et isolation | §3 à §5, §6.4 | esquissé (§4) |
+| 4 | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | esquissé (§4) |
+| 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§4) |
+| 6 | Conversion d'une instance indépendante | §11 | esquissé (§4) |
+
+Les lots 1 et 2 sont utiles seuls, aux instances indépendantes. Chaque lot est détaillé au moment où il démarre.
+
+---
+
+## 3. Lot 1 — Sortie des répertoires de travail : stockage centralisé, références relatives, service de fichiers
+
+### 3.1 Périmètre dans la migration
+
+La conception découpe la sortie des répertoires de travail en cinq phases (note de conception §6.6) :
 
 | Phase | Contenu | Lot |
 |---|---|---|
@@ -28,9 +47,9 @@ Le lot 1 ne déplace aucun fichier. Sans `paths.php`, toutes les instances garde
 
 Les correctifs intérimaires sont **déjà en place** (à ne pas refaire) : `.htaccess` dans `uploads/`, `uploads/documents/`, `uploads/restore/`, `backups/` ; règle nginx `location ^~` pour `/uploads/documents/` et `/uploads/restore/` en production. Le lot 1 les rend redondants, et ils sont conservés.
 
----
+L'aléa présent dans le nom de certains fichiers (advisory §4.1) ne dispense pas de la migration : il limite l'exposition sans la supprimer, et plusieurs catégories n'en ont pas.
 
-## 2. Problème à résoudre
+### 3.2 Problème à résoudre
 
 `uploads/`, `backups/`, `application/logs/` et `application/storage/` sont sous la racine web. Le serveur sert tout fichier existant sans passer par l'application : les contrôles d'accès PHP sont contournables par URL directe, et `backups/` expose des sauvegardes complètes de la base. En production, `/backups/` n'est pas encore couvert par une règle nginx.
 
@@ -45,11 +64,9 @@ Conséquences déjà visibles du correctif intérimaire : vignettes des document
 
 Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decrypt_file()` passent la phrase secrète des sauvegardes sur la ligne de commande d'`openssl`, où elle est visible dans la liste des processus.
 
----
+### 3.3 Objectifs du lot
 
-## 3. Objectifs du lot
-
-### Dans le périmètre
+#### Dans le périmètre
 
 - **O0** — Fermer immédiatement l'exposition de `/backups/` en production par une règle nginx.
 - **O1** — Introduire le stockage centralisé : `Gvv_storage`, pointeur facultatif `application/config/paths.php`, helpers. Sans pointeur, chaque type de fichier résout exactement vers son emplacement actuel.
@@ -60,18 +77,16 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 - **O6** — Enregistrer en base des références relatives à la racine de leur type. Accepter de façon permanente les formes historiques, que réintroduit la restauration d'une ancienne sauvegarde.
 - **O7** — Ne plus passer la phrase secrète des sauvegardes sur la ligne de commande.
 
-### Hors périmètre (lot 2 et suivants)
+#### Hors périmètre (lots suivants)
 
-- Registre des opérations serveur et opération `001_stockage_hors_racine_web` : script de déplacement, inventaires, retour arrière (note de conception §6.6 phase 4, §14).
-- Adaptation des scripts externes (`tools/autobackup*.py`, `tools/rclone_offsite_upload.sh`, `bin/restore_media.sh`, `bin/forms-push.sh`, `scripts/*`, installation, Ansible).
-- Chiffrement des sauvegardes automatiques avec une clé par club (EF35 à EF37).
-- Tout ce qui relève du multi-clubs : résolveur de club, registre, console.
+- Registre des opérations serveur et opération `001_stockage_hors_racine_web` : script de déplacement, inventaires, retour arrière (lot 2).
+- Adaptation des scripts externes (lot 2).
+- Chiffrement des sauvegardes automatiques avec une clé par club, EF35 à EF37 (lot 5).
+- Tout ce qui relève du multi-clubs : résolveur de club, registre, console (lots 3 et 4).
 
----
+### 3.4 État des lieux technique
 
-## 4. État des lieux technique
-
-### 4.1 Chemins écrits en dur (O2)
+#### 3.4.1 Chemins écrits en dur (O2)
 
 | Zone | Fichiers principaux (occurrences) |
 |---|---|
@@ -92,7 +107,7 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 
 À **ne pas toucher** : `application/migrations/044_procedures.php`, les fichiers de configuration non versionnés, `captcha/` et le cache de phpqrcode (communs, sans donnée de club).
 
-### 4.2 URL web directes (O3 / O4)
+#### 3.4.2 URL web directes (O3 / O4)
 
 | # | Emplacement | Contenu | Route contrôleur cible | Contrôle d'accès |
 |---|---|---|---|---|
@@ -107,7 +122,7 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 
 **Déjà servis par contrôleur — aucune modification** : `motd/media/$id`, `forms_admin/submission_file/...`, `procedures/download/...`, `archived_documents/preview|download/...`.
 
-### 4.3 Références enregistrées en base (O6)
+#### 3.4.3 Références enregistrées en base (O6)
 
 | Forme actuelle | Colonnes | Forme canonique |
 |---|---|---|
@@ -118,12 +133,12 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 
 À vérifier au cadrage : `configuration.file`, `motd_media.filename`, `acceptance_signatures.file_path`, `acceptance_items.pdf_path`, `vols_decouverte.pdf_path`, `membres.signature_path`, `events.signature_path` (vides sur gvv.net).
 
-### 4.4 XSS stockée (O5)
+#### 3.4.4 XSS stockée (O5)
 
 - `controllers/archived_documents.php` : `allowed_types` contient `html|htm` (`formValidation`, `edit_docValidation`).
 - `preview()` émet le `Content-Type` détecté + `Content-Disposition: inline` : un `.html` déposé s'exécute dans l'origine du site.
 
-### 4.5 Phrase secrète sur la ligne de commande (O7)
+#### 3.4.5 Phrase secrète sur la ligne de commande (O7)
 
 | Emplacement | Usage |
 |---|---|
@@ -131,11 +146,9 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 | `bin/restore_media.sh` | `-pass "pass:$PASSPHRASE"` |
 | `bin/init_test_database.sh` | `-pass pass:"$GVV_TEST_DB_PASSPHRASE"` |
 
----
+### 3.5 Architecture cible du lot
 
-## 5. Architecture cible du lot
-
-La conception détaillée est dans `doc/design_notes/multitenant_design.md` §6.4. Résumé de ce que le lot 1 met en place :
+La conception détaillée est dans la note de conception §6.4. Résumé de ce que le lot 1 met en place :
 
 - **Pointeur** `application/config/paths.php`, non versionné (`paths.example.php` versionné). Il renvoie un tableau `data_root` + `club`. Absent : mode historique. Il ne contient aucun secret.
 - **`Gvv_storage`**, chargeable avant CodeIgniter (`config.php` en a besoin pour `log_path`). C'est la seule classe qui connaît l'arborescence :
@@ -148,41 +161,39 @@ La conception détaillée est dans `doc/design_notes/multitenant_design.md` §6.
 - **`File_response`** : seule brique qui envoie un fichier au navigateur, appelée après le contrôle des droits par le contrôleur du module. Elle résout par `Gvv_storage::resoudre()`, renvoie 404 si le fichier est absent, et émet les en-têtes : `Content-Type` explicite ; `inline` seulement pour `image/*` et `application/pdf`, sinon `attachment` ; `Cache-Control: private` ; `ETag` sur `filemtime+size` avec réponse `304`.
 - **Helper `attachment()`** : signature étendue `attachment($id, $filename, $url = "", $thumb_url = null)`. Plus aucune URL construite avec `base_url()`.
 
----
-
-## 6. Découpage en étapes
+### 3.6 Étapes
 
 > Estimations en jours-personne (j). Développeur unique connaissant GVV.
 
-### Étape 0 — Mesures immédiates (0,5 j) ⭐
+#### Étape 0 — Mesures immédiates (0,5 j) ⭐
 
 Indépendantes du reste, à faire en premier.
 
 - **Production, à la main par l'opérateur** : ajouter dans l'include nginx personnalisé une règle `location ^~ /backups/ { deny all; }`, à côté de celles de `/uploads/documents/` et `/uploads/restore/`. Recharger nginx, puis vérifier qu'une URL `/backups/<fichier>.zip` connue répond 403. L'agent n'a pas accès au serveur de production : il fournit la règle et la vérification.
 - **Phrase secrète (O7)** : `encrypt_file()` et `decrypt_file()` transmettent la phrase à `openssl` par une variable d'environnement du processus (`-pass env:…`) ou un descripteur (`-pass fd:…`), jamais dans les arguments. Même correction dans `bin/restore_media.sh` et `bin/init_test_database.sh`. Le format chiffré ne change pas : les sauvegardes existantes restent déchiffrables.
-- **Tests** : §7.1.
+- **Tests** : §3.7.1.
 
-### Étape 1 — Cadrage et filet de tests (0,5 j)
+#### Étape 1 — Cadrage et filet de tests (0,5 j)
 
 - Pas de nouvelle note de conception : `multitenant_design.md` §6 fait foi.
-- Vérifier les colonnes « à vérifier » du §4.3 sur une copie de production.
+- Vérifier les colonnes « à vérifier » du §3.4.3 sur une copie de production.
 - Recenser les tests existants qui touchent aux fichiers (liste de départ dans la note de conception §6.7) et mesurer la couverture de départ.
 
-### Étape 2 — Stockage centralisé (1 j)
+#### Étape 2 — Stockage centralisé (1 j)
 
 - `Gvv_storage`, `paths.example.php`, entrée `.gitignore` pour `paths.php`, `gvv_paths_helper.php` dans l'autoload.
 - `config.php` : `log_path` obtenu du stockage.
-- **Validation** : tests §7.2 ; suite complète inchangée (aucun appelant encore modifié).
+- **Validation** : tests §3.7.2 ; suite complète inchangée (aucun appelant encore modifié).
 
-### Étape 3 — Références en base (1,5 j) ⭐
+#### Étape 3 — Références en base (1,5 j) ⭐
 
 Livrée tôt parce qu'elle corrige déjà un défaut : le chemin absolu de `newsletters.draft_path` empêche de restaurer la veille sur un autre serveur.
 
-- Tous les lecteurs des colonnes du §4.3 passent par `Gvv_storage::resoudre()`, et tous les écrivains enregistrent la forme canonique. Cela doit précéder la migration : un lecteur qui utiliserait encore la valeur brute ne trouverait plus le fichier.
+- Tous les lecteurs des colonnes du §3.4.3 passent par `Gvv_storage::resoudre()`, et tous les écrivains enregistrent la forme canonique. Cela doit précéder la migration : un lecteur qui utiliserait encore la valeur brute ne trouverait plus le fichier.
 - Migration CodeIgniter qui réécrit en forme canonique les valeurs reconnues et liste les autres dans son journal. La descente rétablit exactement les valeurs d'origine. Mise à jour de `config/migration.php`.
-- **Tests** : §7.3.
+- **Tests** : §3.7.3.
 
-### Étape 4 — Documents archivés et XSS (1,5 j) ⭐
+#### Étape 4 — Documents archivés et XSS (1,5 j) ⭐
 
 Livre O4 et O5.
 
@@ -192,47 +203,45 @@ Livre O4 et O5.
 - `preview()` : `inline` seulement pour image/PDF, sinon `attachment` + `application/octet-stream`.
 - `allowed_types` : retirer `html|htm`.
 - Chemins de `archived_documents.php` via les helpers.
-- **Tests** : §7.4.
+- **Tests** : §3.7.4.
 
-### Étape 5 — Rendu générique piloté par les métadonnées (2 j)
+#### Étape 5 — Rendu générique piloté par les métadonnées (2 j)
 
 - Route générique `attachments/serve` (ou délégation) pour les cas `image`/`upload_image` de `MetaData.php` : photos de membres, `vue_configuration`, fichiers de configuration. Contrôle d'accès par table/champ, en réutilisant la visibilité existante ; photo de membre = connecté + droit de voir la fiche.
 - `MetaData.php` et `membres_model.php` n'émettent plus d'URL directe ; la photo passe par `membre/photo/$mlogin`.
 - Chemins de `membre.php` et `MetaData.php` via les helpers.
-- **Tests** : §7.5.
+- **Tests** : §3.7.5.
 
-### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j)
+#### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j)
 
 - **Compta** (U5) : route de prévisualisation des justificatifs ; `_attachment_url()` renvoie la route. Chemins de `compta.php` et `rapprochements.php`.
 - **Procédures** (U6) : `procedures/attachment_view` + `.../thumb`, en réutilisant `procedures/download`. Vues `bs_view.php`, `bs_attachments.php`. Chemins de `procedures_model.php` et `procedures.php`.
 - **Cartes membres** (U7) : `cartes_membre/fond/{recto|verso}/$annee` (admin). Chemins de `cartes_membre.php` et `cartes_membre_model.php`.
 - **Images publiques du club** (U8) : contrôleur `public_files`, sans authentification, limité au type `public`. Carrousel des vols de découverte et avion du mois.
-- **Tests** : §7.5.
+- **Tests** : §3.7.5.
 
-### Étape 7 — Chemins restants : journaux, veille, temporaires, divers (2 j)
+#### Étape 7 — Chemins restants : journaux, veille, temporaires, divers (2 j)
 
 - **Journaux** : `current_logfile()`, `helloasso_log_file`, lecture des journaux dans `admin.php`.
 - **Veille** : `Newsletter_files` prend sa racine dans `gvv_storage_path('newsletter/')` ; `newsletter_storage_path` devient relatif.
 - **Temporaires** : tous les `/tmp/…` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid()`). `uploads/restore/` reste au même endroit dans ce lot ; son passage dans `tmp/restore/` se fait au déplacement physique (lot 2).
-- **Divers** : fichiers restants du §4.1, dont `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`) et `config/attachments.php`.
-- **Validation** : test garde-fou §7.6 ; `php -l` sur tous les fichiers modifiés.
+- **Divers** : fichiers restants du §3.4.1, dont `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`) et `config/attachments.php`.
+- **Validation** : test garde-fou §3.7.6 ; `php -l` sur tous les fichiers modifiés.
 
-### Étape 8 — Non-régression, documentation, revue (1,5 j)
+#### Étape 8 — Non-régression, documentation, revue (1,5 j)
 
-- Suite complète `./run-all-tests.sh --coverage` en mode historique, puis une seconde fois avec un `paths.php` pointant vers une racine temporaire préparée par les tests (§7.6).
-- Smoke test Playwright (§7.7).
-- Documentation (§8).
+- Suite complète `./run-all-tests.sh --coverage` en mode historique, puis une seconde fois avec un `paths.php` pointant vers une racine temporaire préparée par les tests (§3.7.6).
+- Smoke test Playwright (§3.7.7).
+- Documentation (§3.8).
 - `/code-review` du diff complet ; corrections.
 
 **Total estimé : ~13 j** (hors aléas). Les étapes 0, 3 et 4 sont livrables et déployables séparément.
 
----
-
-## 7. Stratégie de validation et de test
+### 3.7 Stratégie de validation et de test
 
 Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en français ; tout test touchant la base ou le disque crée ses propres fixtures et nettoie en teardown, y compris sur échec ; aucun fichier ni `.htaccess` laissé derrière.
 
-### 7.1 Mesures immédiates (Étape 0)
+#### 3.7.1 Mesures immédiates (Étape 0)
 
 - `CryptoHelperTest` complété :
   - chiffrer puis déchiffrer redonne le contenu d'origine ;
@@ -240,20 +249,20 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
   - la commande construite ne contient pas la phrase secrète.
 - Production : vérification manuelle du 403 sur `/backups/…`, consignée dans l'advisory.
 
-### 7.2 Stockage (Étape 2)
+#### 3.7.2 Stockage (Étape 2)
 
 - `GvvStorageTest` :
   - mode historique : chaque type résout exactement vers son chemin actuel ;
   - avec pointeur : chemins sous `<racine>/clubs/<club>/<type>/` ;
   - refus : identifiant de club invalide, type inconnu, `..`, chemin absolu, lien symbolique sortant de la racine du type.
 
-### 7.3 Références en base (Étape 3)
+#### 3.7.3 Références en base (Étape 3)
 
 - Résolution : chaque forme historique observée et la forme canonique désignent le même fichier.
 - Migration : montée puis descente sur des lignes de test créées par le test ; les valeurs reprennent exactement leur état d'origine. Les lignes préexistantes sont sauvegardées et restaurées à l'identique.
 - Restauration d'une sauvegarde antérieure à la migration : les fichiers restent accessibles.
 
-### 7.4 Documents archivés (Étape 4)
+#### 3.7.4 Documents archivés (Étape 4)
 
 - `ArchivedDocumentsThumbnailAccessTest` :
   - propriétaire → vignette 200, `image/jpeg` ;
@@ -262,20 +271,20 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
   - `preview()` d'une pièce ni image ni PDF → en-tête `attachment` ;
   - dépôt d'un `.html` refusé avec un message d'erreur.
 
-### 7.5 Rendu générique, compta, procédures, cartes, images publiques (Étapes 5 et 6)
+#### 3.7.5 Rendu générique, compta, procédures, cartes, images publiques (Étapes 5 et 6)
 
 - `MemberPhotoServeTest` : photo accessible connecté, 404 sans photo, refus non authentifié.
 - Rendu `MetaData` d'un champ `image` : la sortie ne contient plus d'URL directe vers `uploads/`.
 - `ProcedureAttachmentAccessTest`, `ComptaAttachmentAccessTest`, `CarteFondAccessTest` : accès autorisé selon les droits du module, refus sinon, refus d'un nom de fichier sortant du répertoire.
 - `PublicFilesTest` : une image publique est servie sans authentification ; un fichier d'un autre type est refusé.
 
-### 7.6 Non-régression transverse
+#### 3.7.6 Non-régression transverse
 
 - `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests et migrations, `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `APPPATH.'storage`, `application/logs` dans un chemin, ou une URL `base_url()` vers `uploads/`.
 - Suite complète en mode historique, puis avec une racine temporaire. Tests existants à surveiller : liste de la note de conception §6.7 (dont `FormsFileStorageTest`, `AttachmentStorageFeatureTest`, `ArchivedDocumentsVisibilityTest`, `ProceduresIntegrationTest`, `CartesMemberModelTest`, `LogHelperTest`, `DatabaseRestoreTest`, `CryptoHelperTest`).
 - Couverture ≥ baseline.
 
-### 7.7 Smoke test Playwright
+#### 3.7.7 Smoke test Playwright
 
 Scénario `uploads_serving.spec`, plus les smoke tests existants listés dans la note de conception §6.7 :
 
@@ -287,23 +296,19 @@ Scénario `uploads_serving.spec`, plus les smoke tests existants listés dans la
 
 En cas d'échec : activer le mode développement dans `index.php`, reproduire, corriger, garder le test.
 
----
-
-## 8. Documentation
+### 3.8 Documentation
 
 - **`doc/security/exposition_directe_uploads.md`** : `/backups/` fermé en production ; régression des vignettes et XSS `.html` résolues ; phrase secrète retirée de la ligne de commande ; renvoi vers ce plan et vers la note de conception multi-clubs pour le déplacement physique.
 - **`doc/design_notes/multitenant_design.md`** : mise à jour seulement si l'implémentation s'écarte de §6.4.
 - **`doc/features/Backup.md`** : la phrase secrète n'apparaît plus dans la liste des processus.
 - **Documentation utilisateur** : aucun changement visible attendu (mêmes écrans, mêmes vignettes, mêmes téléchargements). À confirmer au smoke test ; si un écran change, mettre à jour le guide concerné.
-- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§10).
+- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§5).
 
----
-
-## 9. Critères de succès
+### 3.9 Critères de succès
 
 - **CS1** — Sans `paths.php`, comportement disque identique à l'avant-lot (suite verte, couverture ≥ baseline).
 - **CS2** — Avec un `paths.php` pointant vers une racine temporaire, la suite est également verte.
-- **CS3** — Le garde-fou §7.6 passe : plus aucun chemin écrit en dur ni URL directe vers un fichier de club.
+- **CS3** — Le garde-fou §3.7.6 passe : plus aucun chemin écrit en dur ni URL directe vers un fichier de club.
 - **CS4** — Les références en base sont en forme canonique ; une sauvegarde antérieure restaurée reste fonctionnelle.
 - **CS5** — Les vignettes des documents archivés s'affichent de nouveau (Playwright).
 - **CS6** — Dépôt `.html` refusé ; `preview()` ne rend jamais `inline` un contenu ni image ni PDF (PHPUnit).
@@ -311,9 +316,71 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 - **CS8** — La phrase secrète n'apparaît dans aucune ligne de commande ; les sauvegardes chiffrées existantes se déchiffrent.
 - **CS9** — `/code-review` du diff sans finding bloquant.
 
+### 3.10 Risques
+
+| Risque | Impact | Mitigation |
+|---|---|---|
+| URL directe oubliée (vue rarement rendue) | image cassée en production | garde-fou §3.7.6 ; smoke Playwright sur plusieurs écrans ; recette sur `gvv.net` |
+| Lecteur d'une colonne non adapté avant la migration des références | fichier introuvable | Étape 3 : adapter tous les lecteurs avant la migration ; recherche des colonnes dans tout le code ; la descente de la migration rétablit l'état |
+| Restauration d'une sauvegarde ancienne après la migration | références historiques réintroduites | `resoudre()` accepte les formes historiques de façon permanente ; test §3.7.3 |
+| `MetaData.php` central → régression large | affichage KO sur plusieurs modules | Étape 5 isolée, tests de rendu sur plusieurs tables |
+| Contrôle d'accès d'une nouvelle route trop laxiste ou trop strict | fuite ou blocage | réutiliser les règles d'autorisation du module ; test d'accès négatif systématique |
+| Passage des fichiers statiques par PHP | charge accrue sur les listes avec vignettes | `ETag`/`304`, `Cache-Control: private` ; mesurer sur la liste admin |
+| Journal non écrit si `log_path` mal résolu | perte de diagnostic | test du mode historique sur `log_path` ; vérification à la recette |
+| Autre agent travaillant sur `gvv.net` | conflits | coordination avant recette |
+
+### 3.11 Ressources
+
+- 1 développeur familier de GVV (CodeIgniter 2, sous-système pièces jointes, MetaData).
+- Accès `gvv.net` pour la recette (copie de production).
+- Accès au serveur de production pour l'étape 0 (opérateur).
+- PHP 8.4 (`setenv-php8.sh`).
+- Utilisateurs de test (`bin/create_test_users.sql`).
+- Revue via `/code-review` puis `/create-pr` : le lot modifie plus de 5 fichiers, crée une migration et touche la sécurité.
+
 ---
 
-## 10. Suivi
+## 4. Lots suivants (esquisse)
+
+Contenu tiré de la note de conception. Chaque lot sera détaillé (état des lieux, étapes, tests, critères) au moment où il démarre.
+
+### Lot 2 — Déplacement physique et opérations serveur
+
+- Registre des opérations serveur dans `application/operations/`, état constaté sur le serveur, signalement à côté de l'état des migrations (§14, EF39 à EF43).
+- Opération `001_stockage_hors_racine_web` et script `bin/gvv_storage_move.php` : contrôles préalables, inventaires avant/après, bascule atomique de `paths.php`, contrôle en ligne, `--dry-run` et `--rollback` (§6.6 phase 4).
+- Commande `php index.php paths <type>` et adaptation des scripts externes : sauvegardes automatiques, envoi hors site, restauration des médias, installation, mise à jour, Ansible (§6.6 phase 5).
+- Exécution sur gvv.net, puis sur les instances indépendantes au moment choisi par chaque opérateur.
+
+### Lot 3 — Résolution du club et isolation
+
+- Racine de données `plateforme/` et `clubs/<club>/`, `club_plateforme.php`, `adresses.php` (§3, §5).
+- Résolveur de club et contexte de club au point d'entrée ; `GVV_TENANT` en ligne de commande (§4).
+- Indirection par l'identifiant du club dans `Gvv_storage` (§6.4) ; base et utilisateur MySQL propres au club ; session et clé propres au club.
+- Fonctions système absentes des contextes club en hébergement commun (EF16).
+
+### Lot 4 — Console opérateur, registre des clubs, provisionnement
+
+- Contexte plateforme, authentification et session propres, protection contre les essais répétés, journal des actions (§7, EF18).
+- Registre des clubs : ajout, modification, retrait en trois temps (§8, EF20, EF31).
+- Provisionneurs Hestia, MySQL et manuel (§8).
+- Déploiement : alias, certificats, restriction de l'adresse de la console (§12).
+
+### Lot 5 — Migrations, tâches planifiées et sauvegardes par club
+
+- Orchestrateur multi-clubs : un processus par club, détection d'erreur à chaque requête, compte rendu par club hors de la base (§9, EF22 à EF26).
+- Une entrée cron par tâche, passant par l'orchestrateur (§10, EF3).
+- Sauvegardes et envoi hors site par club, rétention et surveillance par dossier (§10, EF29, EF30).
+- Clé de sauvegarde par club et chiffrement des sauvegardes automatiques (§10, EF35 à EF37).
+
+### Lot 6 — Conversion d'une instance indépendante
+
+- Script de conversion sans toucher à la base, reprise des sauvegardes hors site existantes (§11, CU8, EF34). Premier cas : Abbeville.
+
+---
+
+## 5. Suivi
+
+### Lot 1
 
 - [ ] Étape 0 — règle nginx `/backups/` en production ; phrase secrète hors de la ligne de commande
 - [ ] Étape 1 — cadrage, colonnes à vérifier, inventaire des tests
@@ -326,28 +393,10 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 - [ ] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review`
 - [ ] Advisory mis à jour
 
----
+### Lots suivants
 
-## 11. Risques
-
-| Risque | Impact | Mitigation |
-|---|---|---|
-| URL directe oubliée (vue rarement rendue) | image cassée en production | garde-fou §7.6 ; smoke Playwright sur plusieurs écrans ; recette sur `gvv.net` |
-| Lecteur d'une colonne non adapté avant la migration des références | fichier introuvable | Étape 3 : adapter tous les lecteurs avant la migration ; recherche des colonnes dans tout le code ; la descente de la migration rétablit l'état |
-| Restauration d'une sauvegarde ancienne après la migration | références historiques réintroduites | `resoudre()` accepte les formes historiques de façon permanente ; test §7.3 |
-| `MetaData.php` central → régression large | affichage KO sur plusieurs modules | Étape 5 isolée, tests de rendu sur plusieurs tables |
-| Contrôle d'accès d'une nouvelle route trop laxiste ou trop strict | fuite ou blocage | réutiliser les règles d'autorisation du module ; test d'accès négatif systématique |
-| Passage des fichiers statiques par PHP | charge accrue sur les listes avec vignettes | `ETag`/`304`, `Cache-Control: private` ; mesurer sur la liste admin |
-| Journal non écrit si `log_path` mal résolu | perte de diagnostic | test du mode historique sur `log_path` ; vérification à la recette |
-| Autre agent travaillant sur `gvv.net` | conflits | coordination avant recette |
-
----
-
-## 12. Ressources
-
-- 1 développeur familier de GVV (CodeIgniter 2, sous-système pièces jointes, MetaData).
-- Accès `gvv.net` pour la recette (copie de production).
-- Accès au serveur de production pour l'étape 0 (opérateur).
-- PHP 8.4 (`setenv-php8.sh`).
-- Utilisateurs de test (`bin/create_test_users.sql`).
-- Revue via `/code-review` puis `/create-pr` : le lot modifie plus de 5 fichiers, crée une migration et touche la sécurité.
+- [ ] Lot 2 — déplacement physique et opérations serveur
+- [ ] Lot 3 — résolution du club et isolation
+- [ ] Lot 4 — console opérateur, registre des clubs, provisionnement
+- [ ] Lot 5 — migrations, tâches planifiées et sauvegardes par club
+- [ ] Lot 6 — conversion d'une instance indépendante
