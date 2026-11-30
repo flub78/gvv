@@ -121,10 +121,11 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **EF28** : L'opérateur sauvegarde hors site tous les clubs (base et fichiers) et peut restaurer un club donné sans toucher aux autres.
 * **EF29** : Les sauvegardes hors site de tous les clubs peuvent être envoyées vers un même espace Google Drive, rangées par club et par type (base, fichiers). La destination est réglable club par club, de sorte qu'un club puisse plus tard avoir son propre espace.
 * **EF30** : La surveillance des sauvegardes hors site signale un échec en indiquant le club et le type de sauvegarde concernés.
-* **EF31** : L'opérateur peut retirer un club et en obtenir une sauvegarde complète (base et fichiers) restaurable sur une instance indépendante.
+* **EF31** : L'opérateur peut retirer un club et en obtenir une sauvegarde complète (base et fichiers), remise au club avec sa clé de sauvegarde et restaurable sur une instance indépendante.
 * **EF35** : Les sauvegardes automatiques et hors site sont chiffrées, avec une clé propre à chaque club. Une sauvegarde n'est lisible qu'avec la clé du club qu'elle concerne. Cela vaut aussi pour les instances indépendantes.
-* **EF36** : La clé d'un club ne figure ni dans sa base, ni dans ses sauvegardes, et l'administrateur du club ne peut pas la modifier. L'opérateur, ou l'administrateur d'une instance indépendante, en conserve une copie hors du serveur, pour que la perte du serveur ne rende pas les sauvegardes illisibles.
+* **EF36** : La clé de sauvegarde d'un club ne figure ni dans sa base, ni dans ses sauvegardes, et ni une restauration ni l'administrateur du club ne peut la modifier. Le club en est propriétaire : son administrateur peut à tout moment la consulter et la télécharger depuis GVV, pour déchiffrer ses sauvegardes et retrouver ses données ailleurs. L'opérateur en conserve aussi une copie hors du serveur, pour que la perte du serveur ne rende pas les sauvegardes illisibles.
 * **EF37** : Les sauvegardes faites avant la mise en place du chiffrement restent restaurables.
+* **EF44** : Les clés qui chiffrent des données d'un club (secrets de paiement en ligne, accès à l'agenda) appartiennent au club, qu'il ait une ou plusieurs sections. Elles sont incluses dans ses sauvegardes, de sorte qu'une sauvegarde complète restaurée seule, sur n'importe quel serveur, donne un club entièrement fonctionnel, paiement en ligne et synchronisation d'agenda compris. Une simple lecture de la base ne suffit pas à les obtenir. Une sauvegarde faite avant cette évolution est restaurée avec les clés déjà en place.
 
 ### 6.7 Compatibilité
 
@@ -184,3 +185,4 @@ Aucune. Les questions précédentes sont tranchées :
 | Facturation sans programmation préalable à l'hébergement commun | Non : sélection du module PHP par son nom, comme aujourd'hui. | §8 |
 | Accord de sous-traitance RGPD avec chaque club | Non : chaque club reste responsable de sa politique. Les sauvegardes sont chiffrées avec une clé par club. | §8, EF35 à EF37 |
 | Stockage hors web pour les instances indépendantes | Oui, par une opération serveur facultative. | EF38 à EF43 |
+| Propriété des clés | Le club est propriétaire de ses clés. Celles qui chiffrent ses données voyagent dans ses sauvegardes ; la clé de sauvegarde reste hors des sauvegardes, consultable et téléchargeable par l'administrateur du club, qui ne peut pas la modifier. | EF36, EF44 |

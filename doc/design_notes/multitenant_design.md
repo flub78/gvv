@@ -7,10 +7,11 @@ PRD : [multitenant_prd.md](../prds/multitenant_prd.md). Les termes « instance i
 ## 1. Principes
 
 1. **Un seul chemin de code.** Chaque requête s'exécute avec un *contexte de club*, résolu avant le démarrage de CodeIgniter. Une instance indépendante est un contexte comme un autre, construit à partir des emplacements historiques. Le code de l'application ne sait pas s'il tourne en hébergement commun.
-2. **Ce qui définit un club n'est pas dans ses données.** Adresses, accès à la base, clé de chiffrement, statut et chemins sont dans un fichier propre au club, hors de sa base et de ses sauvegardes. Ni une restauration ni un administrateur de club ne peut les modifier (EF13, EF14).
+2. **Ce qui définit un club n'est pas dans ses données.** Adresses, accès à la base, statut, chemins et clé de session sont dans un fichier propre au club, hors de sa base et de ses sauvegardes. Ni une restauration ni un administrateur de club ne peut les modifier (EF13, EF14).
 3. **L'isolation des bases repose sur MySQL.** Chaque club a son propre utilisateur MySQL, qui n'a de droits que sur sa base. Une sauvegarde piégée restaurée avec ces identifiants ne peut rien atteindre d'autre (EF13).
 4. **Aucun fichier de club n'est servi directement par le web.** Les données sont hors de l'arborescence du code, et tout accès à un fichier passe par GVV (EF10).
 5. **La plateforme de gestion des tenants n'est pas un club.** La console opérateur s'exécute dans un contexte « plateforme », sans base de club ni compte de club (EF16, EF18).
+6. **Les clés appartiennent au club et voyagent avec ses données.** Les clés qui chiffrent des données du club sont incluses dans sa sauvegarde, de sorte qu'une sauvegarde restaurée seule donne un club qui fonctionne. Seule la clé de sauvegarde reste hors des sauvegardes, et l'administrateur du club peut la récupérer (§5, EF36, EF44).
 
 Limite assumée : tous les clubs tournent sous un même utilisateur système et un même pool PHP. Les clubs ne sont pas isolés au niveau du système, mais par GVV et par MySQL.
 
@@ -23,7 +24,7 @@ Limite assumée : tous les clubs tournent sous un même utilisateur système et 
 | Composant | Responsabilité |
 |---|---|
 | **Résolveur de club** | Avant CodeIgniter : trouve le club à partir de l'adresse (web) ou de `GVV_TENANT` (ligne de commande), redirige les adresses secondaires, refuse les adresses inconnues. |
-| **Contexte de club** | Valeur immuable pour la requête : identifiant, adresse principale, accès à la base, clé de chiffrement, chemins de stockage et de configuration, type de contexte (club, plateforme, instance indépendante). Seule source de ces informations pour le reste du code. |
+| **Contexte de club** | Valeur immuable pour la requête : identifiant, adresse principale, accès à la base, clé de session, clé de sauvegarde, chemins de stockage et de configuration, type de contexte (club, plateforme, instance indépendante). Seule source de ces informations pour le reste du code. |
 | **Registre des clubs** | Lecture et écriture des fichiers qui décrivent les clubs. Seuls la console et la ligne de commande y écrivent. |
 | **Console opérateur** | Gestion des clubs et carte des migrations. Elle n'est disponible que dans le contexte plateforme. |
 | **Orchestrateur multi-clubs** | Exécute une opération (migration, tâche planifiée, sauvegarde) pour un club ou pour tous, à raison d'un processus par club, et produit un compte rendu par club. |
@@ -44,8 +45,9 @@ Limite assumée : tous les clubs tournent sous un même utilisateur système et 
 │   └── logs/                   dont le journal des connexions et actions de l'opérateur
 └── clubs/<club>/
     ├── club_plateforme.php     adresses, adresse principale, statut, accès à la base,
-    │                           clé de chiffrement, destination des sauvegardes
-    ├── config/                 fichiers de configuration propres au club
+    │                           clé de session, clé de sauvegarde, destination des sauvegardes
+    ├── config/                 fichiers de configuration propres au club,
+    │                           dont cles_donnees.php (§5)
     ├── uploads/
     ├── backups/
     ├── storage/
@@ -66,14 +68,30 @@ Sur Hestia, la racine de données doit se trouver dans un chemin autorisé par l
 
 * **Liste blanche.** L'en-tête `Host` n'est utilisé que pour être cherché dans l'index des adresses, et n'est jamais recopié dans une URL (EF8). L'index est un tableau PHP lu par `include`, ce qui n'ajoute aucune requête à la base (ENF1).
 * **Adresse principale.** `base_url` est l'adresse principale du club, calculée dans `config.php` à partir du contexte, y compris en ligne de commande (EF2). Toute adresse secondaire est redirigée par une 301 avant le démarrage de CodeIgniter (EF5).
-* **Session.** Les cookies sont limités à l'adresse exacte, sans `cookie_domain` partagé. La clé de chiffrement est propre au club, et les sessions sont stockées dans la base du club (EF11).
-* **Code qui contourne `base_url`.** Ces usages sont à remplacer par le contexte : `curPageURL()` (`SERVER_NAME`) et la valeur de repli sur `HTTP_HOST` de `compta.php`.
+* **Session.** Les cookies sont limités à l'adresse exacte, sans `cookie_domain` partagé. La clé de session est propre au club, et les sessions sont stockées dans la base du club (EF11).
+* **Adresses qui ne viennent pas de `base_url`.** Elles sont à remplacer par l'adresse principale du contexte : la valeur de repli sur `HTTP_HOST` de `compta.php`, et `DX_website_name` de `dx_auth.php`, une adresse écrite en dur reprise dans les emails d'activation de compte.
 
 ## 5. Configuration propre au club
 
-Les fichiers de configuration d'un club (`club.php`, `program.php`, `email.php`, `google.php`, `helloasso*.php`, `agenda_google.php`, `gvv_config.php`…) sont lus dans `clubs/<club>/config/` en priorité, sinon dans `application/config/`. `config.php` et `database.php`, lus par CodeIgniter avant tout le reste, prennent leurs valeurs propres au club dans le contexte. Les fichiers suivis par git ne gardent que des valeurs communes.
+Les fichiers de configuration d'un club (`club.php`, `program.php`, `email.php`, `google.php`, `helloasso*.php`, `agenda_google.php`, `gvv_config.php`, `dx_auth.php`, `newsletter.php`, `cles_donnees.php`) sont lus dans `clubs/<club>/config/` en priorité, sinon dans `application/config/`. `config.php` et `database.php`, lus par CodeIgniter avant tout le reste, prennent leurs valeurs propres au club dans le contexte. Les fichiers suivis par git ne gardent que des valeurs communes.
+
+Tout accès à un fichier de configuration passe par le répertoire de configuration du contexte, y compris quand le code lit ou écrit le fichier directement au lieu de passer par le chargement de CodeIgniter (`Secret_box` et sa clé, clé HelloAsso de `paiements_en_ligne_model`). Une variable d'environnement est commune à tous les clubs d'un serveur : `GVV_HELLOASSO_CRYPTO_KEY` n'est donc pas lue en hébergement commun.
 
 La configuration unifiée ([configuration_unifiee_design.md](configuration_unifiee_design.md)) écrit ses paramètres stockés dans des fichiers dans le répertoire de configuration du contexte, ce qui ne demande aucun changement de son modèle.
+
+### Clés du club
+
+Un club a quatre clés. Il est propriétaire de toutes celles qui protègent ses données, quel que soit son nombre de sections.
+
+| Clé | Protège | Rangement | Dans les sauvegardes | Accès de l'administrateur du club |
+|---|---|---|---|---|
+| Clé HelloAsso | secrets de paiement en ligne de toutes les sections, chiffrés en base | `cles_donnees.php` | oui | par la sauvegarde |
+| Clé Agenda (`Secret_box`) | jetons Google chiffrés en base | `cles_donnees.php` | oui | par la sauvegarde |
+| Clé de sauvegarde | sauvegardes de base et de fichiers | `club_plateforme.php` ; instance indépendante : `application/config/backup_key.php` | non, elle les chiffre | consultation et téléchargement |
+| Clé de session | sessions et cookies | `club_plateforme.php` ; instance indépendante : `config.php` | non, aucune donnée n'en dépend | aucun |
+
+* **Clés de données.** Elles sont dans un fichier du club et jamais dans une table : une fuite de la base seule ne livre pas les clés des secrets qu'elle contient. La sauvegarde de la base est une archive qui contient le dump et `cles_donnees.php` ; la restauration remet les deux ensemble, si bien que les données restaurées sont lisibles sur n'importe quel serveur (EF44). Une sauvegarde plus ancienne, sans ce fichier, est restaurée avec les clés déjà en place (EF37). Restaurer ces clés ne change pas ce qui définit le club sur la plateforme (EF14) : une sauvegarde piégée ne remplace que les clés de ce même club.
+* **Clé de sauvegarde.** Un écran réservé à l'administrateur du club l'affiche et la télécharge, après nouvelle saisie de son mot de passe ; chaque accès est journalisé. Ni cet écran ni une restauration ne peut la modifier. Son renouvellement se fait en ligne de commande, par l'opérateur (EF36).
 
 ## 6. Répertoires de travail hors de l'arborescence web
 
@@ -118,7 +136,7 @@ Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe 
 
 *Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#séquence).*
 
-Le retrait d'un club suit trois étapes : désactivation (l'adresse ne répond plus), production de l'archive complète (EF31), puis suppression de la base et des fichiers sur confirmation explicite de l'opérateur (EF20).
+Le retrait d'un club suit trois étapes : désactivation (l'adresse ne répond plus), production de l'archive complète, remise au club avec sa clé de sauvegarde (EF31), puis suppression de la base et des fichiers sur confirmation explicite de l'opérateur (EF20).
 
 ## 9. Migrations multi-clubs
 
@@ -134,10 +152,11 @@ Le retrait d'un club suit trois étapes : désactivation (l'adresse ne répond p
 
 **Chiffrement par club (EF35 à EF37).** Aujourd'hui, seule la sauvegarde manuelle depuis l'interface peut être chiffrée, avec une phrase secrète saisie ou la `passphrase` de la configuration. Les sauvegardes automatiques (`tools/autobackup.py`, `tools/autobackup_media.py`) et leur envoi hors site par rclone ne le sont pas.
 
-* Chaque club a une clé de sauvegarde, distincte de sa clé de session. Elle est enregistrée dans `club_plateforme.php`, ou pour une instance indépendante dans `application/config/backup_key.php`, non suivi par git, en lecture seule pour le serveur web et ignoré par les écrans de configuration. Elle n'est donc ni dans la base, ni dans les sauvegardes, ni modifiable depuis GVV (EF36).
+* Chaque club a une clé de sauvegarde, rangée comme indiqué au §5. Pour une instance indépendante, `application/config/backup_key.php` n'est pas suivi par git, il est en lecture seule pour le serveur web et ignoré par les écrans de configuration. La clé n'est donc ni dans la base, ni dans les sauvegardes, ni modifiable depuis GVV ; l'administrateur du club peut la consulter et la télécharger (EF36).
+* La sauvegarde de la base contient les clés de données du club (§5, EF44).
 * Les sauvegardes automatiques de base et de fichiers sont chiffrées avant d'être écrites dans `backups/`. L'envoi hors site ne transporte donc que des fichiers chiffrés.
 * Le chiffrement réutilise `encrypt_file()` (AES-256-CBC, PBKDF2) en passant la clé par un descripteur ou une variable d'environnement, et non plus sur la ligne de commande d'`openssl`, où elle est visible dans la liste des processus.
-* La restauration déchiffre avec la clé du club. Elle accepte toujours les sauvegardes non chiffrées et celles chiffrées avec une phrase secrète saisie (EF37). Pour une sauvegarde venant d'un autre serveur (EF33), l'opérateur fournit la clé d'origine.
+* La restauration déchiffre avec la clé du club. Elle accepte toujours les sauvegardes non chiffrées et celles chiffrées avec une phrase secrète saisie (EF37). Pour une sauvegarde venant d'un autre serveur (EF33), l'opérateur ou l'administrateur du club fournit la clé de sauvegarde d'origine ; les clés de données viennent de l'archive.
 * La création d'un club génère sa clé et l'affiche une fois à l'opérateur, qui la conserve hors du serveur. La console signale les clubs dont la clé n'a pas été confirmée comme conservée.
 
 ## 11. Conversion d'une instance indépendante (CU8)
@@ -146,7 +165,7 @@ Elle se fait par un script, sans toucher à la base :
 
 1. créer la racine de données et `plateforme.php` ;
 2. si l'instance utilise encore les emplacements historiques, déplacer ses fichiers par le script de la conception détaillée §1.6 ; sinon, ils sont déjà dans `clubs/<club>/` ;
-3. écrire `club_plateforme.php` à partir de `database.php` et de `config.php` actuels (l'adresse actuelle devient l'adresse principale), puis retirer la clé `club` de `paths.php` ;
+3. écrire `club_plateforme.php` à partir de `database.php`, de `config.php` et de `backup_key.php` actuels (l'adresse actuelle devient l'adresse principale), reprendre les clés HelloAsso et Agenda existantes dans `cles_donnees.php`, de sorte que les données déjà chiffrées restent lisibles, puis retirer la clé `club` de `paths.php` ;
 4. déclarer les nouvelles adresses dans le registre et sur le serveur web ;
 5. déplacer à la main les sauvegardes hors site existantes dans le dossier du club (pour Abbeville : de `gdrive:GVV_backups/{database,media}/` vers `gdrive:GVV_backups/abbeville/{database,media}/`), puis vérifier que la rétention et la surveillance portent sur ce dossier (EF34).
 
