@@ -117,7 +117,7 @@ Constat sur gvv.net, novembre 2026 :
 Cet aléa limite l'exposition sans la supprimer : il ne vaut que si le listing est
 désactivé, et il ne résiste pas à la force brute pour les noms à ~20 bits. Il ne
 dispense donc d'aucun correctif. La cible reste la sortie de tous les répertoires de
-travail hors de la racine web ([multitenant_design.md §6](../design_notes/multitenant_design.md)) :
+travail hors de la racine web ([conception détaillée multi-clubs §1](../design_notes/multitenant_detailed_design.md)) :
 les catégories à aléa fort y gagnent une défense en profondeur, les autres leur seule
 protection réelle.
 
