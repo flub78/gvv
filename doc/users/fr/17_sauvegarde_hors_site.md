@@ -173,6 +173,8 @@ rm /tmp/rclone_test.txt
 
 ### 2.1 Organisation du dossier distant
 
+Les noms et le contenu des fichiers de sauvegarde sont décrits dans [format_sauvegarde.md](../../design_notes/format_sauvegarde.md).
+
 Ce guide utilise la structure suivante sur le Drive du club (à adapter, mais à rester cohérent avec les commandes ci-dessous) :
 
 ```

@@ -79,7 +79,7 @@ Tout accès à un fichier de configuration passe par le répertoire de configura
 
 La configuration unifiée ([configuration_unifiee_design.md](configuration_unifiee_design.md)) écrit ses paramètres stockés dans des fichiers dans le répertoire de configuration du contexte, ce qui ne demande aucun changement de son modèle.
 
-**La configuration fait partie des sauvegardes.** La sauvegarde de la base est une archive qui contient le dump et tout le répertoire de configuration du club, et la restauration remet les deux ensemble (EF45). `club_plateforme.php`, qui définit le club sur la plateforme, n'en fait pas partie (EF14). Une sauvegarde plus ancienne, sans configuration, est restaurée en laissant la configuration en place.
+**La configuration fait partie des sauvegardes.** La sauvegarde de la base est une archive qui contient le dump et tout le répertoire de configuration du club, et la restauration remet les deux ensemble (EF45). `club_plateforme.php`, qui définit le club sur la plateforme, n'en fait pas partie (EF14). Une sauvegarde plus ancienne, sans configuration, est restaurée en laissant la configuration en place. Le contenu de l'archive (format 2) et les règles de restauration sont décrits dans [format_sauvegarde.md](format_sauvegarde.md) §4 et §5 : liste fermée d'entrées, manifeste, extraction dans le répertoire `tmp/` du club, hors de la racine web, et vidage de ce répertoire après chaque restauration, y compris en cas d'échec.
 
 ### Clés du club
 
@@ -172,6 +172,7 @@ Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe 
 * La sauvegarde de la base contient la configuration du club, dont ses clés de données (§5, EF44, EF45).
 * Les sauvegardes automatiques de base et de fichiers sont chiffrées avant d'être écrites dans `backups/`. L'envoi hors site ne transporte donc que des fichiers chiffrés.
 * Le chiffrement réutilise `encrypt_file()` (AES-256-CBC, PBKDF2) en passant la clé par un descripteur ou une variable d'environnement, et non plus sur la ligne de commande d'`openssl`, où elle est visible dans la liste des processus.
+* La restauration suit les règles de [format_sauvegarde.md](format_sauvegarde.md) §4 : aucune entrée d'archive ne sort du répertoire d'extraction, et il ne reste ni dump ni configuration en clair après la restauration. Une archive piégée ne peut donc rien écrire hors du club (EF13).
 * La restauration déchiffre avec la clé du club. Elle accepte toujours les sauvegardes non chiffrées et celles chiffrées avec une phrase secrète saisie (EF37). Pour une sauvegarde venant d'un autre serveur (EF33), l'opérateur ou l'administrateur du club fournit la clé de sauvegarde d'origine ; les clés de données viennent de l'archive.
 * La création d'un club génère sa clé et l'affiche une fois à l'opérateur, qui la conserve hors du serveur. La console signale les clubs dont la clé n'a pas été confirmée comme conservée.
 

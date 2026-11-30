@@ -2,6 +2,8 @@
 
 Il est possible de sauvegarder et restaurer la base de données.
 
+Le contenu des fichiers de sauvegarde, leur chiffrement et les règles de restauration sont décrits dans [format_sauvegarde.md](../design_notes/format_sauvegarde.md).
+
 Attention une sauvegarde complète de l'environnement devrait également comprendre les fichiers de configurations, qui doivent être sauvegardés et restaurés à la main en copiant les arborescences sur un support externe. Les fichiers qui ont été chargés dans l'application (photo des pilotes, pièces jointes, etc) peuvent en revanche être sauvegardés automatiquement, voir "Sauvegarde des media" ci-dessous.
 
 ## Sauvegarde automatique
