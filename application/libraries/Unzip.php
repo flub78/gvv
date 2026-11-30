@@ -85,6 +85,22 @@ class Unzip {
             return FALSE;
         }
 
+        // Refuse the whole archive if any entry could escape the target
+        // directory (zip slip): nothing is written unless every name is safe.
+        foreach ( $files as $file => $trash ) {
+            if (! $this->_is_safe_entry_name($file)) {
+                $this->set_error('Unsafe path in ZIP archive: ' . $file);
+                log_message('error', 'Unzip: unsafe entry refused in ' . basename($zip_file) . ': ' . $file);
+                return FALSE;
+            }
+        }
+
+        $real_target = realpath($this->_target_dir);
+        if ($real_target === FALSE) {
+            $this->set_error('Destination path does not exist.');
+            return FALSE;
+        }
+
         $file_locations = array ();
         foreach ( $files as $file => $trash ) {
             $dirname = pathinfo($file, PATHINFO_DIRNAME);
@@ -124,12 +140,47 @@ class Unzip {
             if (substr($file, - 1, 1) == '/')
                 continue;
 
+            // The directory actually written to must stay under the target,
+            // even if a symbolic link already exists in the target tree.
+            $real_dir = realpath($preserve_filepath ? $out_dn : $this->_target_dir);
+            if ($real_dir === FALSE || ($real_dir !== $real_target && strpos($real_dir, $real_target . DIRECTORY_SEPARATOR) !== 0)) {
+                $this->set_error('Unsafe destination for ZIP entry: ' . $file);
+                log_message('error', 'Unzip: destination outside target refused for ' . $file);
+                return FALSE;
+            }
+
             $file_locations [] = $file_location = $this->_target_dir . '/' . ($preserve_filepath ? $file : basename($file));
 
             $this->_extract_file($file, $file_location);
         }
 
         return $file_locations;
+    }
+
+    // --------------------------------------------------------------------
+
+    /**
+     * Tells whether a ZIP entry name stays inside the extraction directory:
+     * no empty name, null byte, absolute path, drive letter or '..' segment.
+     * Backslashes are treated as separators.
+     *
+     * @param string $name entry name as stored in the archive
+     * @return bool
+     */
+    private function _is_safe_entry_name($name) {
+        if (! is_string($name) || $name === '' || strpos($name, "\0") !== FALSE) {
+            return FALSE;
+        }
+        $norm = str_replace('\\', '/', $name);
+        if ($norm[0] === '/' || preg_match('#^[A-Za-z]:#', $norm)) {
+            return FALSE;
+        }
+        foreach (explode('/', $norm) as $segment) {
+            if ($segment === '..') {
+                return FALSE;
+            }
+        }
+        return TRUE;
     }
 
     // --------------------------------------------------------------------
