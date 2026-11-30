@@ -79,7 +79,7 @@ La configuration unifiée ([configuration_unifiee_design.md](configuration_unifi
 
 Cette section décrit comment sortir de la racine web les répertoires dans lesquels GVV écrit. Le mécanisme sert d'abord aux instances indépendantes. Il est conçu pour que l'hébergement commun n'ajoute qu'un identifiant de club dans le chemin.
 
-Il prolonge le lot 1 de [uploads_hors_webroot_lot1_plan.md](../plans/uploads_hors_webroot_lot1_plan.md), qui remplace les chemins écrits en dur par des helpers et les URL directes par des routes de contrôleur. Le lot 1 réalise les phases 1 à 3 du §6.6. La présente section ajoute l'indirection par le club, le déplacement physique et la migration des instances.
+Il prolonge le lot 1 du [plan multi-clubs](../plans/multitenant_plan.md), qui remplace les chemins écrits en dur par des helpers et les URL directes par des routes de contrôleur. Le lot 1 réalise les phases 1 à 3 du §6.6. La présente section ajoute l'indirection par le club, le déplacement physique et la migration des instances.
 
 ### 6.1 Situation actuelle
 

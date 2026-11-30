@@ -97,6 +97,30 @@ Mais ces méthodes ne sont appelées que si l'URL passe par `index.php`. L'URL d
   d'identité : obligation de **notification à la CNIL sous 72 h** et, potentiellement,
   information des personnes concernées.
 
+### 4.1 Imprévisibilité des noms de fichiers
+
+Hors listing de répertoire, l'attaquant doit deviner le nom du fichier. Certaines
+catégories y résistent par un aléa dans le nom. Les autres n'ont aucune protection.
+Constat sur gvv.net, novembre 2026 :
+
+| Répertoire | Forme du nom | Aléa | Résistance à la devinette |
+|---|---|---|---|
+| `uploads/motd/` | `md5(uniqid(mt_rand()))` (`encrypt_name` de CodeIgniter) | ~128 bits apparents, non cryptographique | bonne en pratique |
+| `uploads/newsletters/` | `veille_<id>_` + `random_bytes(8)` | 64 bits cryptographiques | bonne |
+| `uploads/signatures/`, `uploads/forms_submissions/` | `sig_` + `uniqid('', true)` | horodatage à la microseconde + LCG | moyenne : prévisible si la date du dépôt est connue |
+| `uploads/attachments/`, `uploads/formation/` | `rand(100000,999999)_<nom d'origine>` | ~20 bits, plus le nom d'origine à deviner | faible |
+| `uploads/photos/` | `rand(100000,999999)_<login>.png` | ~20 bits, login connu ou devinable | faible : 900 000 essais par membre |
+| `uploads/vols_decouverte/` | `vol_decouverte_<n° du bon>.pdf` | aucun, numéro séquentiel | nulle |
+| `uploads/configuration/`, `uploads/email_lists/` | `carte_layout_<année>.json`, `<horodatage>_<nom>.csv` | aucun ou presque | nulle |
+| `tmp/`, `captcha/` | noms libres ou horodatage | aucun, et listing actif sur gvv.net | nulle |
+
+Cet aléa limite l'exposition sans la supprimer : il ne vaut que si le listing est
+désactivé, et il ne résiste pas à la force brute pour les noms à ~20 bits. Il ne
+dispense donc d'aucun correctif. La cible reste la sortie de tous les répertoires de
+travail hors de la racine web ([multitenant_design.md §6](../design_notes/multitenant_design.md)) :
+les catégories à aléa fort y gagnent une défense en profondeur, les autres leur seule
+protection réelle.
+
 ---
 
 ## 5. Suis-je vulnérable ?
