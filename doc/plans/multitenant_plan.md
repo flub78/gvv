@@ -53,7 +53,7 @@ L'aléa présent dans le nom de certains fichiers (advisory §4.1) ne dispense p
 
 ### 3.2 Problème à résoudre
 
-`uploads/`, `backups/`, `application/logs/` et `application/storage/` sont sous la racine web. Le serveur sert tout fichier existant sans passer par l'application : les contrôles d'accès PHP sont contournables par URL directe, et `backups/` expose des sauvegardes complètes de la base. En production, `/backups/` n'est pas encore couvert par une règle nginx.
+`uploads/`, `backups/`, `application/logs/` et `application/storage/` sont sous la racine web. Le serveur sert tout fichier existant sans passer par l'application : les contrôles d'accès PHP sont contournables par URL directe, et `backups/` expose des sauvegardes complètes de la base. En production, `/backups/` est bloqué par une règle nginx depuis le 2026-12-01 (vérifié), mais les sauvegardes restent sous la racine web.
 
 Quatre obstacles empêchent de simplement déplacer les répertoires :
 
@@ -70,7 +70,7 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 
 #### Dans le périmètre
 
-- **O0** — Fermer immédiatement l'exposition de `/backups/` en production par une règle nginx.
+- **O0** — Fermer immédiatement l'exposition de `/backups/` en production par une règle nginx. ✅ Fait, 403 vérifié le 2026-12-01.
 - **O1** — Introduire le stockage centralisé : `Gvv_storage`, pointeur facultatif `application/config/paths.php`, helpers. Sans pointeur, chaque type de fichier résout exactement vers son emplacement actuel.
 - **O2** — Remplacer tous les chemins écrits en dur par les helpers, pour tous les types : `uploads`, `backups`, `storage`, `public`, `tmp`, `logs`.
 - **O3** — Remplacer les URL directes par des routes de contrôleur appliquant les contrôles d'accès du module. Les images publiques propres au club passent par un contrôleur sans authentification limité au type `public`.
@@ -171,7 +171,7 @@ Le mécanisme est décrit en conception détaillée §1.4. Résumé de ce que le
 
 Indépendantes du reste, à faire en premier.
 
-- **Production, à la main par l'opérateur** : ajouter dans l'include nginx personnalisé une règle `location ^~ /backups/ { deny all; }`, à côté de celles de `/uploads/documents/` et `/uploads/restore/`. Recharger nginx, puis vérifier qu'une URL `/backups/<fichier>.zip` connue répond 403. L'agent n'a pas accès au serveur de production : il fournit la règle et la vérification.
+- **Production, à la main par l'opérateur** ✅ (2026-12-01) : règle `location ^~ /backups/ { return 403; }` présente dans les includes nginx personnalisés HTTP et HTTPS, à côté de celles de `/uploads/documents/` et `/uploads/restore/`. Vérifié avec `curl -sI` : archives de la base et des médias, journaux et `.sql` répondent 403. Le navigateur affiche la page « 404 » de l'hébergeur pour un 403 : la vérification se fait avec `curl`.
 - **Phrase secrète (O7)** : `encrypt_file()` et `decrypt_file()` transmettent la phrase à `openssl` par une variable d'environnement du processus (`-pass env:…`) ou un descripteur (`-pass fd:…`), jamais dans les arguments. Même correction dans `bin/restore_media.sh` et `bin/init_test_database.sh`. Le format chiffré ne change pas : les sauvegardes existantes restent déchiffrables.
 - **Tests** : §3.7.1.
 
@@ -250,7 +250,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
   - chiffrer puis déchiffrer redonne le contenu d'origine ;
   - un fichier chiffré par l'ancienne méthode se déchiffre avec la nouvelle ;
   - la commande construite ne contient pas la phrase secrète.
-- Production : vérification manuelle du 403 sur `/backups/…`, consignée dans l'advisory.
+- Production : vérification manuelle du 403 sur `/backups/…`, consignée dans l'advisory. ✅ Faite le 2026-12-01.
 
 #### 3.7.2 Stockage (Étape 2)
 
@@ -315,7 +315,7 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 - **CS4** — Les références en base sont en forme canonique ; une sauvegarde antérieure restaurée reste fonctionnelle.
 - **CS5** — Les vignettes des documents archivés s'affichent de nouveau (Playwright).
 - **CS6** — Dépôt `.html` refusé ; `preview()` ne rend jamais `inline` un contenu ni image ni PDF (PHPUnit).
-- **CS7** — `/backups/` répond 403 en production.
+- **CS7** — `/backups/` répond 403 en production. ✅ Atteint le 2026-12-01.
 - **CS8** — La phrase secrète n'apparaît dans aucune ligne de commande ; les sauvegardes chiffrées existantes se déchiffrent.
 - **CS9** — `/code-review` du diff sans finding bloquant.
 
@@ -389,7 +389,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 1
 
-- [ ] Étape 0 — règle nginx `/backups/` en production ; phrase secrète hors de la ligne de commande
+- [ ] Étape 0 — ~~règle nginx `/backups/` en production~~ (fait, 2026-12-01) ; phrase secrète hors de la ligne de commande
 - [ ] Étape 1 — cadrage, colonnes à vérifier, inventaire des tests
 - [ ] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path`
 - [ ] Étape 3 — lecteurs et écrivains des références, migration des références

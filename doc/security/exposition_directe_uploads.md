@@ -298,16 +298,31 @@ de vignettes
 portent un `Referer` vers une page `archived_documents/…` et un `User-Agent` de
 navigateur.
 
+**Vérifiez avec `curl`, pas avec un navigateur.** Certains panneaux de gestion (HestiaCP
+notamment) affichent la même page « 404 » pour un `403` : dans le navigateur, un blocage
+effectif et un fichier absent se ressemblent. Seul le code renvoyé par `curl -sI` fait foi.
+
+Pour tester sans manipuler de vraie sauvegarde, déposez un fichier témoin sans contenu
+sensible (par exemple `backups/temoin.zip` et `backups/temoin.sql`), vérifiez qu'il
+répond `403`, puis supprimez-le. Testez aussi au moins une vraie archive de chaque
+extension présente (`.zip`, `.tar.gz`, `.sql`, `.txt`) : selon la configuration, nginx et
+le backend ne servent pas les mêmes extensions.
+
+**Installation de référence des développeurs** (nginx + HestiaCP) : blocage
+`uploads/documents/`, `uploads/restore/` et `backups/` en place dans les includes
+personnalisés HTTP et HTTPS ; `403` vérifié le 2026-12-01 sur des archives réelles de la
+base et des médias, sur les journaux et sur un `.sql`.
+
 ---
 
 ## 10. Checklist
 
 - [ ] Contenu de `backups/` et `uploads/restore/` déplacé hors de la racine web
-- [ ] Blocage `uploads/documents/`, `uploads/restore/` **et** `backups/` (nginx `^~` ou Apache `Require all denied`)
+- [x] Blocage `uploads/documents/`, `uploads/restore/` **et** `backups/` (nginx `^~` ou Apache `Require all denied`) — installation de référence, vérifié le 2026-12-01
 - [ ] Listing de répertoire désactivé
 - [ ] Vérification : accès direct à un fichier (document **et** sauvegarde) → `403` ; `preview()` via PHP → OK
 - [ ] `.htaccess` de protection versionnés dans le dépôt (+ règles `.gitignore`)
-- [ ] Journaux d'accès examinés ; décision de notification CNIL prise si nécessaire
+- [x] Journaux d'accès examinés ; décision de notification CNIL prise si nécessaire — installation de référence, 2026-12-01 : aucun téléchargement réussi sur `/backups/` dans les journaux conservés (un mois)
 - [x] Suivi : vignettes servies via contrôleur (`archived_documents`, `forms_admin`)
 - [ ] Suivi : `html|htm` retiré de `allowed_types` ; `backups/` hors racine web (config)
 - [x] `uploads/reponses/` protégé (2026-09-11)

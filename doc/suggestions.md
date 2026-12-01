@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-11-29. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-01. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -38,6 +38,7 @@ Modèle de fiche :
 | ID | Section | Suggestion | Bénéfice | Coût | Rapport | Statut |
 |---|---|---|---|---|---|---|
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
+| S-009 | Transverses | Journaliser les requêtes bloquées par les règles nginx de protection des fichiers | tentatives d'accès visibles en cas d'incident | S | élevé | proposée |
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | proposée |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
 | S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML (audit fait) | diagrammes lisibles sans deviner les flèches, plus d'image cassée | M | moyen | proposée |
@@ -181,6 +182,16 @@ Performances, sécurité, qualité, documentation.
 - **Coûts** : S. Risque : des migrations anciennes qui ignorent volontairement une erreur (table déjà existante…) seraient désormais bloquées ; à repérer.
 - **Rapport** : élevé.
 - **Premier pas** : écrire un test qui reproduit le cas (une requête fautive suivie d'une requête correcte).
+- **Décision** :
+
+### S-009 · Journaliser les requêtes bloquées par les règles nginx de protection des fichiers
+- **Statut** : proposée · **Date** : 2026-12-01 · **Origine** : au fil de l'eau (vérification SEC-030 en production)
+- **Constat** : en production (nginx + HestiaCP), les règles `location ^~` qui bloquent `/uploads/documents/`, `/uploads/restore/` et `/backups/` n'ont pas de directive `access_log`. Les requêtes refusées (403) n'apparaissent donc dans aucun journal. Lors de la revue du 2026-12-01, les tests de vérification eux-mêmes étaient absents des journaux : on peut établir qu'aucun téléchargement n'a réussi, mais pas savoir si quelqu'un a essayé.
+- **Proposition** : ajouter dans chacune de ces `location`, dans les includes personnalisés HTTP et HTTPS, la même directive que le reste du site : `access_log /var/log/apache2/domains/<domaine>.log combined;`. Mentionner cette directive dans l'avis `doc/security/exposition_directe_uploads.md` §6.2 pour les autres clubs.
+- **Bénéfices** : tentatives d'accès aux sauvegardes et documents visibles ; une revue d'incident (et la décision de notification CNIL) s'appuie sur des faits plutôt que sur une absence de traces.
+- **Coûts** : S. Modification manuelle par l'opérateur sur le serveur, hors dépôt ; volume de journal négligeable. Aucun risque fonctionnel.
+- **Rapport** : élevé.
+- **Premier pas** : modifier les deux fichiers `nginx*.conf_deny_uploads`, `nginx -t && systemctl reload nginx`, puis vérifier qu'un `curl -sI …/backups/x.zip` apparaît en 403 dans le journal.
 - **Décision** :
 
 ## 7. Idées pour d'autres projets
