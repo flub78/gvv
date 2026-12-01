@@ -315,6 +315,8 @@ Pour la modifier manuellement, créez ou éditez `application/config/email.php` 
 
 #### Configuration de la tache cron pour les sauvegardes automatiques
 
+Le format attendu des archives (noms, contenu, chiffrement) est décrit dans [format_sauvegarde.md](design_notes/format_sauvegarde.md). Le script ci-dessous le respecte : ses archives sont reconnues par la restauration de GVV et par l'envoi hors site.
+
 L'objectif est d'automatiser une sauvegarde quotidienne de la base (et optionnellement des médias) sans passer par l'interface web.
 
 1. Créez un script shell dédié sur le serveur, par exemple `/usr/local/bin/gvv_backup.sh` :
@@ -332,10 +334,13 @@ BACKUP_DIR="/home/www/gvv/backups"
 WEBROOT="/home/www/gvv"
 
 DATE="$(date +%Y%m%d_%H%M%S)"
-FILE_PREFIX="${DB_NAME}_backup_${DATE}"
+# Niveau de migration de la base, repris dans le nom de l'archive
+MIGRATION="$(/usr/bin/mysql --host="${DB_HOST}" --user="${DB_USER}" --password="${DB_PASS}" \
+    -N -e 'SELECT MAX(version) FROM migrations' "${DB_NAME}")"
+FILE_PREFIX="${DB_NAME}_backup_${DATE}_migration_${MIGRATION}"
 SQL_FILE="${BACKUP_DIR}/${FILE_PREFIX}.sql"
 ZIP_FILE="${BACKUP_DIR}/${FILE_PREFIX}.zip"
-MEDIA_FILE="${BACKUP_DIR}/uploads_${DATE}.tar.gz"
+MEDIA_FILE="${BACKUP_DIR}/media_backup_${DATE}.tar.gz"
 
 mkdir -p "${BACKUP_DIR}"
 
@@ -353,12 +358,14 @@ mkdir -p "${BACKUP_DIR}"
 /usr/bin/zip -j "${ZIP_FILE}" "${SQL_FILE}"
 rm -f "${SQL_FILE}"
 
-# Sauvegarde des médias (optionnel mais recommandé)
+# Sauvegarde des médias (optionnel mais recommandé) : contenu de uploads/, sans préfixe
 /usr/bin/tar \
     --exclude='restore' \
     --exclude='attachments_backup' \
+    --exclude='*.tmp' \
+    --exclude='*.bak' \
     -czf "${MEDIA_FILE}" \
-    -C "${WEBROOT}" uploads
+    -C "${WEBROOT}/uploads" .
 
 # Rétention: conserve 30 jours
 /usr/bin/find "${BACKUP_DIR}" -type f -name '*.zip' -mtime +30 -delete
@@ -436,7 +443,7 @@ tar -tzf /home/www/gvv/backups/<fichier>.tar.gz | head -n 20
 6. (Recommandé) Faites un test de restauration sur une base de test au moins une fois :
 
 ```bash
-unzip -p /home/www/gvv/backups/<fichier>.zip | mysql -u <user> -p <base_test>
+unzip -p /home/www/gvv/backups/<fichier>.zip '*.sql' | mysql -u <user> -p <base_test>
 ```
 
 

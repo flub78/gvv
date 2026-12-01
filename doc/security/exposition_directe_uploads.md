@@ -97,6 +97,30 @@ Mais ces méthodes ne sont appelées que si l'URL passe par `index.php`. L'URL d
   d'identité : obligation de **notification à la CNIL sous 72 h** et, potentiellement,
   information des personnes concernées.
 
+### 4.1 Imprévisibilité des noms de fichiers
+
+Hors listing de répertoire, l'attaquant doit deviner le nom du fichier. Certaines
+catégories y résistent par un aléa dans le nom. Les autres n'ont aucune protection.
+Constat sur gvv.net, novembre 2026 :
+
+| Répertoire | Forme du nom | Aléa | Résistance à la devinette |
+|---|---|---|---|
+| `uploads/motd/` | `md5(uniqid(mt_rand()))` (`encrypt_name` de CodeIgniter) | ~128 bits apparents, non cryptographique | bonne en pratique |
+| `uploads/newsletters/` | `veille_<id>_` + `random_bytes(8)` | 64 bits cryptographiques | bonne |
+| `uploads/signatures/`, `uploads/forms_submissions/` | `sig_` + `uniqid('', true)` | horodatage à la microseconde + LCG | moyenne : prévisible si la date du dépôt est connue |
+| `uploads/attachments/`, `uploads/formation/` | `rand(100000,999999)_<nom d'origine>` | ~20 bits, plus le nom d'origine à deviner | faible |
+| `uploads/photos/` | `rand(100000,999999)_<login>.png` | ~20 bits, login connu ou devinable | faible : 900 000 essais par membre |
+| `uploads/vols_decouverte/` | `vol_decouverte_<n° du bon>.pdf` | aucun, numéro séquentiel | nulle |
+| `uploads/configuration/`, `uploads/email_lists/` | `carte_layout_<année>.json`, `<horodatage>_<nom>.csv` | aucun ou presque | nulle |
+| `tmp/`, `captcha/` | noms libres ou horodatage | aucun, et listing actif sur gvv.net | nulle |
+
+Cet aléa limite l'exposition sans la supprimer : il ne vaut que si le listing est
+désactivé, et il ne résiste pas à la force brute pour les noms à ~20 bits. Il ne
+dispense donc d'aucun correctif. La cible reste la sortie de tous les répertoires de
+travail hors de la racine web ([conception détaillée multi-clubs §1](../design_notes/multitenant_detailed_design.md)) :
+les catégories à aléa fort y gagnent une défense en profondeur, les autres leur seule
+protection réelle.
+
 ---
 
 ## 5. Suis-je vulnérable ?
@@ -274,16 +298,31 @@ de vignettes
 portent un `Referer` vers une page `archived_documents/…` et un `User-Agent` de
 navigateur.
 
+**Vérifiez avec `curl`, pas avec un navigateur.** Certains panneaux de gestion (HestiaCP
+notamment) affichent la même page « 404 » pour un `403` : dans le navigateur, un blocage
+effectif et un fichier absent se ressemblent. Seul le code renvoyé par `curl -sI` fait foi.
+
+Pour tester sans manipuler de vraie sauvegarde, déposez un fichier témoin sans contenu
+sensible (par exemple `backups/temoin.zip` et `backups/temoin.sql`), vérifiez qu'il
+répond `403`, puis supprimez-le. Testez aussi au moins une vraie archive de chaque
+extension présente (`.zip`, `.tar.gz`, `.sql`, `.txt`) : selon la configuration, nginx et
+le backend ne servent pas les mêmes extensions.
+
+**Installation de référence des développeurs** (nginx + HestiaCP) : blocage
+`uploads/documents/`, `uploads/restore/` et `backups/` en place dans les includes
+personnalisés HTTP et HTTPS ; `403` vérifié le 2026-12-01 sur des archives réelles de la
+base et des médias, sur les journaux et sur un `.sql`.
+
 ---
 
 ## 10. Checklist
 
 - [ ] Contenu de `backups/` et `uploads/restore/` déplacé hors de la racine web
-- [ ] Blocage `uploads/documents/`, `uploads/restore/` **et** `backups/` (nginx `^~` ou Apache `Require all denied`)
+- [x] Blocage `uploads/documents/`, `uploads/restore/` **et** `backups/` (nginx `^~` ou Apache `Require all denied`) — installation de référence, vérifié le 2026-12-01
 - [ ] Listing de répertoire désactivé
 - [ ] Vérification : accès direct à un fichier (document **et** sauvegarde) → `403` ; `preview()` via PHP → OK
 - [ ] `.htaccess` de protection versionnés dans le dépôt (+ règles `.gitignore`)
-- [ ] Journaux d'accès examinés ; décision de notification CNIL prise si nécessaire
+- [x] Journaux d'accès examinés ; décision de notification CNIL prise si nécessaire — installation de référence, 2026-12-01 : aucun téléchargement réussi sur `/backups/` dans les journaux conservés (un mois)
 - [x] Suivi : vignettes servies via contrôleur (`archived_documents`, `forms_admin`)
 - [ ] Suivi : `html|htm` retiré de `allowed_types` ; `backups/` hors racine web (config)
 - [x] `uploads/reponses/` protégé (2026-09-11)

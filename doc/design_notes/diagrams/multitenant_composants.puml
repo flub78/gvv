@@ -18,14 +18,14 @@ package "Code GVV (servi par le web)" {
 }
 
 package "Racine de données (hors web)" {
+  folder "clubs/<club>/" as tenantdir {
+    file "club_plateforme.php" as tenantconf
+    folder "config/ uploads/\nbackups/ logs/" as tenantfiles
+  }
   folder "plateforme/" as platformdir {
     file "plateforme.php" as platformconf
     file "adresses.php" as addresses
     folder "historique migrations" as history
-  }
-  folder "clubs/<club>/" as tenantdir {
-    file "club_plateforme.php" as tenantconf
-    folder "config/ uploads/\nbackups/ logs/" as tenantfiles
   }
 }
 
