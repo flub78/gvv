@@ -710,7 +710,7 @@ class Email_lists_model extends CI_Model
 
         // Save physical file if we have valid addresses
         if ($valid_count > 0) {
-            $upload_path = FCPATH . 'uploads/email_lists/' . $list_id . '/';
+            $upload_path = gvv_upload_path('email_lists/' . (int) $list_id . '/');
 
             // Create directory if it doesn't exist
             if (!is_dir($upload_path)) {
@@ -807,8 +807,8 @@ class Email_lists_model extends CI_Model
             $result['deleted_count'] = $count;
 
             // Delete physical file
-            $file_path = FCPATH . 'uploads/email_lists/' . $list_id . '/' . $filename;
-            if (file_exists($file_path)) {
+            $file_path = gvv_file_path('uploads', 'email_lists/' . (int) $list_id . '/' . basename($filename));
+            if ($file_path !== null) {
                 if (unlink($file_path)) {
                     $result['success'] = TRUE;
                     log_message('info', "Email file deleted: list_id={$list_id}, file={$filename}, emails_removed={$count}");
@@ -864,8 +864,8 @@ class Email_lists_model extends CI_Model
         }
 
         // Check physical file
-        $file_path = FCPATH . 'uploads/email_lists/' . $list_id . '/' . $filename;
-        $stats['file_exists'] = file_exists($file_path);
+        $file_path = gvv_file_path('uploads', 'email_lists/' . (int) $list_id . '/' . basename($filename));
+        $stats['file_exists'] = $file_path !== null;
         $stats['file_size'] = $stats['file_exists'] ? filesize($file_path) : 0;
         $stats['filename'] = $filename;
 

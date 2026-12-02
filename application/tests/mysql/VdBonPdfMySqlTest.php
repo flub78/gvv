@@ -62,6 +62,15 @@ class VdBonPdfMySqlTest extends TestCase
         }
     }
 
+    /**
+     * @feature Vols de découverte
+     * Scénario: Un club qui n'a pas configuré ses bons obtient le bon historique avec son QR code
+     *   Étant donné la présentation de bon par défaut, sans fond configuré
+     *   Quand le bon d'un vol de découverte est produit avec le lien de ce vol
+     *   Alors le bon utilise l'image de fond historique
+     *   Et il porte le QR code du vol
+     *   Et l'image intermédiaire du QR code ne reste pas sur le serveur
+     */
     public function testEngineRendersDefaultLayoutWithLegacyBackgroundFallback()
     {
         $default = $this->looks->get_default_look();
@@ -82,15 +91,22 @@ class VdBonPdfMySqlTest extends TestCase
         // via configuration_model->get_file('vd.background_image').
         $fond_recto = image_dir() . 'Bon-Bapteme.png';
 
+        $before = glob(gvv_tmp_path('vd_qrcode_*.png')) ?: array();
         $pdf = new Vd_bon_pdf();
         $pdf->generate($data, $layout, $fond_recto, null);
         $output = $pdf->Output('vd_test.pdf', 'S');
 
         $this->assertIsPdf($output);
 
-        $qr_path = sys_get_temp_dir() . '/vd_qrcode_999.png';
-        $this->assertFileExists($qr_path, 'QR code image must be generated for the recto');
-        unlink($qr_path);
+        // Le QR code s'ajoute aux images du bon produit sans lien
+        $without_qr = new Vd_bon_pdf();
+        $without_qr->generate(array_diff_key($data, array('qr_url' => true)), $layout, $fond_recto, null);
+        $this->assertSame(
+            preg_match_all('#/Subtype\s*/Image#', $without_qr->Output('vd_test.pdf', 'S')) + 1,
+            preg_match_all('#/Subtype\s*/Image#', $output),
+            'QR code image must be placed on the recto');
+        $after = glob(gvv_tmp_path('vd_qrcode_*.png')) ?: array();
+        $this->assertSame(array(), array_values(array_diff($after, $before)), 'QR code PNG must not be left behind');
     }
 
     public function testEngineRendersLookResolvedForSectionWithoutAssociation()

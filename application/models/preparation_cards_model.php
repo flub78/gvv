@@ -14,6 +14,31 @@ $CI->load->model('common_model');
  * @see application/migrations/069_create_preparation_cards.php
  */
 class Preparation_cards_model extends Common_Model {
+
+    /**
+     * Valeur d'image_url d'une image déposée : forme enregistrée en base
+     * (historique), servie par la route meteo/card_image.
+     */
+    const LOCAL_IMAGE_PREFIX = '/uploads/preparation_cards/';
+
+    /**
+     * Adresse à afficher pour l'image d'une carte : une image déposée passe
+     * par la route qui la sert, une adresse externe est gardée telle quelle.
+     *
+     * @param string $image_url valeur enregistrée
+     * @return string
+     */
+    public static function image_src($image_url) {
+        $image_url = (string) $image_url;
+        if ($image_url === '' || preg_match('#^(https?:)?//#i', $image_url) || preg_match('#^data:#i', $image_url)) {
+            return $image_url;
+        }
+        if (strpos('/' . ltrim($image_url, '/'), self::LOCAL_IMAGE_PREFIX) === 0) {
+            return site_url('meteo/card_image/' . rawurlencode(basename($image_url)));
+        }
+        return base_url(ltrim($image_url, '/'));
+    }
+
     public $table = 'preparation_cards';
     protected $primary_key = 'id';
 

@@ -40,12 +40,15 @@ class File_response {
     /**
      * Envoie le fichier désigné par une référence enregistrée en base.
      *
-     * @param string $type      type de fichier (uploads, storage...)
+     * @param string $type      type de fichier (uploads, storage, backups, logs...)
      * @param string $reference référence (forme canonique ou historique)
      * @param array  $options   filename : nom proposé au navigateur (défaut :
      *                          nom du fichier) ; mime : type du contenu (défaut :
      *                          détecté) ; inline : afficher plutôt que télécharger,
-     *                          pour un type affichable (défaut true)
+     *                          pour un type affichable (défaut true) ;
+     *                          svg : afficher aussi une image SVG, sous une
+     *                          politique de sécurité qui n'autorise aucun
+     *                          script ni chargement (défaut false)
      * @return bool false si le fichier est absent ou la référence invalide :
      *              rien n'a été envoyé, le contrôleur répond (404, message)
      */
@@ -73,7 +76,9 @@ class File_response {
         $mime = strtolower(trim(explode(';', $mime)[0]));
 
         $inline = !isset($options['inline']) || $options['inline'];
-        if (!in_array($mime, self::INLINE_MIME_TYPES, true)) {
+        if ($mime === 'image/svg+xml' && !empty($options['svg'])) {
+            header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        } elseif (!in_array($mime, self::INLINE_MIME_TYPES, true)) {
             $mime = 'application/octet-stream';
             $inline = false;
         }
@@ -82,6 +87,11 @@ class File_response {
             ? $options['filename'] : basename($path);
         $filename = str_replace(array('"', '\\', "\r", "\n"), '', basename((string) $filename));
 
+        // Les tampons de sortie retiendraient tout le fichier en mémoire
+        // (sauvegardes volumineuses) : on les vide avant l'envoi.
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
         header('Content-Type: ' . $mime);
         header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $filename . '"');
         header('Content-Length: ' . filesize($path));

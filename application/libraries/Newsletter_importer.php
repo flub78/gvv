@@ -134,7 +134,7 @@ class Newsletter_importer {
             return $out;
         }
 
-        $tmp = tempnam(sys_get_temp_dir(), 'nlimp');
+        $tmp = tempnam(gvv_tmp_path(), 'nlimp');
         file_put_contents($tmp, $content);
         $zip = new ZipArchive();
         if ($zip->open($tmp) !== TRUE) {

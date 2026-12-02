@@ -62,9 +62,9 @@ Ces règles s'appliquent à tout code qui restaure une sauvegarde, quel que soit
 
 État actuel :
 
-* règle 1 : appliquée par la bibliothèque `Unzip` pour la base. Pour les fichiers, l'extraction repose sur GNU tar, qui refuse les entrées en `..` et retire le `/` initial ; son comportement face à une entrée de type lien symbolique reste à vérifier ;
-* règle 2 : respectée pour la base ; pour les fichiers, sans l'option de fusion, `uploads/` est vidé **avant** l'extraction, et une archive illisible le laisse vide ;
-* règle 3 : non respectée. Le zip déchiffré et les sous-répertoires extraits restent dans `uploads/restore/` jusqu'à la restauration suivante, qui n'en supprime que les fichiers de premier niveau.
+* règle 1 : appliquée par la bibliothèque `Unzip` pour la base. Pour les fichiers, l'archive est lue avant toute extraction (`Restore_workdir::valider_tar()`) et refusée si elle contient un chemin absolu, une lettre de lecteur, un segment `..` ou un lien ;
+* règle 2 : respectée pour la base et pour les fichiers : `uploads/` n'est vidé qu'après validation de l'archive, et sa copie de sécurité va dans le répertoire des sauvegardes ;
+* règle 3 : respectée. `Restore_workdir` vide le répertoire de travail (`uploads/restore/` dans le lot 1) au début de chaque restauration, et à la fin de la requête quelle qu'en soit l'issue, y compris quand une erreur affichée la termine.
 
 ## 5. Sauvegarde de la base, format 2 (cible)
 

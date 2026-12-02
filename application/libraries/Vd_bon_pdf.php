@@ -177,7 +177,7 @@ class Vd_bon_pdf extends TCPDF {
     public function generate(array $data, array $layout, $fond_recto = null, $fond_verso = null) {
         $qr_image_path = null;
         if (!empty($data['qr_url'])) {
-            $qr_image_path = sys_get_temp_dir() . '/vd_qrcode_' . (isset($data['numero']) ? $data['numero'] : uniqid()) . '.png';
+            $qr_image_path = gvv_tmp_path('vd_qrcode_' . uniqid('', true) . '.png');
             $this->generate_qr_image($data['qr_url'], $qr_image_path);
         }
 
@@ -186,5 +186,10 @@ class Vd_bon_pdf extends TCPDF {
 
         $this->AddPage();
         $this->render_face($layout['verso'], $data, $fond_verso, $qr_image_path);
+
+        // L'image est incorporée au PDF : le fichier temporaire n'est plus utile
+        if ($qr_image_path !== null && file_exists($qr_image_path)) {
+            unlink($qr_image_path);
+        }
     }
 }

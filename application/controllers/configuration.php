@@ -102,8 +102,10 @@ class Configuration extends Gvv_Controller {
             if ($upload_result['success']) {
                 // Delete old file if it exists when updating (any extension)
                 if ($action == MODIFICATION && isset($this->data['file']) ) {
-                    $old_file = $this->data['file']; // Already has full path
-                    if (file_exists($old_file)) {
+                    // Ancien fichier, sauf s'il vient d'être remplacé sous le même nom
+                    $old_file = gvv_file_path('uploads', (string) $this->data['file']);
+                    $new_file = gvv_file_path('uploads', $upload_result['filename']);
+                    if ($old_file !== null && $old_file !== $new_file) {
                         unlink($old_file);
                         log_message('info', "Configuration: Deleted old file {$old_file}");
                     }
@@ -172,7 +174,7 @@ class Configuration extends Gvv_Controller {
             return ['success' => false, 'error' => 'No file uploaded or upload error'];
         }
 
-        $config['upload_path'] = './uploads/configuration/';
+        $config['upload_path'] = gvv_upload_path('configuration/');
         $config['allowed_types'] = 'png|jpeg|jpg|gif|webp|pdf|doc|docx|xls|xlsx|txt|csv|zip';
         $config['max_size'] = 10240; // 10MB
         $config['encrypt_name'] = FALSE; // Use predictable names
@@ -207,7 +209,7 @@ class Configuration extends Gvv_Controller {
         // Ensure we have the correct filename (handle any CI upload library quirks)
         if ($actual_filename !== $generated_filename) {
             // Upload library created a different name, rename it to our desired name
-            $desired_path = './uploads/configuration/' . $generated_filename;
+            $desired_path = gvv_upload_path('configuration/') . $generated_filename;
             if (file_exists($uploaded_file) && rename($uploaded_file, $desired_path)) {
                 $uploaded_file = $desired_path;
                 $actual_filename = $generated_filename;
@@ -242,7 +244,8 @@ class Configuration extends Gvv_Controller {
 
         return [
             'success' => true,
-            'filename' => "./uploads/configuration/" . $actual_filename, // Use actual filename that was uploaded/renamed
+            // Référence canonique du fichier effectivement déposé ou renommé
+            'filename' => gvv_file_ref('uploads', $uploaded_file),
             'error' => ''
         ];
     }
@@ -255,7 +258,7 @@ class Configuration extends Gvv_Controller {
      * @param string $keep_filename Filename to keep (don't delete this one)
      */
     private function cleanup_old_files_by_key($cle, $keep_filename) {
-        $config_dir = './uploads/configuration/';
+        $config_dir = gvv_upload_path('configuration/');
         $pattern = $config_dir . $cle . '.*';
         
         // Find all files matching the configuration key pattern
@@ -313,8 +316,9 @@ class Configuration extends Gvv_Controller {
         $this->pre_delete($id);
         $this->gvv_model->delete(array($this->kid => $id));
 
-        if ($record && !empty($record['file']) && file_exists($record['file'])) {
-            unlink($record['file']);
+        $record_file = $record ? gvv_file_path('uploads', (string) $record['file']) : null;
+        if ($record_file !== null) {
+            unlink($record_file);
             log_message('info', "Configuration file deleted: {$record['file']}");
         }
 

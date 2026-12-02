@@ -105,8 +105,8 @@ class Admin extends MY_Controller {
         $encrypt = $this->input->post('encrypt_backup');
         $passphrase = $this->input->post('passphrase');
         
-        // Path to uploads directory (excluding restore subdirectory)
-        $uploads_path = './uploads';
+        // Racine des fichiers déposés (sans le répertoire de travail restore/)
+        $uploads_path = rtrim(gvv_upload_path(), '/');
         
         // Check if uploads directory exists
         if (!is_dir($uploads_path)) {
@@ -141,13 +141,8 @@ class Admin extends MY_Controller {
         $safe_clubid = $this->transliterate_to_ascii($clubid);
         $filename = $safe_clubid . "$dt.tar.gz";
 
-        $backupdir = getcwd() . "/backups/";
-                
-        // Ensure backups directory exists
-        if (!is_dir($backupdir)) {
-            mkdir($backupdir, 0755, true);
-        }
-        $filepath = $backupdir . '/' . $filename;
+        $backupdir = gvv_backup_path();
+        $filepath = $backupdir . $filename;
         
         // Create tar.gz archive excluding restore subdirectory and backup copies
         $command = "cd " . escapeshellarg($uploads_path) . " && tar --exclude='restore' --exclude='attachments_backup' --exclude='*.tmp' --exclude='*.bak' -czf " . escapeshellarg($filepath) . " .";
@@ -160,7 +155,7 @@ class Admin extends MY_Controller {
             // If encryption is requested, encrypt the file
             if ($encrypt) {
                 $encrypted_filename = get_encrypted_filename($filename);
-                $encrypted_filepath = $backupdir . '/' . $encrypted_filename;
+                $encrypted_filepath = $backupdir . $encrypted_filename;
                 
                 gvv_info("Encrypting backup: $filepath to $encrypted_filepath");
                 
@@ -178,66 +173,16 @@ class Admin extends MY_Controller {
                 }
             }
             
-            // Memory-efficient streaming download instead of loading entire file into memory
-            $this->stream_file_download($filepath, $filename);
-            
-            // Clean up the temporary backup file after download
+            $this->load->library('file_response');
+            $this->file_response->send('backups', $filename, array('inline' => false));
+
+            // La sauvegarde téléchargée n'est pas conservée sur le serveur
             unlink($filepath);
         } else {
             show_error('Erreur lors de la création de la sauvegarde des médias. Code de retour: ' . $return_code . 
                       '<br>Commande: ' . htmlspecialchars($command) . 
                       '<br>Sortie: ' . implode('<br>', $output));
         }
-    }
-
-    /**
-     * Memory-efficient file streaming for large downloads
-     * Streams file in chunks instead of loading entire file into memory
-     */
-    private function stream_file_download($filepath, $filename) {
-        if (!file_exists($filepath)) {
-            show_error('Le fichier de sauvegarde n\'existe pas');
-            return;
-        }
-
-        $filesize = filesize($filepath);
-        
-        // Set headers for download
-        header('Content-Type: application/octet-stream');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('Content-Length: ' . $filesize);
-        header('Cache-Control: must-revalidate');
-        header('Pragma: public');
-        
-        // Disable output buffering and clean any existing buffers
-        while (ob_get_level()) {
-            ob_end_clean();
-        }
-        
-        // Open file for reading
-        $file = fopen($filepath, 'rb');
-        if ($file === false) {
-            show_error('Impossible d\'ouvrir le fichier de sauvegarde');
-            return;
-        }
-        
-        // Stream file in 8MB chunks to avoid memory issues
-        $chunk_size = 8 * 1024 * 1024; // 8MB chunks
-        while (!feof($file)) {
-            $chunk = fread($file, $chunk_size);
-            if ($chunk === false) {
-                break;
-            }
-            echo $chunk;
-            
-            // Flush output to ensure chunks are sent immediately
-            if (ob_get_level()) {
-                ob_flush();
-            }
-            flush();
-        }
-        
-        fclose($file);
     }
 
     /**
@@ -248,7 +193,7 @@ class Admin extends MY_Controller {
      */
     public function restore() {
         $this->load->helper('crypto');
-        $dir = getcwd() . '/backups/';
+        $dir = gvv_backup_path();
         $all_files = glob($dir . '*.*', GLOB_BRACE);
         $backups = array();
         $now = time();
@@ -316,10 +261,10 @@ class Admin extends MY_Controller {
             show_error('Nom de fichier invalide');
             return;
         }
-        $dir = realpath(getcwd() . '/backups/');
+        $dir = realpath(gvv_backup_path());
         $filepath = $dir . '/' . $filename;
         $real = realpath($filepath);
-        if (!$real || strpos($real, $dir) !== 0 || !is_file($real)) {
+        if (!$real || strpos($real, $dir . '/') !== 0 || !is_file($real)) {
             show_error('Fichier de sauvegarde introuvable');
             return;
         }
@@ -336,21 +281,17 @@ class Admin extends MY_Controller {
             show_error('Nom de fichier invalide');
             return;
         }
-        $dir = realpath(getcwd() . '/backups/');
+        $dir = realpath(gvv_backup_path());
         $filepath = $dir . '/' . $filename;
         $real = realpath($filepath);
-        if (!$real || strpos($real, $dir) !== 0 || !is_file($real)) {
+        if (!$real || strpos($real, $dir . '/') !== 0 || !is_file($real)) {
             show_error('Fichier de sauvegarde introuvable');
             return;
         }
 
-        $upload_path = './uploads/restore/';
-        if (!file_exists($upload_path)) {
-            mkdir($upload_path, 0755, true);
-        }
-        foreach (glob($upload_path . '*') as $f) {
-            if (is_file($f)) unlink($f);
-        }
+        // Répertoire de travail vidé à la fin de la requête, quelle qu'en soit l'issue
+        $this->load->library('restore_workdir');
+        $upload_path = $this->restore_workdir->ouvrir();
 
         $dest = $upload_path . $filename;
         copy($real, $dest);
@@ -403,21 +344,17 @@ class Admin extends MY_Controller {
             show_error('Nom de fichier invalide');
             return;
         }
-        $dir = realpath(getcwd() . '/backups/');
+        $dir = realpath(gvv_backup_path());
         $filepath = $dir . '/' . $filename;
         $real = realpath($filepath);
-        if (!$real || strpos($real, $dir) !== 0 || !is_file($real)) {
+        if (!$real || strpos($real, $dir . '/') !== 0 || !is_file($real)) {
             show_error('Fichier de sauvegarde introuvable');
             return;
         }
 
-        $upload_path = './uploads/restore/';
-        if (!file_exists($upload_path)) {
-            mkdir($upload_path, 0755, true);
-        }
-        foreach (glob($upload_path . '*') as $f) {
-            if (is_file($f)) unlink($f);
-        }
+        // Répertoire de travail vidé à la fin de la requête, quelle qu'en soit l'issue
+        $this->load->library('restore_workdir');
+        $upload_path = $this->restore_workdir->ouvrir();
 
         $dest = $upload_path . $filename;
         copy($real, $dest);
@@ -437,29 +374,25 @@ class Admin extends MY_Controller {
             }
         }
 
-        $merge_media = $this->input->post('merge_media');
-        if (!$merge_media) {
-            $uploads_path = './uploads/';
-            $existing_files = glob($uploads_path . '*');
-            foreach ($existing_files as $existing_file) {
-                if (basename($existing_file) !== 'restore') {
-                    if (is_dir($existing_file)) {
-                        $this->remove_directory($existing_file);
-                    } else {
-                        unlink($existing_file);
-                    }
-                }
-            }
+        $name_lower = strtolower($filename);
+        $gzip = strpos($name_lower, '.tar.gz') !== false || substr($name_lower, -4) === '.tgz';
+        $options = $gzip ? '-xzf' : '-xf';
+
+        // L'archive est validée avant que les fichiers en place ne soient supprimés
+        $invalid = Restore_workdir::valider_tar($dest, $gzip);
+        if ($invalid !== null) {
+            $error = array('error' => 'Archive de fichiers refusée : ' . html_escape($invalid), 'erase_db' => 1);
+            load_last_view('admin/restore_form', $error);
+            return;
         }
 
-        $abs_uploads = realpath('./uploads/');
-        $abs_dest = realpath($dest);
-        $name_lower = strtolower($filename);
-        if (strpos($name_lower, '.tar.gz') !== false || substr($name_lower, -4) === '.tgz') {
-            $options = '-xzf';
-        } else {
-            $options = '-xf';
+        $abs_uploads = rtrim(gvv_upload_path(), '/');
+        $merge_media = $this->input->post('merge_media');
+        if (!$merge_media) {
+            $this->_empty_uploads($abs_uploads);
         }
+
+        $abs_dest = realpath($dest);
         $command = "cd " . escapeshellarg($abs_uploads) . " && tar --overwrite --no-same-owner --no-same-permissions $options " . escapeshellarg($abs_dest) . " 2>&1";
         exec($command, $output, $return_code);
 
@@ -511,19 +444,9 @@ class Admin extends MY_Controller {
     public function do_restore() {
         $this->load->helper('crypto');
         
-        $upload_path = './uploads/restore/';
-        if (! file_exists($upload_path)) {
-            if (! mkdir($upload_path)) {
-                die("Cannot create " . $upload_path);
-            }
-        }
-
-        // delete all files in the uploads/restore directory
-        $files = glob($upload_path . '*'); // get all file names
-        foreach ($files as $file) { // iterate files
-            if (is_file($file))
-                unlink($file); // delete file
-        }
+        // Répertoire de travail vidé à la fin de la requête, quelle qu'en soit l'issue
+        $this->load->library('restore_workdir');
+        $upload_path = $this->restore_workdir->ouvrir();
 
         // Get passphrase from POST
         $passphrase = $this->input->post('passphrase');
@@ -647,19 +570,9 @@ class Admin extends MY_Controller {
     public function do_restore_media() {
         $this->load->helper('crypto');
 
-        $upload_path = './uploads/restore/';
-        if (! file_exists($upload_path)) {
-            if (! mkdir($upload_path, 0755, true)) {
-                die("Cannot create " . $upload_path);
-            }
-        }
-
-        // delete all files in the uploads/restore directory
-        $files = glob($upload_path . '*');
-        foreach ($files as $file) {
-            if (is_file($file))
-                unlink($file);
-        }
+        // Répertoire de travail vidé à la fin de la requête, quelle qu'en soit l'issue
+        $this->load->library('restore_workdir');
+        $upload_path = $this->restore_workdir->ouvrir();
 
         // upload archive
         $config['upload_path'] = $upload_path;
@@ -687,7 +600,7 @@ class Admin extends MY_Controller {
 
         // Check if both POST and FILES are empty - this indicates the form submission was rejected due to size limits
         if (empty($_POST) && empty($_FILES)) {
-            $uploads_path = realpath('./uploads');
+            $uploads_path = rtrim(gvv_upload_path(), '/');
             $error = array(
                 'error' => 'Le fichier sélectionné dépasse probablement la taille maximum autorisée par le serveur (' . $upload_max . ').<br>' .
                           'Limites actuelles du serveur:<br>' .
@@ -712,14 +625,14 @@ class Admin extends MY_Controller {
             if (!empty($_FILES['userfile']['error'])) {
                 switch($_FILES['userfile']['error']) {
                     case UPLOAD_ERR_INI_SIZE:
-                        $uploads_path = realpath('./uploads');
+                        $uploads_path = rtrim(gvv_upload_path(), '/');
                         $upload_error = 'Le fichier dépasse la taille maximum autorisée par le serveur (' . ini_get('upload_max_filesize') . ').<br>' .
                                        '<strong>Solution alternative:</strong> Extraction manuelle via SSH:<br>' .
                                        '<code>cd ' . $uploads_path . '<br>' .
                                        'tar -xzf /chemin/vers/votre/fichier.tar.gz</code>';
                         break;
                     case UPLOAD_ERR_FORM_SIZE:
-                        $uploads_path = realpath('./uploads');
+                        $uploads_path = rtrim(gvv_upload_path(), '/');
                         $upload_error = 'Le fichier dépasse la taille maximum autorisée par le formulaire.<br>' .
                                        '<strong>Solution alternative:</strong> Extraction manuelle via SSH:<br>' .
                                        '<code>cd ' . $uploads_path . '<br>' .
@@ -814,38 +727,28 @@ class Admin extends MY_Controller {
             $orig_name_lower = strtolower($data['orig_name']);
             
             if (in_array($file_ext, ['tar', 'gz', 'tgz']) || strpos($orig_name_lower, '.tar.gz') !== false) {
-                // Extract tar.gz archive to uploads directory
-                $uploads_path = './uploads/';
-                
+                $uploads_path = gvv_upload_path();
+
+                // L'archive est validée avant que les fichiers en place ne soient supprimés
+                $gzip = ($file_ext === 'tgz') || ($file_ext === 'gz' && strpos($orig_name_lower, '.tar.gz') !== false);
+                $invalid = Restore_workdir::valider_tar($filename, $gzip);
+                if ($invalid !== null) {
+                    $error = array('error' => 'Archive de fichiers refusée : ' . html_escape($invalid), 'merge_media' => 1);
+                    load_last_view('admin/restore_form', $error);
+                    return;
+                }
+
                 if (!$merge_media) {
-                    // If not merging, backup existing uploads first
-                    $backup_existing = './uploads_backup_' . date('Y_m_d_H_i_s');
-                    if (is_dir($uploads_path)) {
-                        // Create backup of existing directory
-                        $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing);
-                        exec($command_backup, $backup_output, $backup_return);
-                        
-                        if ($backup_return === 0) {
-                            // Remove existing content except restore directory
-                            $existing_files = glob($uploads_path . '*');
-                            foreach ($existing_files as $existing_file) {
-                                if (basename($existing_file) !== 'restore') {
-                                    if (is_dir($existing_file)) {
-                                        $this->remove_directory($existing_file);
-                                    } else {
-                                        unlink($existing_file);
-                                    }
-                                }
-                            }
-                        }
+                    // Sans fusion : copie de sécurité des fichiers en place,
+                    // dans le répertoire des sauvegardes, puis vidage
+                    $backup_existing = gvv_backup_path() . 'uploads_backup_' . date('Y_m_d_H_i_s');
+                    $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing);
+                    exec($command_backup, $backup_output, $backup_return);
+                    if ($backup_return === 0) {
+                        $this->_empty_uploads(rtrim($uploads_path, '/'));
                     }
                 }
-                
-                // Ensure uploads directory exists
-                if (!is_dir($uploads_path)) {
-                    mkdir($uploads_path, 0755, true);
-                }
-                
+
                 // Get absolute paths
                 $abs_uploads_path = realpath($uploads_path);
                 $abs_filename = realpath($filename);
@@ -950,6 +853,25 @@ class Admin extends MY_Controller {
     }
 
     /**
+     * Vide la racine des fichiers déposés, sauf le répertoire de travail de
+     * la restauration.
+     *
+     * @param string $uploads_root chemin absolu, sans « / » final
+     */
+    private function _empty_uploads($uploads_root) {
+        foreach (glob($uploads_root . '/*') as $existing_file) {
+            if (basename($existing_file) === Restore_workdir::NOM) {
+                continue;
+            }
+            if (is_dir($existing_file) && !is_link($existing_file)) {
+                $this->remove_directory($existing_file);
+            } else {
+                unlink($existing_file);
+            }
+        }
+    }
+
+    /**
      * Helper method to remove a directory recursively
      */
     private function remove_directory($dir) {
@@ -988,10 +910,10 @@ class Admin extends MY_Controller {
     }
 
     /**
-     * Liste les fichiers de log disponibles dans application/logs/
+     * Liste les fichiers du répertoire des journaux
      */
     public function logs() {
-        $log_dir = APPPATH . 'logs/';
+        $log_dir = gvv_log_path();
         $log_files = [];
 
         if (is_dir($log_dir)) {
@@ -1031,7 +953,7 @@ class Admin extends MY_Controller {
             return;
         }
 
-        $filepath = APPPATH . 'logs/' . $filename;
+        $filepath = gvv_log_path($filename);
 
         if (!file_exists($filepath)) {
             show_error('Fichier introuvable', 404);
@@ -1067,14 +989,12 @@ class Admin extends MY_Controller {
             return;
         }
 
-        $filepath = APPPATH . 'logs/' . $filename;
-
-        if (!file_exists($filepath)) {
+        $this->load->library('file_response');
+        if (!$this->file_response->send('logs', $filename, array('inline' => false))) {
             show_error('Fichier introuvable', 404);
             return;
         }
-
-        $this->stream_file_download($filepath, $filename);
+        exit;
     }
 
     /**
@@ -2048,7 +1968,7 @@ class Admin extends MY_Controller {
         try {
             // Step 1: Create database backup before anonymization
             log_message('info', 'Step 1: Creating pre-anonymization backup');
-            $backup_file = sys_get_temp_dir() . '/gvv_pre_anon_' . time() . '.sql';
+            $backup_file = gvv_tmp_path('gvv_pre_anon_' . uniqid('', true) . '.sql');
             $temp_files[] = $backup_file;
 
             $cmd = sprintf(
@@ -3423,7 +3343,7 @@ SQL;
 
         // Dernière sauvegarde automatique
         $data['last_backup'] = null;
-        $backupdir = getcwd() . '/backups/';
+        $backupdir = gvv_backup_path();
         if (is_dir($backupdir)) {
             $files = glob($backupdir . '*.{zip,sql.gz,tar.gz}', GLOB_BRACE);
             if ($files) {

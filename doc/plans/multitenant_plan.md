@@ -134,6 +134,9 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 | `uploads/…` | `membres.signature_path` (2 lignes sur gvv.net) | relative au type `uploads` |
 | Nom seul, répertoire implicite | `membres.photo`, `email_list_external.source_file`, `motd_media.filename` (`uploads/motd/`) | inchangée ; le répertoire implicite passe par les helpers |
 | Relatif à `uploads/` | `procedures.markdown_file` (`procedures/<nom>/<nom>.md`) | déjà canonique |
+| `./uploads/…`, `uploads/…` (oubliées par la migration 187, reprises par la 188) | `configuration.file`, `configuration.valeur` des clés `carte_recto_<année>`, `carte_verso_<année>`, `carte_layout_<année>`, `vols_decouverte.pdf_path` | relative au type `uploads` |
+| `/uploads/preparation_cards/<nom>` ou URL externe | `preparation_cards.image_url` | inchangée ; l'image locale est servie par `meteo/card_image/<nom>` |
+| `./uploads/<nom>` (fichier de configuration, pas en base) | `logo_club` (`config/club.php`) | relative au type `uploads` à l'enregistrement ; la forme historique reste lue |
 
 Constat du cadrage (gvv.net, 2026-12-02) : `configuration.file`, `motd_media`, `acceptance_signatures`, `acceptance_items.pdf_path` sont vides. `vols_decouverte.pdf_path` (9 lignes), `membres.signature_path` (26), `events.signature_path` (2) et `attachments.file_backup` (3) contiennent la valeur parasite `0` : la migration la laisse telle quelle et les lecteurs la traitent comme une absence de fichier.
 
@@ -162,7 +165,8 @@ Le mécanisme est décrit en conception détaillée §1.4. Résumé de ce que le
   - types en liste fermée (`uploads`, `backups`, `storage`, `public`, `tmp`, `logs`, `config`), relatif contenant `..`, octet nul ou `/` initial refusé, identifiant de club validé ;
   - répertoires créés en `02770`.
 - **Helpers** (`helpers/gvv_paths_helper.php`, autoload) : `gvv_upload_path()`, `gvv_backup_path()`, `gvv_storage_path()`, `gvv_public_path()`, `gvv_tmp_path()`, `gvv_log_path()`.
-- **Mode historique**, sans pointeur : `uploads/`, `backups/`, `application/storage/`, `assets/images/`, `tmp/`, `application/logs/`, `application/config/` sous la racine du code. Ce sont les chemins actuels.
+- **Mode historique**, sans pointeur : `uploads/`, `backups/`, `application/storage/`, `assets/images/`, `application/logs/`, `application/config/` sous la racine du code, qui sont les chemins actuels ; le type `tmp` est le répertoire temporaire du système, hors de l'arborescence servie par le web.
+- **Fichiers temporaires jamais servis** : aucune route n'envoie un fichier du type `tmp`, où que ce type soit rangé ; un fichier temporaire est supprimé par la requête qui l'a créé.
 - **`File_response`** : seule brique qui envoie un fichier au navigateur, appelée après le contrôle des droits par le contrôleur du module. Elle résout par `Gvv_storage::resoudre()` ; si le fichier est absent, elle n'envoie rien et le contrôleur répond (404 ou message). En-têtes : `Content-Type` explicite ; `inline` seulement pour `application/pdf` et les images matricielles (pas SVG), sinon `attachment` et `application/octet-stream` ; `X-Content-Type-Options: nosniff` ; `Cache-Control: private` ; `ETag` sur `filemtime+size` avec réponse `304`.
 - **Helper `attachment()`** : signature étendue `attachment($id, $filename, $url = "", $thumb_url = null)`. Plus aucune URL construite avec `base_url()`.
 
@@ -235,15 +239,15 @@ Livre O4 et O5.
 - **Derniers appelants de `gvv_upload_url()`**, supprimé : pièces jointes des séances théoriques (`formation_seances_theoriques/attachment_file/$id`, droits de `detail()`), fonds des looks de bons VD (`vols_decouverte_looks/fond/$id/{recto|verso}`, droits VD complets), signatures dans la vue d'une soumission (`forms_admin/submission_file`).
 - **Tests** : §3.7.5.
 
-#### Étape 7 — Chemins restants : journaux, veille, temporaires, divers (2 j)
+#### Étape 7 — Chemins restants : journaux, veille, temporaires, divers (2 j) ✅
 
-- **Journaux** : `current_logfile()`, `helloasso_log_file`, lecture des journaux dans `admin.php`.
-- **Veille** : `Newsletter_files` prend sa racine dans `gvv_storage_path('newsletter/')` ; `newsletter_storage_path` devient relatif.
-- **Temporaires** : tous les `/tmp/…` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid()`). `uploads/restore/` reste au même endroit dans ce lot ; son passage dans `tmp/restore/` se fait au déplacement physique (lot 2).
-- **Restauration** : le répertoire de travail est vidé après chaque restauration, en succès comme en échec (archive copiée, zip déchiffré, sous-répertoires extraits) ; la restauration des fichiers ne vide plus `uploads/` avant d'avoir validé l'archive ([format_sauvegarde.md](../design_notes/format_sauvegarde.md) §4, règles 2 et 3).
-- **Envois de fichiers restants** : la veille (`newsletter.php`, `newsletter_admin.php`), les acceptations (`acceptance.php`, `acceptance_admin.php`) et les réponses aux formulaires (`forms_admin.php`) envoient leurs fichiers par `File_response` au lieu d'émettre leurs propres en-têtes ; les réponses aux formulaires n'affichent plus tout `image/*` (SVG compris).
-- **Références de configuration** : `configuration.php` enregistre des références canoniques et migre les valeurs existantes de `configuration.file` (oubliées par la migration 187 ; la forme historique reste lue).
-- **Divers** : fichiers restants du §3.4.1, dont `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`) et `config/attachments.php`.
+- **Journaux** : `current_logfile()` (`log_path` de la configuration, sinon type `logs`), journaux HelloAsso dans `gvv_log_path()` (`helloasso_log_file` devient un nom de fichier), consultation et téléchargement des journaux dans `admin.php` (téléchargement par `File_response`).
+- **Veille** : `Newsletter_files` prend sa racine dans `gvv_storage_path()` ; `newsletter_storage_path` devient relatif au type `storage` (défaut `newsletter/`, une valeur historique absolue reste acceptée).
+- **Temporaires** : tous les `/tmp/…`, `tempnam()` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid('', true)`) ; chaque fichier temporaire (QR codes, PDF intermédiaires, copies, archives) est supprimé par la requête qui l'a créé. En mode historique, le type `tmp` est le répertoire temporaire du système (décision du 2026-12-02 : `tmp/` sous la racine du code est servi par le web). Le répertoire de travail des restaurations reste `uploads/restore/` dans ce lot (bibliothèque `Restore_workdir`, aussi utilisée par les imports OpenFlyers) ; son passage dans le type `tmp` se fait au déplacement physique (lot 2).
+- **Restauration** : `Restore_workdir` vide le répertoire de travail au début et à la fin de chaque restauration, en succès comme en échec, y compris quand une erreur affichée termine la requête ; la restauration des fichiers valide l'archive (lisible, sans lien, sans chemin absolu ni `..`) avant de vider `uploads/`, et la copie de sécurité des fichiers en place va dans `gvv_backup_path()` ([format_sauvegarde.md](../design_notes/format_sauvegarde.md) §4, règles 1 à 3). Sauvegardes de la base et des fichiers envoyées par `File_response`.
+- **Envois de fichiers restants** : la veille (`newsletter.php`, `newsletter_admin.php` ; un SVG n'est affiché que sous une politique de sécurité qui interdit tout script), les acceptations (`acceptance.php`, `acceptance_admin.php`), les réponses aux formulaires (`forms_admin.php`, plus aucun `image/*` affiché d'office), les bons de vol de découverte (`print_vd`), les médias des messages du jour (`motd/media`) envoient leurs fichiers par `File_response`. Nouvelles routes : `meteo/card_image/<nom>` (images des cartes de préparation, membres connectés) et `parametres/image/<clé>` (logo du club, pour qui peut lire le paramètre).
+- **Références de configuration et bons VD** : `configuration.php`, le logo du club (`parametres.php`) et les bons VD enregistrent des références canoniques ; la migration 188 reprend `configuration.file`, les fonds et mises en page de cartes de membre (`configuration.valeur`) et `vols_decouverte.pdf_path`, oubliés par la migration 187, avec le même mécanisme (valeurs d'origine conservées pour la descente). La forme historique reste lue.
+- **Divers** : `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`), `config/attachments.php` (chemins relatifs aux fichiers déposés), `scripts/cleanup_temp_attachments.php`, `openflyers.php`, `email_lists`, `motd`, `meteo`.
 - **Validation** : test garde-fou §3.7.6 ; `php -l` sur tous les fichiers modifiés.
 
 #### Étape 8 — Non-régression, documentation, revue (1,5 j)
@@ -299,7 +303,10 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.6 Non-régression transverse
 
-- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests et migrations, un en-tête `Content-Disposition` émis ailleurs que dans `File_response` (exceptions nommées : documents générés à la volée, exports), `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `APPPATH.'storage`, `application/logs` dans un chemin, ou une URL `base_url()` vers `uploads/`.
+- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests, migrations, bibliothèques tierces et `Gvv_storage`, un en-tête `Content-Disposition` émis ailleurs que dans `File_response` (exceptions nommées par fonction : documents générés à la volée, exports, `tfpdf::Output`), `'./uploads/'`, `FCPATH.'uploads`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `sys_get_temp_dir()`, `APPPATH.'storage` ou `'logs'`, `application/logs` dans un chemin, une URL `base_url()` vers `uploads/`, ou un envoi d'un fichier du type `tmp`. Une configuration non versionnée est remplacée par son modèle `*.example.php`.
+- `RestoreWorkdirTest` : archive ordinaire acceptée ; archive avec `..`, lien ou illisible refusée ; répertoire de travail vidé au début et à la fin.
+- `ReferencesFichiersConfigurationMigrationTest` (suite mysql) : migration 188 montée puis descendue, paramètre ordinaire non touché, état de la base rétabli.
+- `ModuleFileRoutesTest` : images des cartes de préparation réservées aux membres connectés ; logo du club refusé à un simple membre, paramètre non image jamais servi.
 - Suite complète en mode historique, puis avec une racine temporaire. Tests existants à surveiller : liste de la conception détaillée §1.7 (dont `FormsFileStorageTest`, `AttachmentStorageFeatureTest`, `ArchivedDocumentsVisibilityTest`, `ProceduresIntegrationTest`, `CartesMemberModelTest`, `LogHelperTest`, `DatabaseRestoreTest`, `CryptoHelperTest`).
 - Couverture ≥ baseline.
 
@@ -412,7 +419,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 4 — `File_response`, vignettes par route, `attachment()` sans défaut, `generate_thumbnail` retirés, `preview()` durci, `allowed_types` sans `html`
 - [x] Étape 5 — routes par champ des métadonnées (`membre/photo`, `membre/signature_image`, `attachments/file`, `configuration/file`)
 - [x] Étape 6 — compta, procédures, cartes membres, images publiques
-- [ ] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou
+- [x] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou ; migration 188 (appliquée sur gvv.net le 2026-12-02 : 2 références de fonds de carte réécrites)
 - [ ] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review`
 - [ ] Advisory mis à jour
 

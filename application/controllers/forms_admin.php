@@ -1164,8 +1164,11 @@ class Forms_admin extends MY_Controller {
         $safe_title = preg_replace('/[^a-z0-9_\-]/i', '_', $form['title']);
         $filename   = 'reponse_' . (int) $submission['id'] . '_' . $safe_title . '.pdf';
 
-        $tmp_html = tempnam(sys_get_temp_dir(), 'gvv_pdf_') . '.html';
-        $tmp_pdf  = tempnam(sys_get_temp_dir(), 'gvv_pdf_') . '.pdf';
+        // Noms imprévisibles ; tempnam() créerait en plus un fichier sans
+        // extension, jamais supprimé
+        $tmp_base = gvv_tmp_path('gvv_pdf_' . uniqid('', true));
+        $tmp_html = $tmp_base . '.html';
+        $tmp_pdf  = $tmp_base . '.pdf';
 
         file_put_contents($tmp_html, $html);
 
@@ -2107,36 +2110,24 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $resolved = gvv_file_path('uploads', $file['storage_path']);
-
-        if ($resolved === null || !is_file($resolved)) {
-            $this->session->set_flashdata('forms_error', 'Fichier introuvable sur le stockage.');
-            redirect('forms_admin/submission/' . (int) $form['id'] . '/' . (int) $submission['id']);
-            return;
-        }
-
-        $mime_type = !empty($file['mime_type']) ? $file['mime_type'] : 'application/octet-stream';
-        $inline = ((int) $this->input->get('inline') === 1);
-        $inline_allowed = $inline && (strpos($mime_type, 'image/') === 0 || $mime_type === 'application/pdf');
-
-        header('Content-Type: ' . $mime_type);
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: private, no-store, no-cache, must-revalidate');
-
         $safe_name = basename((string) $file['original_name']);
         if ($safe_name === '') {
             $safe_name = basename((string) $file['stored_name']);
         }
-        $safe_name = str_replace(["\r", "\n", '"'], ['', '', ''], $safe_name);
 
-        if ($inline_allowed) {
-            header('Content-Disposition: inline; filename="' . $safe_name . '"');
-        } else {
-            header('Content-Disposition: attachment; filename="' . $safe_name . '"');
+        // Affiché dans le navigateur sur demande (?inline=1) pour un PDF ou une
+        // image matricielle seulement ; tout le reste, SVG compris, est téléchargé.
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', (string) $file['storage_path'], array(
+                'filename' => $safe_name,
+                'mime'     => (string) $file['mime_type'],
+                'inline'   => ((int) $this->input->get('inline') === 1),
+            ))) {
+            $this->session->set_flashdata('forms_error', 'Fichier introuvable sur le stockage.');
+            redirect('forms_admin/submission/' . (int) $form['id'] . '/' . (int) $submission['id']);
+            return;
         }
-
-        readfile($resolved);
+        exit;
     }
 
     /**
@@ -2686,7 +2677,7 @@ class Forms_admin extends MY_Controller {
         $code      = $form['code'];
         $dir       = $this->forms_file_storage->form_dir($code);
         $safe_code = $this->forms_file_storage->safe_code($code);
-        $zip_path  = sys_get_temp_dir() . '/' . $safe_code . '_' . uniqid() . '.zip';
+        $zip_path  = gvv_tmp_path($safe_code . '_' . uniqid('', true) . '.zip');
 
         $original_dir = getcwd();
         chdir($dir);
@@ -3389,7 +3380,7 @@ class Forms_admin extends MY_Controller {
     }
 
     private function _unzip_to_tmpdir($uploaded_tmp_path) {
-        $tmp_dir = sys_get_temp_dir() . '/gvv_zip_' . uniqid();
+        $tmp_dir = gvv_tmp_path('gvv_zip_' . uniqid('', true));
         mkdir($tmp_dir, 0700, true);
 
         exec('unzip -o ' . escapeshellarg($uploaded_tmp_path) . ' -d ' . escapeshellarg($tmp_dir), $output, $return_code);

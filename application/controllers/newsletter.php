@@ -41,10 +41,11 @@ class Newsletter extends MY_Controller {
             show_404();
             return;
         }
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . basename($real) . '"');
-        header('Content-Length: ' . filesize($real));
-        readfile($real);
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', $real, array('mime' => 'application/pdf'))) {
+            show_404();
+            return;
+        }
         exit;
     }
 

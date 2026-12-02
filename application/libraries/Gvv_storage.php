@@ -43,7 +43,7 @@ class Gvv_storage {
         'backups' => 'backups',
         'storage' => 'application/storage',
         'public'  => 'assets/images',
-        'tmp'     => 'tmp',
+        'tmp'     => 'tmp',      // racine() : répertoire temporaire du système
         'logs'    => 'application/logs',
         'config'  => 'application/config',
     );
@@ -121,6 +121,13 @@ class Gvv_storage {
         self::valider_type($type);
         $pointeur = self::pointeur();
         if ($pointeur === null) {
+            if ($type === 'tmp') {
+                // Les fichiers temporaires restent là où ils étaient avant le
+                // stockage centralisé : le répertoire temporaire du système,
+                // hors de l'arborescence servie par le web.
+                $tmp = sys_get_temp_dir();
+                return rtrim(realpath($tmp) ?: $tmp, '/');
+            }
             return self::racine_code() . '/' . self::$historique[$type];
         }
         return rtrim($pointeur['data_root'], '/') . '/clubs/' . $pointeur['club'] . '/' . $type;

@@ -55,10 +55,7 @@ foreach ($cards as $card) {
     $type = isset($card['type']) ? $card['type'] : 'html';
     $image_url = isset($card['image_url']) ? $card['image_url'] : '';
     $link_url = isset($card['link_url']) ? $card['link_url'] : '';
-    $resolved_image_url = $image_url;
-    if (!empty($image_url) && !preg_match('#^(https?:)?//#i', $image_url) && !preg_match('#^data:#i', $image_url)) {
-        $resolved_image_url = base_url(ltrim($image_url, '/'));
-    }
+    $resolved_image_url = Preparation_cards_model::image_src($image_url);
 
     echo '<div class="col-12 col-md-6 col-lg-4">';
     echo '<div class="card h-100">';

@@ -55,6 +55,8 @@ class GvvStorageTest extends TestCase
      *     les journaux et les autres fichiers de travail
      *   Alors chaque catégorie de fichiers est à l'endroit où elle était
      *     avant l'introduction du stockage centralisé
+     *   Et les fichiers temporaires restent dans le répertoire temporaire du système,
+     *     hors de l'arborescence servie par le web
      */
     public function testModeHistorique_ChaqueTypeResoutVersSonEmplacementActuel()
     {
@@ -65,7 +67,7 @@ class GvvStorageTest extends TestCase
             'backups' => $code . '/backups',
             'storage' => $code . '/application/storage',
             'public'  => $code . '/assets/images',
-            'tmp'     => $code . '/tmp',
+            'tmp'     => rtrim(realpath(sys_get_temp_dir()), '/'),
             'logs'    => $code . '/application/logs',
             'config'  => $code . '/application/config',
         );

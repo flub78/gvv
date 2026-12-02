@@ -75,13 +75,18 @@ if (!function_exists('gvv_debug')) {
 if (!function_exists('current_logfile')) {
 
 	/**
-	 * Return the file name of the current log file
-	 *
+	 * Chemin du journal du jour : répertoire log_path de la configuration
+	 * s'il est renseigné, sinon celui du type « logs » (comme MY_Log).
 	 */
 	function current_logfile() {
-		$logname = "log-" . date("Y-m-d") . ".php";
-		$logpath = getcwd() . "/../application/logs/" . $logname;
-		return $logpath;
+		$log_path = function_exists('config_item') ? config_item('log_path') : '';
+		if (!empty($log_path)) {
+			$dir = rtrim($log_path, '/') . '/';
+		} else {
+			require_once APPPATH . 'libraries/Gvv_storage.php';
+			$dir = Gvv_storage::chemin('logs');
+		}
+		return $dir . "log-" . date("Y-m-d") . ".php";
 	}
 }
 

@@ -264,4 +264,37 @@ class ModuleFileRoutesTest extends TestCase
         $this->assertSame(404, $this->get('public_files/' . $this->marker . '/notes.txt')['status']);
         $this->assertSame(404, $this->get('public_files/..%2F..%2Fuploads%2Fphotos%2Fx.png')['status']);
     }
+
+    /**
+     * @feature Calendrier et présences
+     * Scénario: Les images des cartes de préparation des vols sont réservées aux membres
+     *   Étant donné une carte de préparation des vols illustrée par une image déposée
+     *   Quand un membre connecté l'affiche
+     *   Alors l'image lui est montrée
+     *   Mais une personne non connectée ne la voit pas
+     *   Et aucun autre fichier n'est atteignable par ce chemin
+     */
+    public function testPreparationCardImage_MembersOnly()
+    {
+        $file = $this->put(gvv_upload_path('preparation_cards/') . $this->marker . '.png', $this->png());
+        $route = 'meteo/card_image/' . basename($file);
+
+        $this->assertServed($this->get($route, $this->login('testuser')), 'image/png', 'membre connecté');
+        $this->assertNotSame(200, $this->get($route)['status'], 'non connecté');
+        $this->assertSame(404, $this->get('meteo/card_image/..%2Fphotos%2F' . basename($file), $this->login('testuser'))['status']);
+    }
+
+    /**
+     * @feature Configuration
+     * Scénario: Le logo du club n'est montré qu'à ceux qui peuvent consulter les paramètres du club
+     *   Étant donné les paramètres du club
+     *   Quand un simple membre demande le logo du club
+     *   Alors il ne lui est pas montré
+     *   Et un paramètre qui n'est pas une image n'est jamais servi comme fichier
+     */
+    public function testClubLogo_NotServedToMembersNorForOtherSettings()
+    {
+        $this->assertNotSame(200, $this->get('parametres/image/logo_club', $this->login('testuser'))['status']);
+        $this->assertSame(404, $this->get('parametres/image/nom_club', $this->login('testca'))['status']);
+    }
 }

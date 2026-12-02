@@ -219,7 +219,7 @@ class Newsletter_admin extends MY_Controller {
                 return array('ok' => false, 'msg' => 'Pièce jointe trop volumineuse (max 10 Mo).');
             }
             // CI2 attach() utilise basename($filename) : copie avec le vrai nom pour conserver l'extension
-            $tmp_copy = sys_get_temp_dir() . '/gvv_' . uniqid() . '_' . basename($file['name']);
+            $tmp_copy = gvv_tmp_path('gvv_' . uniqid('', true) . '_' . basename($file['name']));
             copy($file['tmp_name'], $tmp_copy);
             $this->email->attach($tmp_copy);
             $attachment_info = ' + "' . $file['name'] . '" (' . round($file['size'] / 1024) . ' Ko)';
@@ -490,7 +490,7 @@ class Newsletter_admin extends MY_Controller {
 
     private function _files() {
         $cfg = $this->_load_newsletter_config();
-        $this->load->library('Newsletter_files', array('base_path' => $cfg['newsletter_storage_path'] ?? ''));
+        $this->load->library('Newsletter_files', array('relatif' => $cfg['newsletter_storage_path'] ?? ''));
         return $this->newsletter_files;
     }
 
@@ -701,10 +701,10 @@ class Newsletter_admin extends MY_Controller {
         $name = basename(rawurldecode($name));
         if (!$r || $name === '') show_404();
         $files = $this->_files();
-        $content = $files->read($files->reply_dir($r['id']) . $name);
-        if ($content === FALSE) show_404();
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $this->_send_file($content, $finfo->buffer($content) ?: 'application/octet-stream', $name);
+        $path = $files->verified_path($files->reply_dir($r['id']) . $name);
+        $this->load->library('file_response');
+        if ($path === FALSE || !$this->file_response->send('storage', $path, array('inline' => FALSE))) show_404();
+        exit;
     }
 
     /**
@@ -714,12 +714,12 @@ class Newsletter_admin extends MY_Controller {
         $nl = $this->_edition_or_404($id);
         $files = $this->_files();
         $path = $files->image_path($nl['id'], (int) $n, rawurldecode($name));
-        $content = $path ? $files->read($path) : FALSE;
-        if ($content === FALSE) show_404();
-        $type = (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') ? 'image/svg+xml'
-              : ((new finfo(FILEINFO_MIME_TYPE))->buffer($content) ?: 'application/octet-stream');
-        header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline\'');
-        $this->_send_file($content, $type, Newsletter_files::safe_name($name), 'inline');
+        $path = $path ? $files->verified_path($path) : FALSE;
+        $mime = ($path && strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') ? 'image/svg+xml' : '';
+        $this->load->library('file_response');
+        if ($path === FALSE || !$this->file_response->send('storage', $path,
+                array('filename' => Newsletter_files::safe_name($name), 'mime' => $mime, 'svg' => TRUE))) show_404();
+        exit;
     }
 
     /**
@@ -916,7 +916,7 @@ class Newsletter_admin extends MY_Controller {
         $deadline = Newsletter_review_cycle::deadline($delay);
         $mail     = Newsletter_review_cycle::build_review_email($cfg, $nl, $version, $deadline);
 
-        $pdf_tmp = sys_get_temp_dir() . '/' . 'Veille_brouillon_' . (int) $nl['id'] . '_v' . $version . '_' . uniqid() . '.pdf';
+        $pdf_tmp = gvv_tmp_path('Veille_brouillon_' . (int) $nl['id'] . '_v' . $version . '_' . uniqid('', true) . '.pdf');
         file_put_contents($pdf_tmp, $this->_pdf($nl, $this->_annotated($nl, $draft), sprintf($this->lang->line('nl_pdf_badge'), $version)));
 
         $smtp = $this->_init_newsletter_smtp($cfg);

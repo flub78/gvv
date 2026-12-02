@@ -202,7 +202,7 @@ $shown = function ($p, $lang) use ($posted) {
                 <?php elseif ($def['type'] === 'bool'): ?>
                     <span class="badge <?= $value ? 'bg-success' : 'bg-secondary' ?>"><?= $this->lang->line($value ? 'parametres_yes' : 'parametres_no') ?></span>
                 <?php elseif ($def['type'] === 'image'): ?>
-                    <?= $value ? img(array('src' => $value, 'style' => 'max-height:80px', 'alt' => '')) : '—' ?>
+                    <?= $value ? img(array('src' => site_url('parametres/image/' . $p['field']), 'style' => 'max-height:80px', 'alt' => '')) : '—' ?>
                 <?php elseif ($def['type'] === 'markdown' || $def['type'] === 'textarea'): ?>
                     <pre class="small bg-light p-2 border mb-0" style="white-space: pre-wrap;"><?= htmlspecialchars((string) $value) ?></pre>
                 <?php elseif ($def['type'] === 'select'): ?>
@@ -228,7 +228,7 @@ $shown = function ($p, $lang) use ($posted) {
                 </select>
             <?php elseif ($def['type'] === 'image'): ?>
                 <?php if ($current['value']): ?>
-                <div class="mb-2"><?= img(array('src' => $current['value'], 'style' => 'max-height:80px', 'alt' => '')) ?></div>
+                <div class="mb-2"><?= img(array('src' => site_url('parametres/image/' . $p['field']), 'style' => 'max-height:80px', 'alt' => '')) ?></div>
                 <?php endif; ?>
                 <input class="form-control<?= $invalid ?>" type="file" accept="image/png,image/jpeg,image/gif"
                        id="<?= $id ?>" name="img_<?= $p['field'] ?>">
