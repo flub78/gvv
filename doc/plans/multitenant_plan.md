@@ -118,9 +118,9 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 | U3 | `libraries/MetaData.php` rendu `image`/`upload_image` et photo membre | images pilotées par métadonnées, photos, `vue_configuration` | route générique `attachments/serve/...` **ou** délégation au contrôleur courant | selon table/champ |
 | U4 | `models/membres_model.php` (HTML photo dans la liste) | photo membre | `membre/photo/$mlogin` | connecté ; visibilité de la liste des membres |
 | U5 | `controllers/compta.php::_attachment_url()` — 3 appels | justificatifs comptables | route de prévisualisation compta | droits compta de la section |
-| U6 | `views/procedures/bs_view.php`, `views/procedures/bs_attachments.php` | vignettes et aperçus des pièces jointes de procédures | `procedures/attachment_view/$id/$file` + `.../thumb/...` (réutiliser `procedures/download`) | droits de consultation de la procédure |
-| U7 | `views/cartes_membre/bs_config.php` | fonds recto/verso de carte | `cartes_membre/fond/{recto|verso}/$annee` | admin (configuration des cartes) |
-| U8 | `controllers/vols_decouverte.php` (carrousel), `views/vols_avion/bs_statistic.php` | images publiques propres au club | `public_files/<nom>` | aucun, limité au type `public` |
+| U6 | `views/procedures/bs_view.php`, `views/procedures/bs_attachments.php` | vignettes et aperçus des pièces jointes de procédures | `procedures/file/$id/$fichier` (affichage, vignettes `thumb_*` comprises) et `procedures/download/$id/$fichier` | droits de consultation de la procédure |
+| U7 | `views/cartes_membre/bs_config.php` | fonds recto/verso de carte | `cartes_membre/fond/{recto|verso}/$annee` | CA (configuration des cartes) |
+| U8 | `controllers/vols_decouverte.php` (carrousel), `views/vols_avion/bs_statistic.php`, `views/vols_planeur/bs_statistic.php` | images publiques propres au club | `public_files/<chemin>` | aucun, limité aux images du type `public` |
 
 **Déjà servis par contrôleur — aucune modification** : `motd/media/$id`, `forms_admin/submission_file/...`, `procedures/download/...`, `archived_documents/preview|download/...`.
 
@@ -195,7 +195,7 @@ Indépendantes du reste, à faire en premier.
 Livrée tôt parce qu'elle corrige déjà un défaut : le chemin absolu de `newsletters.draft_path` empêche de restaurer la veille sur un autre serveur.
 
 - Tous les lecteurs des colonnes du §3.4.3 passent par `Gvv_storage::resoudre()`, et tous les écrivains enregistrent la forme canonique. Cela doit précéder la migration : un lecteur qui utiliserait encore la valeur brute ne trouverait plus le fichier. Les helpers `gvv_file_path(type, référence)` (chemin vérifié ou `null` pour une référence vide, `0`, invalide ou un fichier absent) et `gvv_file_ref(type, chemin)` servent de point d'entrée ; `acceptance_items.pdf_path` suit la même règle.
-- Les URL directes qui subsistent jusqu'aux étapes 4 à 6 passent toutes par `gvv_upload_url()`, transitoire, que ces étapes font disparaître.
+- Les URL directes qui subsistaient jusqu'aux étapes 4 à 6 passaient toutes par `gvv_upload_url()`, transitoire, supprimé à l'étape 6.
 - Migration `187_references_fichiers_relatives` : réécrit en forme canonique les valeurs reconnues et liste les autres dans son journal. Les valeurs d'origine sont gardées dans `migration_187_references`, que la descente utilise pour les rétablir exactement ; une valeur écrite après la montée reçoit à la descente le préfixe historique de sa colonne. Mise à jour de `config/migration.php`.
 - **Tests** : §3.7.3.
 
@@ -226,12 +226,13 @@ Livre O4 et O5.
 - `Membres_model::photo_path()` trouve une photo dans `photos/` ou à son emplacement le plus ancien ; `membre.php` (dépôt, suppression, fiche PDF) et le formulaire de signature passent par les helpers et les routes.
 - **Tests** : §3.7.5.
 
-#### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j)
+#### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j) ✅
 
-- **Compta** (U5) : routes de prévisualisation et de vignette des justificatifs, avec les droits de `get_attachments_section()` (bureau, trésorier, titulaire du compte) ; `_attachment_url()` renvoie la route et `get_attachments_section()` passe la route de vignette à `attachment()` (une icône s'affiche depuis l'étape 4). Chemins de `compta.php` et `rapprochements.php`.
-- **Procédures** (U6) : `procedures/attachment_view` + `.../thumb`, en réutilisant `procedures/download`. Vues `bs_view.php`, `bs_attachments.php`. Chemins de `procedures_model.php` et `procedures.php`.
-- **Cartes membres** (U7) : `cartes_membre/fond/{recto|verso}/$annee` (admin). Chemins de `cartes_membre.php` et `cartes_membre_model.php`.
-- **Images publiques du club** (U8) : contrôleur `public_files`, sans authentification, limité au type `public`. Carrousel des vols de découverte et avion du mois.
+- **Compta** (U5) : `compta/attachment_file/$id` et `compta/attachment_thumbnail/$id`, avec les droits de `get_attachments_section()` (bureau, trésorier, titulaire d'un des comptes de l'écriture) ; `_attachment_url()` renvoie la route et `get_attachments_section()` passe la route de vignette à `attachment()`. Les répertoires de `compta.php` et `rapprochements.php` viennent de `gvv_upload_path()`.
+- **Procédures** (U6) : `procedures/file/$id/$fichier` affiche un fichier joint ou sa vignette, `procedures/download` le télécharge ; tous deux avec les droits de `view()` (procédure publiée, ou CA et administrateur) et un nom de fichier réduit à son nom de base. La gestion (création, modification, contenu, fichiers joints : `ajout`, `modifier`, `edit_markdown`, `save_markdown`, `attachments`, `upload_file`, `delete_file`) était ouverte à tout membre connecté : elle est réservée au CA, et `delete_file` réduit lui aussi le nom à son nom de base. `File_manager` et `procedures_model.php` prennent leurs chemins dans les helpers.
+- **Cartes membres** (U7) : `cartes_membre/fond/{recto|verso}/$annee` (CA). Fonds et mises en page enregistrés en forme canonique, lus par `gvv_file_path()` ; la photo passe par `Membres_model::photo_path()`.
+- **Images publiques du club** (U8) : contrôleur `public_files` (route `public_files/<chemin>`), sans authentification, limité aux images du type `public` ; helper `gvv_public_url()`. Carrousel des vols de découverte et graphiques des statistiques avion et planeur (générés dans `gvv_public_path()`).
+- **Derniers appelants de `gvv_upload_url()`**, supprimé : pièces jointes des séances théoriques (`formation_seances_theoriques/attachment_file/$id`, droits de `detail()`), fonds des looks de bons VD (`vols_decouverte_looks/fond/$id/{recto|verso}`, droits VD complets), signatures dans la vue d'une soumission (`forms_admin/submission_file`).
 - **Tests** : §3.7.5.
 
 #### Étape 7 — Chemins restants : journaux, veille, temporaires, divers (2 j)
@@ -251,6 +252,7 @@ Livre O4 et O5.
 - Smoke test Playwright (§3.7.7).
 - Documentation (§3.8).
 - `/code-review` du diff complet ; corrections.
+- Tests qui lisent le code source et que le lot casse : remplacés par des tests HTTP (règle de `doc/todo.md`, Dette technique). Déjà fait pour le contrôle de propriété des justificatifs (`ComptaAttachmentsAuthorizationTest` → `ModuleFileRoutesTest`) ; `ArchivedDocumentsEmailTest` reste à convertir.
 
 **Total estimé : ~13 j** (hors aléas). Les étapes 0, 3 et 4 sont livrables et déployables séparément.
 
@@ -293,8 +295,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 #### 3.7.5 Rendu générique, compta, procédures, cartes, images publiques (Étapes 5 et 6)
 
 - `MetadataFileRoutesTest` (HTTP, suite mysql) : photo d'un membre visible connecté, refusée sans connexion, 404 sans photo ; signature visible du membre et de l'administrateur seulement ; justificatif réservé au bureau ; fiche d'un membre et liste des justificatifs sans lien direct vers `uploads/`.
-- `ProcedureAttachmentAccessTest`, `ComptaAttachmentAccessTest`, `CarteFondAccessTest` : accès autorisé selon les droits du module, refus sinon, refus d'un nom de fichier sortant du répertoire.
-- `PublicFilesTest` : une image publique est servie sans authentification ; un fichier d'un autre type est refusé.
+- `ModuleFileRoutesTest` (HTTP, suite mysql) : justificatif d'une écriture vu par le titulaire du compte (et sa vignette) et le bureau, refusé à un autre membre ; fichier d'une procédure publiée vu d'un membre, d'une procédure en préparation réservé au CA, téléchargement proposé en pièce jointe, nom de fichier sortant du répertoire refusé ; gestion des fichiers d'une procédure réservée au CA, suppression hors du répertoire sans effet ; fond de carte réservé au CA ; image publique servie sans authentification, fichier qui n'est pas une image et chemin sortant du type `public` refusés.
 
 #### 3.7.6 Non-régression transverse
 
@@ -410,7 +411,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 3 — lecteurs et écrivains des références, migration 187 (appliquée sur gvv.net le 2026-12-02 : 1006 références réécrites)
 - [x] Étape 4 — `File_response`, vignettes par route, `attachment()` sans défaut, `generate_thumbnail` retirés, `preview()` durci, `allowed_types` sans `html`
 - [x] Étape 5 — routes par champ des métadonnées (`membre/photo`, `membre/signature_image`, `attachments/file`, `configuration/file`)
-- [ ] Étape 6 — compta, procédures, cartes membres, images publiques
+- [x] Étape 6 — compta, procédures, cartes membres, images publiques
 - [ ] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou
 - [ ] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review`
 - [ ] Advisory mis à jour

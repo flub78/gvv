@@ -955,6 +955,9 @@ class Forms_admin extends MY_Controller {
             $fname = (string) $f['field_name'];
             $files_by_name[$fname] = (string) $f['original_name'];
             if (!empty($f['storage_path'])) {
+                // Signature affichée par la route du fichier de la soumission
+                $f['url'] = site_url('forms_admin/submission_file/' . (int) $form['id'] . '/'
+                    . (int) $submission['id'] . '/' . (int) $f['id']) . '?inline=1';
                 $sig_files[$fname] = $f;
             }
         }
@@ -1296,9 +1299,9 @@ class Forms_admin extends MY_Controller {
                 continue;
             }
             $name = $div->getAttribute('data-gvv-name');
-            if (isset($sig_files[$name]) && !empty($sig_files[$name]['storage_path'])) {
+            if (isset($sig_files[$name]) && !empty($sig_files[$name]['url'])) {
                 $img = $dom->createElement('img');
-                $img->setAttribute('src', gvv_upload_url($sig_files[$name]['storage_path']));
+                $img->setAttribute('src', $sig_files[$name]['url']);
                 $img->setAttribute('style', 'max-width:100%; max-height:80px; border:1px solid #dee2e6; border-radius:4px; display:block;');
                 $div->parentNode->replaceChild($img, $div);
             } else {

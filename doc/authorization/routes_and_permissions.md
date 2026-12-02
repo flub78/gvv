@@ -280,6 +280,8 @@ Comptabilité. `modification_level = 'tresorier'`
 | compta/create | tresorier (hérité) | tresorier | all | Création écriture |
 | compta/delete | tresorier (hérité) | tresorier | all | Suppression écriture |
 | compta/check | **fpeignot uniquement** | club-admin | all | **Accès codé en dur pour un utilisateur !** |
+| compta/attachment_file | login | user | own/all | Justificatif d'une écriture : titulaire d'un des comptes, bureau, trésorier |
+| compta/attachment_thumbnail | login | user | own/all | Vignette PDF, mêmes droits que attachment_file |
 | compta/* (autres) | tresorier (hérité) | tresorier | all | Via modification_level |
 
 ---
@@ -650,8 +652,12 @@ Gestion des procédures. `modification_level = 'ca'`
 | procedures/view | ca ou admin | ca | all | Détail |
 | procedures/edit_markdown | ca ou admin | ca | all | Édition markdown |
 | procedures/attachments | ca ou admin | ca | all | Pièces jointes |
+| procedures/upload_file, procedures/delete_file | ca ou admin | ca | all | Dépôt et suppression d'un fichier joint (nom réduit à son nom de base) |
+| procedures/ajout, procedures/modifier, procedures/save_markdown | ca ou admin | ca | all | Création, modification, enregistrement du contenu |
 | procedures/delete | admin | club-admin | all | Suppression (admin seulement) |
 | procedures/create | ca (hérité) | ca | all | Création |
+| procedures/file | login | user | all | Fichier joint ou vignette : procédure publiée, ou toute procédure pour CA et admin |
+| procedures/download | login | user | all | Téléchargement d'un fichier joint, mêmes droits que file |
 
 ---
 
@@ -842,6 +848,9 @@ Gestion des vols découverte. `modification_level = 'ca'`
 | vols_decouverte/action | login | user | all | Action sur vol |
 | vols_decouverte/pre_flight | login | user | all | Pré-vol |
 | vols_decouverte/done | login | user | all | Vol terminé |
+| vols_decouverte_looks/fond | login | gestion_vd, tresorier, bureau, club-admin | all | Image du fond recto/verso d'un look de bon |
+| cartes_membre/fond | login | ca | all | Image du fond recto/verso des cartes d'une année |
+| formation_seances_theoriques/attachment_file | login | user | own/all | Pièce jointe d'une séance : participants, instructeurs, responsables |
 
 ---
 
@@ -975,6 +984,7 @@ API de test pour les vols planeur. **Protégée par flag `test_api`.**
 - auth (login, register, forgot_password, reset_password, activate)
 - tools (index, bye)
 - partage (upload, do_upload, delete)
+- public_files (images publiques du club, type `public` seulement)
 - coverage, tests_ciunit (outils de dev)
 
 ### user (tout utilisateur connecté)

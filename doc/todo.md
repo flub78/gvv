@@ -32,6 +32,7 @@
 
 * [] IA revues de code et refactoring
 * [] Unifier le style des filtres
+* [] Remplacer les tests qui lisent le code source (recherche de texte dans un contrôleur, une vue, une bibliothèque) par des tests de comportement HTTP : ils cassent à chaque réorganisation sans détecter de vrai défaut. Une quinzaine de fichiers, dont `CarnetRouteSmokeTest`, `ReservationsBalanceCheckTest`, `MembreAdminAuthorizationTest`, `TerrainsAjaxCreateTest`, `ComptaEditAuthorizationTest`, `EcritureAttachmentDeletionTest`, `timeline_smoke_test`, `ArchivedDocumentsEmailTest`, `ComptaAttachmentsAuthorizationTest`. Règle d'ici là : un tel test qui casse lors d'une réorganisation est remplacé par un test HTTP, pas satisfait en contournant le code.
 
 ## Idées et suggestions
 

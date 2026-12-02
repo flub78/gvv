@@ -56,9 +56,9 @@ class Compta extends Gvv_Controller {
         }
 
         // mon_compte, journal_compte, export, pdf, new_year, datatable_journal_compte and filterValidation are accessible to regular users (own data only)
-        // get_attachments_section is also accessible to account owners (authorization checked inside the method)
+        // get_attachments_section, attachment_file and attachment_thumbnail are also accessible to account owners (authorization checked inside the method)
         $method = $this->router->fetch_method();
-        if (!in_array($method, ['mon_compte', 'journal_compte', 'export', 'pdf', 'new_year', 'datatable_journal_compte', 'filterValidation', 'transfert', 'export_ecritures', 'preview_export_ecritures', 'import_ecritures', 'confirm_import', 'ajax_ecritures_for_transfer', 'create_missing_compte', 'get_attachments_section'])) {
+        if (!in_array($method, ['mon_compte', 'journal_compte', 'export', 'pdf', 'new_year', 'datatable_journal_compte', 'filterValidation', 'transfert', 'export_ecritures', 'preview_export_ecritures', 'import_ecritures', 'confirm_import', 'ajax_ecritures_for_transfer', 'create_missing_compte', 'get_attachments_section', 'attachment_file', 'attachment_thumbnail'])) {
             $this->require_roles(['tresorier', 'bureau']);
         }
 
@@ -712,10 +712,6 @@ class Compta extends Gvv_Controller {
 
         // Create temp directory
         $temp_dir = gvv_upload_path('attachments/temp/' . $session_id . '/');
-        if (!file_exists($temp_dir)) {
-            mkdir($temp_dir, 0777, true);
-            chmod($temp_dir, 0777);
-        }
 
         // Generate unique filename
         $storage_file = rand(100000, 999999) . '_' . $this->sanitize_filename($_FILES['file']['name']);
@@ -881,10 +877,6 @@ class Compta extends Gvv_Controller {
             $section_name = $file_info['section_name'];
             $permanent_dir = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
 
-            if (!file_exists($permanent_dir)) {
-                mkdir($permanent_dir, 0777, true);
-                chmod($permanent_dir, 0777);
-            }
 
             $storage_name = $file_info['storage_name'];
             $permanent_path = $permanent_dir . $storage_name;
@@ -1496,10 +1488,6 @@ class Compta extends Gvv_Controller {
 
         // Créer le répertoire de destination (avec section pour cohérence)
         $upload_dir = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
-        if (!file_exists($upload_dir)) {
-            mkdir($upload_dir, 0777, true);
-            chmod($upload_dir, 0777);
-        }
 
         $this->load->model('attachments_model');
         $files = $_FILES['attachment_files'];
@@ -3335,10 +3323,6 @@ class Compta extends Gvv_Controller {
             $year = date('Y');
             $dirname = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
 
-            if (!file_exists($dirname)) {
-                mkdir($dirname, 0777, true);
-                chmod($dirname, 0777);
-            }
 
             // Generate unique filename
             $storage_file = rand(100000, 999999) . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $_FILES['file']['name']);
@@ -3398,7 +3382,7 @@ class Compta extends Gvv_Controller {
             }
 
             // Return success with attachment data
-            $file_url = $this->_attachment_url($file_ref);
+            $file_url = $this->_attachment_url($attachment_id);
             echo json_encode([
                 'success' => true,
                 'attachment_id' => $attachment_id,
@@ -3422,21 +3406,11 @@ class Compta extends Gvv_Controller {
             $this->load->model('attachments_model');
             $this->lang->load('attachments');
 
-            // Authorization: tresorier/bureau have full access.
-            // Regular users may only view attachments on their own account's ecritures.
-            if (!$this->has_modification_rights() && !$this->user_has_role('bureau')) {
-                $ecriture = $this->db->where('id', $ecriture_id)->get('ecritures')->row_array();
-                if (!$ecriture) {
-                    $this->_deny_access();
-                    return;
-                }
-                $mlogin = $this->dx_auth->get_username();
-                $owner1 = $this->comptes_model->user($ecriture['compte1']);
-                $owner2 = $this->comptes_model->user($ecriture['compte2']);
-                if ($owner1 !== $mlogin && $owner2 !== $mlogin) {
-                    $this->_deny_access();
-                    return;
-                }
+            // Trésorier et bureau : accès complet ; un membre ne voit que les
+            // justificatifs des écritures de son propre compte.
+            if (!$this->_can_view_ecriture_attachments($ecriture_id)) {
+                $this->_deny_access();
+                return;
             }
 
             // Get existing attachments directly from database
@@ -3501,10 +3475,10 @@ class Compta extends Gvv_Controller {
 
                     // File cell - with view/edit mode
                     $file_path = $attachment['file'];
-                    $file_url = $this->_attachment_url($file_path);
+                    $file_url = $this->_attachment_url($attach_id);
                     $html .= '<td class="attachment-cell">';
                     $html .= '<div class="view-mode">';
-                    $html .= attachment($attach_id, $file_path, $file_url);
+                    $html .= attachment($attach_id, $file_path, $file_url, site_url('compta/attachment_thumbnail/' . $attach_id));
                     $html .= '</div>';
                     $html .= '<div class="edit-mode" style="display: none;">';
                     $html .= '<input type="file" class="form-control form-control-sm file-input" accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx">';
@@ -3628,10 +3602,6 @@ class Compta extends Gvv_Controller {
                 $section_name = $this->sanitize_filename($section_name);
                 $dirname = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
 
-                if (!file_exists($dirname)) {
-                    mkdir($dirname, 0777, true);
-                    chmod($dirname, 0777);
-                }
 
                 $storage_file = rand(100000, 999999) . '_' . $this->sanitize_filename($_FILES['file']['name']);
                 $config['upload_path'] = $dirname;
@@ -3663,7 +3633,7 @@ class Compta extends Gvv_Controller {
             // Get updated file info
             $file_name = !empty($update_data['file']) ? basename($update_data['file']) : basename($attachment['file']);
             $file_path = !empty($update_data['file']) ? $update_data['file'] : $attachment['file'];
-            $file_url = $this->_attachment_url($file_path);
+            $file_url = $this->_attachment_url($attachment_id);
 
             echo json_encode([
                 'success' => true,
@@ -4115,15 +4085,78 @@ class Compta extends Gvv_Controller {
     }
 
     /**
-     * URL web d'un justificatif à partir de sa référence en base
-     * (forme canonique ou historique).
+     * Droit de voir les justificatifs d'une écriture : trésorier et bureau,
+     * ou titulaire d'un des deux comptes de l'écriture.
      */
-    private function _attachment_url($file_ref) {
-        try {
-            return gvv_upload_url($file_ref);
-        } catch (InvalidArgumentException $e) {
-            return '';
+    private function _can_view_ecriture_attachments($ecriture_id) {
+        if ($this->has_modification_rights() || $this->user_has_role('bureau')) {
+            return true;
         }
+        $ecriture = $this->db->where('id', (int) $ecriture_id)->get('ecritures')->row_array();
+        if (!$ecriture) {
+            return false;
+        }
+        $mlogin = $this->dx_auth->get_username();
+        return $this->comptes_model->user($ecriture['compte1']) === $mlogin
+            || $this->comptes_model->user($ecriture['compte2']) === $mlogin;
+    }
+
+    /**
+     * Justificatif dont l'utilisateur peut voir le fichier, ou null.
+     * Les justificatifs rattachés à autre chose qu'une écriture sont réservés
+     * au trésorier et au bureau.
+     */
+    private function _viewable_attachment($id) {
+        $attachment = $this->db->where('id', (int) $id)->get('attachments')->row_array();
+        if (!$attachment) {
+            return null;
+        }
+        if ($attachment['referenced_table'] === 'ecritures') {
+            $allowed = $this->_can_view_ecriture_attachments($attachment['referenced_id']);
+        } else {
+            $allowed = $this->has_modification_rights() || $this->user_has_role('bureau');
+        }
+        return $allowed ? $attachment : null;
+    }
+
+    /**
+     * Fichier d'un justificatif, affiché s'il s'agit d'un PDF ou d'une image,
+     * téléchargé sinon.
+     *
+     * @param int $id identifiant du justificatif
+     */
+    function attachment_file($id = 0) {
+        $attachment = $this->_viewable_attachment($id);
+        $this->load->library('file_response');
+        if (!$attachment || !$this->file_response->send('uploads', (string) $attachment['file'])) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
+    /**
+     * Vignette d'un justificatif PDF, générée à la demande.
+     *
+     * @param int $id identifiant du justificatif
+     */
+    function attachment_thumbnail($id = 0) {
+        $attachment = $this->_viewable_attachment($id);
+        $file = $attachment ? gvv_file_path('uploads', $attachment['file']) : null;
+        $this->load->library(array('pdf_thumbnail', 'file_response'));
+        $thumb = $file ? $this->pdf_thumbnail->ensure($file) : null;
+        if (!$thumb || !$this->file_response->send('uploads', $thumb, array('mime' => 'image/jpeg'))) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
+    /**
+     * URL d'un justificatif : route qui contrôle les droits.
+     */
+    private function _attachment_url($attachment_id) {
+        return site_url('compta/attachment_file/' . (int) $attachment_id);
     }
 
 }

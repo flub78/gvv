@@ -32,20 +32,8 @@ class ComptaAttachmentsAuthorizationTest extends PHPUnit\Framework\TestCase
         );
     }
 
-    /**
-     * get_attachments_section doit vérifier que l'utilisateur est propriétaire
-     * du compte avant d'afficher les justificatifs.
-     * ÉCHOUE si aucun contrôle de propriété n'est implémenté.
-     */
-    public function testGetAttachmentsSectionChecksAccountOwnership()
-    {
-        // La méthode doit contenir une vérification de propriété du compte
-        $this->assertRegExp(
-            '/function get_attachments_section.*?comptes_model.*?user.*?deny_access/s',
-            $this->source,
-            'get_attachments_section doit vérifier que l\'utilisateur est propriétaire du compte avant d\'afficher les justificatifs'
-        );
-    }
+    // Le contrôle de propriété du compte est vérifié par son comportement :
+    // ModuleFileRoutesTest::testComptaAttachment_OwnerAndBureauOnly.
 
     /**
      * Les non-trésoriers ne doivent pas voir les boutons d'action (Créer, Modifier, Supprimer).
