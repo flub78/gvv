@@ -132,6 +132,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 
 * **EF32** : Une instance indépendante continue de fonctionner comme aujourd'hui, sans configuration supplémentaire.
 * **EF33** : Une sauvegarde faite sur une instance indépendante se restaure sur un club hébergé, et inversement.
+* **EF46** : Avant de restaurer une sauvegarde qui provient d'un autre club, ou dont le club d'origine n'est pas identifié, l'administrateur en est averti avec le nom des deux clubs, et la restauration n'a lieu qu'après sa confirmation explicite. La restauration ne modifie toujours que son propre club (EF13).
 * **EF34** : La conversion d'une instance indépendante en hébergement commun (CU8) conserve sa base, ses fichiers, son adresse et l'historique de ses sauvegardes hors site. Les sauvegardes hors site existantes sont déplacées à la main par l'opérateur dans le dossier du club, nommé d'après son identifiant.
 * **EF38** : Une instance indépendante peut, elle aussi, stocker ses fichiers hors de l'accès web direct, avec la même garantie que EF10. Le passage se fait par une opération serveur (§6.8).
 
