@@ -72,6 +72,10 @@ class Migration_References_fichiers_relatives extends CI_Migration {
             UNIQUE KEY `uk_migration_187_references` (`table_name`, `column_name`, `row_key`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
           COMMENT='Valeurs d''origine des références de fichiers (descente de la migration 187)'");
+        // La montée ne s'exécute que sous le niveau 187 : une table déjà présente
+        // date d'une montée antérieure à la restauration d'une sauvegarde plus
+        // ancienne, et ses valeurs ne correspondent plus aux données.
+        $this->db->query("DELETE FROM `" . self::BACKUP_TABLE . "`");
 
         $now = date('Y-m-d H:i:s');
         $rewritten = 0;

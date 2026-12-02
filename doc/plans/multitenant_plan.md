@@ -268,7 +268,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 #### 3.7.3 Références en base (Étape 3)
 
 - Résolution : chaque forme historique observée et la forme canonique désignent le même fichier.
-- Migration (`ReferencesFichiersMigrationTest`) : montée puis descente sur des lignes de test créées par le test ; les valeurs reprennent exactement leur état d'origine. Les lignes préexistantes et la table de sauvegarde de la migration sont photographiées et restaurées à l'identique, que la base soit déjà migrée ou non.
+- Migration (`ReferencesFichiersMigrationTest`) : montée puis descente sur des lignes de test créées par le test ; les valeurs reprennent exactement leur état d'origine. Les lignes préexistantes et la table de sauvegarde de la migration sont photographiées et restaurées à l'identique, que la base soit déjà migrée ou non. Une sauvegarde antérieure restaurée sans effacer la base, puis remise à jour, repasse la migration sans erreur ; la remise en état du test tient aussi quand la migration échoue.
 - Restauration d'une sauvegarde antérieure à la migration : les fichiers restent accessibles.
 
 #### 3.7.4 Documents archivés (Étape 4)
@@ -383,7 +383,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - Une entrée cron par tâche, passant par l'orchestrateur (§10, EF3).
 - Sauvegardes et envoi hors site par club, rétention et surveillance par dossier (§10, EF29, EF30).
 - Clé de sauvegarde par club et chiffrement des sauvegardes automatiques (§10, EF35 à EF37) ; écran de consultation et de téléchargement de la clé de sauvegarde par l'administrateur du club (§5, EF36).
-- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php` ; format 2 de la sauvegarde de la base : manifeste, répertoire de configuration du club, clés comprises, liste fermée d'entrées, compatibilité avec les versions qui ne connaissent que le format 1 ; anciennes sauvegardes acceptées (§5, EF44, EF45, [format_sauvegarde.md](../design_notes/format_sauvegarde.md) §5). Utile aussi aux instances indépendantes.
+- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php` ; format 2 de la sauvegarde de la base : manifeste avec le club d'origine, confirmation explicite avant de restaurer la sauvegarde d'un autre club, répertoire de configuration du club, clés comprises, liste fermée d'entrées, compatibilité avec les versions qui ne connaissent que le format 1 ; anciennes sauvegardes acceptées (§5, EF44 à EF46, [format_sauvegarde.md](../design_notes/format_sauvegarde.md) §5). Utile aussi aux instances indépendantes.
 
 ### Lot 6 — Conversion d'une instance indépendante
 

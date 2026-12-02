@@ -50,6 +50,11 @@ class ReferencesFichiersMigrationTest extends TestCase
 
     protected function tearDown(): void
     {
+        // Une migration interrompue par une erreur laisse sa transaction ouverte
+        // (AUTOCOMMIT=0) : sans cette annulation, la remise en état ci-dessous
+        // ne serait jamais validée.
+        $this->db->trans_rollback();
+        $this->db->_trans_status = TRUE;
         foreach ($this->attachment_ids as $id) {
             $this->db->query("DELETE FROM attachments WHERE id = " . (int) $id);
         }
@@ -150,6 +155,32 @@ class ReferencesFichiersMigrationTest extends TestCase
         $this->assertSame('/srv/ailleurs/facture.pdf', $this->value('attachments', 'file', $a3));
         $this->assertSame('newsletters/veille_187.pdf', $this->value('newsletters', 'pdf_path', $this->newsletter_id));
         $this->assertSame('newsletter/editions/187/v1/brouillon.md', $this->value('newsletters', 'draft_path', $this->newsletter_id));
+    }
+
+    /**
+     * Scénario: Une sauvegarde antérieure à la mise à jour peut être restaurée puis remise à jour
+     *   Étant donné une base mise à jour
+     *   Et une sauvegarde prise avant la mise à jour, restaurée sans effacer la base
+     *   Quand la base est de nouveau mise à jour
+     *   Alors la mise à jour réussit
+     *   Et les références restaurées désignent leur fichier dans sa catégorie
+     *   Et revenir ensuite à la version précédente rétablit les références restaurées
+     */
+    public function testUp_AfterRestoringOlderBackup_Succeeds()
+    {
+        $a1 = $this->add_attachment('./uploads/attachments/2025/Planeur/423456_facture.pdf');
+        $migration = new Migration_References_fichiers_relatives();
+        $this->assertTrue($migration->up());
+
+        // Restauration de la sauvegarde ancienne : la référence retrouve sa forme
+        // d'avant la mise à jour, la table des valeurs d'origine reste en place.
+        $this->db->query("UPDATE attachments SET file = './uploads/attachments/2025/Planeur/423457_autre.pdf' WHERE id = " . (int) $a1);
+
+        $this->assertTrue($migration->up());
+        $this->assertSame('attachments/2025/Planeur/423457_autre.pdf', $this->value('attachments', 'file', $a1));
+
+        $this->assertTrue($migration->down());
+        $this->assertSame('./uploads/attachments/2025/Planeur/423457_autre.pdf', $this->value('attachments', 'file', $a1));
     }
 
     /**
