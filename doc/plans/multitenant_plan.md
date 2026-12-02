@@ -131,9 +131,11 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 | `./uploads/…` | `attachments.file`, `attachments.file_backup`, `archived_documents.file_path`, `newsletters.pdf_path` | relative au type `uploads` |
 | `uploads/…` | `form_submission_files.storage_path`, `vols_decouverte_looks.fond_recto_path`, `fond_verso_path` | relative au type `uploads` |
 | Chemin absolu | `newsletters.draft_path` | relative au type `storage` |
-| Nom seul, répertoire implicite | `membres.photo`, `procedures.markdown_file`, `email_list_external.source_file` | inchangée ; le répertoire implicite passe par les helpers |
+| `uploads/…` | `membres.signature_path` (2 lignes sur gvv.net) | relative au type `uploads` |
+| Nom seul, répertoire implicite | `membres.photo`, `email_list_external.source_file`, `motd_media.filename` (`uploads/motd/`) | inchangée ; le répertoire implicite passe par les helpers |
+| Relatif à `uploads/` | `procedures.markdown_file` (`procedures/<nom>/<nom>.md`) | déjà canonique |
 
-À vérifier au cadrage : `configuration.file`, `motd_media.filename`, `acceptance_signatures.file_path`, `acceptance_items.pdf_path`, `vols_decouverte.pdf_path`, `membres.signature_path`, `events.signature_path` (vides sur gvv.net).
+Constat du cadrage (gvv.net, 2026-12-02) : `configuration.file`, `motd_media`, `acceptance_signatures`, `acceptance_items.pdf_path` sont vides. `vols_decouverte.pdf_path` (9 lignes), `membres.signature_path` (26), `events.signature_path` (2) et `attachments.file_backup` (3) contiennent la valeur parasite `0` : la migration la laisse telle quelle et les lecteurs la traitent comme une absence de fichier.
 
 #### 3.4.4 XSS stockée (O5)
 
@@ -152,9 +154,10 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 
 Le mécanisme est décrit en conception détaillée §1.4. Résumé de ce que le lot 1 met en place :
 
-- **Pointeur** `application/config/paths.php`, non versionné (`paths.example.php` versionné). Il renvoie un tableau `data_root` + `club`. Absent : mode historique. Il ne contient aucun secret.
-- **`Gvv_storage`**, chargeable avant CodeIgniter (`config.php` en a besoin pour `log_path`). C'est la seule classe qui connaît l'arborescence :
+- **Pointeur** `application/config/paths.php`, non versionné (`paths.example.php` versionné). Il renvoie un tableau `data_root` + `club`. Absent : mode historique. Il ne contient aucun secret. Dans ce lot, `club` est obligatoire quand le pointeur existe ; son absence (hébergement commun) relève du lot 3.
+- **`Gvv_storage`**, chargeable avant CodeIgniter (la journalisation en a besoin). C'est la seule classe qui connaît l'arborescence :
   - `chemin(type, relatif)` ;
+  - `canonique(type, référence)`, forme canonique d'une référence, sans accès disque (utilisée par la migration des références) ;
   - `resoudre(type, référence)`, qui accepte la forme canonique et les formes historiques, applique `realpath()` et vérifie que le résultat reste sous la racine du type ;
   - types en liste fermée (`uploads`, `backups`, `storage`, `public`, `tmp`, `logs`, `config`), relatif contenant `..`, octet nul ou `/` initial refusé, identifiant de club validé ;
   - répertoires créés en `02770`.
@@ -184,7 +187,7 @@ Indépendantes du reste, à faire en premier.
 #### Étape 2 — Stockage centralisé (1 j)
 
 - `Gvv_storage`, `paths.example.php`, entrée `.gitignore` pour `paths.php`, `gvv_paths_helper.php` dans l'autoload.
-- `config.php` : `log_path` obtenu du stockage.
+- Journaux : `config.php` n'étant pas versionné, c'est `MY_Log` qui prend le répertoire du type `logs` quand `log_path` est vide (cas de toutes les instances). Un `log_path` explicite reste prioritaire.
 - **Validation** : tests §3.7.2 ; suite complète inchangée (aucun appelant encore modifié).
 
 #### Étape 3 — Références en base (1,5 j) ⭐
@@ -246,7 +249,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.1 Mesures immédiates (Étape 0)
 
-- `CryptoHelperTest` complété :
+- `CryptoHelperTest` complété (la phrase secrète passe sur le descripteur 3, `-pass fd:3`, en PHP comme dans les scripts) :
   - chiffrer puis déchiffrer redonne le contenu d'origine ;
   - un fichier chiffré par l'ancienne méthode se déchiffre avec la nouvelle ;
   - la commande construite ne contient pas la phrase secrète.
@@ -389,9 +392,9 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 1
 
-- [ ] Étape 0 — ~~règle nginx `/backups/` en production~~ (fait, 2026-12-01) ; phrase secrète hors de la ligne de commande
-- [ ] Étape 1 — cadrage, colonnes à vérifier, inventaire des tests
-- [ ] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path`
+- [x] Étape 0 — ~~règle nginx `/backups/` en production~~ (fait, 2026-12-01) ; phrase secrète hors de la ligne de commande
+- [x] Étape 1 — cadrage, colonnes à vérifier (§3.4.3), inventaire des tests. Couverture non mesurable sur le poste (Xdebug absent) : la référence est la suite complète verte
+- [x] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path` (via `MY_Log`)
 - [ ] Étape 3 — lecteurs et écrivains des références, migration des références
 - [ ] Étape 4 — `archived_documents/thumbnail`, `attachment($thumb_url)`, `generate_thumbnail`, `preview()` durci, `allowed_types` sans `html`
 - [ ] Étape 5 — route générique des métadonnées + `membre/photo`
