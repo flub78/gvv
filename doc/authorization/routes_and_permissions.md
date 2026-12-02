@@ -188,6 +188,7 @@ Pièces jointes comptables.
 | attachments/edit | tresorier | tresorier | all | Modification |
 | attachments/formValidation | tresorier | tresorier | all | Validation |
 | attachments/delete | tresorier | tresorier | all | Suppression |
+| attachments/file | bureau | bureau | all | Fichier d'un justificatif |
 | attachments/thumbnail | bureau | bureau | all | Vignette d'un justificatif PDF, générée à la demande |
 
 ---
@@ -519,6 +520,8 @@ Gestion des membres. `modification_level = 'ca'`
 | membre/page | login | user | all | Consultation (boutons edit/delete selon rôle) |
 | membre/view | login | user | own/all | Détail membre |
 | membre/edit | login | user (own), ca (all) | own/all | Chacun peut éditer sa propre fiche |
+| membre/photo | login | user | all | Photo d'un membre |
+| membre/signature_image | login | user (own), club-admin (all) | own/all | Image de la signature de référence |
 | membre/create | ca | ca | all | Création membre |
 | membre/delete | ca (hérité) | ca | all | Suppression |
 | membre/ajax_toggle_actif | admin | club-admin | all | Activation/désactivation |

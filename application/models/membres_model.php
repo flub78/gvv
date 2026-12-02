@@ -118,10 +118,10 @@ class Membres_model extends Common_Model {
             }
             $select[$key]['member_sections'] = $member_sections;
 
-            $photo_path = 'uploads/photos/' . $row['photo'];
+            $photo_path = self::photo_path($row['photo']);
             $photo_html = '';
-            if ($row['photo'] && file_exists($photo_path)) {
-                $photo_url = base_url($photo_path);
+            if ($photo_path) {
+                $photo_url = site_url('membre/photo/' . rawurlencode($pilote)) . '?t=' . filemtime($photo_path);
                 // Create custom attachment HTML for member photos with specific sizing
                 $photo_html .= '<a href="' . $photo_url . '" target="_blank" title="Cliquer pour voir en taille réelle">';
                 $photo_html .= '<img src="' . $photo_url . '" style="width: 100px; max-width: 100px; height: auto; border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.25rem; background-color: #f8fafc;" />';
@@ -1261,7 +1261,25 @@ class Membres_model extends Common_Model {
             ];
         }
     }
+
+    /**
+     * Fichier d'une photo de membre. La base n'enregistre que le nom du
+     * fichier, rangé dans photos/ (ou à la racine des fichiers déposés pour
+     * les photos les plus anciennes).
+     *
+     * @param string|null $photo valeur de membres.photo
+     * @return string|null chemin absolu vérifié, null si absent
+     */
+    public static function photo_path($photo) {
+        $name = basename((string) $photo);
+        if ($name === '' || $name === '.' || $name === '..') {
+            return null;
+        }
+        $path = gvv_file_path('uploads', 'photos/' . $name);
+        return $path !== null ? $path : gvv_file_path('uploads', $name);
+    }
 }
+
 
 /* End of file membres_model.php */
 /* Location: ./application/models/membres_model.php */
