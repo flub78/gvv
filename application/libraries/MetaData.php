@@ -1396,6 +1396,9 @@ abstract class Metadata {
             // Ensure there's a slash between base_url and path
             $base = rtrim(base_url(), '/') . '/';
             $url = $base . ltrim($value, './');
+            if (in_array($table, array('attachments', 'vue_attachments')) && gvv_file_path('uploads', $value)) {
+                return attachment($id, $value, gvv_upload_url($value));
+            }
             if (file_exists($value)) {
                 return attachment($id, $value, $url);
             }
@@ -2017,8 +2020,8 @@ abstract class Metadata {
                 // Configuration files store full path, use as-is if it exists
                 $filename = $value && file_exists($value) ? $value : "";
             } elseif ($table == 'attachments' && $field == 'file') {
-                // Attachment files store full path, use as-is if it exists
-                $filename = $value && file_exists($value) ? $value : "";
+                // Attachment reference (canonical or historic form)
+                $filename = (string) gvv_file_path('uploads', $value);
             } else {
                 $filename = $value ? "assets/uploads/$value" : "";
             }
@@ -2047,7 +2050,7 @@ abstract class Metadata {
             } elseif ($table == 'attachments' && $field == 'file' && $filename && file_exists($filename)) {
                 // Special handling for attachment file display
                 $mime_type = mime_content_type($filename);
-                $url = site_url(ltrim($filename, './'));
+                $url = gvv_upload_url($value);
                 
                 if (str_starts_with($mime_type, 'image')) {
                     // For images, show preview with click to full size

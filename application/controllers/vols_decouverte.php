@@ -202,8 +202,8 @@ class Vols_decouverte extends Gvv_Controller {
         $look = $this->vols_decouverte_looks_model->get_look_for_section($vd['club']);
         $layout = $this->vols_decouverte_looks_model->get_layout($look);
 
-        $fond_recto = !empty($look['fond_recto_path']) ? FCPATH . $look['fond_recto_path'] : image_dir() . 'Bon-Bapteme.png';
-        $fond_verso = !empty($look['fond_verso_path']) ? FCPATH . $look['fond_verso_path'] : null;
+        $fond_recto = gvv_file_path('uploads', $look['fond_recto_path']) ?: image_dir() . 'Bon-Bapteme.png';
+        $fond_verso = gvv_file_path('uploads', $look['fond_verso_path']);
 
         // Type de vol : même résolution que generate_pdf() (produit/tarif applicable à la date de vente)
         $tarif = $this->db->select('produits.description AS description')

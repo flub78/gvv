@@ -465,7 +465,7 @@ class Membre extends Gvv_Controller {
             return;
         }
 
-        $upload_dir = 'uploads/signatures/membres';
+        $upload_dir = 'signatures/membres';
         $this->load->library('forms_renderer');
         $message = '';
 
@@ -495,11 +495,9 @@ class Membre extends Gvv_Controller {
             }
 
             if ($new_file) {
-                if (!empty($membre['signature_path'])) {
-                    $old_path = FCPATH . $membre['signature_path'];
-                    if (file_exists($old_path)) {
-                        unlink($old_path);
-                    }
+                $old_path = gvv_file_path('uploads', $membre['signature_path']);
+                if ($old_path) {
+                    unlink($old_path);
                 }
                 $this->gvv_model->update('mlogin', array('signature_path' => $new_file['storage_path']), $mlogin);
                 $this->session->set_flashdata('message', '<div class="alert alert-success">' . $this->lang->line('membre_signature_updated') . '</div>');
@@ -517,7 +515,7 @@ class Membre extends Gvv_Controller {
         $this->data['membre']       = $membre;
         $this->data['is_admin']     = $is_admin;
         $this->data['message']      = $message !== '' ? $message : $this->session->flashdata('message');
-        $this->data['existing_url'] = !empty($membre['signature_path']) ? base_url($membre['signature_path']) : '';
+        $this->data['existing_url'] = gvv_file_path('uploads', $membre['signature_path']) ? gvv_upload_url($membre['signature_path']) : '';
         $this->data['signature_widget_html'] = $this->forms_renderer->render_signature_widget(
             'signature', '', false, '', $this->data['existing_url']
         );

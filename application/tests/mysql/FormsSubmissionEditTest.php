@@ -105,7 +105,7 @@ class FormsSubmissionEditTest extends TestCase
     {
         $files = $this->db->where('submission_id', $this->submission_id)->get('form_submission_files')->result_array();
         foreach ($files as $file) {
-            $path = FCPATH . ltrim((string) $file['storage_path'], '/');
+            $path = (string) gvv_file_path('uploads', $file['storage_path']);
             if (is_file($path)) {
                 @unlink($path);
             }
@@ -213,6 +213,14 @@ class FormsSubmissionEditTest extends TestCase
         $this->assertFileExists($this->sig_path);
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: Remplacer le fichier et la signature d'une réponse supprime les anciens
+     *   Étant donné une réponse à un formulaire avec un fichier joint et une signature
+     *   Quand un administrateur modifie la réponse avec un nouveau fichier et une nouvelle signature
+     *   Alors les anciens fichier et signature sont supprimés
+     *   Et les nouveaux sont enregistrés et présents sur le disque
+     */
     public function testReplacingFileAndSignatureDeletesThePreviousOnes()
     {
         $cookie = GvvTestHttp::login();
@@ -255,9 +263,9 @@ class FormsSubmissionEditTest extends TestCase
             ->where('widget_name', 'signature_test')->get('form_submission_files')->row_array();
         $this->assertNotEmpty($new_file, 'Le nouveau fichier doit être enregistré.');
         $this->assertSame('nouveau.pdf', $new_file['original_name']);
-        $this->assertFileExists(FCPATH . ltrim((string) $new_file['storage_path'], '/'));
+        $this->assertNotNull(gvv_file_path('uploads', $new_file['storage_path']), 'Le nouveau fichier doit exister sur le disque.');
         $this->assertNotEmpty($new_sig, 'La nouvelle signature doit être enregistrée.');
-        $this->assertFileExists(FCPATH . ltrim((string) $new_sig['storage_path'], '/'));
+        $this->assertNotNull(gvv_file_path('uploads', $new_sig['storage_path']), 'La nouvelle signature doit exister sur le disque.');
     }
 
     /**

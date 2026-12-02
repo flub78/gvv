@@ -358,7 +358,7 @@ class Maintenance_programmes extends MY_Controller {
         }
 
         // Stockage physique (memes conventions que archived_documents : club/<code>/)
-        $dirname = './uploads/documents/club/maintenance_programme/';
+        $dirname = gvv_upload_path('documents/club/maintenance_programme/');
         if (!file_exists($dirname)) {
             $old_umask = umask(0);
             @mkdir($dirname, 0777, true);
@@ -393,7 +393,7 @@ class Maintenance_programmes extends MY_Controller {
             'pilot_login'         => null,
             'section_id'          => $programme['section_id'],
             'machine_immat'       => null,
-            'file_path'           => $file_path,
+            'file_path'           => gvv_file_ref('uploads', $file_path),
             'original_filename'   => $_FILES['markdown_file']['name'],
             'description'         => $this->input->post('description'),
             'uploaded_by'         => $this->dx_auth->get_username(),

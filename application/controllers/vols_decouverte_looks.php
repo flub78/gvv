@@ -163,8 +163,8 @@ class Vols_decouverte_looks extends MY_Controller {
         require_once(APPPATH . 'libraries/Vd_bon_pdf.php');
 
         $layout = $this->vols_decouverte_looks_model->get_layout($look);
-        $fond_recto = !empty($look['fond_recto_path']) ? FCPATH . $look['fond_recto_path'] : image_dir() . 'Bon-Bapteme.png';
-        $fond_verso = !empty($look['fond_verso_path']) ? FCPATH . $look['fond_verso_path'] : null;
+        $fond_recto = gvv_file_path('uploads', $look['fond_recto_path']) ?: image_dir() . 'Bon-Bapteme.png';
+        $fond_verso = gvv_file_path('uploads', $look['fond_verso_path']);
 
         $data = array(
             'numero'             => 'TEST',
@@ -412,10 +412,7 @@ class Vols_decouverte_looks extends MY_Controller {
      * @return array  ['success' => bool, 'error' => string]
      */
     private function _upload_fond($look, $face) {
-        $upload_dir = FCPATH . 'uploads/configuration/vd/';
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0775, true);
-        }
+        $upload_dir = gvv_upload_path('configuration/vd/');
 
         $file_name = 'look_' . $look['id'] . '_' . $face;
         $config = array(
@@ -432,7 +429,7 @@ class Vols_decouverte_looks extends MY_Controller {
         }
 
         $upload_data = $this->upload->data();
-        $relative = 'uploads/configuration/vd/' . $upload_data['file_name'];
+        $relative = gvv_file_ref('uploads', $upload_dir . $upload_data['file_name']);
 
         $fond_recto = $face === 'recto' ? $relative : $look['fond_recto_path'];
         $fond_verso = $face === 'verso' ? $relative : $look['fond_verso_path'];

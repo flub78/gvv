@@ -601,7 +601,7 @@ class Archived_documents extends Gvv_Controller {
             'pilot_login'        => !empty($pilot_login) ? $pilot_login : null,
             'section_id'         => $section_id,
             'machine_immat'      => $machine_immat,
-            'file_path'          => $this->_to_relative_path($file_path),
+            'file_path'          => gvv_file_ref('uploads', $file_path),
             'original_filename'  => $_FILES['userfile']['name'],
             'description'        => $this->input->post('description'),
             'uploaded_by'        => $this->dx_auth->get_username(),
@@ -678,10 +678,7 @@ class Archived_documents extends Gvv_Controller {
         // Regenerate PDF thumbnail if the PDF is newer than the existing thumbnail
         $mime = !empty($doc['mime_type']) ? $doc['mime_type'] : '';
         if ($mime === 'application/pdf' && !empty($doc['file_path'])) {
-            $abs = (strpos($doc['file_path'], './') === 0)
-                ? FCPATH . substr($doc['file_path'], 2)
-                : $doc['file_path'];
-            $real = realpath($abs);
+            $real = $this->_doc_file($doc);
             if ($real) {
                 $this->load->library('pdf_thumbnail');
                 $thumb_path = $this->pdf_thumbnail->get_thumbnail_path($real);
@@ -801,7 +798,7 @@ class Archived_documents extends Gvv_Controller {
                         $this->load->library('pdf_thumbnail');
                         $this->pdf_thumbnail->generate($file_path);
                     }
-                    $update_data['file_path']         = $this->_to_relative_path($file_path);
+                    $update_data['file_path']         = gvv_file_ref('uploads', $file_path);
                     $update_data['original_filename'] = $_FILES['userfile']['name'];
                     $update_data['file_size']         = $upload_data['file_size'] * 1024;
                     $update_data['mime_type']         = $mime;
@@ -977,11 +974,12 @@ class Archived_documents extends Gvv_Controller {
         }
 
         // Delete the file
-        if (!empty($doc['file_path']) && file_exists($doc['file_path'])) {
+        $file = $this->_doc_file($doc);
+        if ($file) {
             // Delete thumbnail if exists
             $this->load->library('pdf_thumbnail');
-            $this->pdf_thumbnail->delete_thumbnail($doc['file_path']);
-            unlink($doc['file_path']);
+            $this->pdf_thumbnail->delete_thumbnail($file);
+            unlink($file);
         }
 
         // Delete from database
@@ -1064,7 +1062,8 @@ class Archived_documents extends Gvv_Controller {
             return;
         }
 
-        if (!file_exists($doc['file_path'])) {
+        $file = $this->_doc_file($doc);
+        if (!$file) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Fichier non trouve</div>');
             redirect('archived_documents/my_documents');
             return;
@@ -1072,7 +1071,7 @@ class Archived_documents extends Gvv_Controller {
 
         // Force download
         $this->load->helper('download');
-        force_download($doc['original_filename'], file_get_contents($doc['file_path']));
+        force_download($doc['original_filename'], file_get_contents($file));
     }
 
     /**
@@ -1117,7 +1116,8 @@ class Archived_documents extends Gvv_Controller {
             return;
         }
 
-        if (!file_exists($doc['file_path'])) {
+        $file = $this->_doc_file($doc);
+        if (!$file) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Fichier non trouve</div>');
             redirect('archived_documents/my_documents');
             return;
@@ -1127,8 +1127,8 @@ class Archived_documents extends Gvv_Controller {
 
         header('Content-Type: ' . $mime_type);
         header('Content-Disposition: inline; filename="' . basename($doc['original_filename']) . '"');
-        header('Content-Length: ' . filesize($doc['file_path']));
-        readfile($doc['file_path']);
+        header('Content-Length: ' . filesize($file));
+        readfile($file);
         exit;
     }
 
@@ -1167,14 +1167,11 @@ class Archived_documents extends Gvv_Controller {
             return;
         }
 
-        if (empty($doc['file_path']) || !file_exists($doc['file_path'])) {
+        $abs = $this->_doc_file($doc);
+        if (!$abs) {
             show_404();
             return;
         }
-
-        $abs = (strpos($doc['file_path'], './') === 0)
-            ? FCPATH . substr($doc['file_path'], 2)
-            : $doc['file_path'];
 
         $this->load->library('pdf_thumbnail');
         $thumb_path = $this->pdf_thumbnail->get_thumbnail_path($abs);
@@ -1197,7 +1194,7 @@ class Archived_documents extends Gvv_Controller {
      * propose a download instead of rendering the PDF in a new tab.
      */
     private function _detect_inline_mime_type($doc) {
-        $file_path = !empty($doc['file_path']) ? $doc['file_path'] : '';
+        $file_path = (string) $this->_doc_file($doc);
         $mime_type = !empty($doc['mime_type']) ? trim((string)$doc['mime_type']) : '';
 
         if ($mime_type !== '' && $mime_type !== 'application/octet-stream') {
@@ -1282,9 +1279,10 @@ class Archived_documents extends Gvv_Controller {
 
         $this->email->message(nl2br(htmlspecialchars($body)));
 
-        if (file_exists($doc['file_path'])) {
-            $mime = mime_content_type($doc['file_path']);
-            $this->email->attach($doc['file_path'], 'attachment', $doc['original_filename'], $mime);
+        $file = $this->_doc_file($doc);
+        if ($file) {
+            $mime = mime_content_type($file);
+            $this->email->attach($file, 'attachment', $doc['original_filename'], $mime);
         }
 
         gvv_info("MAIL archived_documents to=" . implode(',', $valid_recipients) . " subject=$subject");
@@ -1332,28 +1330,28 @@ class Archived_documents extends Gvv_Controller {
     }
 
     /**
-     * Get storage path for a document
+     * Get storage directory (absolute) for a document
      */
     private function _get_storage_path($document_type, $pilot_login, $section_id = null) {
-        $base = './uploads/documents/';
+        $base = 'documents/';
 
         if (!$document_type) {
             if (!empty($pilot_login)) {
-                return $base . 'pilots/' . $pilot_login . '/other/';
+                return gvv_upload_path($base . 'pilots/' . $pilot_login . '/other/');
             }
             if (!empty($section_id)) {
-                return $base . 'sections/' . $section_id . '/other/';
+                return gvv_upload_path($base . 'sections/' . $section_id . '/other/');
             }
-            return $base . 'club/other/';
+            return gvv_upload_path($base . 'club/other/');
         }
 
         if ($document_type['scope'] === 'pilot') {
-            return $base . 'pilots/' . $pilot_login . '/' . $document_type['code'] . '/';
+            return gvv_upload_path($base . 'pilots/' . $pilot_login . '/' . $document_type['code'] . '/');
         } elseif ($document_type['scope'] === 'section') {
             $section_id = $section_id ?: ($this->session->userdata('section') ?: 'default');
-            return $base . 'sections/' . $section_id . '/' . $document_type['code'] . '/';
+            return gvv_upload_path($base . 'sections/' . $section_id . '/' . $document_type['code'] . '/');
         } else {
-            return $base . 'club/' . $document_type['code'] . '/';
+            return gvv_upload_path($base . 'club/' . $document_type['code'] . '/');
         }
     }
 
@@ -1429,11 +1427,9 @@ class Archived_documents extends Gvv_Controller {
             return;
         }
 
-        // Resolve to absolute path
-        $abs = (strpos($file_path, './') === 0) ? FCPATH . substr($file_path, 2) : $file_path;
-        $real = realpath($abs);
-        $uploads_real = realpath(FCPATH . 'uploads');
-        if ($real === false || $uploads_real === false || strpos($real, $uploads_real) !== 0) {
+        // Resolve to absolute path (must stay within uploads/)
+        $real = gvv_file_path('uploads', $file_path);
+        if ($real === null) {
             echo json_encode(['success' => false, 'error' => 'Invalid file path']);
             return;
         }
@@ -1442,8 +1438,7 @@ class Archived_documents extends Gvv_Controller {
         $result = $this->pdf_thumbnail->generate($real);
 
         if ($result['success']) {
-            $thumb_rel = dirname($file_path) . '/thumb_' . pathinfo($file_path, PATHINFO_FILENAME) . '.jpg';
-            $thumb_url = rtrim(base_url(), '/') . '/' . ltrim($thumb_rel, './');
+            $thumb_url = gvv_upload_url(gvv_file_ref('uploads', $result['thumbnail_path']));
             echo json_encode(['success' => true, 'thumbnail_url' => $thumb_url]);
         } else {
             echo json_encode(['success' => false, 'error' => $result['error']]);
@@ -1478,17 +1473,8 @@ class Archived_documents extends Gvv_Controller {
         }
 
         // Resolve and validate file path (must stay within uploads/)
-        $file_path = $doc['file_path'];
-        $abs = (strpos($file_path, './') === 0) ? FCPATH . substr($file_path, 2) : $file_path;
-        $real = realpath($abs);
-        $uploads_real = realpath(FCPATH . 'uploads');
-        if ($real === false || $uploads_real === false || strpos($real, $uploads_real) !== 0) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Chemin de fichier invalide</div>');
-            redirect('archived_documents/view/' . $id);
-            return;
-        }
-
-        if (!file_exists($real)) {
+        $real = $this->_doc_file($doc);
+        if (!$real) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Fichier non trouvé</div>');
             redirect('archived_documents/view/' . $id);
             return;
@@ -1530,14 +1516,10 @@ class Archived_documents extends Gvv_Controller {
     }
 
     /**
-     * Convertit un chemin absolu en chemin relatif (depuis la racine web)
+     * Chemin absolu vérifié du fichier d'un document, ou null s'il manque.
      */
-    private function _to_relative_path($abs_path) {
-        $doc_root = realpath('./');
-        if ($doc_root && strpos($abs_path, $doc_root) === 0) {
-            return '.' . substr($abs_path, strlen($doc_root));
-        }
-        return $abs_path;
+    private function _doc_file($doc) {
+        return gvv_file_path('uploads', isset($doc['file_path']) ? $doc['file_path'] : null);
     }
 }
 

@@ -194,8 +194,9 @@ Indépendantes du reste, à faire en premier.
 
 Livrée tôt parce qu'elle corrige déjà un défaut : le chemin absolu de `newsletters.draft_path` empêche de restaurer la veille sur un autre serveur.
 
-- Tous les lecteurs des colonnes du §3.4.3 passent par `Gvv_storage::resoudre()`, et tous les écrivains enregistrent la forme canonique. Cela doit précéder la migration : un lecteur qui utiliserait encore la valeur brute ne trouverait plus le fichier.
-- Migration CodeIgniter qui réécrit en forme canonique les valeurs reconnues et liste les autres dans son journal. La descente rétablit exactement les valeurs d'origine. Mise à jour de `config/migration.php`.
+- Tous les lecteurs des colonnes du §3.4.3 passent par `Gvv_storage::resoudre()`, et tous les écrivains enregistrent la forme canonique. Cela doit précéder la migration : un lecteur qui utiliserait encore la valeur brute ne trouverait plus le fichier. Les helpers `gvv_file_path(type, référence)` (chemin vérifié ou `null` pour une référence vide, `0`, invalide ou un fichier absent) et `gvv_file_ref(type, chemin)` servent de point d'entrée ; `acceptance_items.pdf_path` suit la même règle.
+- Les URL directes qui subsistent jusqu'aux étapes 4 à 6 passent toutes par `gvv_upload_url()`, transitoire, que ces étapes font disparaître.
+- Migration `187_references_fichiers_relatives` : réécrit en forme canonique les valeurs reconnues et liste les autres dans son journal. Les valeurs d'origine sont gardées dans `migration_187_references`, que la descente utilise pour les rétablir exactement ; une valeur écrite après la montée reçoit à la descente le préfixe historique de sa colonne. Mise à jour de `config/migration.php`.
 - **Tests** : §3.7.3.
 
 #### Étape 4 — Documents archivés et XSS (1,5 j) ⭐
@@ -205,6 +206,8 @@ Livre O4 et O5.
 - `archived_documents/thumbnail/$id` : sert `thumb_*.jpg` via `File_response`, après `_can_access_private_file()` + contrôle propriétaire/CA (mêmes règles que `preview()`).
 - `attachment()` : paramètre `$thumb_url`. Les vues `bs_my_documents.php`, `bs_view.php`, `bs_pending.php`, `bs_uploadView.php` (briefing passager) et `archived_documents.php::page()` passent `site_url('archived_documents/thumbnail/'.$id)`.
 - `generate_thumbnail()` (AJAX) renvoie l'URL de la route ; `bs_pdf_thumbnails_js.php` adapté.
+- Constaté à l'étape 3 (déjà présent sur `main`) : `attachment()` sans `$thumb_url` pointe par défaut vers `archived_documents/thumbnail/<id>`. Dans la liste des justificatifs, `<id>` est celui du justificatif : la vignette répond 404, ou montre celle du document archivé de même numéro. Chaque appelant hors documents archivés doit passer sa propre route, et le défaut disparaît.
+- Les deux `generate_thumbnail()` (documents archivés, justificatifs) acceptent une référence de fichier de tout `uploads/` sans vérifier les droits sur le document : les restreindre à un identifiant de document et aux droits du module.
 - `preview()` : `inline` seulement pour image/PDF, sinon `attachment` + `application/octet-stream`.
 - `allowed_types` : retirer `html|htm`.
 - Chemins de `archived_documents.php` via les helpers.
@@ -265,7 +268,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 #### 3.7.3 Références en base (Étape 3)
 
 - Résolution : chaque forme historique observée et la forme canonique désignent le même fichier.
-- Migration : montée puis descente sur des lignes de test créées par le test ; les valeurs reprennent exactement leur état d'origine. Les lignes préexistantes sont sauvegardées et restaurées à l'identique.
+- Migration (`ReferencesFichiersMigrationTest`) : montée puis descente sur des lignes de test créées par le test ; les valeurs reprennent exactement leur état d'origine. Les lignes préexistantes et la table de sauvegarde de la migration sont photographiées et restaurées à l'identique, que la base soit déjà migrée ou non.
 - Restauration d'une sauvegarde antérieure à la migration : les fichiers restent accessibles.
 
 #### 3.7.4 Documents archivés (Étape 4)
@@ -395,7 +398,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 0 — ~~règle nginx `/backups/` en production~~ (fait, 2026-12-01) ; phrase secrète hors de la ligne de commande
 - [x] Étape 1 — cadrage, colonnes à vérifier (§3.4.3), inventaire des tests. Couverture non mesurable sur le poste (Xdebug absent) : la référence est la suite complète verte
 - [x] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path` (via `MY_Log`)
-- [ ] Étape 3 — lecteurs et écrivains des références, migration des références
+- [x] Étape 3 — lecteurs et écrivains des références, migration 187 (appliquée sur gvv.net le 2026-12-02 : 1006 références réécrites)
 - [ ] Étape 4 — `archived_documents/thumbnail`, `attachment($thumb_url)`, `generate_thumbnail`, `preview()` durci, `allowed_types` sans `html`
 - [ ] Étape 5 — route générique des métadonnées + `membre/photo`
 - [ ] Étape 6 — compta, procédures, cartes membres, images publiques

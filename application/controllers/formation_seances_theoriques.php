@@ -395,7 +395,7 @@ class Formation_seances_theoriques extends MY_Controller {
         }
 
         $year    = date('Y');
-        $dirname = './uploads/formation/' . $year . '/';
+        $dirname = gvv_upload_path('formation/' . $year . '/');
         if (!file_exists($dirname)) {
             mkdir($dirname, 0777, true);
             chmod($dirname, 0777);
@@ -414,7 +414,7 @@ class Formation_seances_theoriques extends MY_Controller {
         }
 
         $upload_data = $this->upload->data();
-        $file_path   = $this->_formation_relative_path($upload_data['full_path']);
+        $file_path   = $upload_data['full_path'];
 
         $this->load->library('file_compressor');
         $compression = $this->file_compressor->compress($file_path);
@@ -428,7 +428,7 @@ class Formation_seances_theoriques extends MY_Controller {
             'referenced_id'    => (int)$seance_id,
             'user_id'          => $this->dx_auth->get_username(),
             'description'      => $description,
-            'file'             => $file_path,
+            'file'             => gvv_file_ref('uploads', $file_path),
             'club'             => $this->membres_model->section_id(),
         ];
 
@@ -449,7 +449,7 @@ class Formation_seances_theoriques extends MY_Controller {
             'attachment_id' => $attachment_id,
             'description'   => $description,
             'file_name'     => basename($file_path),
-            'file_url'      => $this->_formation_attachment_url($file_path),
+            'file_url'      => $this->_formation_attachment_url(gvv_file_ref('uploads', $file_path)),
         ]);
     }
 
@@ -535,8 +535,9 @@ class Formation_seances_theoriques extends MY_Controller {
             return;
         }
 
-        if (!empty($attachment['file']) && file_exists($attachment['file'])) {
-            unlink($attachment['file']);
+        $file = gvv_file_path('uploads', $attachment['file']);
+        if ($file) {
+            unlink($file);
         }
 
         $this->db->where('id', (int)$attachment_id)->delete('attachments');
@@ -640,22 +641,12 @@ class Formation_seances_theoriques extends MY_Controller {
         );
     }
 
-    private function _formation_relative_path($abs_path) {
-        $doc_root = realpath('./');
-        if ($doc_root && strpos($abs_path, $doc_root) === 0) {
-            return '.' . substr($abs_path, strlen($doc_root));
+    private function _formation_attachment_url($file_ref) {
+        try {
+            return gvv_upload_url($file_ref);
+        } catch (InvalidArgumentException $e) {
+            return '';
         }
-        return $abs_path;
-    }
-
-    private function _formation_attachment_url($file_path) {
-        if (isset($file_path[0]) && $file_path[0] === '/') {
-            $doc_root = realpath('./');
-            if ($doc_root && strpos($file_path, $doc_root) === 0) {
-                $file_path = '.' . substr($file_path, strlen($doc_root));
-            }
-        }
-        return base_url() . ltrim($file_path, './');
     }
 
     private function _collect_post() {

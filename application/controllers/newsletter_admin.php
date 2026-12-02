@@ -28,7 +28,8 @@
 
 class Newsletter_admin extends MY_Controller {
 
-    private static $pdf_upload_dir = './uploads/newsletters/';
+    /** Sous-répertoire des PDF publiés, dans le type « uploads » */
+    const PDF_UPLOAD_DIR = 'newsletters/';
 
     function __construct() {
         parent::__construct();
@@ -505,7 +506,20 @@ class Newsletter_admin extends MY_Controller {
     }
 
     private function _current_draft($nl) {
-        return $nl['draft_path'] ? $this->_files()->read($nl['draft_path']) : FALSE;
+        $path = $this->_draft_file($nl);
+        return $path ? $this->_files()->read($path) : FALSE;
+    }
+
+    /**
+     * Chemin absolu du brouillon courant. draft_path est relatif au type
+     * « storage » ; un chemin absolu historique, hors de ce type, est
+     * accepté tel quel (racine de veille configurée ailleurs).
+     */
+    private function _draft_file($nl) {
+        if (empty($nl['draft_path'])) return FALSE;
+        $path = gvv_file_path('storage', $nl['draft_path']);
+        if ($path) return $path;
+        return $nl['draft_path'][0] === '/' ? $nl['draft_path'] : FALSE;
     }
 
     private function _version($nl) {
@@ -766,8 +780,8 @@ class Newsletter_admin extends MY_Controller {
             redirect($back);
             return;
         }
-        $pdf = $nl['pdf_path'] ? realpath($nl['pdf_path']) : FALSE;
-        $archive = realpath(self::$pdf_upload_dir);
+        $pdf = gvv_file_path('uploads', $nl['pdf_path']);
+        $archive = realpath(gvv_upload_path(self::PDF_UPLOAD_DIR));
         if ($pdf && $archive && strpos($pdf, $archive . '/') === 0) {
             @unlink($pdf);
         }
@@ -1121,15 +1135,13 @@ class Newsletter_admin extends MY_Controller {
             return FALSE;
         }
         $pdf = $this->_pdf($nl, $this->_publication_markdown($nl, $draft));
-        if (!is_dir(self::$pdf_upload_dir)) {
-            mkdir(self::$pdf_upload_dir, 0775, TRUE);
-        }
-        $pdf_path = self::$pdf_upload_dir . 'veille_' . (int) $nl['id'] . '_' . bin2hex(random_bytes(8)) . '.pdf';
+        $pdf_dir = gvv_upload_path(self::PDF_UPLOAD_DIR);
+        $pdf_path = $pdf_dir . 'veille_' . (int) $nl['id'] . '_' . bin2hex(random_bytes(8)) . '.pdf';
         if (file_put_contents($pdf_path, $pdf) === FALSE) {
-            $this->_flash('danger', sprintf($this->lang->line('nl_publish_write_error'), self::$pdf_upload_dir));
+            $this->_flash('danger', sprintf($this->lang->line('nl_publish_write_error'), $pdf_dir));
             return FALSE;
         }
-        if (!$this->newsletter_model->transition($nl['id'], Newsletter_model::STATUS_PUBLISHED, array('pdf_path' => $pdf_path))) {
+        if (!$this->newsletter_model->transition($nl['id'], Newsletter_model::STATUS_PUBLISHED, array('pdf_path' => gvv_file_ref('uploads', $pdf_path)))) {
             @unlink($pdf_path);
             $this->_flash('danger', $this->lang->line('nl_publish_error'));
             return FALSE;

@@ -26,7 +26,7 @@ class Forms_admin extends MY_Controller {
      * Same storage location/convention as Forms_public::$upload_base_dir — a submission
      * edited in place must store its replacement files exactly like a fresh submission.
      */
-    private $upload_base_dir = 'uploads/forms_submissions';
+    private $upload_base_dir = 'forms_submissions';
 
     /** Extensions accepted for form content images (logos, etc.). */
     private $image_allowed_mimes = array('image/png', 'image/jpeg', 'image/gif', 'image/webp');
@@ -1298,7 +1298,7 @@ class Forms_admin extends MY_Controller {
             $name = $div->getAttribute('data-gvv-name');
             if (isset($sig_files[$name]) && !empty($sig_files[$name]['storage_path'])) {
                 $img = $dom->createElement('img');
-                $img->setAttribute('src', base_url(ltrim((string) $sig_files[$name]['storage_path'], '/')));
+                $img->setAttribute('src', gvv_upload_url($sig_files[$name]['storage_path']));
                 $img->setAttribute('style', 'max-width:100%; max-height:80px; border:1px solid #dee2e6; border-radius:4px; display:block;');
                 $div->parentNode->replaceChild($img, $div);
             } else {
@@ -1411,7 +1411,7 @@ class Forms_admin extends MY_Controller {
             }
             $name = $div->getAttribute('data-gvv-name');
             if (isset($sig_files[$name]) && !empty($sig_files[$name]['storage_path'])) {
-                $abs_path = FCPATH . ltrim((string) $sig_files[$name]['storage_path'], '/');
+                $abs_path = (string) gvv_file_path('uploads', $sig_files[$name]['storage_path']);
                 if (file_exists($abs_path) && is_readable($abs_path)) {
                     $sig_info = @getimagesize($abs_path);
                     $sig_mime = ($sig_info && !empty($sig_info['mime'])) ? $sig_info['mime'] : 'image/png';
@@ -1986,7 +1986,7 @@ class Forms_admin extends MY_Controller {
 
         if ($this->db->trans_status() === FALSE) {
             foreach ($new_files as $uf) {
-                $fp = FCPATH . ltrim((string) $uf['storage_path'], '/');
+                $fp = (string) gvv_file_path('uploads', $uf['storage_path']);
                 if (is_file($fp)) {
                     @unlink($fp);
                 }
@@ -2042,12 +2042,9 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $relative_path = ltrim((string) $file['storage_path'], '/');
-        $full_path = FCPATH . $relative_path;
-        $uploads_root = realpath(FCPATH . 'uploads');
-        $real = realpath($full_path);
+        $real = gvv_file_path('uploads', $file['storage_path']);
 
-        if ($real === false || $uploads_root === false || strpos($real, $uploads_root) !== 0 || !is_file($real)) {
+        if ($real === null || !is_file($real)) {
             $this->session->set_flashdata('forms_error', 'Fichier introuvable sur le stockage.');
             redirect('forms_admin/submissions/' . (int) $form['id']);
             return;
@@ -2107,12 +2104,9 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $relative_path = ltrim((string) $file['storage_path'], '/');
-        $full_path = FCPATH . $relative_path;
-        $uploads_root = realpath(FCPATH . 'uploads');
-        $resolved = realpath($full_path);
+        $resolved = gvv_file_path('uploads', $file['storage_path']);
 
-        if ($resolved === false || $uploads_root === false || strpos($resolved, $uploads_root) !== 0 || !is_file($resolved)) {
+        if ($resolved === null || !is_file($resolved)) {
             $this->session->set_flashdata('forms_error', 'Fichier introuvable sur le stockage.');
             redirect('forms_admin/submission/' . (int) $form['id'] . '/' . (int) $submission['id']);
             return;
@@ -2167,12 +2161,9 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $relative_path = ltrim((string) $file['storage_path'], '/');
-        $full_path = FCPATH . $relative_path;
-        $uploads_root = realpath(FCPATH . 'uploads');
-        $resolved = realpath($full_path);
+        $resolved = gvv_file_path('uploads', $file['storage_path']);
 
-        if ($resolved === false || $uploads_root === false || strpos($resolved, $uploads_root) !== 0 || !is_file($resolved)) {
+        if ($resolved === null || !is_file($resolved)) {
             show_404();
             return;
         }

@@ -50,9 +50,9 @@ $this->lang->load('briefing_passager');
 
         <?php
         $file     = $doc['file_path'] ?? '';
-        $abs_file = $file ? (FCPATH . ltrim($file, './')) : '';
+        $abs_file = (string) gvv_file_path('uploads', $file);
         $mime     = $abs_file ? (mime_content_type($abs_file) ?: '') : '';
-        if ($file && file_exists($abs_file)):
+        if ($abs_file):
             if ($mime === 'application/pdf'):
         ?>
         <div class="ratio" style="height:600px;">

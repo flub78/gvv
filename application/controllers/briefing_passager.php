@@ -359,8 +359,9 @@ class Briefing_passager extends Gvv_Controller {
             return;
         }
 
-        if (!empty($doc['file_path']) && file_exists($doc['file_path'])) {
-            unlink($doc['file_path']);
+        $file = gvv_file_path('uploads', $doc['file_path']);
+        if ($file) {
+            unlink($file);
         }
 
         $vld_id = !empty($doc['vld_id']) ? (int)$doc['vld_id'] : 0;

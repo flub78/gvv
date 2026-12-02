@@ -203,7 +203,8 @@ class Acceptance extends Gvv_Controller {
             $filename = $file_path ? basename($file_path) : 'document.pdf';
         }
 
-        if (empty($file_path) || !file_exists($file_path)) {
+        $file_path = gvv_file_path('uploads', $file_path);
+        if (!$file_path) {
             show_404();
             return;
         }
