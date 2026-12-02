@@ -1397,7 +1397,7 @@ abstract class Metadata {
             $base = rtrim(base_url(), '/') . '/';
             $url = $base . ltrim($value, './');
             if (in_array($table, array('attachments', 'vue_attachments')) && gvv_file_path('uploads', $value)) {
-                return attachment($id, $value, gvv_upload_url($value));
+                return attachment($id, $value, gvv_upload_url($value), site_url('attachments/thumbnail/' . $id));
             }
             if (file_exists($value)) {
                 return attachment($id, $value, $url);

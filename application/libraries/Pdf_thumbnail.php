@@ -286,6 +286,27 @@ class Pdf_thumbnail
     // Public utilities
     // -------------------------------------------------------------------------
 
+    /**
+     * Vignette d'un PDF, générée si elle manque ou si le PDF est plus récent.
+     *
+     * @param string $pdf_path chemin absolu vérifié du PDF
+     * @return string|null chemin de la vignette, null si elle ne peut être produite
+     */
+    public function ensure($pdf_path)
+    {
+        if (!$pdf_path || !is_file($pdf_path)) {
+            return null;
+        }
+        $thumb_path = $this->get_thumbnail_path($pdf_path);
+        if (!file_exists($thumb_path) || @filemtime($pdf_path) > @filemtime($thumb_path)) {
+            $result = $this->generate($pdf_path, true);
+            if (!$result['success']) {
+                return null;
+            }
+        }
+        return $thumb_path;
+    }
+
     public function delete_thumbnail($pdf_path)
     {
         $thumb_path = $this->get_thumbnail_path($pdf_path);

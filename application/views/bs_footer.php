@@ -267,9 +267,10 @@ $('.datatable').dataTable({
                 'overflow-y': 'auto'
             });
 
-    // PDF Thumbnail async generation
-    // Callable from any context (page load or AJAX-injected content).
-    // $container : jQuery object to search within, or null for the whole page.
+    // Vignettes PDF manquantes : chaque élément .pdf-needs-thumbnail porte la
+    // route de sa vignette (data-thumb-url), qui la génère à la demande. Elles
+    // sont chargées une à une pour ne pas lancer toutes les générations à la fois.
+    // Appelable au chargement ou sur un contenu injecté ($container, ou null).
     function triggerPdfThumbnails($container) {
         var pdfElements = $container
             ? $container.find('.pdf-needs-thumbnail')
@@ -283,24 +284,22 @@ $('.datatable').dataTable({
             if (processQueue.length === 0) return;
 
             var $element = processQueue.shift();
-            var pdfPath = $element.data('pdf-path');
+            var thumbUrl = $element.data('thumb-url');
+            if (!thumbUrl) { processNextPdf(); return; }
 
-            $.ajax({
-                url: '<?= site_url("attachments/generate_thumbnail") ?>',
-                type: 'POST',
-                data: { file_path: pdfPath },
-                dataType: 'json',
-                success: function(response) {
-                    if (response.success && response.thumbnail_url) {
-                        var img = '<img class="doc-thumbnail" src="' + response.thumbnail_url + '" title="' + pdfPath + '"/>';
-                        $element.replaceWith(img);
-                    }
-                    setTimeout(processNextPdf, 100);
-                },
-                error: function() {
-                    setTimeout(processNextPdf, 100);
-                }
-            });
+            var img = new Image();
+            img.onload = function() {
+                var $img = $('<img class="doc-thumbnail"/>').attr('src', img.src)
+                    .attr('title', $element.find('i').attr('title') || '');
+                $element.replaceWith($img);
+                setTimeout(processNextPdf, 100);
+            };
+            img.onerror = function() {
+                // Pas de vignette possible : l'icône reste affichée
+                $element.removeClass('pdf-needs-thumbnail');
+                setTimeout(processNextPdf, 100);
+            };
+            img.src = thumbUrl;
         }
 
         setTimeout(processNextPdf, 200);

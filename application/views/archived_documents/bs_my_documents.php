@@ -70,7 +70,7 @@ if (isset($is_admin) && $is_admin && isset($pilot_login) && $pilot_login !== $cu
                 <td>
                     <?php if ($pilot_can_see_file): ?>
                     <?php $preview_url = site_url('archived_documents/preview/' . $doc['id']); ?>
-                    <?= attachment($doc['id'], $doc['file_path'], $preview_url) ?>
+                    <?= attachment($doc['id'], $doc['file_path'], $preview_url, site_url('archived_documents/thumbnail/' . $doc['id'])) ?>
                     <?php else: ?>
                     <span class="text-muted" title="<?= $this->lang->line('archived_documents_no_file_access') ?>"><i class="fas fa-lock"></i></span>
                     <?php endif; ?>
@@ -175,7 +175,7 @@ if (isset($is_admin) && $is_admin && isset($pilot_login) && $pilot_login !== $cu
                 <td>
                     <?php if ($sec_can_see_file): ?>
                     <?php $preview_url = site_url('archived_documents/preview/' . $doc['id']); ?>
-                    <?= attachment($doc['id'], $doc['file_path'], $preview_url) ?>
+                    <?= attachment($doc['id'], $doc['file_path'], $preview_url, site_url('archived_documents/thumbnail/' . $doc['id'])) ?>
                     <?php else: ?>
                     <span class="text-muted" title="<?= $this->lang->line('archived_documents_no_file_access') ?>"><i class="fas fa-lock"></i></span>
                     <?php endif; ?>
@@ -242,7 +242,7 @@ if (isset($is_admin) && $is_admin && isset($pilot_login) && $pilot_login !== $cu
                 <td>
                     <?php if ($club_can_see_file): ?>
                     <?php $preview_url = site_url('archived_documents/preview/' . $doc['id']); ?>
-                    <?= attachment($doc['id'], $doc['file_path'], $preview_url) ?>
+                    <?= attachment($doc['id'], $doc['file_path'], $preview_url, site_url('archived_documents/thumbnail/' . $doc['id'])) ?>
                     <?php else: ?>
                     <span class="text-muted" title="<?= $this->lang->line('archived_documents_no_file_access') ?>"><i class="fas fa-lock"></i></span>
                     <?php endif; ?>
@@ -316,4 +316,3 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <?php endif; ?>
-<?php $this->load->view('archived_documents/bs_pdf_thumbnails_js'); ?>
