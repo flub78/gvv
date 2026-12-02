@@ -11,21 +11,21 @@ This file provides comprehensive guidance for AI assistants (Claude Code, GitHub
 - **Languages**: PHP 8.4, MySQL 5.x, HTML, CSS, JavaScript
 - **Framework**: CodeIgniter 2.x (legacy version), Bootstrap 5 for UI
 - **Database**: MySQL with migrations managed via CodeIgniter
-- **Size**: ~50 controllers, extensive model layer, multi-language support (French, English, Dutch)
-- **Status**: Deployed for 12 years, stable, in maintenance mode
+- **Size**: ~100 controllers, extensive model layer, multi-language support (French, English, Dutch)
+- **Status**: Deployed since 2011, stable, in maintenance mode
 
 ---
 
-## Critical: Code Change Approval Policy
+## Code Change Approval Policy
 
-**⚠️ IMPORTANT: Always get explicit approval before implementing code changes.**
+Get explicit approval before implementing code changes: the user reviews and approves proposed changes before they are applied.
 
 When the user asks you to:
-- **"Analyze"** → Provide analysis and findings ONLY, do not change code
-- **"Suggest a fix"** → Describe the problem and propose solution ONLY, do not change code
-- **"Investigate"** → Research and report findings ONLY, do not change code
-- **"Propose"** → Present recommendations ONLY, do not change code
-- **"Review"** → Provide feedback and suggestions ONLY, do not change code
+- **"Analyze"** → provide analysis and findings, without changing code
+- **"Suggest a fix"** → describe the problem and propose a solution, without changing code
+- **"Investigate"** → research and report findings, without changing code
+- **"Propose"** → present recommendations, without changing code
+- **"Review"** → provide feedback and suggestions, without changing code
 
 **Only implement code changes when explicitly instructed:**
 - ✅ "Apply the fix"
@@ -53,9 +53,9 @@ GVV uses feature branches and pull requests reviewed on GitHub via the `gh` CLI,
 
 ---
 
-## Critical: Environment Setup
+## Environment Setup
 
-**ALWAYS source the environment setup before running PHP commands:**
+Source the environment setup before running PHP commands; without it the wrong PHP version runs and commands fail:
 
 ```bash
 source setenv-php8.sh   # PHP 8.4
@@ -103,8 +103,6 @@ find application/controllers -name "*.php" -exec php -l {} \;
 - **Enhanced CI Tests**: `application/tests/enhanced/` - CI framework-dependent helpers/libraries (with enhanced mock CI environment)
 - **MySQL Tests**: `application/tests/mysql/` - Real database CRUD operations
 
-Current status: ~120 tests across all suites
-
 ---
 
 ## High-Level Architecture
@@ -131,7 +129,7 @@ GVV uses a **metadata-driven architecture** centered on `application/libraries/G
 ├── index.php                    # Main entry point
 ├── setenv-php8.sh               # MUST run before PHP commands (PHP 8.4)
 ├── application/
-│   ├── controllers/             # Request handling (~50 controllers)
+│   ├── controllers/             # Request handling (~100 controllers)
 │   ├── models/                  # Database operations (data + metadata)
 │   ├── views/                   # HTML templates
 │   ├── libraries/               # Business logic (Gvvmetadata.php is central)
@@ -188,7 +186,7 @@ Following `doc/development/workflow.md`:
 
 7. **Testing**:
    - Create PHPUnit tests in appropriate `application/tests/` directory
-   - Aim for >70% code coverage
+   - Aim for 75% code coverage
    - Update test configs if needed
 
 ### Legacy Code
@@ -205,7 +203,7 @@ Following `doc/development/workflow.md`:
 3. **Metadata-Driven**: Define field metadata in `Gvvmetadata.php` for proper rendering. **Exception**: `application/controllers/paiements_en_ligne.php` is an integration controller for HelloAsso online payments. It handles webhooks, checkout redirects, and payment state machines — not standard CRUD forms. It intentionally uses no gvvmetadata, no `input_field`/`array_field` helpers, and no `$this->gvvmetadata->table()` calls. Do not add gvvmetadata to this controller.
 4. **Code Reuse**: Check existing code before creating new implementations
 5. **Bootstrap UI**: Use Bootstrap 5 classes for all UI components
-6. **Testing**: Write PHPUnit tests, aim for >70% coverage
+6. **Testing**: Write PHPUnit tests, aim for 75% coverage
 7. **Migrations**: Always update `config/migration.php` after creating migration
 8. **Audit fields**: Every new database table MUST include `created_at`, `updated_at` (timestamps) and `created_by`, `updated_by` (user references) columns. These fields are mandatory for all tables.
 9. **Multi-language**: Support French, English, Dutch in language files
@@ -222,7 +220,7 @@ Following `doc/development/workflow.md`:
 20. **Do only what instructed**: When you are asked to do something, only do what is requested, do not create additional documents, refactor, change design, implement code if not explicitly requested. If you have suggestions about improvements, refactoring, missing parts or documentations, ask for permission (see "Improvement Suggestions" below)
 21. **Plantuml**: when generating diagrams, usually for design notes, manage them into separate files .puml, put them into a subdirectory named diagrams, generate the images and put a link in the design document. The images must appears embedded in the document on github. Before creating or modifying a diagram, read `doc/development/plantuml_conventions.md` and follow it: diagram types used in GVV, meaning of each arrow style, legend when a diagram departs from the convention. Every time a UML diagram is displayed in a document, add directly under the image a link to the internal conventions, pointing to the section of its diagram type: `*Conventions des diagrammes : [PlantUML dans GVV](<relative path>/development/plantuml_conventions.md#<type>).*`
 22. **Implementation completion**: When you are working on a whole feature (PRP), before to claim completion, run a phpunit smoke test and a playwright smoke test demonstrating that you can access the feature. In case of failure, enable the development mode in index.php, reproduce the error and fix it. Keep the tests in the test suite for future regression testing. No needs to create migration tests if there are tests that check the feature based on the migration.
-23. **Test users**: on the development platform, use the test users defined in the bin/create_test_users.sql script to do testing. If the users are not defined ask the permission to run the script.
+23. **Test users**: on the development platform, use the test users defined in the bin/create_test_users.sh script to do testing. If the users are not defined ask the permission to run the script.
 
 ---
 
@@ -294,12 +292,12 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 
 ## Testing Philosophy
 
-- **Fast iteration**: Use `./run-tests.sh` (no coverage) during development
+- **Fast iteration**: Use `./run-all-tests.sh` (no coverage) during development
 - **Pre-commit**: Use `./run-coverage.sh` for coverage before commits
 - **Full suite**: Use `./run-all-tests.sh --coverage` for comprehensive validation
 - **Unit tests**: No database dependencies, test helpers/libraries in isolation
 - **Integration tests**: Real database operations, test component interactions
-- **Coverage target**: Aim for 75% overall (currently establishing baseline)
+- **Coverage target**: Aim for 75% overall
 - **Never game the tests**: A test passes because the code implements the specification, never by any other means. The following are forbidden:
   - modifying, weakening, skipping or deleting a test to make it pass (changing an assertion, an expected value, a timeout, adding `markTestSkipped`/`test.skip`…);
   - overriding or tampering with comparison/equality operators, `__toString`, assertion helpers or test framework behavior so that a comparison succeeds;
@@ -451,7 +449,6 @@ When working with AI assistants on GVV:
 
 Key documentation files:
 - `README.md` - Project overview, installation, updates
-- `TESTING.md` - Quick testing reference
 - `doc/AI_INSTRUCTIONS.md` - This file - comprehensive AI assistant guidance
 - `doc/gemini-cli.md` - Gemini CLI usage guide for large codebase analysis
 - `doc/development/workflow.md` - Feature development workflow
@@ -467,7 +464,7 @@ When working with Claude Code (claude.ai/code):
 
 ### Large Codebase Analysis
 
-When analyzing large codebases or multiple files that might exceed context limits, refer to **`doc/gemini-cli.md`** for comprehensive guidance on using the Gemini CLI with its massive context window for:
+For whole-codebase analysis with the Gemini CLI, see **`doc/gemini-cli.md`**. It covers:
 
 - Analyzing entire codebases or large directories
 - Comparing multiple large files  
