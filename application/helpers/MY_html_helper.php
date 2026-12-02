@@ -610,10 +610,12 @@ if (! function_exists('attachment')) {
     function attachment($id, $filename, $url = "", $thumb_url = null) {
         if (!$filename) return "";
 
-        // Les chemins en base commencent par './' (relatif à la racine du projet).
-        // Le CWD du serveur web n'est pas la racine du projet, donc on résout en absolu
-        // avec FCPATH (chemin vers index.php défini par CodeIgniter).
-        $abs = (strpos($filename, './') === 0) ? FCPATH . substr($filename, 2) : $filename;
+        // Référence d'un fichier déposé (forme canonique ou historique), sinon
+        // chemin relatif à la racine du projet ou absolu.
+        $abs = function_exists('gvv_file_path') ? gvv_file_path('uploads', $filename) : null;
+        if ($abs === null) {
+            $abs = (strpos($filename, './') === 0) ? FCPATH . substr($filename, 2) : $filename;
+        }
 
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 

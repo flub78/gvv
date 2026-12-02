@@ -711,7 +711,7 @@ class Compta extends Gvv_Controller {
             $section_name = $this->sanitize_filename($section_name);
 
         // Create temp directory
-        $temp_dir = './uploads/attachments/temp/' . $session_id . '/';
+        $temp_dir = gvv_upload_path('attachments/temp/' . $session_id . '/');
         if (!file_exists($temp_dir)) {
             mkdir($temp_dir, 0777, true);
             chmod($temp_dir, 0777);
@@ -879,7 +879,7 @@ class Compta extends Gvv_Controller {
 
             // Build permanent path
             $section_name = $file_info['section_name'];
-            $permanent_dir = './uploads/attachments/' . $year . '/' . $section_name . '/';
+            $permanent_dir = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
 
             if (!file_exists($permanent_dir)) {
                 mkdir($permanent_dir, 0777, true);
@@ -922,7 +922,7 @@ class Compta extends Gvv_Controller {
                     'user_id' => $this->dx_auth->get_username(),
                     'filename' => $file_info['original_name'],
                     'description' => $file_info['description'] ?? '', // PRD CA1.9: User-provided description
-                    'file' => $final_path,
+                    'file' => gvv_file_ref('uploads', $final_path),
                     'club' => $file_info['club']
                 ];
 
@@ -939,7 +939,7 @@ class Compta extends Gvv_Controller {
         $this->session->unset_userdata($pending_key);
 
         // Clean up temp directory
-        $temp_dir = './uploads/attachments/temp/' . $session_id . '/';
+        $temp_dir = gvv_upload_path('attachments/temp/' . $session_id);
         if (is_dir($temp_dir)) {
             @rmdir($temp_dir);
         }
@@ -1495,7 +1495,7 @@ class Compta extends Gvv_Controller {
         $section_name = $this->sanitize_filename($section_name);
 
         // Créer le répertoire de destination (avec section pour cohérence)
-        $upload_dir = './uploads/attachments/' . $year . '/' . $section_name . '/';
+        $upload_dir = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
         if (!file_exists($upload_dir)) {
             mkdir($upload_dir, 0777, true);
             chmod($upload_dir, 0777);
@@ -1538,7 +1538,7 @@ class Compta extends Gvv_Controller {
                 if ($this->upload->do_upload('userfile')) {
                     // Upload réussi
                     $upload_data = $this->upload->data();
-                    $file_path = $this->_to_relative_path($upload_data['full_path']);
+                    $file_path = gvv_file_ref('uploads', $upload_data['full_path']);
 
                     // Enregistrer dans la base de données (même structure que attachments)
                     $attachment_data = [
@@ -3333,7 +3333,7 @@ class Compta extends Gvv_Controller {
             $section_name = preg_replace('/[^a-zA-Z0-9_-]/', '_', $section_name);
 
             $year = date('Y');
-            $dirname = './uploads/attachments/' . $year . '/' . $section_name . '/';
+            $dirname = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
 
             if (!file_exists($dirname)) {
                 mkdir($dirname, 0777, true);
@@ -3356,7 +3356,7 @@ class Compta extends Gvv_Controller {
             }
 
             $upload_data = $this->upload->data();
-            $file_path = $this->_to_relative_path($upload_data['full_path']);
+            $file_path = $upload_data['full_path'];
 
             // Attempt compression
             $this->load->library('file_compressor');
@@ -3365,6 +3365,7 @@ class Compta extends Gvv_Controller {
             if ($compression_result['success']) {
                 $file_path = $compression_result['compressed_path'];
             }
+            $file_ref = gvv_file_ref('uploads', $file_path);
 
             // Get current username (not user_id - the field name is misleading)
             $user_id = $this->dx_auth->get_username();
@@ -3378,7 +3379,7 @@ class Compta extends Gvv_Controller {
                 'referenced_id' => $ecriture_id,
                 'user_id' => $user_id,
                 'description' => $description,
-                'file' => $file_path,
+                'file' => $file_ref,
                 'club' => $club_id
             ];
 
@@ -3397,7 +3398,7 @@ class Compta extends Gvv_Controller {
             }
 
             // Return success with attachment data
-            $file_url = $this->_attachment_url($file_path);
+            $file_url = $this->_attachment_url($file_ref);
             echo json_encode([
                 'success' => true,
                 'attachment_id' => $attachment_id,
@@ -3625,7 +3626,7 @@ class Compta extends Gvv_Controller {
                 $year = date('Y');
                 $section_name = $this->sections_model->image($attachment['club']) ?: 'Unknown';
                 $section_name = $this->sanitize_filename($section_name);
-                $dirname = './uploads/attachments/' . $year . '/' . $section_name . '/';
+                $dirname = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
 
                 if (!file_exists($dirname)) {
                     mkdir($dirname, 0777, true);
@@ -3646,12 +3647,13 @@ class Compta extends Gvv_Controller {
                 }
 
                 // Delete old file
-                if (!empty($attachment['file']) && file_exists($attachment['file'])) {
-                    unlink($attachment['file']);
+                $old_file = gvv_file_path('uploads', $attachment['file']);
+                if ($old_file) {
+                    unlink($old_file);
                 }
 
                 $upload_data = $this->upload->data();
-                $update_data['file'] = $this->_to_relative_path($upload_data['full_path']);
+                $update_data['file'] = gvv_file_ref('uploads', $upload_data['full_path']);
             }
 
             // Update database
@@ -3704,8 +3706,9 @@ class Compta extends Gvv_Controller {
             }
 
             // Delete file
-            if (!empty($attachment['file']) && file_exists($attachment['file'])) {
-                unlink($attachment['file']);
+            $file = gvv_file_path('uploads', $attachment['file']);
+            if ($file) {
+                unlink($file);
             }
 
             // Delete from database
@@ -3717,17 +3720,6 @@ class Compta extends Gvv_Controller {
             log_message('error', 'Error deleting attachment: ' . $e->getMessage());
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
         }
-    }
-
-    /**
-     * Convertit un chemin absolu en chemin relatif (depuis la racine web)
-     */
-    private function _to_relative_path($abs_path) {
-        $doc_root = realpath('./');
-        if ($doc_root && strpos($abs_path, $doc_root) === 0) {
-            return '.' . substr($abs_path, strlen($doc_root));
-        }
-        return $abs_path;
     }
 
     // -------------------------------------------------------------------------
@@ -4123,18 +4115,15 @@ class Compta extends Gvv_Controller {
     }
 
     /**
-     * Convertit un chemin de fichier (absolu ou relatif) en URL web.
-     * Gère les anciens enregistrements stockés avec un chemin absolu.
+     * URL web d'un justificatif à partir de sa référence en base
+     * (forme canonique ou historique).
      */
-    private function _attachment_url($file_path) {
-        $rel_path = $file_path;
-        if (isset($rel_path[0]) && $rel_path[0] === '/') {
-            $doc_root = realpath('./');
-            if ($doc_root && strpos($rel_path, $doc_root) === 0) {
-                $rel_path = '.' . substr($rel_path, strlen($doc_root));
-            }
+    private function _attachment_url($file_ref) {
+        try {
+            return gvv_upload_url($file_ref);
+        } catch (InvalidArgumentException $e) {
+            return '';
         }
-        return base_url() . ltrim($rel_path, './');
     }
 
 }

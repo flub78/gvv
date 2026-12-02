@@ -68,3 +68,54 @@ if (!function_exists('gvv_log_path')) {
         return Gvv_storage::chemin('logs', $relatif);
     }
 }
+
+if (!function_exists('gvv_file_ref')) {
+    /**
+     * Référence à enregistrer en base pour un fichier : chemin relatif à la
+     * racine de son type. Accepte un chemin absolu ou une forme historique.
+     *
+     * @param string $type uploads, storage...
+     * @param string $chemin
+     * @return string
+     */
+    function gvv_file_ref($type, $chemin) {
+        return Gvv_storage::canonique($type, $chemin);
+    }
+}
+
+if (!function_exists('gvv_file_path')) {
+    /**
+     * Chemin absolu du fichier désigné par une référence lue en base
+     * (forme canonique ou historique).
+     *
+     * @param string $type
+     * @param string|null $reference
+     * @return string|null null si la référence est vide, invalide, ou si le
+     *         fichier n'existe pas
+     */
+    function gvv_file_path($type, $reference) {
+        if ($reference === null || $reference === '' || $reference === '0') {
+            return null;
+        }
+        try {
+            return Gvv_storage::resoudre($type, $reference);
+        } catch (InvalidArgumentException $e) {
+            return null;
+        }
+    }
+}
+
+if (!function_exists('gvv_upload_url')) {
+    /**
+     * URL directe d'un fichier déposé, en mode historique seulement.
+     *
+     * Transitoire : les étapes 4 à 6 du lot 1 remplacent chaque appel par une
+     * route de contrôleur. Ne pas en ajouter de nouveaux.
+     *
+     * @param string $reference
+     * @return string
+     */
+    function gvv_upload_url($reference) {
+        return base_url('uploads/' . Gvv_storage::canonique('uploads', $reference));
+    }
+}

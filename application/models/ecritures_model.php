@@ -2276,11 +2276,11 @@ array (size=2)
 
         // Delete each attachment file and database record
         foreach ($attachments as $attachment) {
-            $file_path = $attachment['file'];
+            $file_path = gvv_file_path('uploads', $attachment['file']);
             $attachment_id = $attachment['id'];
 
             // Delete physical file if it exists
-            if (!empty($file_path) && file_exists($file_path)) {
+            if ($file_path) {
                 $file_size = filesize($file_path);
                 if (@unlink($file_path)) {
                     $deleted_files++;
@@ -2290,7 +2290,7 @@ array (size=2)
                     gvv_error("Failed to delete attachment file: $file_path");
                 }
             } else {
-                gvv_debug("Attachment file not found or empty path: $file_path");
+                gvv_debug("Attachment file not found or empty path: " . $attachment['file']);
             }
 
             // Delete database record

@@ -9,7 +9,7 @@ if (!defined('BASEPATH'))
  */
 class Forms_public extends CI_Controller {
 
-    private $upload_base_dir = 'uploads/forms_submissions';
+    private $upload_base_dir = 'forms_submissions';
     private $_event_type_map_ulm = null;
 
     public function __construct() {
@@ -552,7 +552,7 @@ class Forms_public extends CI_Controller {
 
         if (!$submission_id || $this->db->trans_status() === FALSE) {
             foreach ($uploaded_files as $uf) {
-                $fp = FCPATH . ltrim((string) $uf['storage_path'], '/');
+                $fp = (string) gvv_file_path('uploads', $uf['storage_path']);
                 if (is_file($fp)) {
                     @unlink($fp);
                 }
@@ -1096,8 +1096,8 @@ class Forms_public extends CI_Controller {
             $path = $this->_resolve_gvv_source($src[1], $pilot_login, $instructor_login, $machine_immat, $club_id);
             if ($path === null || $path === '') continue;
 
-            $abs_path = FCPATH . ltrim((string) $path, '/');
-            if (!file_exists($abs_path)) continue;
+            $abs_path = gvv_file_path('uploads', $path);
+            if (!$abs_path) continue;
 
             $data = @file_get_contents($abs_path);
             if ($data === false || $data === '') continue;

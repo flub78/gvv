@@ -37,8 +37,9 @@ class Forms_response_upload {
             return $this->_failure('forms_upload_error_no_file');
         }
 
-        $relative_dir = 'uploads/reponses/' . (int) $form['id'];
-        $absolute_dir = FCPATH . $relative_dir;
+        // Relatif au type « uploads », comme storage_path
+        $relative_dir = 'reponses/' . (int) $form['id'];
+        $absolute_dir = rtrim(gvv_upload_path(), '/') . '/' . $relative_dir;
         if (!is_dir($absolute_dir)) {
             $old_umask = umask(0);
             $created = @mkdir($absolute_dir, 0775, true);

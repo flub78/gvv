@@ -212,4 +212,24 @@ class GvvStorageTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         Gvv_storage::resoudre('uploads', './uploads/../backups/base.zip');
     }
+
+    /**
+     * Scénario: Une référence de fichier vide ou invalide ne désigne aucun fichier
+     *   Étant donné une fiche dont la référence de fichier est vide, vaut zéro,
+     *     ou remonte dans l'arborescence
+     *   Quand GVV cherche le fichier correspondant
+     *   Alors aucun fichier n'est désigné, sans erreur
+     *   Et un fichier enregistré est désigné par sa référence sous toutes ses formes
+     */
+    public function testGvvFilePath_ReferencesVidesOuInvalidesSansErreur()
+    {
+        $this->avec_racine();
+        foreach (array(null, '', '0', '../backups/base.zip', "x\0.pdf", '/etc/passwd') as $reference) {
+            $this->assertNull(gvv_file_path('uploads', $reference), var_export($reference, true));
+        }
+        $fichier = gvv_upload_path('attachments/2025/') . 'f.pdf';
+        file_put_contents($fichier, 'pdf');
+        $this->assertSame(realpath($fichier), gvv_file_path('uploads', './uploads/attachments/2025/f.pdf'));
+        $this->assertSame('attachments/2025/f.pdf', gvv_file_ref('uploads', $fichier));
+    }
 }

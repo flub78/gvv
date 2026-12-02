@@ -1077,8 +1077,9 @@ SUBJS;
         $errors = array();
         $saved_files = array();
 
+        // $upload_base_dir est relatif au type « uploads » ; storage_path aussi
         $relative_dir = $upload_base_dir . '/' . date('Y/m');
-        $absolute_dir = FCPATH . $relative_dir;
+        $absolute_dir = rtrim(gvv_upload_path($relative_dir . '/'), '/');
 
         if (!is_dir($absolute_dir) && !@mkdir($absolute_dir, 0775, true)) {
             return array(
@@ -1138,8 +1139,9 @@ SUBJS;
             return null;
         }
 
+        // $upload_base_dir est relatif au type « uploads » ; storage_path aussi
         $relative_dir  = $upload_base_dir . '/' . date('Y/m');
-        $absolute_dir  = FCPATH . $relative_dir;
+        $absolute_dir  = rtrim(gvv_upload_path($relative_dir . '/'), '/');
 
         if (!is_dir($absolute_dir) && !@mkdir($absolute_dir, 0775, true)) {
             return null;

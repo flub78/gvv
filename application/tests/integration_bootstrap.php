@@ -1195,6 +1195,9 @@ require_once APPPATH . 'helpers/log_helper.php';
 // Load validation_helper for date_ht2db() function used by ecritures_model
 require_once APPPATH . 'helpers/validation_helper.php';
 
+// Chemins des fichiers du club (autoloadé par l'application)
+require_once APPPATH . 'helpers/gvv_paths_helper.php';
+
 // Add log_message function for log_helper
 if (!function_exists('log_message')) {
     function log_message($level, $message, $php_error = FALSE) {

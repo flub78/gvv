@@ -147,7 +147,7 @@ class Newsletter_mailer {
         $this->CI->email->to($to);
         $this->CI->email->subject($subject);
         $this->CI->email->message($msg['body']);
-        $this->CI->email->attach($newsletter['pdf_path'], 'attachment', $newsletter['title'] . '.pdf', 'application/pdf');
+        $this->CI->email->attach(gvv_file_path('uploads', $newsletter['pdf_path']), 'attachment', $newsletter['title'] . '.pdf', 'application/pdf');
 
         if ($this->CI->email->send()) {
             $this->CI->newsletter_subscribers_model->record_sending($newsletter['id'], $sub['id']);
@@ -162,7 +162,7 @@ class Newsletter_mailer {
      * Le PDF de la newsletter existe ; sinon l'absence est journalisée.
      */
     private function has_pdf($newsletter, $sub) {
-        if (!empty($newsletter['pdf_path']) && file_exists($newsletter['pdf_path'])) return TRUE;
+        if (gvv_file_path('uploads', $newsletter['pdf_path'])) return TRUE;
         log_message('error', 'newsletter_mailer: PDF absent pour le numéro #' . $newsletter['id'] . ', pas d\'envoi à ' . $sub['email']);
         return FALSE;
     }
