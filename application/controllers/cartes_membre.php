@@ -330,6 +330,26 @@ class Cartes_membre extends MY_Controller {
     }
 
     /**
+     * Image du fond de carte d'une année, pour l'écran de configuration (CA).
+     *
+     * @param string $face  'recto' ou 'verso'
+     * @param int    $annee
+     */
+    public function fond($face = '', $annee = 0) {
+        if (!has_role('ca') || !in_array($face, array('recto', 'verso'), true)) {
+            show_404();
+            return;
+        }
+        $path = $this->cartes_membre_model->get_fond_path((int) $annee, $face);
+        $this->load->library('file_response');
+        if ($path === null || !$this->file_response->send('uploads', $path)) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
+    /**
      * Enregistre la configuration de mise en page (POST depuis bs_config).
      */
     public function layout_save() {
@@ -533,10 +553,7 @@ class Cartes_membre extends MY_Controller {
      * @return array  ['success' => bool, 'error' => string]
      */
     private function _upload_fond($year, $face) {
-        $upload_dir = FCPATH . 'uploads/configuration/';
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0775, true);
-        }
+        $upload_dir = gvv_upload_path('configuration/');
 
         $cle      = 'carte_' . $face . '_' . $year;
         $config   = array(
@@ -553,8 +570,7 @@ class Cartes_membre extends MY_Controller {
         }
 
         $upload_data = $this->upload->data();
-        $relative    = 'uploads/configuration/' . $upload_data['file_name'];
-        $this->cartes_membre_model->save_fond_path($year, $face, $relative);
+        $this->cartes_membre_model->save_fond_path($year, $face, gvv_file_ref('uploads', $upload_data['full_path']));
 
         return array('success' => true);
     }

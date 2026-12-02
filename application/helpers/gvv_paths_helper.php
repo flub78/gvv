@@ -105,17 +105,16 @@ if (!function_exists('gvv_file_path')) {
     }
 }
 
-if (!function_exists('gvv_upload_url')) {
+if (!function_exists('gvv_public_url')) {
     /**
-     * URL directe d'un fichier déposé, en mode historique seulement.
+     * URL d'une image publique du club (type « public »), servie sans
+     * authentification par le contrôleur public_files.
      *
-     * Transitoire : les étapes 4 à 6 du lot 1 remplacent chaque appel par une
-     * route de contrôleur. Ne pas en ajouter de nouveaux.
-     *
-     * @param string $reference
+     * @param string $relatif chemin relatif à la racine du type
      * @return string
      */
-    function gvv_upload_url($reference) {
-        return base_url('uploads/' . Gvv_storage::canonique('uploads', $reference));
+    function gvv_public_url($relatif) {
+        $segments = array_map('rawurlencode', explode('/', ltrim((string) $relatif, '/')));
+        return site_url('public_files/' . implode('/', $segments));
     }
 }

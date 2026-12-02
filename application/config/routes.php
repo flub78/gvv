@@ -46,6 +46,9 @@ $route['attachments/message'] = 'attachments/message/$1';
 $route['membres/renommer'] = 'membre/renommer';
 
 // Forms module - public endpoints
+// Images publiques du club (type de fichiers « public »), sans authentification
+$route['public_files/(.+)'] = 'public_files/image/$1';
+
 $route['forms/submit/(:any)'] = 'forms_public/submit/$1';
 $route['forms/upload/(:any)'] = 'forms_public/upload_submit/$1';
 $route['forms/subform-status/(:any)'] = 'forms_public/subform_status/$1';

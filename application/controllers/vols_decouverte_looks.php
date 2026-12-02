@@ -104,6 +104,24 @@ class Vols_decouverte_looks extends MY_Controller {
         load_last_view('vols_decouverte_looks/bs_edit', $data);
     }
 
+    /**
+     * Image du fond recto ou verso d'un look, pour l'écran de modification.
+     *
+     * @param int    $id
+     * @param string $face 'recto' ou 'verso'
+     */
+    public function fond($id, $face = '') {
+        $look = $this->vols_decouverte_looks_model->get_by_id('id', (int) $id);
+        $this->load->library('file_response');
+        if (empty($look) || !in_array($face, array('recto', 'verso'), true)
+            || empty($look['fond_' . $face . '_path'])
+            || !$this->file_response->send('uploads', $look['fond_' . $face . '_path'])) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
     /** Upload d'un fond recto ou verso pour un look. */
     public function upload_fond($id) {
         $look = $this->vols_decouverte_looks_model->get_by_id('id', $id);

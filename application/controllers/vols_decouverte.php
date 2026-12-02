@@ -1763,13 +1763,14 @@ EOD;
      */
     /**
      * Liste les images du carrousel de la page publique VD.
-     * Le contenu du répertoire assets/images/vd_carousel/ pilote le carrousel :
+     * Le contenu du répertoire vd_carousel/ des images publiques du club
+     * (assets/images/ en mode historique) pilote le carrousel :
      * ajouter ou supprimer un fichier image y suffit à changer les photos affichées.
      *
      * @return array URLs publiques des images, triées par nom de fichier
      */
     private function _get_carousel_images() {
-        $dir = FCPATH . image_dir() . 'vd_carousel/';
+        $dir = Gvv_storage::racine('public') . '/vd_carousel/';
         if (!is_dir($dir)) {
             return array();
         }
@@ -1778,10 +1779,9 @@ EOD;
         $files = glob($dir . '*.{' . implode(',', $extensions) . '}', GLOB_BRACE) ?: array();
         sort($files, SORT_STRING);
 
-        $base = base_url() . image_dir() . 'vd_carousel/';
         $images = array();
         foreach ($files as $file) {
-            $images[] = $base . rawurlencode(basename($file));
+            $images[] = gvv_public_url('vd_carousel/' . basename($file));
         }
         return $images;
     }

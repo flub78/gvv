@@ -48,7 +48,11 @@ class Procedures extends Gvv_Controller {
         parent::__construct();
 
         $method = $this->router->fetch_method();
-        if (in_array($method, ['create', 'edit', 'delete', 'formValidation'])) {
+        // Consultation (index, view, pdf, file, download) : tout membre ;
+        // toute création ou modification d'une procédure ou de ses fichiers : CA
+        $gestion = ['create', 'edit', 'delete', 'formValidation', 'ajout', 'modifier',
+            'edit_markdown', 'save_markdown', 'attachments', 'upload_file', 'delete_file'];
+        if (in_array($method, $gestion)) {
             $this->require_roles(['ca']);
         } else {
             $this->require_roles(['user']);
@@ -458,7 +462,8 @@ class Procedures extends Gvv_Controller {
      */
     function delete_file($id, $filename) {
         $procedure = $this->procedures_model->get_by_id('id', $id);
-        if (!$procedure) {
+        $filename = basename(rawurldecode((string) $filename));
+        if (!$procedure || $filename === '' || $filename === '.' || $filename === '..') {
             show_404();
             return;
         }
@@ -486,29 +491,40 @@ class Procedures extends Gvv_Controller {
     }
 
     /**
-     * Télécharger un fichier
+     * Télécharger un fichier attaché
      */
     function download($id, $filename) {
-        if (!$this->dx_auth->is_logged_in() || !$this->user_has_role('user')) {
-            show_404();
-            return;
-        }
+        $this->_send_procedure_file($id, $filename, false);
+    }
 
-        $procedure = $this->procedures_model->get_by_id('id', $id);
-        if (!$procedure) {
+    /**
+     * Afficher un fichier attaché (image, PDF, vignette) ; les autres types
+     * sont téléchargés.
+     */
+    function file($id, $filename) {
+        $this->_send_procedure_file($id, $filename, true);
+    }
+
+    /**
+     * Envoie un fichier d'une procédure que l'utilisateur peut consulter :
+     * publiée, ou n'importe laquelle pour le CA et l'administrateur du club.
+     */
+    private function _send_procedure_file($id, $filename, $inline) {
+        $procedure = $this->procedures_model->get_by_id('id', (int) $id);
+        $is_privileged_user = $this->user_has_role('ca') || $this->user_has_role('club-admin');
+        if (!$procedure || (!$is_privileged_user && $procedure['status'] !== 'published')) {
             show_404();
             return;
         }
-        
-        $file_path = "./uploads/procedures/{$procedure['name']}/" . $filename;
-        
-        if (!file_exists($file_path)) {
+        $name = basename(rawurldecode((string) $filename));
+        $this->load->library('file_response');
+        if ($name === '' || $name === '.' || $name === '..'
+            || !$this->file_response->send('uploads', "procedures/{$procedure['name']}/" . $name,
+                array('inline' => $inline))) {
             show_404();
             return;
         }
-        
-        $this->load->helper('download');
-        force_download($filename, file_get_contents($file_path));
+        exit;
     }
 
     /**

@@ -78,7 +78,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                         <div class="mb-2 text-center">
                             <?php
                             $recto_path = gvv_file_path('uploads', $look['fond_recto_path']);
-                            $recto_url  = gvv_upload_url($look['fond_recto_path']);
+                            $recto_url  = site_url('vols_decouverte_looks/fond/' . (int) $look['id'] . '/recto');
                             if ($recto_path) {
                                 $recto_url .= '?t=' . filemtime($recto_path);
                             }
@@ -115,7 +115,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                         <div class="mb-2 text-center">
                             <?php
                             $verso_path = gvv_file_path('uploads', $look['fond_verso_path']);
-                            $verso_url  = gvv_upload_url($look['fond_verso_path']);
+                            $verso_url  = site_url('vols_decouverte_looks/fond/' . (int) $look['id'] . '/verso');
                             if ($verso_path) {
                                 $verso_url .= '?t=' . filemtime($verso_path);
                             }

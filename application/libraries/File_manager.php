@@ -47,7 +47,7 @@ class File_manager {
         
         // Configuration par défaut
         $default_config = array(
-            'base_upload_path' => './uploads/',
+            'base_upload_path' => gvv_upload_path(),
             'allowed_types' => 'pdf|doc|docx|txt|md|jpg|jpeg|png|gif',
             'max_file_size' => 10240, // 10MB en KB
             'create_thumbs' => false
