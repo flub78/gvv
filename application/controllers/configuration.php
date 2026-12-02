@@ -275,6 +275,27 @@ class Configuration extends Gvv_Controller {
     }
 
     /**
+     * Fichier associé à un paramètre de configuration (administrateur du club,
+     * comme tout ce contrôleur).
+     *
+     * @param int $id identifiant du paramètre
+     */
+    function file($id = 0) {
+        $row = $this->gvv_model->get_by_id('id', (int) $id);
+        $value = $row ? (string) $row['file'] : '';
+        $file = $value !== '' ? gvv_file_path('uploads', $value) : null;
+        if ($file === null && $value !== '') {
+            $file = gvv_file_path('uploads', 'configuration/' . basename($value));
+        }
+        $this->load->library('file_response');
+        if ($file === null || !$this->file_response->send('uploads', $file)) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
+    /**
      * Supprime une clé et son fichier associé, puis revient à la liste (onglet
      * Système). parent::delete() n'est pas appelé : sa redirection terminait la
      * requête avant l'effacement du fichier, et menait à la dernière page mémorisée.

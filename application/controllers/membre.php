@@ -455,6 +455,57 @@ class Membre extends Gvv_Controller {
     }
 
     /**
+     * Photo d'un membre, pour tout utilisateur connecté qui peut voir les
+     * fiches des membres (droits du constructeur).
+     */
+    function photo($mlogin = '') {
+        $membre = $this->gvv_model->get_by_id('mlogin', urldecode($mlogin));
+        $file = $membre ? Membres_model::photo_path($membre['photo']) : null;
+        $this->load->library('file_response');
+        if (!$file || !$this->file_response->send('uploads', $file)) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
+    /**
+     * Image de la signature de référence d'un membre : le membre lui-même ou
+     * un administrateur du club, comme le formulaire de signature.
+     */
+    function signature_image($mlogin = '') {
+        $mlogin = urldecode($mlogin);
+        if ($mlogin !== $this->dx_auth->get_username() && !$this->user_has_role('club-admin')) {
+            show_404();
+            return;
+        }
+        $membre = $this->gvv_model->get_by_id('mlogin', $mlogin);
+        $this->load->library('file_response');
+        if (!$membre || !$this->file_response->send('uploads', (string) $membre['signature_path'])) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
+    /**
+     * Supprime le fichier d'une photo de membre, dans photos/ ou à son
+     * emplacement le plus ancien (racine des fichiers déposés).
+     */
+    private function _delete_photo_files($photo) {
+        $name = basename((string) $photo);
+        if ($name === '' || $name === '.' || $name === '..') {
+            return;
+        }
+        foreach (array('photos/' . $name, $name) as $reference) {
+            $file = gvv_file_path('uploads', $reference);
+            if ($file) {
+                unlink($file);
+            }
+        }
+    }
+
+    /**
      * Affiche et traite le formulaire de signature, partagé entre le self-service
      * instructeur (ma_signature) et l'import admin (signature/$mlogin).
      */
@@ -515,7 +566,9 @@ class Membre extends Gvv_Controller {
         $this->data['membre']       = $membre;
         $this->data['is_admin']     = $is_admin;
         $this->data['message']      = $message !== '' ? $message : $this->session->flashdata('message');
-        $this->data['existing_url'] = gvv_file_path('uploads', $membre['signature_path']) ? gvv_upload_url($membre['signature_path']) : '';
+        $sig_file = gvv_file_path('uploads', $membre['signature_path']);
+        $this->data['existing_url'] = $sig_file
+            ? site_url('membre/signature_image/' . rawurlencode($mlogin)) . '?t=' . filemtime($sig_file) : '';
         $this->data['signature_widget_html'] = $this->forms_renderer->render_signature_widget(
             'signature', '', false, '', $this->data['existing_url']
         );
@@ -779,11 +832,7 @@ class Membre extends Gvv_Controller {
         // Vérifier si un fichier a été uploadé
         if (isset($_FILES['userfile']) && $_FILES['userfile']['error'] !== UPLOAD_ERR_NO_FILE) {
             // Configuration de l'upload
-            $dirname = './uploads/photos/';
-            if (!file_exists($dirname)) {
-                mkdir($dirname, 0777, true);
-                chmod($dirname, 0777);
-            }
+            $dirname = gvv_upload_path('photos/');
 
             // Générer un nom de fichier: random_mlogin.png
             $random = rand(100000, 999999);
@@ -827,15 +876,8 @@ class Membre extends Gvv_Controller {
             if ($action != CREATION) {
                 // Modification : supprimer l'ancienne photo et mettre à jour la BD directement
                 $membre = $this->gvv_model->get_by_id('mlogin', $mlogin);
-                if ($membre && !empty($membre['photo'])) {
-                    $old_photo_path = './uploads/photos/' . $membre['photo'];
-                    if (file_exists($old_photo_path)) {
-                        unlink($old_photo_path);
-                    }
-                    $old_photo_path_legacy = './uploads/' . $membre['photo'];
-                    if (file_exists($old_photo_path_legacy)) {
-                        unlink($old_photo_path_legacy);
-                    }
+                if ($membre) {
+                    $this->_delete_photo_files($membre['photo']);
                 }
                 $this->gvv_model->update('mlogin', array('photo' => $storage_file), $mlogin);
                 redirect("membre/edit/$mlogin");
@@ -918,13 +960,8 @@ class Membre extends Gvv_Controller {
 
         // photo
         if ($this->data['photo']) {
-            // Essayer le nouveau chemin d'abord
-            $photofile = "./uploads/photos/" . $this->data['photo'];
-            if (!file_exists($photofile)) {
-                // Essayer l'ancien emplacement pour compatibilité
-                $photofile = "./uploads/" . $this->data['photo'];
-            }
-            if (file_exists($photofile)) {
+            $photofile = Membres_model::photo_path($this->data['photo']);
+            if ($photofile) {
                 $pdf->Image($photofile, 10, 40, 50);
             }
         } else {
@@ -1153,21 +1190,7 @@ class Membre extends Gvv_Controller {
             redirect('membre/page');
             return;
         }
-        $photo = basename((string) $membre['photo']);
-
-        if ($photo !== '') {
-            // Essayer de supprimer dans le nouveau dossier d'abord
-            $filename = './uploads/photos/' . $photo;
-            if (is_file($filename)) {
-                unlink($filename);
-            } else {
-                // Essayer l'ancien emplacement pour compatibilité
-                $filename_legacy = './uploads/' . $photo;
-                if (is_file($filename_legacy)) {
-                    unlink($filename_legacy);
-                }
-            }
-        }
+        $this->_delete_photo_files($membre['photo']);
 
         // Met à jour la base de données pour supprimer la référence à la photo
         $this->gvv_model->update(

@@ -274,6 +274,27 @@ class Attachments extends Gvv_Controller {
     }
 
     /**
+     * Fichier d'un justificatif, affiché s'il s'agit d'un PDF ou d'une image,
+     * téléchargé sinon. Réservé à ceux qui voient la liste des justificatifs
+     * (bureau).
+     *
+     * @param int $id identifiant du justificatif
+     */
+    function file($id = 0) {
+        if (!has_role('bureau')) {
+            show_404();
+            return;
+        }
+        $attachment = $this->gvv_model->get_by_id('id', (int) $id);
+        $this->load->library('file_response');
+        if (!$attachment || !$this->file_response->send('uploads', (string) $attachment['file'])) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
+    /**
      * Vignette d'un justificatif PDF, générée à la demande. Réservée à ceux qui
      * voient la liste des justificatifs (bureau).
      *

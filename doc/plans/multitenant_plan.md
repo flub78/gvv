@@ -213,9 +213,17 @@ Livre O4 et O5.
 
 #### Étape 5 — Rendu générique piloté par les métadonnées (2 j)
 
-- Route générique `attachments/serve` (ou délégation) pour les cas `image`/`upload_image` de `MetaData.php` : photos de membres, `vue_configuration`, fichiers de configuration. Contrôle d'accès par table/champ, en réutilisant la visibilité existante ; photo de membre = connecté + droit de voir la fiche.
-- `MetaData.php` et `membres_model.php` n'émettent plus d'URL directe ; la photo passe par `membre/photo/$mlogin`.
-- Chemins de `membre.php` et `MetaData.php` via les helpers.
+- **Délégation par champ** plutôt qu'une route générique : `MetaData::file_field()` associe chaque champ `image`/`upload_image` à la route de son module, qui contrôle les droits et envoie le fichier par `File_response`. Un champ sans route n'affiche que le nom du fichier.
+
+  | Champ | Route | Droits |
+  |---|---|---|
+  | `membres.photo` | `membre/photo/$mlogin` | utilisateur connecté (comme les fiches des membres) |
+  | `membres.signature_path` | `membre/signature_image/$mlogin` | le membre lui-même, club-admin |
+  | `attachments.file`, `vue_attachments.file` | `attachments/file/$id`, vignette `attachments/thumbnail/$id` | bureau |
+  | `configuration.file`, `vue_configuration.file` | `configuration/file/$id` | club-admin |
+
+- `MetaData.php` (affichage en table et en formulaire) et `membres_model.php` (liste des membres) n'émettent plus d'URL directe. En formulaire, la clé de l'enregistrement est lue dans les variables de la vue.
+- `Membres_model::photo_path()` trouve une photo dans `photos/` ou à son emplacement le plus ancien ; `membre.php` (dépôt, suppression, fiche PDF) et le formulaire de signature passent par les helpers et les routes.
 - **Tests** : §3.7.5.
 
 #### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j)
@@ -233,6 +241,7 @@ Livre O4 et O5.
 - **Temporaires** : tous les `/tmp/…` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid()`). `uploads/restore/` reste au même endroit dans ce lot ; son passage dans `tmp/restore/` se fait au déplacement physique (lot 2).
 - **Restauration** : le répertoire de travail est vidé après chaque restauration, en succès comme en échec (archive copiée, zip déchiffré, sous-répertoires extraits) ; la restauration des fichiers ne vide plus `uploads/` avant d'avoir validé l'archive ([format_sauvegarde.md](../design_notes/format_sauvegarde.md) §4, règles 2 et 3).
 - **Envois de fichiers restants** : la veille (`newsletter.php`, `newsletter_admin.php`), les acceptations (`acceptance.php`, `acceptance_admin.php`) et les réponses aux formulaires (`forms_admin.php`) envoient leurs fichiers par `File_response` au lieu d'émettre leurs propres en-têtes ; les réponses aux formulaires n'affichent plus tout `image/*` (SVG compris).
+- **Références de configuration** : `configuration.php` enregistre des références canoniques et migre les valeurs existantes de `configuration.file` (oubliées par la migration 187 ; la forme historique reste lue).
 - **Divers** : fichiers restants du §3.4.1, dont `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`) et `config/attachments.php`.
 - **Validation** : test garde-fou §3.7.6 ; `php -l` sur tous les fichiers modifiés.
 
@@ -283,8 +292,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.5 Rendu générique, compta, procédures, cartes, images publiques (Étapes 5 et 6)
 
-- `MemberPhotoServeTest` : photo accessible connecté, 404 sans photo, refus non authentifié.
-- Rendu `MetaData` d'un champ `image` : la sortie ne contient plus d'URL directe vers `uploads/`.
+- `MetadataFileRoutesTest` (HTTP, suite mysql) : photo d'un membre visible connecté, refusée sans connexion, 404 sans photo ; signature visible du membre et de l'administrateur seulement ; justificatif réservé au bureau ; fiche d'un membre et liste des justificatifs sans lien direct vers `uploads/`.
 - `ProcedureAttachmentAccessTest`, `ComptaAttachmentAccessTest`, `CarteFondAccessTest` : accès autorisé selon les droits du module, refus sinon, refus d'un nom de fichier sortant du répertoire.
 - `PublicFilesTest` : une image publique est servie sans authentification ; un fichier d'un autre type est refusé.
 
@@ -401,7 +409,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path` (via `MY_Log`)
 - [x] Étape 3 — lecteurs et écrivains des références, migration 187 (appliquée sur gvv.net le 2026-12-02 : 1006 références réécrites)
 - [x] Étape 4 — `File_response`, vignettes par route, `attachment()` sans défaut, `generate_thumbnail` retirés, `preview()` durci, `allowed_types` sans `html`
-- [ ] Étape 5 — route générique des métadonnées + `membre/photo`
+- [x] Étape 5 — routes par champ des métadonnées (`membre/photo`, `membre/signature_image`, `attachments/file`, `configuration/file`)
 - [ ] Étape 6 — compta, procédures, cartes membres, images publiques
 - [ ] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou
 - [ ] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review`
