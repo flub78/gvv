@@ -163,7 +163,7 @@ Le mécanisme est décrit en conception détaillée §1.4. Résumé de ce que le
   - répertoires créés en `02770`.
 - **Helpers** (`helpers/gvv_paths_helper.php`, autoload) : `gvv_upload_path()`, `gvv_backup_path()`, `gvv_storage_path()`, `gvv_public_path()`, `gvv_tmp_path()`, `gvv_log_path()`.
 - **Mode historique**, sans pointeur : `uploads/`, `backups/`, `application/storage/`, `assets/images/`, `tmp/`, `application/logs/`, `application/config/` sous la racine du code. Ce sont les chemins actuels.
-- **`File_response`** : seule brique qui envoie un fichier au navigateur, appelée après le contrôle des droits par le contrôleur du module. Elle résout par `Gvv_storage::resoudre()`, renvoie 404 si le fichier est absent, et émet les en-têtes : `Content-Type` explicite ; `inline` seulement pour `image/*` et `application/pdf`, sinon `attachment` ; `Cache-Control: private` ; `ETag` sur `filemtime+size` avec réponse `304`.
+- **`File_response`** : seule brique qui envoie un fichier au navigateur, appelée après le contrôle des droits par le contrôleur du module. Elle résout par `Gvv_storage::resoudre()` ; si le fichier est absent, elle n'envoie rien et le contrôleur répond (404 ou message). En-têtes : `Content-Type` explicite ; `inline` seulement pour `application/pdf` et les images matricielles (pas SVG), sinon `attachment` et `application/octet-stream` ; `X-Content-Type-Options: nosniff` ; `Cache-Control: private` ; `ETag` sur `filemtime+size` avec réponse `304`.
 - **Helper `attachment()`** : signature étendue `attachment($id, $filename, $url = "", $thumb_url = null)`. Plus aucune URL construite avec `base_url()`.
 
 ### 3.6 Étapes
@@ -203,14 +203,12 @@ Livrée tôt parce qu'elle corrige déjà un défaut : le chemin absolu de `news
 
 Livre O4 et O5.
 
-- `archived_documents/thumbnail/$id` : sert `thumb_*.jpg` via `File_response`, après `_can_access_private_file()` + contrôle propriétaire/CA (mêmes règles que `preview()`).
-- `attachment()` : paramètre `$thumb_url`. Les vues `bs_my_documents.php`, `bs_view.php`, `bs_pending.php`, `bs_uploadView.php` (briefing passager) et `archived_documents.php::page()` passent `site_url('archived_documents/thumbnail/'.$id)`.
-- `generate_thumbnail()` (AJAX) renvoie l'URL de la route ; `bs_pdf_thumbnails_js.php` adapté.
-- Constaté à l'étape 3 (déjà présent sur `main`) : `attachment()` sans `$thumb_url` pointe par défaut vers `archived_documents/thumbnail/<id>`. Dans la liste des justificatifs, `<id>` est celui du justificatif : la vignette répond 404, ou montre celle du document archivé de même numéro. Chaque appelant hors documents archivés doit passer sa propre route, et le défaut disparaît.
-- Les deux `generate_thumbnail()` (documents archivés, justificatifs) acceptent une référence de fichier de tout `uploads/` sans vérifier les droits sur le document : les restreindre à un identifiant de document et aux droits du module.
-- `preview()` : `inline` seulement pour image/PDF, sinon `attachment` + `application/octet-stream`.
-- `allowed_types` : retirer `html|htm`.
-- Chemins de `archived_documents.php` via les helpers.
+- **`File_response`** (§3.5) créée ; `preview()` l'utilise.
+- **Vignettes servies par route.** `Pdf_thumbnail::ensure()` génère la vignette si elle manque ou si le PDF est plus récent ; `File_response` l'envoie, après le contrôle des droits. Routes : `archived_documents/thumbnail/$id` (mêmes droits que `preview()` et `download()`, regroupés dans `_file_access()`), `attachments/thumbnail/$id` (bureau, comme la liste des justificatifs), `forms_admin/submission_file_thumbnail` (déjà en place, génère désormais à la demande).
+- **`attachment($id, $fichier, $url, $thumb_url)`** n'a plus de route par défaut : sans `$thumb_url`, un PDF est représenté par une icône. Le défaut pointait vers `archived_documents/thumbnail/<id>` avec l'identifiant du justificatif (vignette 404 ou vignette d'un autre document, constaté à l'étape 3). Les vues des documents archivés, du briefing passager et la liste des justificatifs (`MetaData`) passent leur route.
+- **Génération par chemin supprimée.** Les deux `generate_thumbnail()` (documents archivés, justificatifs), qui traitaient tout fichier de `uploads/` désigné par son chemin sans vérifier les droits, sont retirées avec `bs_pdf_thumbnails_js.php`. Le script de `bs_footer.php` charge une à une les vignettes manquantes par leur route (`data-thumb-url`).
+- **`preview()`** passe par `File_response` : un document ni PDF ni image matricielle (HTML, SVG…) est téléchargé au lieu d'être affiché.
+- **`allowed_types`** sans `html|htm` (création et remplacement du fichier).
 - **Tests** : §3.7.4.
 
 #### Étape 5 — Rendu générique piloté par les métadonnées (2 j)
@@ -222,7 +220,7 @@ Livre O4 et O5.
 
 #### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j)
 
-- **Compta** (U5) : route de prévisualisation des justificatifs ; `_attachment_url()` renvoie la route. Chemins de `compta.php` et `rapprochements.php`.
+- **Compta** (U5) : routes de prévisualisation et de vignette des justificatifs, avec les droits de `get_attachments_section()` (bureau, trésorier, titulaire du compte) ; `_attachment_url()` renvoie la route et `get_attachments_section()` passe la route de vignette à `attachment()` (une icône s'affiche depuis l'étape 4). Chemins de `compta.php` et `rapprochements.php`.
 - **Procédures** (U6) : `procedures/attachment_view` + `.../thumb`, en réutilisant `procedures/download`. Vues `bs_view.php`, `bs_attachments.php`. Chemins de `procedures_model.php` et `procedures.php`.
 - **Cartes membres** (U7) : `cartes_membre/fond/{recto|verso}/$annee` (admin). Chemins de `cartes_membre.php` et `cartes_membre_model.php`.
 - **Images publiques du club** (U8) : contrôleur `public_files`, sans authentification, limité au type `public`. Carrousel des vols de découverte et avion du mois.
@@ -234,6 +232,7 @@ Livre O4 et O5.
 - **Veille** : `Newsletter_files` prend sa racine dans `gvv_storage_path('newsletter/')` ; `newsletter_storage_path` devient relatif.
 - **Temporaires** : tous les `/tmp/…` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid()`). `uploads/restore/` reste au même endroit dans ce lot ; son passage dans `tmp/restore/` se fait au déplacement physique (lot 2).
 - **Restauration** : le répertoire de travail est vidé après chaque restauration, en succès comme en échec (archive copiée, zip déchiffré, sous-répertoires extraits) ; la restauration des fichiers ne vide plus `uploads/` avant d'avoir validé l'archive ([format_sauvegarde.md](../design_notes/format_sauvegarde.md) §4, règles 2 et 3).
+- **Envois de fichiers restants** : la veille (`newsletter.php`, `newsletter_admin.php`), les acceptations (`acceptance.php`, `acceptance_admin.php`) et les réponses aux formulaires (`forms_admin.php`) envoient leurs fichiers par `File_response` au lieu d'émettre leurs propres en-têtes ; les réponses aux formulaires n'affichent plus tout `image/*` (SVG compris).
 - **Divers** : fichiers restants du §3.4.1, dont `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`) et `config/attachments.php`.
 - **Validation** : test garde-fou §3.7.6 ; `php -l` sur tous les fichiers modifiés.
 
@@ -273,12 +272,14 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.4 Documents archivés (Étape 4)
 
-- `ArchivedDocumentsThumbnailAccessTest` :
-  - propriétaire → vignette 200, `image/jpeg` ;
+- `ArchivedDocumentsThumbnailAccessTest` (HTTP, suite mysql) :
+  - propriétaire → vignette 200, `image/jpeg`, générée à la demande ; 304 sur `If-None-Match` ;
   - autre pilote non admin → refus ;
-  - document privé, non bureau → refus ;
-  - `preview()` d'une pièce ni image ni PDF → en-tête `attachment` ;
-  - dépôt d'un `.html` refusé avec un message d'erreur.
+  - document privé : refus hors bureau, vignette pour le bureau ;
+  - `preview()` d'une pièce ni image ni PDF → `attachment`, `application/octet-stream`, `nosniff` ; un PDF reste `inline` ;
+  - dépôt d'un `.html` refusé avec un message d'erreur ;
+  - vignette d'un justificatif : bureau oui, simple membre non ;
+  - génération d'une vignette par chemin de fichier → 404.
 
 #### 3.7.5 Rendu générique, compta, procédures, cartes, images publiques (Étapes 5 et 6)
 
@@ -289,7 +290,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.6 Non-régression transverse
 
-- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests et migrations, `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `APPPATH.'storage`, `application/logs` dans un chemin, ou une URL `base_url()` vers `uploads/`.
+- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests et migrations, un en-tête `Content-Disposition` émis ailleurs que dans `File_response` (exceptions nommées : documents générés à la volée, exports), `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `APPPATH.'storage`, `application/logs` dans un chemin, ou une URL `base_url()` vers `uploads/`.
 - Suite complète en mode historique, puis avec une racine temporaire. Tests existants à surveiller : liste de la conception détaillée §1.7 (dont `FormsFileStorageTest`, `AttachmentStorageFeatureTest`, `ArchivedDocumentsVisibilityTest`, `ProceduresIntegrationTest`, `CartesMemberModelTest`, `LogHelperTest`, `DatabaseRestoreTest`, `CryptoHelperTest`).
 - Couverture ≥ baseline.
 
@@ -399,7 +400,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 1 — cadrage, colonnes à vérifier (§3.4.3), inventaire des tests. Couverture non mesurable sur le poste (Xdebug absent) : la référence est la suite complète verte
 - [x] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path` (via `MY_Log`)
 - [x] Étape 3 — lecteurs et écrivains des références, migration 187 (appliquée sur gvv.net le 2026-12-02 : 1006 références réécrites)
-- [ ] Étape 4 — `archived_documents/thumbnail`, `attachment($thumb_url)`, `generate_thumbnail`, `preview()` durci, `allowed_types` sans `html`
+- [x] Étape 4 — `File_response`, vignettes par route, `attachment()` sans défaut, `generate_thumbnail` retirés, `preview()` durci, `allowed_types` sans `html`
 - [ ] Étape 5 — route générique des métadonnées + `membre/photo`
 - [ ] Étape 6 — compta, procédures, cartes membres, images publiques
 - [ ] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou

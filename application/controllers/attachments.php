@@ -274,55 +274,27 @@ class Attachments extends Gvv_Controller {
     }
 
     /**
-     * Generate PDF thumbnail on demand (AJAX endpoint)
-     * Used for existing PDFs that don't have thumbnails yet
+     * Vignette d'un justificatif PDF, générée à la demande. Réservée à ceux qui
+     * voient la liste des justificatifs (bureau).
      *
-     * @param string $file_path Base64 encoded file path
+     * @param int $id identifiant du justificatif
      */
-    function generate_thumbnail() {
-        // Only allow authenticated users
-        if (!$this->dx_auth->is_logged_in()) {
-            echo json_encode(['success' => false, 'error' => 'Not authenticated']);
+    function thumbnail($id = 0) {
+        if (!has_role('bureau')) {
+            show_404();
             return;
         }
-
-        $file_path = $this->input->post('file_path');
-        if (!$file_path) {
-            echo json_encode(['success' => false, 'error' => 'No file path provided']);
+        $attachment = $this->gvv_model->get_by_id('id', (int) $id);
+        $file = $attachment ? gvv_file_path('uploads', $attachment['file']) : null;
+        $this->load->library(array('pdf_thumbnail', 'file_response'));
+        $thumb = $file ? $this->pdf_thumbnail->ensure($file) : null;
+        if (!$thumb || !$this->file_response->send('uploads', $thumb, array('mime' => 'image/jpeg'))) {
+            show_404();
             return;
         }
-
-        // Security: the reference must resolve to an existing file under uploads
-        $file_path = gvv_file_path('uploads', $file_path);
-        if ($file_path === null) {
-            echo json_encode(['success' => false, 'error' => 'File not found']);
-            return;
-        }
-
-        $mime = mime_content_type($file_path);
-        if ($mime !== 'application/pdf') {
-            echo json_encode(['success' => false, 'error' => 'Not a PDF file']);
-            return;
-        }
-
-        // Generate thumbnail
-        $this->load->library('pdf_thumbnail');
-        $result = $this->pdf_thumbnail->generate($file_path);
-
-        if ($result['success']) {
-            // Return the thumbnail URL
-            $thumb_url = gvv_upload_url(gvv_file_ref('uploads', $result['thumbnail_path']));
-            echo json_encode([
-                'success' => true,
-                'thumbnail_url' => $thumb_url
-            ]);
-        } else {
-            echo json_encode([
-                'success' => false,
-                'error' => $result['error']
-            ]);
-        }
+        exit;
     }
+
     /**
      * Un test pour les invocations CLI
      * current status:

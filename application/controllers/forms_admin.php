@@ -2168,18 +2168,12 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $this->load->library('pdf_thumbnail');
-        $thumb_path = $this->pdf_thumbnail->get_thumbnail_path($resolved);
-
-        if (!file_exists($thumb_path)) {
+        $this->load->library(array('pdf_thumbnail', 'file_response'));
+        $thumb = $this->pdf_thumbnail->ensure($resolved);
+        if (!$thumb || !$this->file_response->send('uploads', $thumb, array('mime' => 'image/jpeg'))) {
             show_404();
             return;
         }
-
-        header('Content-Type: image/jpeg');
-        header('Content-Length: ' . filesize($thumb_path));
-        header('Cache-Control: private, max-age=86400');
-        readfile($thumb_path);
         exit;
     }
 

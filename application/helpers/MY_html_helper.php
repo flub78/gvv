@@ -598,11 +598,13 @@ if (! function_exists('str_contains')) {
 
 if (! function_exists('attachment')) {
     /**
-     * Generate a link to download an uploaded file
-     * @param unknown $route_name
-     * @param unknown $id
-     * @param unknown $field
-     * @param unknown $label
+     * Lien vers un fichier déposé, avec sa vignette (image, PDF) ou une icône.
+     *
+     * @param mixed       $id        identifiant de l'enregistrement (non utilisé)
+     * @param string      $filename  référence du fichier (forme canonique ou historique)
+     * @param string      $url       route qui sert le fichier
+     * @param string|null $thumb_url route qui sert la vignette d'un PDF ; sans
+     *                               elle, une icône est affichée
      * @return string
 
      * @SuppressWarnings("PMD.ShortVariable")
@@ -632,21 +634,21 @@ if (! function_exists('attachment')) {
             $versioned_url = $url . ($mtime ? '?t=' . $mtime : '');
             $inner_html = '<img class="doc-thumbnail" src="' . $versioned_url . '"/>';
         } elseif ($ext === 'pdf') {
-            $thumb_path = get_pdf_thumbnail_path($abs);
-            if ($thumb_path && file_exists($thumb_path)) {
-                // Direct web access to uploads/documents and uploads/reponses is
-                // blocked (see their .htaccess), so the thumbnail must be served
-                // through a controller action, not a direct file URL. Callers whose
-                // $id is not an archived_documents id must pass their own $thumb_url.
-                $thumb_mtime = @filemtime($thumb_path);
-                $resolved_thumb_url = $thumb_url !== null ? $thumb_url : site_url('archived_documents/thumbnail/' . $id);
-                $resolved_thumb_url .= $thumb_mtime ? '?t=' . $thumb_mtime : '';
-                $inner_html = '<img class="doc-thumbnail" src="' . $resolved_thumb_url . '" title="' . htmlspecialchars($filename) . '"/>';
+            // Les fichiers déposés ne sont pas servis directement : la vignette
+            // passe par la route du module ($thumb_url), qui contrôle les droits
+            // et la génère si elle manque. Sans route, une simple icône.
+            $icon = '<i class="fas fa-file-pdf fa-2x text-danger" title="' . htmlspecialchars($filename) . '"></i>';
+            if ($thumb_url === null) {
+                $inner_html = $icon;
             } else {
-                $unique_id = 'pdf-thumb-' . md5($filename);
-                $inner_html = '<span id="' . $unique_id . '" class="pdf-needs-thumbnail" data-pdf-path="' . htmlspecialchars($filename) . '">';
-                $inner_html .= '<i class="fas fa-file-pdf fa-2x text-danger" title="' . htmlspecialchars($filename) . '"></i>';
-                $inner_html .= '</span>';
+                $thumb_path = get_pdf_thumbnail_path($abs);
+                $thumb_mtime = ($thumb_path && file_exists($thumb_path)) ? @filemtime($thumb_path) : 0;
+                if ($thumb_mtime && $thumb_mtime >= @filemtime($abs)) {
+                    $inner_html = '<img class="doc-thumbnail" src="' . htmlspecialchars($thumb_url . '?t=' . $thumb_mtime) . '" title="' . htmlspecialchars($filename) . '"/>';
+                } else {
+                    // Générée au chargement de la page, une à la fois (bs_footer.php)
+                    $inner_html = '<span class="pdf-needs-thumbnail" data-thumb-url="' . htmlspecialchars($thumb_url) . '">' . $icon . '</span>';
+                }
             }
         } elseif (in_array($ext, ['txt', 'md', 'markdown'])) {
             $inner_html = '<i class="fas fa-file-alt fa-2x" title="' . htmlspecialchars($filename) . '"></i>';

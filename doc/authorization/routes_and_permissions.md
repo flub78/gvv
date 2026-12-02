@@ -143,6 +143,7 @@ Gestion documentaire. **Feature flag : `gestion_documentaire`**
 | archived_documents/view | login | user | own | Admin ou propriétaire du document |
 | archived_documents/download | login | user | own | Admin ou propriétaire du document |
 | archived_documents/preview | login | user | own | Admin ou propriétaire du document |
+| archived_documents/thumbnail | login | user | own | Vignette PDF, mêmes droits que preview |
 
 ---
 
@@ -187,7 +188,7 @@ Pièces jointes comptables.
 | attachments/edit | tresorier | tresorier | all | Modification |
 | attachments/formValidation | tresorier | tresorier | all | Validation |
 | attachments/delete | tresorier | tresorier | all | Suppression |
-| attachments/generate_thumbnail | login | user | all | Génération miniature |
+| attachments/thumbnail | bureau | bureau | all | Vignette d'un justificatif PDF, générée à la demande |
 
 ---
 
