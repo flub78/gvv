@@ -238,8 +238,9 @@ class PDF extends tFPDF {
         $CI = &get_instance();
 
         // Logo on the left
-        $logofile = $CI->config->item('logo_club');
-        if (file_exists($logofile)) {
+        // Référence du logo déposé (forme canonique ou historique ./uploads/…)
+        $logofile = gvv_file_path('uploads', (string) $CI->config->item('logo_club'));
+        if ($logofile !== null) {
             $this->Image($logofile, 10, 6, 30);
         }
         

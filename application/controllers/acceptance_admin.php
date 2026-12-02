@@ -665,16 +665,12 @@ class Acceptance_admin extends Gvv_Controller {
             $filename = $file_path ? basename($file_path) : 'document.pdf';
         }
 
-        $file_path = gvv_file_path('uploads', $file_path);
-        if (!$file_path) {
+        $this->load->library('file_response');
+        if (!$file_path || !$this->file_response->send('uploads', $file_path,
+                array('filename' => $filename, 'mime' => 'application/pdf'))) {
             show_404();
             return;
         }
-
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . $filename . '"');
-        header('Content-Length: ' . filesize($file_path));
-        readfile($file_path);
         exit;
     }
 

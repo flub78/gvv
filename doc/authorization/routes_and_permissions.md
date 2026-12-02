@@ -544,6 +544,7 @@ Cartes météo.
 | meteo/edit | ca ou admin | ca | all | |
 | meteo/view | ca ou admin | ca | all | |
 | meteo/delete | ca ou admin | ca | all | |
+| meteo/card_image | login | user | all | Image déposée d'une carte de préparation des vols (nom de base seulement) |
 
 ---
 
@@ -851,6 +852,7 @@ Gestion des vols découverte. `modification_level = 'ca'`
 | vols_decouverte_looks/fond | login | gestion_vd, tresorier, bureau, club-admin | all | Image du fond recto/verso d'un look de bon |
 | cartes_membre/fond | login | ca | all | Image du fond recto/verso des cartes d'une année |
 | formation_seances_theoriques/attachment_file | login | user | own/all | Pièce jointe d'une séance : participants, instructeurs, responsables |
+| parametres/image | login | lecture du paramètre (ca pour le logo du club) | all | Image d'un paramètre de type image (logo du club) ; 404 pour un autre paramètre |
 
 ---
 

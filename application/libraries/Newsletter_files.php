@@ -10,7 +10,7 @@ if (!defined('BASEPATH'))
  * leurs images, et pièces jointes des réponses des relecteurs. Les fichiers
  * ne sont accessibles qu'au travers des contrôleurs.
  *
- * Arborescence (racine : $config['newsletter_storage_path'],
+ * Arborescence (racine : $config['newsletter_storage_path'], relatif au type « storage »,
  * par défaut application/storage/newsletter/, protégé par application/.htaccess) :
  *   editions/<id>/v<N>/brouillon.md
  *   editions/<id>/v<N>/img/<image>
@@ -32,14 +32,27 @@ class Newsletter_files {
     private $base;
 
     /**
-     * @param array $params  base_path : racine de stockage (newsletter_storage_path) ;
-     *                       vide → application/storage/newsletter/
+     * @param array $params  relatif : racine de la veille, relative au type
+     *                       « storage » (paramètre newsletter_storage_path) ;
+     *                       vide → newsletter/. Une valeur historique absolue
+     *                       située dans le type est ramenée à sa forme relative.
+     *                       base_path : racine absolue imposée (tests).
      */
     public function __construct($params = array()) {
-        // Chemin absolu : il est enregistré en base et ne dépend pas du
-        // répertoire courant du processus.
-        $base = !empty($params['base_path']) ? $params['base_path']
-                                             : rtrim(realpath(APPPATH) ?: APPPATH, '/') . '/storage/newsletter/';
+        if (!empty($params['base_path'])) {
+            $base = $params['base_path'];
+        } else {
+            $relatif = 'newsletter/';
+            if (!empty($params['relatif'])) {
+                try {
+                    $relatif = rtrim(Gvv_storage::canonique('storage', $params['relatif']), '/') . '/';
+                } catch (InvalidArgumentException $e) {
+                    log_message('error', 'Newsletter_files: newsletter_storage_path hors du stockage, '
+                        . 'racine par défaut utilisée : ' . $params['relatif']);
+                }
+            }
+            $base = gvv_storage_path($relatif);
+        }
         $this->base = rtrim($base, '/') . '/';
     }
 
@@ -158,12 +171,23 @@ class Newsletter_files {
      * Lit un fichier stocké, à condition qu'il soit sous la racine de stockage.
      */
     public function read($path) {
+        $real = $this->verified_path($path);
+        return $real === FALSE ? FALSE : file_get_contents($real);
+    }
+
+    /**
+     * Chemin réel d'un fichier situé sous la racine de la veille.
+     *
+     * @param string $path
+     * @return string|false
+     */
+    public function verified_path($path) {
         $real = $path ? realpath($path) : FALSE;
         $root = realpath($this->base);
         if (!$real || !$root || strpos($real, $root . '/') !== 0 || !is_file($real)) {
             return FALSE;
         }
-        return file_get_contents($real);
+        return $real;
     }
 
     /**
@@ -225,7 +249,7 @@ class Newsletter_files {
      * @return string|false    Contenu de l'archive
      */
     public static function make_zip($md_name, $markdown, array $images) {
-        $tmp = tempnam(sys_get_temp_dir(), 'nlzip');
+        $tmp = tempnam(gvv_tmp_path(), 'nlzip');
         $zip = new ZipArchive();
         if ($zip->open($tmp, ZipArchive::OVERWRITE) !== TRUE) {
             @unlink($tmp);

@@ -977,8 +977,7 @@ class Email_lists extends Gvv_Controller
         // Verify upload actually worked
         if ($result['success']) {
             // Double-check file exists
-            $file_path = FCPATH . 'uploads/email_lists/' . $id . '/' . $result['filename'];
-            $file_exists = file_exists($file_path);
+            $file_exists = gvv_file_path('uploads', 'email_lists/' . (int) $id . '/' . basename($result['filename'])) !== null;
 
             // Double-check database entries
             $this->db->where('email_list_id', $id);

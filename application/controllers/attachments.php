@@ -394,7 +394,7 @@ class Attachments extends Gvv_Controller {
         }
 
         $mime = @mime_content_type($real);
-        $tmp_base = sys_get_temp_dir() . '/gvv_rotate_' . uniqid();
+        $tmp_base = gvv_tmp_path('gvv_rotate_' . uniqid('', true));
 
         if ($mime === 'application/pdf') {
             $qpdf = trim(@shell_exec('which qpdf 2>/dev/null'));

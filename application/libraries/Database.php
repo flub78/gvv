@@ -186,12 +186,7 @@ class Database {
 		gvv_debug("backup: $mysqldump found");
 
 		// compute the directory name
-		$dirname = getcwd() . "/backups/";
-
-		// Create backup directory if it doesn't exist
-		if (!file_exists($dirname)) {
-			mkdir($dirname, 0777, true);
-		}
+		$dirname = gvv_backup_path();
 
 		gvv_debug("backup: backup dir $dirname exist");
 
@@ -298,8 +293,10 @@ class Database {
 		}
 
 		chdir($original_dir);
-		$this->CI->load->helper('download');
-		$this->stream_file_download($dirname . $final_filename, $final_filename);
+		$this->CI->load->library('file_response');
+		if (!$this->CI->file_response->send('backups', $final_filename, array('inline' => false))) {
+			throw new Exception("Backup file not found: $final_filename");
+		}
 
 		// Clean up the backup file after download
 		unlink($dirname . $final_filename);
@@ -322,10 +319,7 @@ class Database {
 			throw new Exception("mysqldump $mysqldump not found");
 		}
 
-		$dirname = getcwd() . "/backups/";
-		if (!file_exists($dirname)) {
-			mkdir($dirname, 0777, true);
-		}
+		$dirname = gvv_backup_path();
 
 		date_default_timezone_set('Europe/Paris');
 		$nom_club  = $this->CI->config->item('nom_club');
@@ -542,53 +536,4 @@ class Database {
 		return $this->sql($sql, $return_result);
 	}
 
-	/**
-	 * Memory-efficient file streaming for large downloads
-	 * Streams file in chunks instead of loading entire file into memory
-	 */
-	private function stream_file_download($filepath, $filename) {
-		if (!file_exists($filepath)) {
-			show_error('Le fichier de sauvegarde n\'existe pas');
-			return;
-		}
-
-		$filesize = filesize($filepath);
-		
-		// Set headers for download
-		header('Content-Type: application/octet-stream');
-		header('Content-Disposition: attachment; filename="' . $filename . '"');
-		header('Content-Length: ' . $filesize);
-		header('Cache-Control: must-revalidate');
-		header('Pragma: public');
-		
-		// Disable output buffering and clean any existing buffers
-		while (ob_get_level()) {
-			ob_end_clean();
-		}
-		
-		// Open file for reading
-		$file = fopen($filepath, 'rb');
-		if ($file === false) {
-			show_error('Impossible d\'ouvrir le fichier de sauvegarde');
-			return;
-		}
-		
-		// Stream file in 8MB chunks to avoid memory issues
-		$chunk_size = 8 * 1024 * 1024; // 8MB chunks
-		while (!feof($file)) {
-			$chunk = fread($file, $chunk_size);
-			if ($chunk === false) {
-				break;
-			}
-			echo $chunk;
-			
-			// Flush output to ensure chunks are sent immediately
-			if (ob_get_level()) {
-				ob_flush();
-			}
-			flush();
-		}
-		
-		fclose($file);
-	}
 }

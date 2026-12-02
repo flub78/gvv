@@ -433,13 +433,13 @@ class Helloasso {
 
     /**
      * Retourne le chemin du fichier de log du jour.
-     * Overridable pour les tests (évite d'écrire dans application/logs).
+     * Overridable pour les tests (évite d'écrire dans le répertoire des journaux).
      *
      * @return string
      */
     protected function _get_log_file()
     {
-        return APPPATH . 'logs/helloasso_payments_' . date('Y-m-d') . '.log';
+        return gvv_log_path('helloasso_payments_' . date('Y-m-d') . '.log');
     }
 
     // -----------------------------------------------------------------------

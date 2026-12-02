@@ -15,12 +15,23 @@ const path = require('path');
  * - Bout en bout : vente → impression → contenu conforme (PDF valide).
  *
  * @see doc/plans/configuration_bons_vols_decouverte_plan.md
+ * @feature Vols de découverte
  */
 
 const LOGIN_URL = '/index.php/auth/login';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
-const DB_CONFIG = { host: 'localhost', user: 'gvv_user', password: 'lfoyfgbj', database: 'gvv2' };
+const { DB_CONFIG } = require('./helpers/gvv-config');
 const GVV_ROOT = path.resolve(__dirname, '../..');
+
+/**
+ * Chemin du PDF d'un bon à partir de sa référence en base : forme canonique,
+ * relative au répertoire des fichiers déposés (« vols_decouverte/x.pdf »), ou
+ * forme historique antérieure à la migration 188 (« uploads/vols_decouverte/x.pdf »).
+ */
+function storedPdfPath(reference) {
+    const relative = reference.replace(/^\.?\/?uploads\//, '');
+    return path.join(GVV_ROOT, 'uploads', relative);
+}
 const FLAG_KEY = 'vd.new_pdf_engine.enabled';
 
 async function login(page, user) {
@@ -84,7 +95,7 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
         for (const id of createdIds) {
             const [vd] = await query('SELECT pdf_path FROM vols_decouverte WHERE id = ?', [id]);
             if (vd && vd.pdf_path) {
-                const filePath = path.join(GVV_ROOT, vd.pdf_path);
+                const filePath = storedPdfPath(vd.pdf_path);
                 try {
                     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
                 } catch (e) {
@@ -103,6 +114,12 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
         createdLookIds = [];
     });
 
+    /**
+     * Scénario: La vente d'un vol de découverte produit le bon en PDF
+     *   Étant donné un gestionnaire connecté
+     *   Quand il enregistre la vente d'un vol de découverte
+     *   Alors le bon est produit en PDF et conservé avec le vol
+     */
     test('creating a discovery flight through the form generates and stores a valid PDF', async ({ page }) => {
         await login(page, ADMIN_USER);
         await page.goto('/index.php/vols_decouverte/create');
@@ -124,12 +141,18 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
         createdIds.push(rows[0].id);
 
         expect(rows[0].pdf_path).toBeTruthy();
-        const filePath = path.join(GVV_ROOT, rows[0].pdf_path);
+        const filePath = storedPdfPath(rows[0].pdf_path);
         expect(fs.existsSync(filePath)).toBeTruthy();
         const content = fs.readFileSync(filePath);
         expect(content.slice(0, 4).toString()).toBe('%PDF');
     });
 
+    /**
+     * Scénario: Modifier un vol de découverte met son bon à jour
+     *   Étant donné un vol de découverte dont le bon a été produit
+     *   Quand le gestionnaire change le nom du bénéficiaire
+     *   Alors le bon conservé est remplacé par un nouveau bon
+     */
     test('editing a field regenerates the stored PDF', async ({ page }) => {
         await login(page, ADMIN_USER);
 
@@ -142,7 +165,7 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
 
         const before = await query('SELECT pdf_path FROM vols_decouverte WHERE id = ?', [id]);
         expect(before[0].pdf_path).toBeTruthy();
-        const beforePath = path.join(GVV_ROOT, before[0].pdf_path);
+        const beforePath = storedPdfPath(before[0].pdf_path);
         const beforeContent = fs.readFileSync(beforePath);
 
         const newBeneficiaire = 'PW Edit After ' + Date.now();
@@ -155,12 +178,19 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
         const after = await query('SELECT pdf_path, beneficiaire FROM vols_decouverte WHERE id = ?', [id]);
         expect(after[0].beneficiaire).toBe(newBeneficiaire);
         expect(after[0].pdf_path).toBeTruthy();
-        const afterContent = fs.readFileSync(path.join(GVV_ROOT, after[0].pdf_path));
+        const afterContent = fs.readFileSync(storedPdfPath(after[0].pdf_path));
 
         expect(afterContent.slice(0, 4).toString()).toBe('%PDF');
         expect(Buffer.compare(beforeContent, afterContent)).not.toBe(0);
     });
 
+    /**
+     * Scénario: Un bon déjà émis ne change pas quand la présentation des bons change
+     *   Étant donné un vol de découverte dont le bon a été produit
+     *   Quand la section adopte une autre présentation des bons
+     *   Et que le bon est imprimé à nouveau
+     *   Alors le bon imprimé est identique au bon émis
+     */
     test('changing a section look after the sale does not alter an already-issued voucher', async ({ page }) => {
         await login(page, ADMIN_USER);
 
@@ -173,7 +203,7 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
 
         const stored = await query('SELECT pdf_path FROM vols_decouverte WHERE id = ?', [id]);
         expect(stored[0].pdf_path).toBeTruthy();
-        const originalBytes = fs.readFileSync(path.join(GVV_ROOT, stored[0].pdf_path));
+        const originalBytes = fs.readFileSync(storedPdfPath(stored[0].pdf_path));
 
         // Configure a visually different look and associate it to section 1.
         const layout = JSON.stringify({
