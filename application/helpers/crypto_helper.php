@@ -157,6 +157,69 @@ if (!function_exists('modInverse')) {
     }
 }
 
+if (!function_exists('openssl_enc_command')) {
+    /**
+     * Construit la commande openssl de chiffrement ou de déchiffrement.
+     *
+     * La phrase secrète n'y figure jamais : openssl la lit sur le descripteur 3
+     * (-pass fd:3), alimenté par openssl_enc_run(). Elle n'apparaît donc pas
+     * dans la liste des processus. Le format chiffré est inchangé
+     * (AES-256-CBC, PBKDF2, sel).
+     *
+     * @param bool   $decrypt     TRUE pour déchiffrer
+     * @param string $input_file  Fichier lu
+     * @param string $output_file Fichier écrit
+     * @return array Arguments de la commande, sans passage par un shell
+     */
+    function openssl_enc_command($decrypt, $input_file, $output_file) {
+        $command = array('openssl', 'enc');
+        if ($decrypt) {
+            $command[] = '-d';
+        }
+        $command = array_merge($command, array('-aes-256-cbc', '-pbkdf2'));
+        if (!$decrypt) {
+            $command[] = '-salt';
+        }
+        return array_merge($command, array(
+            '-in', $input_file,
+            '-out', $output_file,
+            '-pass', 'fd:3',
+        ));
+    }
+}
+
+if (!function_exists('openssl_enc_run')) {
+    /**
+     * Exécute openssl enc en lui transmettant la phrase secrète sur le descripteur 3.
+     *
+     * @param bool   $decrypt
+     * @param string $input_file
+     * @param string $output_file
+     * @param string $passphrase
+     * @param string $error_output Sortie d'erreur d'openssl (sortie)
+     * @return int Code de retour d'openssl, -1 si le processus n'a pas démarré
+     */
+    function openssl_enc_run($decrypt, $input_file, $output_file, $passphrase, &$error_output = '') {
+        $descriptors = array(
+            0 => array('file', '/dev/null', 'r'),
+            1 => array('pipe', 'w'),
+            2 => array('pipe', 'w'),
+            3 => array('pipe', 'r'),
+        );
+        $process = proc_open(openssl_enc_command($decrypt, $input_file, $output_file), $descriptors, $pipes);
+        if (!is_resource($process)) {
+            $error_output = 'proc_open failed';
+            return -1;
+        }
+        fwrite($pipes[3], $passphrase . "\n");
+        fclose($pipes[3]);
+        $error_output = trim(stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]));
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        return proc_close($process);
+    }
+}
+
 if (!function_exists('encrypt_file')) {
     /**
      * Chiffre un fichier avec OpenSSL AES-256-CBC
@@ -185,23 +248,11 @@ if (!function_exists('encrypt_file')) {
             $output_file = $input_file . '.enc';
         }
 
-        // Use OpenSSL command line for encryption
-        // -aes-256-cbc: AES 256 bits in CBC mode
-        // -pbkdf2: Use PBKDF2 key derivation (more secure)
-        // -salt: Add salt (default, but explicit for clarity)
-        // -pass pass:xxx: Pass the passphrase directly
-        $command = sprintf(
-            'openssl enc -aes-256-cbc -pbkdf2 -salt -in %s -out %s -pass pass:%s 2>&1',
-            escapeshellarg($input_file),
-            escapeshellarg($output_file),
-            escapeshellarg($passphrase)
-        );
-
         gvv_debug("encrypt_file: Encrypting $input_file to $output_file");
-        exec($command, $output, $return_code);
+        $return_code = openssl_enc_run(false, $input_file, $output_file, $passphrase, $output);
 
         if ($return_code !== 0) {
-            gvv_error("encrypt_file: OpenSSL encryption failed with code $return_code: " . implode("\n", $output));
+            gvv_error("encrypt_file: OpenSSL encryption failed with code $return_code: " . $output);
             return false;
         }
 
@@ -239,23 +290,11 @@ if (!function_exists('decrypt_file')) {
             }
         }
 
-        // Use OpenSSL command line for decryption
-        // -d: Decrypt mode
-        // -aes-256-cbc: AES 256 bits in CBC mode
-        // -pbkdf2: Use PBKDF2 key derivation
-        // -pass pass:xxx: Pass the passphrase directly
-        $command = sprintf(
-            'openssl enc -d -aes-256-cbc -pbkdf2 -in %s -out %s -pass pass:%s 2>&1',
-            escapeshellarg($input_file),
-            escapeshellarg($output_file),
-            escapeshellarg($passphrase)
-        );
-
         gvv_debug("decrypt_file: Decrypting $input_file to $output_file");
-        exec($command, $output, $return_code);
+        $return_code = openssl_enc_run(true, $input_file, $output_file, $passphrase, $output);
 
         if ($return_code !== 0) {
-            gvv_error("decrypt_file: OpenSSL decryption failed with code $return_code: " . implode("\n", $output));
+            gvv_error("decrypt_file: OpenSSL decryption failed with code $return_code: " . $output);
             return false;
         }
 

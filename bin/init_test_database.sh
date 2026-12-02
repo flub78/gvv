@@ -85,11 +85,12 @@ echo -e "${YELLOW}[2/3]${NC} Déchiffrement et restauration de la base de test..
 TEMP_ZIP=$(mktemp --suffix=.zip)
 TEMP_SQL=$(mktemp --suffix=.sql)
 
-# Déchiffrer avec OpenSSL (compatible avec crypto_helper.php)
+# Déchiffrer avec OpenSSL (compatible avec crypto_helper.php).
+# Phrase secrète transmise sur le descripteur 3, jamais en argument.
 openssl enc -d -aes-256-cbc -pbkdf2 \
     -in "$ENCRYPTED_FILE" \
     -out "$TEMP_ZIP" \
-    -pass pass:"$GVV_TEST_DB_PASSPHRASE" 2>/dev/null
+    -pass fd:3 3< <(printf '%s\n' "$GVV_TEST_DB_PASSPHRASE") 2>/dev/null
 
 if [ $? -ne 0 ]; then
     echo -e "${RED}✗${NC} Échec du déchiffrement OpenSSL"
