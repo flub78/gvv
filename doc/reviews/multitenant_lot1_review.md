@@ -86,7 +86,13 @@ Sur une instance en service, ces répertoires existent déjà, créés par l'ins
 
 La sauvegarde des fichiers archive `uploads/` par `tar … .` : l'archive contient l'entrée `./`. À l'extraction, `tar` veut redonner sa date à `uploads/` lui-même ; si ce répertoire n'appartient pas à l'utilisateur du serveur web, `tar` échoue (« Cannot utime: Operation not permitted », code 2) après avoir extrait les fichiers, et `PharData` échoue aussi sur `.`. La restauration est alors annoncée en échec alors que les fichiers sont en place. C'est le cas sur gvv.net, où `uploads/` appartient au développeur. Constaté pendant la vérification de R5 (racine de données temporaire, 2026-12-04).
 
-**Correction proposée** : extraire avec `--no-overwrite-dir` (les répertoires existants gardent leurs attributs), ou archiver le contenu sans l'entrée `./`.
+**Corrigé** : extraction avec `--no-overwrite-dir` (les répertoires existants gardent leurs attributs), pour la restauration d'une archive envoyée comme pour celle d'une archive déjà sur le serveur. Vérifié par une restauration réelle d'une archive contenant `./`, `uploads/` appartenant au développeur : succès, fichiers en place, copie supprimée.
+
+### R11 — Échec de la copie de sécurité non signalé avant une restauration des fichiers · moyen (revue de la PR #121)
+
+Sans fusion, si la copie de `uploads/` dans `backups/` échouait (disque plein, droits), `uploads/` n'était pas vidé mais l'extraction avait lieu : le remplacement devenait une fusion sans que l'administrateur le sache. En cas d'échec de l'extraction, le message citait une copie partielle ou absente.
+
+**Corrigé** : la restauration est annulée avant toute modification, la copie partielle supprimée, et le formulaire affiche la cause. Vérifié avec `backups/` non inscriptible : message d'annulation, fichiers en place intacts, archive non extraite.
 
 ## Corrigés pendant l'étape 8
 
@@ -106,5 +112,6 @@ La sauvegarde des fichiers archive `uploads/` par `tar … .` : l'archive contie
 - [x] R6 — `remove_directory()` sans suivre les liens
 - [ ] R7 — répertoire de travail propre aux imports OpenFlyers (lot 2, avec le type `tmp`)
 - [ ] R8 — `attachment()` : repli retiré, URL échappées, `svg` retiré des images
-- [ ] R10 — restauration des fichiers sans toucher aux attributs de `uploads/` (`--no-overwrite-dir`)
+- [x] R10 — restauration des fichiers sans toucher aux attributs de `uploads/` (`--no-overwrite-dir`)
+- [x] R11 — restauration des fichiers annulée si la copie de sécurité échoue
 - [ ] R9 — détails (nom de fichier UTF-8 fait ; `canonique()` et `openssl_enc_run()` restent)
