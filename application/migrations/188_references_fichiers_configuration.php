@@ -1,12 +1,12 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH . 'migrations/187_references_fichiers_relatives.php';
+require_once APPPATH . 'libraries/Migration_references_fichiers.php';
 
 /**
  * Migration 188 : références de fichiers oubliées par la migration 187
  *
- * Même mécanisme que la migration 187 (forme canonique relative au type
+ * Même mécanisme que la migration 187 (Migration_references_fichiers) (forme canonique relative au type
  * « uploads », valeurs d'origine conservées pour la descente), pour :
  * - configuration.file : fichiers déposés depuis la page Configuration ;
  * - configuration.valeur des fonds et mises en page de cartes de membre
@@ -15,7 +15,7 @@ require_once APPPATH . 'migrations/187_references_fichiers_relatives.php';
  *
  * @see doc/plans/multitenant_plan.md §3.6 étape 7
  */
-class Migration_References_fichiers_configuration extends Migration_References_fichiers_relatives {
+class Migration_References_fichiers_configuration extends Migration_references_fichiers {
 
     const BACKUP_TABLE = 'migration_188_references';
     const NUMBER = 188;

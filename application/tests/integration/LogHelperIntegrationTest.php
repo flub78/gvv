@@ -235,10 +235,13 @@ class LogHelperIntegrationTest extends TestCase {
     public function testCurrentLogfilePathStructure() {
         $logfile = current_logfile();
 
-        $this->assertStringContainsString(
-            'application/logs/',
-            $logfile,
-            'Log file path should contain application/logs/'
+        // Répertoire des journaux du club : application/logs/ en mode historique,
+        // <racine>/clubs/<club>/logs/ avec paths.php
+        require_once APPPATH . 'libraries/Gvv_storage.php';
+        $this->assertSame(
+            Gvv_storage::chemin('logs'),
+            dirname($logfile) . '/',
+            'Log file should be in the club log directory'
         );
 
         // Verify it's an absolute or relative path

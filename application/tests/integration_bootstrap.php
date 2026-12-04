@@ -1231,7 +1231,9 @@ if (!function_exists('log_message')) {
             flock($fp, LOCK_UN);
             fclose($fp);
 
-            @chmod($filepath, 0644);
+            // Comme CI_Log (FILE_WRITE_MODE) : le serveur web doit pouvoir
+            // écrire dans le journal du jour, même créé par la suite de tests
+            @chmod($filepath, 0666);
             return TRUE;
         }
 

@@ -743,32 +743,15 @@ class Forms_public extends CI_Controller {
             return;
         }
 
-        $path       = $this->forms_file_storage->image_path($code, $filename);
-        $images_dir = realpath($this->forms_file_storage->images_dir($code));
-        $resolved   = realpath($path);
-
-        if ($resolved === false || $images_dir === false || strpos($resolved, $images_dir) !== 0 || !is_file($resolved)) {
-            show_404();
-            return;
-        }
-
-        $info = getimagesize($resolved);
-        $mime = $info ? $info['mime'] : 'application/octet-stream';
-
-        header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
-        readfile($resolved);
+        $this->_send_form_file($this->forms_file_storage->image_path($code, $filename));
     }
 
     /**
      * Serves a form's blank PDF template (Lot 16 / EF18) —
      * uploads/formulaires/{code}/template.pdf — offered as a download on the
      * public page when allow_upload_response is enabled and a template has
-     * been uploaded. Never served statically: same realpath containment
-     * check as image(), the storage directory stays protected by its
-     * deny-all .htaccess.
+     * been uploaded. Never served statically: sent by File_response, the
+     * storage directory stays protected by its deny-all .htaccess.
      */
     public function pdf_template($code = '') {
         $code = trim((string) $code);
@@ -777,20 +760,7 @@ class Forms_public extends CI_Controller {
             return;
         }
 
-        $path      = $this->forms_file_storage->pdf_template_path($code);
-        $form_dir  = realpath($this->forms_file_storage->form_dir($code));
-        $resolved  = realpath($path);
-
-        if ($resolved === false || $form_dir === false || strpos($resolved, $form_dir) !== 0 || !is_file($resolved)) {
-            show_404();
-            return;
-        }
-
-        header('Content-Type: application/pdf');
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
-        readfile($resolved);
+        $this->_send_form_file($this->forms_file_storage->pdf_template_path($code), 'application/pdf');
     }
 
     /**
@@ -821,23 +791,21 @@ class Forms_public extends CI_Controller {
             return;
         }
 
-        $path        = $this->forms_file_storage->shared_image_path($filename);
-        $images_dir  = realpath($this->forms_file_storage->shared_images_dir());
-        $resolved    = realpath($path);
+        $this->_send_form_file($this->forms_file_storage->shared_image_path($filename));
+    }
 
-        if ($resolved === false || $images_dir === false || strpos($resolved, $images_dir) !== 0 || !is_file($resolved)) {
+    /**
+     * Envoie un fichier du répertoire des formulaires par File_response, qui
+     * vérifie que son chemin réel reste parmi les fichiers déposés ; 404 si
+     * le fichier manque.
+     */
+    private function _send_form_file($path, $mime = null) {
+        $reference = $this->forms_file_storage->reference($path);
+        $this->load->library('file_response');
+        if ($reference === null
+            || !$this->file_response->send('uploads', $reference, $mime ? array('mime' => $mime) : array())) {
             show_404();
-            return;
         }
-
-        $info = getimagesize($resolved);
-        $mime = $info ? $info['mime'] : 'application/octet-stream';
-
-        header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
-        readfile($resolved);
     }
 
     /**

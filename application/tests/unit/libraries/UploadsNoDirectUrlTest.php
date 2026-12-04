@@ -29,7 +29,7 @@ class UploadsNoDirectUrlTest extends TestCase
     /** Chemins écrits en dur interdits : motif => explication */
     const PATH_RULES = array(
         '#[\'"]\./uploads#'                                              => "'./uploads' écrit en dur",
-        '#FCPATH\s*\.\s*[\'"]/?uploads#'                                  => "FCPATH . 'uploads' écrit en dur",
+        '#FCPATH\b.*[\'"]/?uploads#'                                       => "FCPATH . 'uploads' écrit en dur",
         '#getcwd\(\)\s*\.\s*[\'"]/?(\.\./)?(uploads|backups|tmp|application/(logs|storage))#' => 'getcwd() suivi d\'un répertoire de travail',
         '#[\'"]/tmp(/|[\'"])#'                                            => "'/tmp' écrit en dur",
         '#sys_get_temp_dir\(\)#'                                          => 'sys_get_temp_dir() au lieu de gvv_tmp_path()',
@@ -40,19 +40,25 @@ class UploadsNoDirectUrlTest extends TestCase
 
     /**
      * Fonctions qui envoient un document produit à la volée ou un export :
-     * seules autorisées à émettre leur propre en-tête Content-Disposition.
+     * seules autorisées à émettre leur propre en-tête Content-Disposition
+     * ou à écrire un contenu de fichier sur la sortie.
      */
     const GENERATED_SENDERS = array(
         'libraries/File_response.php'           => array('send'),
         'libraries/tfpdf.php'                   => array('Output'),
         'controllers/newsletter_admin.php'      => array('test_imap_attachment', '_send_file'),
-        'controllers/forms_admin.php'           => array('page_export', 'submission_pdf'),
+        'controllers/forms_admin.php'           => array('page_export', 'submission_pdf', 'form_backup'),
         'controllers/email_lists.php'           => array('download_txt', 'download_md'),
         'controllers/carnets_route.php'         => array('csv'),
         'controllers/cartes_membre.php'         => array('layout_export'),
         'controllers/vols_decouverte_looks.php' => array('layout_export'),
         'controllers/paiements_en_ligne.php'    => array('liste_csv'),
         'controllers/programmes.php'            => array('export'),
+        'controllers/compta.php'                => array('export', 'export_ecritures'),
+        'controllers/reports.php'               => array('gen_csv'),
+        'helpers/csv_helper.php'                => array('csv_file'),
+        'libraries/Database.php'                => array('backup'),
+        'libraries/MetaData.php'                => array('csv', 'csv_table'),
     );
 
     /**
@@ -89,6 +95,16 @@ class UploadsNoDirectUrlTest extends TestCase
     private static function is_comment($line)
     {
         return (bool) preg_match('#^\s*(\*|//|\#|/\*|\|)#', $line);
+    }
+
+    /**
+     * La ligne envoie un contenu au navigateur comme fichier : en-tête
+     * Content-Disposition, ou lecture d'un fichier vers la sortie.
+     */
+    private static function sends_file($line)
+    {
+        return (stripos($line, 'Content-Disposition') !== false && preg_match('#header\s*\(#i', $line))
+            || preg_match('#\b(readfile|fpassthru|force_download)\s*\(#', $line);
     }
 
     /**
@@ -142,8 +158,7 @@ class UploadsNoDirectUrlTest extends TestCase
         $violations = array();
         foreach ($this->sources() as $file => $lines) {
             foreach ($lines as $i => $line) {
-                if (self::is_comment($line) || stripos($line, 'Content-Disposition') === false
-                    || !preg_match('#header\s*\(#i', $line)) {
+                if (self::is_comment($line) || !self::sends_file($line)) {
                     continue;
                 }
                 $function = self::enclosing_function($lines, $i);

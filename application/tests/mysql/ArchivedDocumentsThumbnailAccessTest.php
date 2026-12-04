@@ -202,6 +202,70 @@ class ArchivedDocumentsThumbnailAccessTest extends TestCase
     }
 
     /**
+     * Scénario: Le document personnel d'un membre n'est ouvert que par lui et les responsables
+     *   Étant donné un document PDF personnel d'un membre
+     *   Quand un autre membre, sans responsabilité au club, demande à le voir, l'afficher ou le télécharger
+     *   Alors il est renvoyé vers ses propres documents, sans recevoir le fichier
+     *   Mais le propriétaire le télécharge
+     *   Et un membre du conseil d'administration le télécharge aussi
+     */
+    public function testPersonalDocument_ViewPreviewDownloadReservedToOwnerAndAdmins()
+    {
+        $id = $this->doc_ids['personnel'];
+        $other = $this->login('testplanchiste');
+        foreach (array('view', 'preview', 'download') as $action) {
+            $response = $this->get('archived_documents/' . $action . '/' . $id, $other);
+            $this->assertSame(302, $response['status'], $action);
+            $this->assertStringContainsString('archived_documents/my_documents', (string) $response['location'], $action);
+            $this->assertStringNotContainsString('%PDF', $response['body'], $action);
+        }
+        foreach (array('testuser' => 'propriétaire', 'testca' => 'conseil') as $user => $who) {
+            $response = $this->get('archived_documents/download/' . $id, $this->login($user));
+            $this->assertSame(200, $response['status'], $who);
+            $this->assertStringStartsWith('%PDF', $response['body'], $who);
+        }
+    }
+
+    /**
+     * Scénario: Un document téléchargé garde son nom d'origine, accents compris
+     *   Étant donné un document personnel déposé sous un nom accentué
+     *   Quand son propriétaire le télécharge
+     *   Alors le fichier lui est proposé sous ce nom exact
+     *   Et les navigateurs anciens reçoivent un nom sans accent, lisible
+     */
+    public function testDownload_KeepsAccentedOriginalFilename()
+    {
+        $id = $this->doc_ids['personnel'];
+        $this->db->where('id', $id)->update('archived_documents', array('original_filename' => 'Certificat médical.pdf'));
+        $response = $this->get('archived_documents/download/' . $id, $this->login('testuser'));
+        $this->assertSame(200, $response['status']);
+        $disposition = (string) $this->header($response, 'Content-Disposition');
+        $this->assertStringContainsString("filename*=UTF-8''Certificat%20m%C3%A9dical.pdf", $disposition);
+        $this->assertRegExp('/filename="Certificat m_+dical\.pdf"/', $disposition);
+    }
+
+    /**
+     * Scénario: Le fichier d'un document privé est réservé au bureau
+     *   Étant donné un document du club d'un type privé
+     *   Quand un membre qui n'est pas au bureau demande à l'afficher ou le télécharger
+     *   Alors le fichier ne lui est pas envoyé
+     *   Mais un membre du bureau le télécharge
+     */
+    public function testPrivateDocument_FileReservedToBureau()
+    {
+        $id = $this->doc_ids['prive'];
+        $member = $this->login('testuser');
+        foreach (array('preview', 'download') as $action) {
+            $response = $this->get('archived_documents/' . $action . '/' . $id, $member);
+            $this->assertStringNotContainsString('%PDF', $response['body'], $action);
+            $this->assertNotSame('application/pdf', $this->header($response, 'Content-Type'), $action);
+        }
+        $response = $this->get('archived_documents/download/' . $id, $this->login('testbureau'));
+        $this->assertSame(200, $response['status']);
+        $this->assertStringStartsWith('%PDF', $response['body']);
+    }
+
+    /**
      * Scénario: Un document qui n'est ni une image ni un PDF est téléchargé, pas affiché
      *   Étant donné un document personnel au format HTML, enregistré avant que
      *     ce format ne soit refusé

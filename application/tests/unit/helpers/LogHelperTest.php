@@ -35,7 +35,9 @@ class LogHelperTest extends TestCase
         // Check that it contains the expected pattern
         $this->assertStringContainsString('log-', $logfile);
         $this->assertStringContainsString('.php', $logfile);
-        $this->assertStringContainsString('application/logs/', $logfile);
+        // Dans le répertoire des journaux du club (application/logs/ en mode historique)
+        require_once APPPATH . 'libraries/Gvv_storage.php';
+        $this->assertSame(Gvv_storage::chemin('logs'), dirname($logfile) . '/');
 
         // Check that it contains today's date
         $today = date('Y-m-d');

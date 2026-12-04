@@ -8,11 +8,9 @@ use PHPUnit\Framework\TestCase;
  * for form content since migration 165/166 (see doc/prds/remplissage_formulaires_prd.md
  * EF2-bis).
  *
- * FCPATH is redirected to a throwaway temp directory so this test never
- * touches the real uploads/formulaires/ tree. FCPATH is a constant — it can
- * only be defined once per PHP process — so it is set once for the whole
- * class (setUpBeforeClass) and each test instead gets a clean slate by
- * wiping uploads/formulaires/ between tests (tearDown), not by swapping FCPATH.
+ * The library is given a throwaway temp directory as its forms directory,
+ * so this test never touches the club's real forms. That directory is wiped
+ * between tests (tearDown) and removed at the end.
  */
 class FormsFileStorageTest extends TestCase
 {
@@ -25,9 +23,6 @@ class FormsFileStorageTest extends TestCase
 
         self::$tmp_root = sys_get_temp_dir() . '/gvv_test_ffs_' . uniqid();
         mkdir(self::$tmp_root, 0770, true);
-        if (!defined('FCPATH')) {
-            define('FCPATH', self::$tmp_root . '/');
-        }
     }
 
     public static function tearDownAfterClass(): void
@@ -37,14 +32,13 @@ class FormsFileStorageTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->storage = new Forms_file_storage();
+        $this->storage = new Forms_file_storage(array('base_dir' => self::$tmp_root . '/uploads/formulaires'));
     }
 
     protected function tearDown(): void
     {
-        // Wipe uploads/formulaires/ contents so the next test starts clean,
-        // without touching FCPATH itself (immutable after the first define()).
-        self::_rrmdir_static(rtrim(FCPATH, '/') . '/uploads');
+        // Wipe the forms directory so the next test starts clean
+        self::_rrmdir_static(self::$tmp_root . '/uploads');
     }
 
     private static function _rrmdir_static($dir)

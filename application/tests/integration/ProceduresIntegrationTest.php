@@ -31,11 +31,9 @@ class ProceduresIntegrationTest extends PHPUnit\Framework\TestCase
         $this->CI->db->trans_start();
 
         // Create uploads directory structure for tests
-        $this->uploads_dir = FCPATH . 'uploads/procedures/';
-        if (!is_dir($this->uploads_dir)) {
-            mkdir($this->uploads_dir, 0755, true);
-            $this->created_uploads_dir = true;
-        }
+        // Répertoire des procédures du club (uploads/procedures/ en mode historique)
+        $this->created_uploads_dir = !is_dir(Gvv_storage::racine('uploads') . '/procedures');
+        $this->uploads_dir = gvv_upload_path('procedures/');
 
         // Get a test section ID from the database
         $section = $this->CI->db->select('id')->from('sections')->limit(1)->get()->row_array();

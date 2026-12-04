@@ -38,6 +38,9 @@ class Restore_workdir {
     /** Nom du répertoire de travail sous la racine des fichiers déposés */
     const NOM = 'restore';
 
+    /** Fichiers de protection du répertoire (accès web refusé), jamais supprimés */
+    const CONSERVES = array('.htaccess');
+
     private $dir = null;
 
     /** Répertoire imposé (tests) ; sinon celui des restaurations */
@@ -66,7 +69,7 @@ class Restore_workdir {
 
     /**
      * Supprime tout le contenu du répertoire de travail (le répertoire
-     * lui-même est conservé).
+     * lui-même et sa protection .htaccess sont conservés).
      */
     public function vider() {
         if ($this->dir === null || !is_dir($this->dir)) {
@@ -77,6 +80,10 @@ class Restore_workdir {
             RecursiveIteratorIterator::CHILD_FIRST
         );
         foreach ($iterator as $entry) {
+            if ($entry->getPath() === rtrim($this->dir, '/')
+                && in_array($entry->getFilename(), self::CONSERVES, true)) {
+                continue;
+            }
             if ($entry->isDir() && !$entry->isLink()) {
                 @rmdir($entry->getPathname());
             } else {

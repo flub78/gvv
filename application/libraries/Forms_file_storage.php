@@ -14,8 +14,18 @@ class Forms_file_storage {
 
     private $base_dir;
 
-    function __construct() {
-        $this->base_dir = rtrim(FCPATH, '/') . '/uploads/formulaires';
+    /**
+     * @param array $params base_dir : répertoire des formulaires imposé
+     *                      (tests) ; sinon formulaires/ sous les fichiers
+     *                      déposés du club (Gvv_storage)
+     */
+    function __construct($params = array()) {
+        if (!empty($params['base_dir'])) {
+            $this->base_dir = rtrim($params['base_dir'], '/');
+        } else {
+            require_once __DIR__ . '/Gvv_storage.php';
+            $this->base_dir = Gvv_storage::chemin('uploads', 'formulaires');
+        }
     }
 
     /**
@@ -25,6 +35,19 @@ class Forms_file_storage {
     public function safe_code($code) {
         $safe = preg_replace('/[^a-zA-Z0-9_-]+/', '-', (string) $code);
         return trim($safe, '-');
+    }
+
+    /**
+     * Référence, relative aux fichiers déposés, d'un chemin construit par
+     * cette bibliothèque (form_dir(), image_path()...), pour l'envoyer par
+     * File_response ; null pour un chemin hors du répertoire des formulaires.
+     */
+    public function reference($path) {
+        $prefixe = $this->base_dir . '/';
+        if (strpos((string) $path, $prefixe) !== 0) {
+            return null;
+        }
+        return 'formulaires/' . substr($path, strlen($prefixe));
     }
 
     public function form_dir($code) {

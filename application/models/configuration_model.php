@@ -91,7 +91,8 @@ class Configuration_model extends Common_Model {
      *
      * @param string $key Configuration key
      * @param string|null $lang Language code (null = current language)
-     * @return mixed Configuration file path or null
+     * @return string|null chemin absolu vérifié du fichier, ou null s'il n'y
+     *         en a pas ou s'il est absent du disque
      */
     public function get_file($key, $lang = null) {
 
@@ -121,7 +122,8 @@ class Configuration_model extends Common_Model {
         if ($query->num_rows() > 0) {
             $row = $query->row();
             if (!empty($row->file)) {
-                return $row->file;
+                // Référence relative aux fichiers déposés (ou forme historique)
+                return gvv_file_path('uploads', $row->file);
             }
         }
 
