@@ -76,6 +76,8 @@ Sur une instance en service, ces répertoires existent déjà, créés par l'ins
 
 `helpers/MY_html_helper.php:619` : si la référence ne se résout pas, le helper teste un chemin relatif à `FCPATH` ou absolu tel quel ; plus aucun appelant n'en a besoin (code mort). Lignes 626 et 635, `$url` est inséré sans `htmlspecialchars()` (les URL viennent de `site_url()`, risque faible). `svg` figure dans les extensions affichées en `<img>`, alors que `File_response` l'envoie en pièce jointe : image cassée.
 
+**Corrigé** : le helper n'affiche que les fichiers déposés du club (une autre référence est signalée introuvable), échappe l'URL dans le lien et la vignette, et présente un SVG par une icône. Tests `MyHtmlHelperIntegrationTest::testAttachment_FileOutsideUploadsIsReportedMissing`, `testAttachment_EscapesUrl`, `testAttachment_SvgShownAsIcon` (en échec sur l'ancien code) ; les tests existants du helper créent leurs fichiers parmi les fichiers déposés.
+
 ### R9 — Détails · nit
 
 - `File_response` : nom de fichier non ASCII transmis brut dans `filename=`. **Corrigé** : nom ASCII de repli plus `filename*=UTF-8''…` (RFC 6266) ; test `ArchivedDocumentsThumbnailAccessTest::testDownload_KeepsAccentedOriginalFilename`.
@@ -94,6 +96,8 @@ Sans fusion, si la copie de `uploads/` dans `backups/` échouait (disque plein, 
 
 **Corrigé** : la restauration est annulée avant toute modification, la copie partielle supprimée, et le formulaire affiche la cause. Vérifié avec `backups/` non inscriptible : message d'annulation, fichiers en place intacts, archive non extraite.
 
+**Test automatique reporté** (décision du 2026-12-04) : R10 et R11 ont été vérifiés à la main. Un test PHPUnit devrait aujourd'hui basculer tout gvv.net sur une racine de données temporaire ; il sera écrit quand le support multi-clubs permettra de créer facilement un club de test (plan, lot 4).
+
 ## Corrigés pendant l'étape 8
 
 | Défaut | Correction |
@@ -111,7 +115,8 @@ Sans fusion, si la copie de `uploads/` dans `backups/` échouait (disque plein, 
 - [x] R5 — copie `uploads_backup_*` supprimée après une restauration réussie
 - [x] R6 — `remove_directory()` sans suivre les liens
 - [ ] R7 — répertoire de travail propre aux imports OpenFlyers (lot 2, avec le type `tmp`)
-- [ ] R8 — `attachment()` : repli retiré, URL échappées, `svg` retiré des images
+- [x] R8 — `attachment()` : repli retiré, URL échappées, `svg` retiré des images
 - [x] R10 — restauration des fichiers sans toucher aux attributs de `uploads/` (`--no-overwrite-dir`)
 - [x] R11 — restauration des fichiers annulée si la copie de sécurité échoue
+- [ ] R10/R11 — test automatique de la restauration des fichiers sur un club de test (lot 4)
 - [ ] R9 — détails (nom de fichier UTF-8 fait ; `canonique()` et `openssl_enc_run()` restent)

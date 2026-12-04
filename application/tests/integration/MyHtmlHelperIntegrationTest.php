@@ -59,6 +59,10 @@ class MyHtmlHelperIntegrationTest extends TestCase {
             }
         }
         $this->temp_files = [];
+        $dir = Gvv_storage::racine('uploads') . '/tests_myhtml';
+        if (is_dir($dir)) {
+            @rmdir($dir);
+        }
     }
 
     /**
@@ -66,7 +70,8 @@ class MyHtmlHelperIntegrationTest extends TestCase {
      * tracked for automatic removal in tearDown (even if the test fails).
      */
     private function makeTempFile(string $ext, string $content): string {
-        $path = sys_get_temp_dir() . '/gvv_myhtml_' . uniqid('', true) . '.' . $ext;
+        // Le helper n'affiche que les fichiers déposés du club
+        $path = Gvv_storage::chemin('uploads', 'tests_myhtml/') . 'gvv_myhtml_' . uniqid('', true) . '.' . $ext;
         file_put_contents($path, $content);
         $this->temp_files[] = $path;
         return $path;
@@ -526,6 +531,62 @@ class MyHtmlHelperIntegrationTest extends TestCase {
         $this->assertStringContainsString('<a href="http://example.com/test.xlsx"', $result);
         $this->assertStringContainsString('target="_blank"', $result);
         $this->assertStringContainsString('fa-file', $result);
+    }
+
+    /**
+     * @feature Pièces jointes
+     * Scénario: Un fichier situé hors des fichiers déposés du club n'est pas présenté
+     *   Étant donné un fichier présent sur le serveur mais hors des fichiers déposés du club
+     *   Quand une pièce jointe y fait référence
+     *   Alors le lien signale un fichier introuvable
+     *   Et aucun aperçu du fichier n'est affiché
+     */
+    public function testAttachment_FileOutsideUploadsIsReportedMissing() {
+        $outside = sys_get_temp_dir() . '/gvv_myhtml_outside_' . uniqid('', true) . '.txt';
+        file_put_contents($outside, 'hors des fichiers déposés');
+        $this->temp_files[] = $outside;
+
+        $result = attachment(1, $outside, 'http://example.com/file.txt');
+
+        $this->assertStringContainsString('Fichier introuvable', $result);
+        $this->assertStringNotContainsString('fa-file-alt', $result);
+    }
+
+    /**
+     * @feature Pièces jointes
+     * Scénario: Une adresse de pièce jointe contenant des caractères spéciaux ne casse pas la page
+     *   Étant donné une pièce jointe dont l'adresse contient des guillemets et des chevrons
+     *   Quand son lien est affiché, que le fichier existe ou non
+     *   Alors ces caractères sont affichés comme du texte
+     *   Et ils ne créent ni attribut ni élément dans la page
+     */
+    public function testAttachment_EscapesUrl() {
+        $url = 'http://example.com/f?a=1&b="><script>x</script>';
+        $image = $this->makeTempFile('png', 'png');
+
+        foreach (array(attachment(1, $image, $url), attachment(1, 'absent/inconnu.txt', $url)) as $result) {
+            $this->assertStringNotContainsString('<script>', $result);
+            $this->assertStringNotContainsString('"><script', $result);
+            $this->assertStringContainsString('&quot;&gt;&lt;script&gt;', $result);
+        }
+    }
+
+    /**
+     * @feature Pièces jointes
+     * Scénario: Une image vectorielle jointe est présentée par une icône
+     *   Étant donné une pièce jointe au format d'image vectorielle
+     *   Quand la liste des pièces jointes est affichée
+     *   Alors une icône de fichier est présentée à la place d'une vignette
+     *   Et le lien permet toujours de récupérer le fichier
+     */
+    public function testAttachment_SvgShownAsIcon() {
+        $svg = $this->makeTempFile('svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+
+        $result = attachment(1, $svg, 'http://example.com/dessin.svg');
+
+        $this->assertStringNotContainsString('<img', $result);
+        $this->assertStringContainsString('fa-file', $result);
+        $this->assertStringContainsString('<a href="http://example.com/dessin.svg"', $result);
     }
 
     /**
