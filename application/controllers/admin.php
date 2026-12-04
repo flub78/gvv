@@ -393,7 +393,7 @@ class Admin extends MY_Controller {
         }
 
         $abs_dest = realpath($dest);
-        $command = "cd " . escapeshellarg($abs_uploads) . " && tar --overwrite --no-same-owner --no-same-permissions $options " . escapeshellarg($abs_dest) . " 2>&1";
+        $command = "cd " . escapeshellarg($abs_uploads) . " && tar --overwrite --no-same-owner --no-same-permissions --no-overwrite-dir $options " . escapeshellarg($abs_dest) . " 2>&1";
         exec($command, $output, $return_code);
 
         if ($return_code === 0) {
@@ -745,10 +745,24 @@ class Admin extends MY_Controller {
                     // copie est supprimée si la restauration réussit.
                     $backup_existing = gvv_backup_path() . 'uploads_backup_' . date('Y_m_d_H_i_s');
                     $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing);
-                    exec($command_backup, $backup_output, $backup_return);
-                    if ($backup_return === 0) {
-                        $this->_empty_uploads(rtrim($uploads_path, '/'));
+                    exec($command_backup . ' 2>&1', $backup_output, $backup_return);
+                    if ($backup_return !== 0) {
+                        // Sans copie, on ne remplace rien : les fichiers en place restent intacts
+                        gvv_error("Media restore: backup copy failed ($backup_return): " . implode("\n", $backup_output));
+                        if (is_dir($backup_existing)) {
+                            $this->remove_directory($backup_existing);
+                        }
+                        $error = array(
+                            'error' => 'Restauration des médias annulée : la copie de sécurité des fichiers en place a échoué '
+                                . '(espace disque ou droits sur ' . html_escape(gvv_backup_path()) . '). '
+                                . 'Aucun fichier n\'a été modifié.'
+                                . (empty($backup_output) ? '' : '<br>Détails : ' . html_escape(implode(' ', $backup_output))),
+                            'merge_media' => 1
+                        );
+                        load_last_view('admin/restore_form', $error);
+                        return;
                     }
+                    $this->_empty_uploads(rtrim($uploads_path, '/'));
                 }
 
                 // Get absolute paths
@@ -776,7 +790,7 @@ class Admin extends MY_Controller {
                             $options = "-xf";
                         }
                         $command = "cd " . escapeshellarg($abs_uploads_path) . " && " 
-                        . $tar_path . " --overwrite --no-same-owner --no-same-permissions $options " . escapeshellarg($abs_filename) . " 2>&1";
+                        . $tar_path . " --overwrite --no-same-owner --no-same-permissions --no-overwrite-dir $options " . escapeshellarg($abs_filename) . " 2>&1";
 
                         gvv_info("Method 1 - Full path tar command: " . $command);
                         exec($command, $output, $return_code);
@@ -792,11 +806,11 @@ class Admin extends MY_Controller {
                 // Method 2: Try without cd, using absolute paths
                 if (!$success) {
                     if ($file_ext === 'gz' && strpos($orig_name_lower, '.tar.gz') !== false) {
-                        $command = "tar --no-same-owner --no-same-permissions -xzf " . escapeshellarg($abs_filename) . " -C " . escapeshellarg($abs_uploads_path) . " 2>&1";
+                        $command = "tar --no-same-owner --no-same-permissions --no-overwrite-dir -xzf " . escapeshellarg($abs_filename) . " -C " . escapeshellarg($abs_uploads_path) . " 2>&1";
                     } else if ($file_ext === 'tgz') {
-                        $command = "tar --no-same-owner --no-same-permissions -xzf " . escapeshellarg($abs_filename) . " -C " . escapeshellarg($abs_uploads_path) . " 2>&1";
+                        $command = "tar --no-same-owner --no-same-permissions --no-overwrite-dir -xzf " . escapeshellarg($abs_filename) . " -C " . escapeshellarg($abs_uploads_path) . " 2>&1";
                     } else {
-                        $command = "tar --no-same-owner --no-same-permissions -xf " . escapeshellarg($abs_filename) . " -C " . escapeshellarg($abs_uploads_path) . " 2>&1";
+                        $command = "tar --no-same-owner --no-same-permissions --no-overwrite-dir -xf " . escapeshellarg($abs_filename) . " -C " . escapeshellarg($abs_uploads_path) . " 2>&1";
                     }
                     
                     gvv_info("Method 2 - Direct extraction command: " . $command);
