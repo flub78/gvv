@@ -738,9 +738,11 @@ class Admin extends MY_Controller {
                     return;
                 }
 
+                $backup_existing = null;
                 if (!$merge_media) {
                     // Sans fusion : copie de sécurité des fichiers en place,
-                    // dans le répertoire des sauvegardes, puis vidage
+                    // dans le répertoire des sauvegardes, puis vidage. La
+                    // copie est supprimée si la restauration réussit.
                     $backup_existing = gvv_backup_path() . 'uploads_backup_' . date('Y_m_d_H_i_s');
                     $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing);
                     exec($command_backup, $backup_output, $backup_return);
@@ -830,6 +832,9 @@ class Admin extends MY_Controller {
                 // unlink($filename);
                 
                 if ($success) {
+                    if ($backup_existing !== null && is_dir($backup_existing)) {
+                        $this->remove_directory($backup_existing);
+                    }
                     $data['file_name'] = $data['orig_name'];
                     $data['restore_type'] = 'media';
                     $data['extraction_method'] = $extraction_method;
@@ -842,6 +847,10 @@ class Admin extends MY_Controller {
                     }
                     if (!empty($output)) {
                         $error_message .= 'Détails: ' . implode("\n", $output);
+                    }
+                    if ($backup_existing !== null && is_dir($backup_existing)) {
+                        $error_message .= ' Les fichiers en place avant la restauration sont conservés dans '
+                            . html_escape($backup_existing) . '.';
                     }
                     gvv_error("Media restoration failed: " . $error_message);
                     show_error($error_message);

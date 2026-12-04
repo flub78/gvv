@@ -60,7 +60,7 @@ Sur une instance en service, ces répertoires existent déjà, créés par l'ins
 
 `do_restore_media()` copie tout `uploads/` dans `backups/uploads_backup_<date>/` avant de le vider. Ces copies ne sont jamais purgées et n'apparaissent pas dans l'écran de restauration, qui ne liste que les fichiers. Avant le lot, elles étaient sous la racine du code, servies par le web : le lot les a mises à l'abri, sans régler l'accumulation (213 Mo par restauration sur gvv.net).
 
-**Correction** : supprimer la copie après une restauration réussie, ou n'en garder qu'une.
+**Corrigé (décision du 2026-12-04)** : la copie est supprimée quand l'extraction réussit ; si elle échoue, la copie est conservée et le message d'erreur indique où elle se trouve, puisque `uploads/` a déjà été vidé. Vérifié par une restauration réelle dans une racine de données temporaire, en succès (copie supprimée, fichiers restaurés) et en échec (copie conservée, emplacement affiché).
 
 ### R6 — `remove_directory()` suit les liens symboliques imbriqués · faible (antérieur)
 
@@ -82,6 +82,12 @@ Sur une instance en service, ces répertoires existent déjà, créés par l'ins
 - `Gvv_storage::canonique()` : pour un chemin absolu d'une autre installation, la première occurrence de `/uploads/` est retenue (`/srv/uploads/gvv/uploads/x` → `gvv/uploads/x`).
 - `openssl_enc_run()` lit la sortie standard puis la sortie d'erreur l'une après l'autre : blocage possible si `openssl` écrivait plus de 64 Ko d'erreurs (improbable).
 
+### R10 — Restauration d'une archive de fichiers en échec si `uploads/` n'appartient pas au serveur web · moyen (antérieur)
+
+La sauvegarde des fichiers archive `uploads/` par `tar … .` : l'archive contient l'entrée `./`. À l'extraction, `tar` veut redonner sa date à `uploads/` lui-même ; si ce répertoire n'appartient pas à l'utilisateur du serveur web, `tar` échoue (« Cannot utime: Operation not permitted », code 2) après avoir extrait les fichiers, et `PharData` échoue aussi sur `.`. La restauration est alors annoncée en échec alors que les fichiers sont en place. C'est le cas sur gvv.net, où `uploads/` appartient au développeur. Constaté pendant la vérification de R5 (racine de données temporaire, 2026-12-04).
+
+**Correction proposée** : extraire avec `--no-overwrite-dir` (les répertoires existants gardent leurs attributs), ou archiver le contenu sans l'entrée `./`.
+
 ## Corrigés pendant l'étape 8
 
 | Défaut | Correction |
@@ -96,8 +102,9 @@ Sur une instance en service, ces répertoires existent déjà, créés par l'ins
 - [x] R2 — `Forms_file_storage` par `gvv_upload_path()` ; motif du garde-fou étendu
 - [x] R3 — envois restants par `File_response` ; garde-fou étendu à `readfile`/`force_download`
 - [x] R4 — droits des répertoires : `02770` conservé ; groupe et setgid de la racine de données au lot 2
-- [ ] R5 — purge des copies `uploads_backup_*`
+- [x] R5 — copie `uploads_backup_*` supprimée après une restauration réussie
 - [x] R6 — `remove_directory()` sans suivre les liens
 - [ ] R7 — répertoire de travail propre aux imports OpenFlyers (lot 2, avec le type `tmp`)
 - [ ] R8 — `attachment()` : repli retiré, URL échappées, `svg` retiré des images
+- [ ] R10 — restauration des fichiers sans toucher aux attributs de `uploads/` (`--no-overwrite-dir`)
 - [ ] R9 — détails (nom de fichier UTF-8 fait ; `canonique()` et `openssl_enc_run()` restent)
