@@ -81,8 +81,8 @@ Sur une instance en service, ces répertoires existent déjà, créés par l'ins
 ### R9 — Détails · nit
 
 - `File_response` : nom de fichier non ASCII transmis brut dans `filename=`. **Corrigé** : nom ASCII de repli plus `filename*=UTF-8''…` (RFC 6266) ; test `ArchivedDocumentsThumbnailAccessTest::testDownload_KeepsAccentedOriginalFilename`.
-- `Gvv_storage::canonique()` : pour un chemin absolu d'une autre installation, la première occurrence de `/uploads/` est retenue (`/srv/uploads/gvv/uploads/x` → `gvv/uploads/x`).
-- `openssl_enc_run()` lit la sortie standard puis la sortie d'erreur l'une après l'autre : blocage possible si `openssl` écrivait plus de 64 Ko d'erreurs (improbable).
+- `Gvv_storage::canonique()` : pour un chemin absolu d'une autre installation, la première occurrence de `/uploads/` est retenue (`/srv/uploads/gvv/uploads/x` → `gvv/uploads/x`). **Corrigé** : dernière occurrence retenue (GVV ne crée aucun sous-répertoire `uploads` dans ses types) ; test `GvvStorageTest::testResoudre_InstallationEtrangereSousUnRepertoireUploads`, en échec sur l'ancien code.
+- `openssl_enc_run()` lit la sortie standard puis la sortie d'erreur l'une après l'autre : blocage possible si `openssl` écrivait plus de 64 Ko d'erreurs (improbable). **Corrigé** : sortie d'erreur redirigée dans le tube de la sortie standard, un seul flux lu ; test `CryptoHelperTest::testOpensslEncRun_WrongPassphraseReportsError` (message d'erreur toujours rapporté ; le blocage lui-même n'est pas reproductible en test).
 
 ### R10 — Restauration d'une archive de fichiers en échec si `uploads/` n'appartient pas au serveur web · moyen (antérieur)
 
@@ -119,4 +119,4 @@ Sans fusion, si la copie de `uploads/` dans `backups/` échouait (disque plein, 
 - [x] R10 — restauration des fichiers sans toucher aux attributs de `uploads/` (`--no-overwrite-dir`)
 - [x] R11 — restauration des fichiers annulée si la copie de sécurité échoue
 - [ ] R10/R11 — test automatique de la restauration des fichiers sur un club de test (lot 4)
-- [ ] R9 — détails (nom de fichier UTF-8 fait ; `canonique()` et `openssl_enc_run()` restent)
+- [x] R9 — détails : nom de fichier UTF-8, `canonique()` sur une installation étrangère, sorties d'`openssl_enc_run()`

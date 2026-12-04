@@ -203,7 +203,9 @@ if (!function_exists('openssl_enc_run')) {
         $descriptors = array(
             0 => array('file', '/dev/null', 'r'),
             1 => array('pipe', 'w'),
-            2 => array('pipe', 'w'),
+            // Erreurs dans le même tube : lire les deux sorties l'une après
+            // l'autre bloquerait si openssl remplissait la seconde.
+            2 => array('redirect', 1),
             3 => array('pipe', 'r'),
         );
         $process = proc_open(openssl_enc_command($decrypt, $input_file, $output_file), $descriptors, $pipes);
@@ -213,9 +215,8 @@ if (!function_exists('openssl_enc_run')) {
         }
         fwrite($pipes[3], $passphrase . "\n");
         fclose($pipes[3]);
-        $error_output = trim(stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]));
+        $error_output = trim(stream_get_contents($pipes[1]));
         fclose($pipes[1]);
-        fclose($pipes[2]);
         return proc_close($process);
     }
 }

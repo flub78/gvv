@@ -194,6 +194,26 @@ class GvvStorageTest extends TestCase
     }
 
     /**
+     * Scénario: Le fichier d'une sauvegarde venue d'un serveur installé sous un répertoire « uploads » est retrouvé
+     *   Étant donné un fichier déposé dans un club
+     *   Et une référence à ce fichier venant d'un autre serveur, dont le
+     *     répertoire d'installation se trouve lui-même sous un répertoire
+     *     nommé comme celui des fichiers déposés
+     *   Quand GVV retrouve le fichier à partir de cette référence
+     *   Alors il désigne bien ce fichier déposé
+     */
+    public function testResoudre_InstallationEtrangereSousUnRepertoireUploads()
+    {
+        $this->avec_racine();
+        $fichier = gvv_upload_path('documents/pilots/x/') . 'y.pdf';
+        file_put_contents($fichier, 'pdf');
+
+        $reference = '/srv/uploads/gvv/uploads/documents/pilots/x/y.pdf';
+        $this->assertSame('documents/pilots/x/y.pdf', Gvv_storage::canonique('uploads', $reference));
+        $this->assertSame(realpath($fichier), Gvv_storage::resoudre('uploads', $reference));
+    }
+
+    /**
      * Scénario: Un fichier absent ou situé hors de sa catégorie n'est pas retrouvé
      *   Étant donné une référence vers un fichier qui n'existe pas
      *   Ou une référence qui, par un lien, mène à un fichier hors de sa catégorie
