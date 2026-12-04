@@ -1424,7 +1424,7 @@ class Vols_avion extends Gvv_Controller {
             $latest_time = $data['latest_flight'][0]['vacdeb'];
             $latest_epoch = strtotime($latest_date) + (int) ($latest_time * 3600);
 
-            $filename = image_dir() . "avion_mois_$year.png";
+            $filename = gvv_public_path() . "avion_mois_$year.png";
             if (no_file_or_file_too_old($filename, $latest_epoch)) {
                 month_chart($filename, $data['per_month'], array(
                     1,
@@ -1576,7 +1576,7 @@ class Vols_avion extends Gvv_Controller {
         $pdf->title($title1);
         $x = $pdf->GetX();
         $y = $pdf->GetY();
-        $pdf->Image(image_dir() . "avion_machine_$year.png", $x + 10, $y, 170);
+        $pdf->Image(gvv_public_path() . "avion_machine_$year.png", $x + 10, $y, 170);
 
         $pdf->Output('I', pdf_filename($title1));
     }

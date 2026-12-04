@@ -1,6 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
 const { deleteViaApp } = require('./helpers/csrf');
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 /**
  * Smoke tests — Création d'un membre
@@ -12,7 +14,9 @@ const { deleteViaApp } = require('./helpers/csrf');
  * - Pas d'erreur de doublon lors d'une recréation après suppression
  *
  * Note : un login unique par session est utilisé pour éviter les conflits
- * si la suppression échoue (le membre test a des comptes rattachés).
+ * avec un run précédent interrompu. Tout ce que la création d'un membre
+ * enregistre (membre, utilisateur, profil, rôle, audit, comptes 411) est
+ * supprimé en afterAll, y compris en cas d'échec.
  */
 
 // Tests séquentiels : ils partagent les mêmes données de test
@@ -30,6 +34,30 @@ const TEST_MEMBER = {
     mprenom: 'Smoke',
     memail:  `pwtest${RUN_ID}@example.com`,
 };
+// Logins créés par ce fichier (le dernier test recrée un membre suffixé)
+const CREATED_LOGINS = [TEST_MEMBER.mlogin, TEST_MEMBER.mlogin + 'b'];
+
+// Identifiant de l'utilisateur créé, lu dans l'adresse de gestion_roles
+let createdUserId = null;
+
+/** Supprime tout ce que la création des membres de test a enregistré. */
+async function deleteCreatedMembers() {
+    const conn = await mysql.createConnection(DB_CONFIG);
+    try {
+        const [users] = await conn.query('SELECT id FROM users WHERE username IN (?)', [CREATED_LOGINS]);
+        const ids = users.map(u => u.id);
+        if (ids.length) {
+            await conn.query('DELETE FROM user_roles_per_section WHERE user_id IN (?)', [ids]);
+            await conn.query('DELETE FROM authorization_audit_log WHERE target_user_id IN (?)', [ids]);
+            await conn.query('DELETE FROM user_profile WHERE user_id IN (?)', [ids]);
+            await conn.query('DELETE FROM users WHERE id IN (?)', [ids]);
+        }
+        await conn.query('DELETE FROM comptes WHERE pilote IN (?)', [CREATED_LOGINS]);
+        await conn.query('DELETE FROM membres WHERE mlogin IN (?)', [CREATED_LOGINS]);
+    } finally {
+        await conn.end();
+    }
+}
 
 async function loginAs(page, user) {
     await page.goto(LOGIN_URL);
@@ -65,6 +93,17 @@ test.describe('Création de membre — smoke tests', () => {
         await loginAs(page, ADMIN_USER);
     });
 
+    test.afterAll(async () => {
+        await deleteCreatedMembers();
+    });
+
+    /**
+     * @feature Membres
+     * Scénario: L'administrateur ouvre le formulaire de création d'un membre
+     *   Étant donné un administrateur du club
+     *   Quand il demande à créer un membre
+     *   Alors le formulaire présente l'identifiant, le nom et le prénom à saisir
+     */
     test('should display the member creation form', async ({ page }) => {
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
@@ -75,29 +114,50 @@ test.describe('Création de membre — smoke tests', () => {
         await expect(page.locator('input[name="mprenom"]')).toBeVisible();
     });
 
+    /**
+     * @feature Membres
+     * Scénario: Un membre créé par l'administrateur arrive sur la gestion de ses rôles
+     *   Étant donné un administrateur du club
+     *   Quand il crée un membre
+     *   Alors la page de gestion des rôles du nouvel utilisateur s'affiche
+     */
     test('should create a member and redirect to gestion_roles', async ({ page }) => {
         await fillAndSubmitMemberForm(page);
 
         expect(await hasNoPhpError(page)).toBeTruthy();
         expect(page.url()).toContain('gestion_roles');
+        const match = page.url().match(/gestion_roles\/index\/(\d+)/);
+        expect(match).not.toBeNull();
+        createdUserId = Number(match[1]);
     });
 
-    test('should create user with mlogin as username (not mnumero)', async ({ page }) => {
-        // Le membre a été créé par le test précédent.
-        // La page gestion_roles est affichée avec l'utilisateur sélectionné.
-        // On vérifie que le login de l'utilisateur sélectionné n'est pas un entier pur
-        // (régression : avant le correctif, le mnumero était utilisé comme username).
-        const body = await page.locator('body').textContent();
-        // Le mlogin généré contient des lettres — il doit apparaître sur la page
-        // dans le sélecteur utilisateur ou dans l'en-tête du membre sélectionné.
-        // On vérifie au minimum l'absence d'erreur et que l'URL est bien gestion_roles.
-        expect(await hasNoPhpError(page)).toBeTruthy();
-        // Le username affiché entre parenthèses ne doit pas être un entier pur
-        const usernameInParens = body.match(/\((\w+)\)/g) || [];
-        const numericOnly = usernameInParens.some(m => /^\(\d+\)$/.test(m));
-        expect(numericOnly).toBeFalsy();
+    /**
+     * @feature Membres
+     * Scénario: Le nouveau membre se connecte avec l'identifiant choisi pour lui
+     *   Étant donné un membre que l'administrateur vient de créer
+     *   Quand on consulte l'utilisateur créé pour ce membre
+     *   Alors son identifiant de connexion est celui saisi à la création
+     *   Et non son numéro de membre
+     */
+    test('should create user with mlogin as username (not mnumero)', async () => {
+        expect(createdUserId).not.toBeNull();
+        const conn = await mysql.createConnection(DB_CONFIG);
+        try {
+            const [rows] = await conn.query('SELECT username FROM users WHERE id = ?', [createdUserId]);
+            expect(rows.length).toBe(1);
+            expect(rows[0].username).toBe(TEST_MEMBER.mlogin);
+        } finally {
+            await conn.end();
+        }
     });
 
+    /**
+     * @feature Membres
+     * Scénario: Recréer un membre après une suppression ne signale pas de doublon
+     *   Étant donné un membre créé puis supprimé par l'administrateur
+     *   Quand l'administrateur crée un nouveau membre
+     *   Alors la création aboutit sans erreur de doublon
+     */
     test('should not produce duplicate error when recreating after deletion', async ({ page }) => {
         // Supprimer le membre via la route delete (best-effort)
         await deleteViaApp(page, 'membre', TEST_MEMBER.mlogin);

@@ -466,7 +466,8 @@ class Payments extends CI_Controller {
      * @param mixed $data Data being logged (will be serialized if array)
      */
     private function _log_helloasso($level, $context, $data) {
-        $log_file = $this->config->item('helloasso_log_file');
+        // Seul le nom de base compte : le journal est rangé avec les autres
+        $log_file = gvv_log_path(basename($this->config->item('helloasso_log_file') ?: 'helloasso_payments.log'));
         $log_level = $this->config->item('helloasso_log_level');
 
         // Check if we should log this level
@@ -482,11 +483,6 @@ class Payments extends CI_Controller {
         $timestamp = date('Y-m-d H:i:s');
         $data_str = is_array($data) ? json_encode($data) : (string) $data;
         $log_msg = "[$timestamp] [$level] $context - $data_str\n";
-
-        // Write to log file
-        if (!is_dir(dirname($log_file))) {
-            mkdir(dirname($log_file), 0755, TRUE);
-        }
 
         file_put_contents($log_file, $log_msg, FILE_APPEND);
     }

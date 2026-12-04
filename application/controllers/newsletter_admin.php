@@ -28,7 +28,8 @@
 
 class Newsletter_admin extends MY_Controller {
 
-    private static $pdf_upload_dir = './uploads/newsletters/';
+    /** Sous-répertoire des PDF publiés, dans le type « uploads » */
+    const PDF_UPLOAD_DIR = 'newsletters/';
 
     function __construct() {
         parent::__construct();
@@ -218,7 +219,7 @@ class Newsletter_admin extends MY_Controller {
                 return array('ok' => false, 'msg' => 'Pièce jointe trop volumineuse (max 10 Mo).');
             }
             // CI2 attach() utilise basename($filename) : copie avec le vrai nom pour conserver l'extension
-            $tmp_copy = sys_get_temp_dir() . '/gvv_' . uniqid() . '_' . basename($file['name']);
+            $tmp_copy = gvv_tmp_path('gvv_' . uniqid('', true) . '_' . basename($file['name']));
             copy($file['tmp_name'], $tmp_copy);
             $this->email->attach($tmp_copy);
             $attachment_info = ' + "' . $file['name'] . '" (' . round($file['size'] / 1024) . ' Ko)';
@@ -489,7 +490,7 @@ class Newsletter_admin extends MY_Controller {
 
     private function _files() {
         $cfg = $this->_load_newsletter_config();
-        $this->load->library('Newsletter_files', array('base_path' => $cfg['newsletter_storage_path'] ?? ''));
+        $this->load->library('Newsletter_files', array('relatif' => $cfg['newsletter_storage_path'] ?? ''));
         return $this->newsletter_files;
     }
 
@@ -505,7 +506,20 @@ class Newsletter_admin extends MY_Controller {
     }
 
     private function _current_draft($nl) {
-        return $nl['draft_path'] ? $this->_files()->read($nl['draft_path']) : FALSE;
+        $path = $this->_draft_file($nl);
+        return $path ? $this->_files()->read($path) : FALSE;
+    }
+
+    /**
+     * Chemin absolu du brouillon courant. draft_path est relatif au type
+     * « storage » ; un chemin absolu historique, hors de ce type, est
+     * accepté tel quel (racine de veille configurée ailleurs).
+     */
+    private function _draft_file($nl) {
+        if (empty($nl['draft_path'])) return FALSE;
+        $path = gvv_file_path('storage', $nl['draft_path']);
+        if ($path) return $path;
+        return $nl['draft_path'][0] === '/' ? $nl['draft_path'] : FALSE;
     }
 
     private function _version($nl) {
@@ -687,10 +701,10 @@ class Newsletter_admin extends MY_Controller {
         $name = basename(rawurldecode($name));
         if (!$r || $name === '') show_404();
         $files = $this->_files();
-        $content = $files->read($files->reply_dir($r['id']) . $name);
-        if ($content === FALSE) show_404();
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $this->_send_file($content, $finfo->buffer($content) ?: 'application/octet-stream', $name);
+        $path = $files->verified_path($files->reply_dir($r['id']) . $name);
+        $this->load->library('file_response');
+        if ($path === FALSE || !$this->file_response->send('storage', $path, array('inline' => FALSE))) show_404();
+        exit;
     }
 
     /**
@@ -700,12 +714,12 @@ class Newsletter_admin extends MY_Controller {
         $nl = $this->_edition_or_404($id);
         $files = $this->_files();
         $path = $files->image_path($nl['id'], (int) $n, rawurldecode($name));
-        $content = $path ? $files->read($path) : FALSE;
-        if ($content === FALSE) show_404();
-        $type = (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') ? 'image/svg+xml'
-              : ((new finfo(FILEINFO_MIME_TYPE))->buffer($content) ?: 'application/octet-stream');
-        header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline\'');
-        $this->_send_file($content, $type, Newsletter_files::safe_name($name), 'inline');
+        $path = $path ? $files->verified_path($path) : FALSE;
+        $mime = ($path && strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') ? 'image/svg+xml' : '';
+        $this->load->library('file_response');
+        if ($path === FALSE || !$this->file_response->send('storage', $path,
+                array('filename' => Newsletter_files::safe_name($name), 'mime' => $mime, 'svg' => TRUE))) show_404();
+        exit;
     }
 
     /**
@@ -766,8 +780,8 @@ class Newsletter_admin extends MY_Controller {
             redirect($back);
             return;
         }
-        $pdf = $nl['pdf_path'] ? realpath($nl['pdf_path']) : FALSE;
-        $archive = realpath(self::$pdf_upload_dir);
+        $pdf = gvv_file_path('uploads', $nl['pdf_path']);
+        $archive = realpath(gvv_upload_path(self::PDF_UPLOAD_DIR));
         if ($pdf && $archive && strpos($pdf, $archive . '/') === 0) {
             @unlink($pdf);
         }
@@ -902,7 +916,7 @@ class Newsletter_admin extends MY_Controller {
         $deadline = Newsletter_review_cycle::deadline($delay);
         $mail     = Newsletter_review_cycle::build_review_email($cfg, $nl, $version, $deadline);
 
-        $pdf_tmp = sys_get_temp_dir() . '/' . 'Veille_brouillon_' . (int) $nl['id'] . '_v' . $version . '_' . uniqid() . '.pdf';
+        $pdf_tmp = gvv_tmp_path('Veille_brouillon_' . (int) $nl['id'] . '_v' . $version . '_' . uniqid('', true) . '.pdf');
         file_put_contents($pdf_tmp, $this->_pdf($nl, $this->_annotated($nl, $draft), sprintf($this->lang->line('nl_pdf_badge'), $version)));
 
         $smtp = $this->_init_newsletter_smtp($cfg);
@@ -1121,15 +1135,13 @@ class Newsletter_admin extends MY_Controller {
             return FALSE;
         }
         $pdf = $this->_pdf($nl, $this->_publication_markdown($nl, $draft));
-        if (!is_dir(self::$pdf_upload_dir)) {
-            mkdir(self::$pdf_upload_dir, 0775, TRUE);
-        }
-        $pdf_path = self::$pdf_upload_dir . 'veille_' . (int) $nl['id'] . '_' . bin2hex(random_bytes(8)) . '.pdf';
+        $pdf_dir = gvv_upload_path(self::PDF_UPLOAD_DIR);
+        $pdf_path = $pdf_dir . 'veille_' . (int) $nl['id'] . '_' . bin2hex(random_bytes(8)) . '.pdf';
         if (file_put_contents($pdf_path, $pdf) === FALSE) {
-            $this->_flash('danger', sprintf($this->lang->line('nl_publish_write_error'), self::$pdf_upload_dir));
+            $this->_flash('danger', sprintf($this->lang->line('nl_publish_write_error'), $pdf_dir));
             return FALSE;
         }
-        if (!$this->newsletter_model->transition($nl['id'], Newsletter_model::STATUS_PUBLISHED, array('pdf_path' => $pdf_path))) {
+        if (!$this->newsletter_model->transition($nl['id'], Newsletter_model::STATUS_PUBLISHED, array('pdf_path' => gvv_file_ref('uploads', $pdf_path)))) {
             @unlink($pdf_path);
             $this->_flash('danger', $this->lang->line('nl_publish_error'));
             return FALSE;

@@ -66,7 +66,12 @@ class EcritureAttachmentDeletionTest extends TestCase
     }
 
     /**
-     * Test the attachment deletion method implementation
+     * @feature Comptabilité
+     * Scénario: Supprimer une écriture supprime ses justificatifs et leurs fichiers
+     *   Étant donné une écriture avec des justificatifs
+     *   Quand l'écriture est supprimée
+     *   Alors les justificatifs sont supprimés
+     *   Et leurs fichiers sont effacés du disque
      */
     public function test_attachment_deletion_implementation()
     {
@@ -79,8 +84,8 @@ class EcritureAttachmentDeletionTest extends TestCase
             "->where('referenced_id', \$ecriture_id)",
             "->from('attachments')",
             
-            // File deletion logic
-            'file_exists($file_path)',
+            // File deletion logic (stored reference resolved to an existing file)
+            "gvv_file_path('uploads', \$attachment['file'])",
             '@unlink($file_path)',
             
             // Database record deletion

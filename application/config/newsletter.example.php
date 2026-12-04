@@ -44,7 +44,9 @@ $config['newsletter_review_body']    = "Bonjour,\n\nJe vous envoie en pièce joi
 
 // ── Stockage ──────────────────────────────────────────────────────────────
 // Brouillons, versions, images et pièces jointes des réponses, hors de l'espace
-// servi directement par le serveur web (vide : application/storage/newsletter/)
+// servi directement par le serveur web. Chemin relatif au répertoire de
+// stockage du club (vide : newsletter/, soit application/storage/newsletter/
+// en mode historique).
 $config['newsletter_storage_path']  = '';
 
 // ── API Anthropic ─────────────────────────────────────────────────────────

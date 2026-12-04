@@ -188,12 +188,12 @@ $config['helloasso_debug'] = TRUE; // Set to TRUE to log API calls
 // LOGGING
 // ============================================================================
 /**
- * Log Directory for HelloAsso API Calls
- * 
- * Relative to application root
- * Must be writable by web server
+ * Journal des appels à l'API HelloAsso
+ *
+ * Nom du fichier, rangé dans le répertoire des journaux du club
+ * (type « logs » du stockage centralisé). Seul le nom de base est utilisé.
  */
-$config['helloasso_log_file'] = 'application/logs/helloasso_payments.log';
+$config['helloasso_log_file'] = 'helloasso_payments.log';
 
 /**
  * Log Level

@@ -131,8 +131,10 @@ if [[ "$ARCHIVE" == *.enc.tar.gz ]] || [[ "$ARCHIVE" == *.enc ]]; then
     read -s -r PASSPHRASE
     echo ""
     TEMP_DECRYPTED="$(mktemp /tmp/gvv_media_restore_XXXXXX.tar.gz)"
-    openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$PASSPHRASE" \
-        -in "$ARCHIVE" -out "$TEMP_DECRYPTED"
+    # Phrase secrète transmise sur le descripteur 3, jamais en argument :
+    # elle n'apparaît pas dans la liste des processus.
+    openssl enc -d -aes-256-cbc -pbkdf2 -pass fd:3 \
+        -in "$ARCHIVE" -out "$TEMP_DECRYPTED" 3< <(printf '%s\n' "$PASSPHRASE")
     if [[ $? -ne 0 ]]; then
         echo "Erreur : le déchiffrement a échoué. Passphrase incorrecte ?" >&2
         rm -f "$TEMP_DECRYPTED"

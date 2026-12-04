@@ -143,6 +143,7 @@ Gestion documentaire. **Feature flag : `gestion_documentaire`**
 | archived_documents/view | login | user | own | Admin ou propriétaire du document |
 | archived_documents/download | login | user | own | Admin ou propriétaire du document |
 | archived_documents/preview | login | user | own | Admin ou propriétaire du document |
+| archived_documents/thumbnail | login | user | own | Vignette PDF, mêmes droits que preview |
 
 ---
 
@@ -187,7 +188,8 @@ Pièces jointes comptables.
 | attachments/edit | tresorier | tresorier | all | Modification |
 | attachments/formValidation | tresorier | tresorier | all | Validation |
 | attachments/delete | tresorier | tresorier | all | Suppression |
-| attachments/generate_thumbnail | login | user | all | Génération miniature |
+| attachments/file | bureau | bureau | all | Fichier d'un justificatif |
+| attachments/thumbnail | bureau | bureau | all | Vignette d'un justificatif PDF, générée à la demande |
 
 ---
 
@@ -278,6 +280,8 @@ Comptabilité. `modification_level = 'tresorier'`
 | compta/create | tresorier (hérité) | tresorier | all | Création écriture |
 | compta/delete | tresorier (hérité) | tresorier | all | Suppression écriture |
 | compta/check | **fpeignot uniquement** | club-admin | all | **Accès codé en dur pour un utilisateur !** |
+| compta/attachment_file | login | user | own/all | Justificatif d'une écriture : titulaire d'un des comptes, bureau, trésorier |
+| compta/attachment_thumbnail | login | user | own/all | Vignette PDF, mêmes droits que attachment_file |
 | compta/* (autres) | tresorier (hérité) | tresorier | all | Via modification_level |
 
 ---
@@ -518,6 +522,8 @@ Gestion des membres. `modification_level = 'ca'`
 | membre/page | login | user | all | Consultation (boutons edit/delete selon rôle) |
 | membre/view | login | user | own/all | Détail membre |
 | membre/edit | login | user (own), ca (all) | own/all | Chacun peut éditer sa propre fiche |
+| membre/photo | login | user | all | Photo d'un membre |
+| membre/signature_image | login | user (own), club-admin (all) | own/all | Image de la signature de référence |
 | membre/create | ca | ca | all | Création membre |
 | membre/delete | ca (hérité) | ca | all | Suppression |
 | membre/ajax_toggle_actif | admin | club-admin | all | Activation/désactivation |
@@ -538,6 +544,7 @@ Cartes météo.
 | meteo/edit | ca ou admin | ca | all | |
 | meteo/view | ca ou admin | ca | all | |
 | meteo/delete | ca ou admin | ca | all | |
+| meteo/card_image | login | user | all | Image déposée d'une carte de préparation des vols (nom de base seulement) |
 
 ---
 
@@ -646,8 +653,12 @@ Gestion des procédures. `modification_level = 'ca'`
 | procedures/view | ca ou admin | ca | all | Détail |
 | procedures/edit_markdown | ca ou admin | ca | all | Édition markdown |
 | procedures/attachments | ca ou admin | ca | all | Pièces jointes |
+| procedures/upload_file, procedures/delete_file | ca ou admin | ca | all | Dépôt et suppression d'un fichier joint (nom réduit à son nom de base) |
+| procedures/ajout, procedures/modifier, procedures/save_markdown | ca ou admin | ca | all | Création, modification, enregistrement du contenu |
 | procedures/delete | admin | club-admin | all | Suppression (admin seulement) |
 | procedures/create | ca (hérité) | ca | all | Création |
+| procedures/file | login | user | all | Fichier joint ou vignette : procédure publiée, ou toute procédure pour CA et admin |
+| procedures/download | login | user | all | Téléchargement d'un fichier joint, mêmes droits que file |
 
 ---
 
@@ -838,6 +849,10 @@ Gestion des vols découverte. `modification_level = 'ca'`
 | vols_decouverte/action | login | user | all | Action sur vol |
 | vols_decouverte/pre_flight | login | user | all | Pré-vol |
 | vols_decouverte/done | login | user | all | Vol terminé |
+| vols_decouverte_looks/fond | login | gestion_vd, tresorier, bureau, club-admin | all | Image du fond recto/verso d'un look de bon |
+| cartes_membre/fond | login | ca | all | Image du fond recto/verso des cartes d'une année |
+| formation_seances_theoriques/attachment_file | login | user | own/all | Pièce jointe d'une séance : participants, instructeurs, responsables |
+| parametres/image | login | lecture du paramètre (ca pour le logo du club) | all | Image d'un paramètre de type image (logo du club) ; 404 pour un autre paramètre |
 
 ---
 
@@ -971,6 +986,7 @@ API de test pour les vols planeur. **Protégée par flag `test_api`.**
 - auth (login, register, forgot_password, reset_password, activate)
 - tools (index, bye)
 - partage (upload, do_upload, delete)
+- public_files (images publiques du club, type `public` seulement)
 - coverage, tests_ciunit (outils de dev)
 
 ### user (tout utilisateur connecté)

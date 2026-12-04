@@ -2146,7 +2146,7 @@ class Paiements_en_ligne extends MY_Controller {
             if ($voucher_id > 0) {
                 $pdf_content = $this->_generate_vd_pdf($voucher_id);
                 if ($pdf_content) {
-                    $temp_file = sys_get_temp_dir() . '/vd_' . $voucher_id . '.pdf';
+                    $temp_file = gvv_tmp_path('vd_' . $voucher_id . '_' . uniqid('', true) . '.pdf');
                     file_put_contents($temp_file, $pdf_content);
                     $this->email->attach($temp_file, 'attachment',
                         'vol_decouverte_' . $voucher_id . '.pdf', 'application/pdf');
@@ -2178,11 +2178,9 @@ class Paiements_en_ligne extends MY_Controller {
             require_once(APPPATH . 'third_party/tcpdf/tcpdf.php');
 
             $obfuscated_id = transformInteger($voucher_id);
-            $tempDir       = sys_get_temp_dir();
-
             // QR code
             $qr_url  = site_url('vols_decouverte/action/' . $obfuscated_id);
-            $qr_name = $tempDir . '/qrcode_vd_' . $voucher_id . '.png';
+            $qr_name = gvv_tmp_path('qrcode_vd_' . $voucher_id . '_' . uniqid('', true) . '.png');
             QRcode::png($qr_url, $qr_name, QR_ECLEVEL_L, 10, 1);
 
             $pdf = new TCPDF('L', 'mm', 'A5', true, 'UTF-8', false);
@@ -2215,6 +2213,7 @@ class Paiements_en_ligne extends MY_Controller {
             $pdf->setPageMark();
             if (file_exists($qr_name)) {
                 $pdf->Image($qr_name, 175, 5, 30, 30, 'PNG', '', 'T', false, 300, '', false, false, 0, 'CM');
+                unlink($qr_name); // incorporé au PDF
             }
 
             // Page 2 — détails

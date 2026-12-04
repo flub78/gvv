@@ -62,9 +62,9 @@ Ces règles s'appliquent à tout code qui restaure une sauvegarde, quel que soit
 
 État actuel :
 
-* règle 1 : appliquée par la bibliothèque `Unzip` pour la base. Pour les fichiers, l'extraction repose sur GNU tar, qui refuse les entrées en `..` et retire le `/` initial ; son comportement face à une entrée de type lien symbolique reste à vérifier ;
-* règle 2 : respectée pour la base ; pour les fichiers, sans l'option de fusion, `uploads/` est vidé **avant** l'extraction, et une archive illisible le laisse vide ;
-* règle 3 : non respectée. Le zip déchiffré et les sous-répertoires extraits restent dans `uploads/restore/` jusqu'à la restauration suivante, qui n'en supprime que les fichiers de premier niveau.
+* règle 1 : appliquée par la bibliothèque `Unzip` pour la base. Pour les fichiers, l'archive est lue avant toute extraction (`Restore_workdir::valider_tar()`) et refusée si elle contient un chemin absolu, une lettre de lecteur, un segment `..` ou un lien ;
+* règle 2 : respectée pour la base et pour les fichiers : `uploads/` n'est vidé qu'après validation de l'archive, et sa copie de sécurité va dans le répertoire des sauvegardes ;
+* règle 3 : respectée. `Restore_workdir` vide le répertoire de travail (`uploads/restore/` dans le lot 1) au début de chaque restauration, et à la fin de la requête quelle qu'en soit l'issue, y compris quand une erreur affichée la termine.
 
 ## 5. Sauvegarde de la base, format 2 (cible)
 
@@ -81,6 +81,7 @@ Le format 2 ajoute à l'archive la configuration du club et ses clés de donnée
 
 * **Compatibilité descendante.** Le dump reste le seul `.sql` à la racine. Une version de GVV qui ne connaît que le format 1, et la commande `unzip -p` du §1, restaurent donc la base d'une archive au format 2 ; elles ignorent la configuration.
 * **Reconnaissance.** Une archive sans `manifeste.json` est au format 1 : la configuration en place est conservée. Un manifeste d'un format inconnu fait refuser l'archive.
+* **Club d'origine.** Le manifeste indique l'identifiant du club sauvegardé, absent pour une instance qui n'en a pas (mode historique). Une archive restaurée l'est toujours dans le club actif, quel que soit ce club d'origine. Si le club d'origine diffère du club actif, ou n'est pas indiqué alors que le club actif a un identifiant, la restauration s'arrête après la validation de l'archive et demande une confirmation explicite qui nomme les deux clubs ; c'est le cas légitime du passage d'une instance indépendante à l'hébergement commun (EF33). Une instance sans identifiant ne fait pas cette vérification. Une archive au format 1 n'a pas de manifeste : son origine ne peut pas être vérifiée (EF46).
 * **Liste fermée.** Seules sont extraites les entrées attendues : le dump, le manifeste, et dans `config/` les fichiers de configuration connus de la version de GVV. Toute autre entrée fait refuser l'archive. `club_plateforme.php`, qui définit le club sur la plateforme, n'est jamais restauré.
 * **Ordre.** Validation de l'archive, extraction dans le répertoire de travail, restauration de la base, puis remplacement du répertoire de configuration, puis vidage du répertoire de travail.
 

@@ -83,8 +83,8 @@ echo br(2);
 	#-------------------------------------------------------------------------------
 	echo heading($header, 4);
 
-	$filename = image_dir() . "avion_mois_$year.png";
-	if (file_exists($filename)) echo img($filename);
+	$filename = gvv_public_path() . "avion_mois_$year.png";
+	if (file_exists($filename)) echo img(gvv_public_url("avion_mois_$year.png") . '?t=' . filemtime($filename));
 
 	$bar = array(
 		array('label' => "CSV", 'url' => "$controller/csv_month/$year"),
@@ -117,8 +117,8 @@ echo br(2);
 	echo br() . hr();
 	echo heading($header, 4);
 
-	$filename = image_dir() . "avion_machine_$year.png";
-	if (file_exists($filename)) echo img($filename);
+	$filename = gvv_public_path() . "avion_machine_$year.png";
+	if (file_exists($filename)) echo img(gvv_public_url("avion_machine_$year.png") . '?t=' . filemtime($filename));
 
 	$bar = array(
 		array('label' => "CSV", 'url' => "$controller/csv_machine/$year"),

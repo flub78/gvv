@@ -122,7 +122,7 @@ class Maintenance_bulletins extends MY_Controller {
             return;
         }
 
-        $dirname = './uploads/documents/club/maintenance_bulletin/';
+        $dirname = gvv_upload_path('documents/club/maintenance_bulletin/');
         if (!file_exists($dirname)) {
             $old_umask = umask(0);
             @mkdir($dirname, 0777, true);
@@ -150,7 +150,7 @@ class Maintenance_bulletins extends MY_Controller {
             'pilot_login'       => null,
             'section_id'        => null,
             'machine_immat'     => $machine_immat,
-            'file_path'         => $dirname . $upload_data['file_name'],
+            'file_path'         => gvv_file_ref('uploads', $dirname . $upload_data['file_name']),
             'original_filename' => $_FILES['bulletin_file']['name'],
             'description'       => $this->input->post('description'),
             'uploaded_by'       => $this->dx_auth->get_username(),

@@ -574,6 +574,60 @@ class CryptoHelperTest extends TestCase
             }
         }
     }
+
+    /**
+     * @feature Sauvegarde et migrations
+     * Scénario: Une sauvegarde chiffrée avant le correctif reste déchiffrable
+     *   Étant donné une sauvegarde chiffrée par l'ancienne version de GVV
+     *   Et la phrase secrète qui a servi à la chiffrer
+     *   Quand l'administrateur la restaure avec la version actuelle
+     *   Alors le contenu d'origine est retrouvé à l'identique
+     */
+    public function testDecryptFile_ReadsArchiveEncryptedWithLegacyCommand()
+    {
+        $passphrase = "legacy pass 'with' \"quotes\" & spaces";
+        $content = random_bytes(2048);
+        $originalFile = tempnam(sys_get_temp_dir(), 'test_legacy_');
+        $encryptedFile = $originalFile . '.enc';
+        $decryptedFile = $originalFile . '.dec';
+
+        try {
+            file_put_contents($originalFile, $content);
+            // Commande utilisée par les versions précédentes de GVV
+            exec(sprintf(
+                'openssl enc -aes-256-cbc -pbkdf2 -salt -in %s -out %s -pass pass:%s 2>&1',
+                escapeshellarg($originalFile),
+                escapeshellarg($encryptedFile),
+                escapeshellarg($passphrase)
+            ), $out, $code);
+            $this->assertSame(0, $code, implode("\n", $out));
+
+            $this->assertTrue(decrypt_file($encryptedFile, $decryptedFile, $passphrase));
+            $this->assertSame($content, file_get_contents($decryptedFile));
+        } finally {
+            foreach (array($originalFile, $encryptedFile, $decryptedFile) as $f) {
+                if (file_exists($f)) unlink($f);
+            }
+        }
+    }
+
+    /**
+     * @feature Sauvegarde et migrations
+     * Scénario: La phrase secrète des sauvegardes n'est pas visible des autres processus
+     *   Étant donné une phrase secrète de sauvegarde configurée
+     *   Quand une sauvegarde est chiffrée ou déchiffrée
+     *   Alors la phrase secrète ne figure pas dans la ligne de commande lancée
+     */
+    public function testOpensslEncCommand_NeverContainsPassphrase()
+    {
+        foreach (array(false, true) as $decrypt) {
+            $command = openssl_enc_command($decrypt, '/x/in', '/x/out');
+            $joined = implode(' ', $command);
+            $this->assertStringNotContainsString('pass:', $joined);
+            $this->assertStringNotContainsString('env:', $joined);
+            $this->assertContains('fd:3', $command);
+        }
+    }
 }
 
 ?>

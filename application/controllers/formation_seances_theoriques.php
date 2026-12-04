@@ -42,11 +42,11 @@ class Formation_seances_theoriques extends MY_Controller {
             redirect('auth/login');
         }
 
-        // Le détail et la liste des pièces jointes sont accessibles aux participants,
+        // Le détail, la liste des pièces jointes et leurs fichiers sont accessibles aux participants,
         // le reste est réservé aux instructeurs / responsables
         $this->load->library('formation_access');
         $method = $this->router->fetch_method();
-        if (!in_array($method, array('detail', 'ajax_get_attachments'))) {
+        if (!in_array($method, array('detail', 'ajax_get_attachments', 'attachment_file'))) {
             $this->formation_access->require_view_formations_or_403();
         }
 
@@ -294,7 +294,7 @@ class Formation_seances_theoriques extends MY_Controller {
             ->result_array();
 
         foreach ($raw_attachments as &$att) {
-            $att['file_url'] = $this->_formation_attachment_url($att['file']);
+            $att['file_url'] = $this->_formation_attachment_url($att['id']);
         }
 
         $this->load->library('formation_access');
@@ -395,7 +395,7 @@ class Formation_seances_theoriques extends MY_Controller {
         }
 
         $year    = date('Y');
-        $dirname = './uploads/formation/' . $year . '/';
+        $dirname = gvv_upload_path('formation/' . $year . '/');
         if (!file_exists($dirname)) {
             mkdir($dirname, 0777, true);
             chmod($dirname, 0777);
@@ -414,7 +414,7 @@ class Formation_seances_theoriques extends MY_Controller {
         }
 
         $upload_data = $this->upload->data();
-        $file_path   = $this->_formation_relative_path($upload_data['full_path']);
+        $file_path   = $upload_data['full_path'];
 
         $this->load->library('file_compressor');
         $compression = $this->file_compressor->compress($file_path);
@@ -428,7 +428,7 @@ class Formation_seances_theoriques extends MY_Controller {
             'referenced_id'    => (int)$seance_id,
             'user_id'          => $this->dx_auth->get_username(),
             'description'      => $description,
-            'file'             => $file_path,
+            'file'             => gvv_file_ref('uploads', $file_path),
             'club'             => $this->membres_model->section_id(),
         ];
 
@@ -449,7 +449,7 @@ class Formation_seances_theoriques extends MY_Controller {
             'attachment_id' => $attachment_id,
             'description'   => $description,
             'file_name'     => basename($file_path),
-            'file_url'      => $this->_formation_attachment_url($file_path),
+            'file_url'      => $this->_formation_attachment_url($attachment_id),
         ]);
     }
 
@@ -469,7 +469,7 @@ class Formation_seances_theoriques extends MY_Controller {
             ->result_array();
 
         foreach ($attachments as &$att) {
-            $att['file_url'] = $this->_formation_attachment_url($att['file']);
+            $att['file_url'] = $this->_formation_attachment_url($att['id']);
         }
 
         $this->load->library('formation_access');
@@ -535,8 +535,9 @@ class Formation_seances_theoriques extends MY_Controller {
             return;
         }
 
-        if (!empty($attachment['file']) && file_exists($attachment['file'])) {
-            unlink($attachment['file']);
+        $file = gvv_file_path('uploads', $attachment['file']);
+        if ($file) {
+            unlink($file);
         }
 
         $this->db->where('id', (int)$attachment_id)->delete('attachments');
@@ -640,22 +641,30 @@ class Formation_seances_theoriques extends MY_Controller {
         );
     }
 
-    private function _formation_relative_path($abs_path) {
-        $doc_root = realpath('./');
-        if ($doc_root && strpos($abs_path, $doc_root) === 0) {
-            return '.' . substr($abs_path, strlen($doc_root));
-        }
-        return $abs_path;
+    private function _formation_attachment_url($attachment_id) {
+        return site_url('formation_seances_theoriques/attachment_file/' . (int) $attachment_id);
     }
 
-    private function _formation_attachment_url($file_path) {
-        if (isset($file_path[0]) && $file_path[0] === '/') {
-            $doc_root = realpath('./');
-            if ($doc_root && strpos($file_path, $doc_root) === 0) {
-                $file_path = '.' . substr($file_path, strlen($doc_root));
-            }
+    /**
+     * GET : fichier d'une pièce jointe de séance, pour ceux qui voient la
+     * séance (instructeurs, responsables, participants).
+     */
+    public function attachment_file($attachment_id) {
+        $attachment = $this->db->where('id', (int) $attachment_id)
+            ->where('referenced_table', 'formation_seances')
+            ->get('attachments')->row_array();
+        if (!$attachment) {
+            show_404();
+            return;
         }
-        return base_url() . ltrim($file_path, './');
+        $this->_check_can_view_seance(
+            $this->formation_seance_model->get_participants((int) $attachment['referenced_id']));
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', $attachment['file'])) {
+            show_404();
+            return;
+        }
+        exit;
     }
 
     private function _collect_post() {

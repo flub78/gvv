@@ -77,9 +77,9 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                     <?php if (!empty($look['fond_recto_path'])): ?>
                         <div class="mb-2 text-center">
                             <?php
-                            $recto_path = FCPATH . $look['fond_recto_path'];
-                            $recto_url  = base_url($look['fond_recto_path']);
-                            if (file_exists($recto_path)) {
+                            $recto_path = gvv_file_path('uploads', $look['fond_recto_path']);
+                            $recto_url  = site_url('vols_decouverte_looks/fond/' . (int) $look['id'] . '/recto');
+                            if ($recto_path) {
                                 $recto_url .= '?t=' . filemtime($recto_path);
                             }
                             ?>
@@ -114,9 +114,9 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                     <?php if (!empty($look['fond_verso_path'])): ?>
                         <div class="mb-2 text-center">
                             <?php
-                            $verso_path = FCPATH . $look['fond_verso_path'];
-                            $verso_url  = base_url($look['fond_verso_path']);
-                            if (file_exists($verso_path)) {
+                            $verso_path = gvv_file_path('uploads', $look['fond_verso_path']);
+                            $verso_url  = site_url('vols_decouverte_looks/fond/' . (int) $look['id'] . '/verso');
+                            if ($verso_path) {
                                 $verso_url .= '?t=' . filemtime($verso_path);
                             }
                             ?>

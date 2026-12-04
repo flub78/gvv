@@ -1216,7 +1216,7 @@ class Vols_planeur extends Gvv_Controller {
             $latest_epoch = strtotime($latest_date) + ( int ) ($latest_time * 3600);
 
             // Génération image par mois
-            $filename = image_dir() . "planeur_mois_$year.png";
+            $filename = gvv_public_path() . "planeur_mois_$year.png";
             if ($force_regeneration || no_file_or_file_too_old($filename, $latest_epoch)) {
                 $lines = $data ['per_month'];
                 add_first_row($lines, $this->title_row);
@@ -1231,7 +1231,7 @@ class Vols_planeur extends Gvv_Controller {
             }
 
             // Génération image par machine
-            $filename = image_dir() . "planeur_machine_$year.png";
+            $filename = gvv_public_path() . "planeur_machine_$year.png";
             if ($force_regeneration || no_file_or_file_too_old($filename, $latest_epoch)) {
                 machine_barchart($filename, $data ['per_machine'], $this->lang->line("gvv_vols_planeur_header_hours"));
             }
@@ -1442,7 +1442,7 @@ class Vols_planeur extends Gvv_Controller {
         $pdf->title($title1);
         $x = $pdf->GetX();
         $y = $pdf->GetY();
-        $pdf->Image(image_dir() . "planeur_machine_$year.png", $x + 10, $y, 170);
+        $pdf->Image(gvv_public_path() . "planeur_machine_$year.png", $x + 10, $y, 170);
 
         $pdf->Output('I', pdf_filename($title1));
     }

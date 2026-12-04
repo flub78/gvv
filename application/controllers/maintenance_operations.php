@@ -293,7 +293,7 @@ class Maintenance_operations extends MY_Controller {
      * @return int|false Nouvel id de document, ou false en cas d'echec
      */
     private function store_compte_rendu($previous_document_id = null) {
-        $dirname = './uploads/documents/club/maintenance_compte_rendu/';
+        $dirname = gvv_upload_path('documents/club/maintenance_compte_rendu/');
         if (!file_exists($dirname)) {
             $old_umask = umask(0);
             @mkdir($dirname, 0777, true);
@@ -319,7 +319,7 @@ class Maintenance_operations extends MY_Controller {
             'pilot_login'         => null,
             'section_id'          => null,
             'machine_immat'       => null,
-            'file_path'           => $dirname . $upload_data['file_name'],
+            'file_path'           => gvv_file_ref('uploads', $dirname . $upload_data['file_name']),
             'original_filename'   => $_FILES['compte_rendu']['name'],
             'uploaded_by'         => $this->dx_auth->get_username(),
             'file_size'           => $upload_data['file_size'] * 1024,

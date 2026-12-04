@@ -13,7 +13,7 @@ define('BASEPATH', TRUE);
 $_SERVER['REQUEST_URI'] = '/scripts/cleanup';
 require_once __DIR__ . '/../index.php';
 
-$temp_dir = './uploads/attachments/temp/';
+$temp_dir = gvv_upload_path('attachments/temp/');
 $max_age = 86400; // 24 hours in seconds
 $now = time();
 

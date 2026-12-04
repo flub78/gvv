@@ -35,7 +35,7 @@ $csrf = $this->security->get_csrf_hash()
             <td data-order="<?= htmlspecialchars((string) $nl['published_at']) ?>"><?= date_db2ht(substr((string) $nl['published_at'], 0, 10)) ?></td>
             <td class="text-end">
                 <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
-                <?php if (!empty($nl['pdf_path']) && file_exists($nl['pdf_path'])): ?>
+                <?php if (gvv_file_path('uploads', $nl['pdf_path'])): ?>
                 <a href="<?= site_url('newsletter/pdf/' . $nl['id']) ?>" target="_blank" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-file-pdf"></i> <?= $this->lang->line('newsletter_open_pdf') ?>
                 </a>

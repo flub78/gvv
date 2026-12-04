@@ -41,6 +41,17 @@ class MY_Log extends CI_Log {
 	{
 		parent::__construct();
 
+		// Sans log_path explicite, les journaux vont dans le répertoire du
+		// type « logs » du stockage centralisé (application/logs/ en mode
+		// historique). config.php n'étant pas versionné, c'est ici que le
+		// choix est fait.
+		$config =& get_config();
+		if (empty($config['log_path'])) {
+			require_once APPPATH . 'libraries/Gvv_storage.php';
+			$this->_log_path = Gvv_storage::chemin('logs');
+			$this->_enabled = is_dir($this->_log_path) && is_really_writable($this->_log_path);
+		}
+
 		$this->_levels = array(
 			'ERROR' => 1,
 			'INFO' => 2,

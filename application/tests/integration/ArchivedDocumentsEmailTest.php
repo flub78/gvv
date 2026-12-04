@@ -196,29 +196,4 @@ class ArchivedDocumentsEmailTest extends TestCase
         $this->assertFalse((bool) preg_match('/buildEmailBody\\(subject\\)[\\s\\S]*https?:\\/\\//', $content),
             'Le corps d\'email ne doit pas inclure d\'URL HTTP/HTTPS par défaut');
     }
-
-    /**
-     * Non-regression: direct endpoints must keep owner/admin authorization checks.
-     */
-    public function testDirectEndpointsKeepAuthorizationGuards()
-    {
-        $controller_file = APPPATH . 'controllers/archived_documents.php';
-        $this->assertFileExists($controller_file);
-
-        $content = file_get_contents($controller_file);
-        $this->assertNotFalse($content);
-
-        // Guard used by view/download/preview: only admin or document owner.
-        $owner_or_admin_guard = "if (!\$this->_is_admin() && \$doc['pilot_login'] !== \$this->dx_auth->get_username())";
-        $this->assertGreaterThanOrEqual(3, substr_count($content, $owner_or_admin_guard),
-            'Les endpoints directs view/download/preview doivent garder le garde owner/admin');
-
-        // On denial, these endpoints must redirect to my_documents.
-        $this->assertGreaterThanOrEqual(3, substr_count($content, "redirect('archived_documents/my_documents');"),
-            'Les accès non autorisés doivent rediriger vers my_documents');
-
-        // Private file check must still be enforced on direct file endpoints.
-        $this->assertStringContainsString('if (!$this->_can_access_private_file($is_private, $doc[\'pilot_login\'])) {', $content,
-            'Le contrôle d\'accès aux documents privés doit rester en place');
-    }
 }

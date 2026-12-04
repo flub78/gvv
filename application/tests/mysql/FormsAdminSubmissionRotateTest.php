@@ -45,12 +45,7 @@ class FormsAdminSubmissionRotateTest extends TestCase
         ));
         $this->submission_id = $this->db->insert_id();
 
-        $this->upload_dir = FCPATH . 'uploads/reponses/' . $this->form_id;
-        if (!is_dir($this->upload_dir)) {
-            $old_umask = umask(0);
-            mkdir($this->upload_dir, 0775, true);
-            umask($old_umask);
-        }
+        $this->upload_dir = rtrim(gvv_upload_path('reponses/' . $this->form_id . '/'), '/');
 
         $fixture = APPPATH . 'tests/data/attachments/images/small_receipt_scan_600x400.png';
         $this->assertFileExists($fixture);
@@ -64,7 +59,7 @@ class FormsAdminSubmissionRotateTest extends TestCase
             'stored_name'   => basename($this->file_path),
             'mime_type'     => 'image/png',
             'size_bytes'    => filesize($this->file_path),
-            'storage_path'  => 'uploads/reponses/' . $this->form_id . '/' . basename($this->file_path),
+            'storage_path'  => gvv_file_ref('uploads', $this->file_path),
         ));
         $this->file_id = $this->db->insert_id();
     }

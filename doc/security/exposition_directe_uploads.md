@@ -38,9 +38,10 @@ deux répertoires, tous deux dans la racine web :
   `backup2()`, `backup_media()` y écrivent ; `admin::restore()` la liste pour choisir
   quoi restaurer). Les archives `.zip` / `.tar.gz` et les dumps `.sql` en clair y restent
   indéfiniment. Noms prévisibles : `<nom_club>_..._<date>_migration_<n>.zip`.
-- `uploads/restore/` — zone de transit lors d'une restauration ; peut contenir un dump
-  `.sql` **déchiffré** après restauration d'une sauvegarde chiffrée, et n'est pas
-  nettoyée de façon fiable.
+- `uploads/restore/` — zone de transit lors d'une restauration ; pouvait contenir un dump
+  `.sql` **déchiffré** après restauration d'une sauvegarde chiffrée. Depuis le lot 1
+  multi-clubs, elle est vidée au début et à la fin de chaque restauration, en succès
+  comme en échec (§11).
 
 Le contenu de ces répertoires (sauvegarde complète de la base : données de tous les
 membres, empreintes de mots de passe, comptabilité) est téléchargeable sans
@@ -169,9 +170,10 @@ mv <racine_web>/uploads/restore/*.zip <racine_web>/uploads/restore/*.sql \
    <racine_web>/backups/*            /chemin/hors/racine/gvv-backups/ 2>/dev/null
 ```
 
-Note : GVV écrit ses sauvegardes dans `<racine_web>/backups/` (chemin non configurable
-sans modification de code). Videz ce répertoire régulièrement et/ou appliquez le blocage
-ci-dessous.
+Note : sans `application/config/paths.php`, GVV écrit ses sauvegardes dans
+`<racine_web>/backups/`. Videz ce répertoire régulièrement et/ou appliquez le blocage
+ci-dessous. Depuis le lot 1 multi-clubs, `paths.php` peut placer tous les fichiers du club
+hors de la racine web, après déplacement des répertoires existants (§11).
 
 ### 6.2 Serveur nginx (y compris nginx en frontal servant les statiques)
 
@@ -264,12 +266,10 @@ déjà par PHP).
 - **Principe cible** : rien sous `uploads/` ne devrait être accessible par URL directe,
   hormis une liste explicite d'actifs réellement publics. À terme, faire transiter tous
   les téléchargements par l'application.
-- **Type de fichiers acceptés à l'upload** : la liste `allowed_types` de
-  `archived_documents` autorise `html|htm`. Un fichier HTML déposé puis rendu par
-  `preview()` avec `Content-Type: text/html` et `Content-Disposition: inline` s'exécute
-  dans l'origine du site (XSS stockée). Correctif séparé, côté code : retirer `html|htm`
-  de `allowed_types` et forcer `Content-Disposition: attachment` pour tout ce qui n'est
-  pas image ou PDF.
+- **Type de fichiers acceptés à l'upload** — **corrigé** (lot 1 multi-clubs) : la liste
+  `allowed_types` de `archived_documents` autorisait `html|htm`, et `preview()` rendait un
+  fichier HTML déposé dans l'origine du site (XSS stockée). `html|htm` est retiré, et tout
+  ce qui n'est ni PDF ni image matricielle est envoyé en pièce jointe (§11).
 - **Permissions** : `uploads/` et ses sous-répertoires sont créés en `0777` par
   l'application. À restreindre.
 
@@ -324,6 +324,36 @@ base et des médias, sur les journaux et sur un `.sql`.
 - [ ] `.htaccess` de protection versionnés dans le dépôt (+ règles `.gitignore`)
 - [x] Journaux d'accès examinés ; décision de notification CNIL prise si nécessaire — installation de référence, 2026-12-01 : aucun téléchargement réussi sur `/backups/` dans les journaux conservés (un mois)
 - [x] Suivi : vignettes servies via contrôleur (`archived_documents`, `forms_admin`)
-- [ ] Suivi : `html|htm` retiré de `allowed_types` ; `backups/` hors racine web (config)
+- [x] Suivi : `html|htm` retiré de `allowed_types` ; tous les fichiers envoyés par l'application (lot 1 multi-clubs)
+- [ ] Suivi : `backups/` et `uploads/` hors racine web (`paths.php` et déplacement, lot 2 multi-clubs)
 - [x] `uploads/reponses/` protégé (2026-09-11)
 - [ ] Autres sous-répertoires `uploads/` sensibles passés en revue (`email_lists/`, `forms_submissions/`, `configuration/`)
+
+---
+
+## 11. État après le lot 1 multi-clubs (code)
+
+Le lot 1 du [plan multi-clubs](../plans/multitenant_plan.md) supprime la dépendance du
+code à l'accès direct, sans encore déplacer les fichiers :
+
+- **Plus aucune URL directe vers `uploads/`** : chaque fichier est envoyé par la route de
+  son module, après contrôle des droits, par un service unique (`File_response`) :
+  `Content-Type` explicite, affichage dans la page réservé aux PDF et aux images
+  matricielles, tout le reste en pièce jointe, `X-Content-Type-Options: nosniff`. Un test
+  garde-fou empêche le retour d'un chemin écrit en dur ou d'un envoi de fichier hors de ce
+  service.
+- **Emplacements configurables** : tous les répertoires (fichiers déposés, sauvegardes,
+  journaux, fichiers de travail, temporaires) viennent d'un point unique ; un fichier
+  `application/config/paths.php` les place hors de la racine web. Les références en base
+  sont relatives à leur répertoire, si bien qu'un déplacement ne demande aucune
+  réécriture de la base.
+- **Restauration** : répertoire de travail vidé au début et à la fin, archive de fichiers
+  refusée si elle contient un lien, un chemin absolu ou `..`, avant que les fichiers en
+  place ne soient supprimés.
+- **Phrase secrète** des sauvegardes chiffrées : transmise à `openssl` hors de la ligne de
+  commande ; elle n'apparaît plus dans la liste des processus.
+- **Fichiers temporaires** : dans le répertoire temporaire du système, jamais servis.
+
+Les règles de blocage des §6.2 à §6.5 restent nécessaires tant que les répertoires sont
+sous la racine web : le déplacement physique est le lot 2.
+
