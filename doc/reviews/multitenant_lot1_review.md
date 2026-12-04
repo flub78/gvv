@@ -70,7 +70,9 @@ Sur une instance en service, ces répertoires existent déjà, créés par l'ins
 
 ### R7 — Répertoire de travail partagé entre restauration et import OpenFlyers · faible
 
-`openflyers.php` garde en session le chemin d'un fichier de `uploads/restore/`, relu à la requête suivante. Une restauration lancée entre-temps vide ce répertoire : l'import échoue avec « fichier introuvable ». Usage concurrent improbable (mêmes administrateurs).
+`openflyers.php` garde en session le chemin d'un fichier de `uploads/restore/`, relu à la requête suivante. Une restauration lancée entre-temps vide ce répertoire : l'import échoue avec « fichier introuvable ». À l'inverse, un import OpenFlyers vide le répertoire et supprime l'archive d'une restauration en cours. Usage concurrent improbable (mêmes administrateurs).
+
+**Non corrigé (décision du 2026-12-04)** : aucun club n'utilise plus l'import OpenFlyers, qui sera déprécié ; le défaut disparaîtra avec lui.
 
 ### R8 — `attachment()` : repli sur `FCPATH` et URL non échappées · faible
 
@@ -114,7 +116,7 @@ Sans fusion, si la copie de `uploads/` dans `backups/` échouait (disque plein, 
 - [x] R4 — droits des répertoires : `02770` conservé ; groupe et setgid de la racine de données au lot 2
 - [x] R5 — copie `uploads_backup_*` supprimée après une restauration réussie
 - [x] R6 — `remove_directory()` sans suivre les liens
-- [ ] R7 — répertoire de travail propre aux imports OpenFlyers (lot 2, avec le type `tmp`)
+- [x] R7 — non corrigé : import OpenFlyers inutilisé, à déprécier
 - [x] R8 — `attachment()` : repli retiré, URL échappées, `svg` retiré des images
 - [x] R10 — restauration des fichiers sans toucher aux attributs de `uploads/` (`--no-overwrite-dir`)
 - [x] R11 — restauration des fichiers annulée si la copie de sécurité échoue
