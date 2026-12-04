@@ -406,7 +406,11 @@ Le lot 1 a mis en place l'infrastructure sans rien déplacer : sans `application
 | `tools/rclone_offsite_upload.sh` | motif des sauvegardes passé par la crontab en chemin absolu (`/home/aeroclub/gvv/backups/…`) |
 | `bin/restore_media.sh` | `uploads/` calculé depuis le répertoire du script |
 | Répertoire de travail de la restauration | `uploads/restore/` dans les deux modes (`Restore_workdir`), partagé avec l'import OpenFlyers |
-| gvv.net | dépôt servi par php-fpm (www-data), développeur dans le groupe www-data ; PHPUnit et Playwright partagent la base et liront le même `paths.php` |
+| gvv.net, serveur | Apache, PHP 8.4 en php-fpm (pool `www`, utilisateur et groupe `www-data`), sans `open_basedir` ni en php-fpm ni en ligne de commande ; développeur dans le groupe `www-data` (constaté le 2026-12-04) |
+| gvv.net, racine web | `DocumentRoot /var/www/html/gvv.net`, montage lié du dépôt `/home/frederic/git/gvv` : la racine web a deux chemins réels selon qu'on passe par le web ou par la ligne de commande ; le contrôle « hors racine web » compare la racine de données aux deux |
+| gvv.net, systèmes de fichiers | le dépôt est sur le répertoire personnel chiffré (ecryptfs), `/var/lib` sur la partition racine : le déplacement vers `/var/lib/gvv` passe par la copie vérifiée, pas par `rename()` ; 595 Go libres |
+| gvv.net, crons | crontab du développeur : `tools/autobackup_media.py` à 2 h 10, journal dans `backups/` du dépôt ; aucun cron sous `www-data`. Après déplacement, ce cron écrit sous la racine de données, accessible par le groupe `www-data` |
+| gvv.net, base et tests | PHPUnit et Playwright partagent la base et liront le même `paths.php` |
 
 ### 4.4 Étapes
 
@@ -539,7 +543,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 2
 
-- [ ] Étape 0 — cadrage, vérifications sur gvv.net
+- [x] Étape 0 — cadrage, vérifications sur gvv.net (§4.3)
 - [ ] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
 - [ ] Étape 2 — script de déplacement, `--dry-run`, `--rollback`
 - [ ] Étape 3 — répertoire de travail de la restauration sous `tmp/`
