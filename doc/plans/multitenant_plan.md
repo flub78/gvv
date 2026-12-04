@@ -20,12 +20,12 @@ La première étape sort les répertoires de travail de l'arborescence web. Elle
 
 | Lot | Contenu | Conception | État |
 |---|---|---|---|
-| **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | CD §1.6 phases 1 à 3 | détaillé (§3) |
-| 2 | Déplacement physique et opérations serveur, scripts externes | CD §1.6 phases 4 et 5, §14 | esquissé (§4) |
-| 3 | Résolution du club et isolation | §3 à §5, CD §1.4 | esquissé (§4) |
-| 4 | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | esquissé (§4) |
-| 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§4) |
-| 6 | Conversion d'une instance indépendante | §11 | esquissé (§4) |
+| **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | CD §1.6 phases 1 à 3 | fait (§3), PR #121 |
+| **2** | Déplacement physique et opérations serveur, scripts de production | CD §1.6 phases 4 et 5, §14 | détaillé (§4) |
+| 3 | Résolution du club et isolation | §3 à §5, CD §1.4 | esquissé (§5) |
+| 4 | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | esquissé (§5) |
+| 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§5) |
+| 6 | Conversion d'une instance indépendante | §11 | esquissé (§5) |
 
 Les lots 1 et 2 sont utiles seuls, aux instances indépendantes. Chaque lot est détaillé au moment où il démarre.
 
@@ -329,7 +329,7 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 - **`doc/design_notes/multitenant_detailed_design.md`** : mise à jour seulement si l'implémentation s'écarte de §1.4.
 - **`doc/features/Backup.md`** : la phrase secrète n'apparaît plus dans la liste des processus.
 - **Documentation utilisateur** : aucun changement visible attendu (mêmes écrans, mêmes vignettes, mêmes téléchargements). À confirmer au smoke test ; si un écran change, mettre à jour le guide concerné.
-- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§5).
+- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§6).
 
 ### 3.9 Critères de succès
 
@@ -367,17 +367,128 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 
 ---
 
-## 4. Lots suivants (esquisse)
+## 4. Lot 2 — Déplacement physique et opérations serveur
+
+### 4.1 Périmètre
+
+Le lot 1 a mis en place l'infrastructure sans rien déplacer : sans `application/config/paths.php`, chaque type de fichiers reste à son emplacement historique. Le lot 2 déplace réellement les fichiers sous une racine de données hors de la racine web, par une **opération serveur** facultative (PRD EF38 à EF43, conception §14, CD §1.6 phases 4 et 5). Une instance qui ne fait pas l'opération continue de fonctionner sans changement (EF40).
+
+#### Dans le périmètre
+
+- Registre des opérations serveur, état constaté sur le serveur, signalement dans GVV et en ligne de commande.
+- Opération `001_stockage_hors_racine_web` et script de déplacement, avec annulation.
+- Répertoire de travail de la restauration sous le type `tmp` en mode racine de données.
+- Commande `php index.php paths <type>` et adaptation des **scripts de production** : sauvegardes automatiques de la base et des fichiers, envoi hors site, restauration des fichiers en ligne de commande.
+- Exécution sur gvv.net.
+
+#### Hors périmètre
+
+- Scripts d'installation, de mise à jour et de développement (`install/install.sh`, `install_local_gvv.sh`, `update_gvv.sh`, `ansible/deploy.yml`, `bin/forms-push.sh`, `scripts/cleanup_temp_attachments.php`, `scripts/batch_compress_attachments.py`) : ils gardent leurs chemins historiques ; à reprendre quand l'hébergement commun en aura besoin (lots 3 à 5).
+- `GVV_TENANT` et la résolution du club (lot 3) : en lot 2, une instance n'a qu'un club, celui de `paths.php`.
+- Exécution sur les instances de production : au moment choisi par chaque opérateur, après le lot.
+
+### 4.2 Décisions (2026-12-04)
+
+| Sujet | Décision |
+|---|---|
+| Racine de données de gvv.net | `/var/lib/gvv`, club `gvvnet` ; création et groupe par sudo, à l'étape 5 |
+| Arrêt des écritures pendant le déplacement | le mode maintenance existant : paramètre `locked` de `program.php` (les non-administrateurs sont déconnectés et ne peuvent plus se connecter, message `maintenance_message`). Le script l'active et le lève ; les crons sont suspendus par l'opérateur, à qui la commande le rappelle |
+| Scripts externes | les scripts de production seulement (§4.1) |
+| Droits de la racine de données (revue du lot 1, R4) | groupe du serveur web et bit setgid posés par le script, pour que les répertoires créés en `02770` restent lisibles par le serveur web, y compris par une tâche planifiée |
+| OpenFlyers | inutilisé, à déprécier : ses fichiers suivent le répertoire de travail de la restauration sans autre adaptation (revue du lot 1, R7) |
+
+### 4.3 État des lieux
+
+| Élément | Situation |
+|---|---|
+| Mode maintenance | `locked` bloque les connexions des non-administrateurs (`DX_Auth`) ; il ne bloque ni les pages publiques (formulaires, paiements en ligne) ni les tâches planifiées |
+| `tools/autobackup.py`, `tools/autobackup_media.py` | `backups/` et `uploads/` calculés depuis le répertoire du script, ou `BACKUP_DIR` et `UPLOADS_DIR` ([Backup.md](../features/Backup.md)) |
+| `tools/rclone_offsite_upload.sh` | motif des sauvegardes passé par la crontab en chemin absolu (`/home/aeroclub/gvv/backups/…`) |
+| `bin/restore_media.sh` | `uploads/` calculé depuis le répertoire du script |
+| Répertoire de travail de la restauration | `uploads/restore/` dans les deux modes (`Restore_workdir`), partagé avec l'import OpenFlyers |
+| gvv.net | dépôt servi par php-fpm (www-data), développeur dans le groupe www-data ; PHPUnit et Playwright partagent la base et liront le même `paths.php` |
+
+### 4.4 Étapes
+
+#### Étape 0 — Cadrage (0,5 j)
+
+Suivi du lot 1 fermé ; décisions (§4.2) ; vérification sur gvv.net de l'utilisateur de php-fpm, de celui des crons, de l'`open_basedir` du pool et du système de fichiers de `/var/lib`.
+
+#### Étape 1 — Registre des opérations serveur (1,5 j)
+
+- `application/operations/001_stockage_hors_racine_web.php` : titre, explication, nature (sécurité), portée (instance), niveau de migration à partir duquel elle est proposée, commande et commande d'annulation complétées avec les valeurs de l'instance, contrôle « faite ? » (conception §14).
+- Bibliothèque qui charge le registre et constate l'état sur le serveur, jamais en base (EF42).
+- `php index.php operations` : liste des opérations à faire, code de retour non nul s'il reste une opération de sécurité.
+- Alerte Bootstrap refermable sur les pages d'administration, revenant à chaque session tant que l'opération n'est pas faite (EF41), et rappel à côté de l'état des migrations.
+
+#### Étape 2 — Script de déplacement (2,5 j)
+
+`bin/gvv_storage_move.php --root=<racine> --club=<id> [--dry-run] [--rollback]`, idempotent, selon CD §1.6 phase 4 :
+
+1. contrôles préalables : racine hors de la racine web (`realpath`), groupe du serveur web autorisé à écrire, `open_basedir`, espace libre, pas de `paths.php` vers une autre racine ;
+2. mode maintenance activé, rappel de suspendre les crons ;
+3. sauvegarde complète de la base et des fichiers par le mécanisme existant ;
+4. inventaire avant : nombre de fichiers et somme de contrôle par type, références en base qui ne pointent sur aucun fichier ;
+5. déplacement par `rename()` sur le même système de fichiers, sinon copie vérifiée puis suppression ; `uploads/restore/` vers `tmp/restore/` ; groupe et setgid sur la racine ;
+6. inventaire après, comparé ; toute différence arrête le script avant la bascule ;
+7. écriture atomique de `paths.php`, vidage de l'OPcache ;
+8. contrôle en ligne : un fichier de chaque type par le service de fichiers, `GET /uploads/…` et `GET /backups/…` en 404 ;
+9. levée du mode maintenance.
+
+`--rollback` supprime `paths.php` et replace les répertoires ; aucune donnée en base n'est modifiée dans un sens ni dans l'autre (formes historiques acceptées).
+
+#### Étape 3 — Répertoire de travail de la restauration (0,5 j)
+
+En mode racine de données, `Restore_workdir` utilise `tmp/restore/` du club ; mode historique inchangé.
+
+#### Étape 4 — Scripts de production (1,5 j)
+
+- `php index.php paths <type>` : chemin absolu d'un type pour l'instance.
+- `tools/autobackup.py`, `tools/autobackup_media.py`, `bin/restore_media.sh` obtiennent leurs répertoires par cette commande ; `BACKUP_DIR` et `UPLOADS_DIR` restent prioritaires.
+- `tools/rclone_offsite_upload.sh` : motif relatif au répertoire des sauvegardes ; la ligne de crontab documentée ne contient plus de chemin absolu sous le code.
+- La restauration des fichiers accepte les archives produites avant et après le déplacement.
+
+#### Étape 5 — Exécution sur gvv.net (1 j)
+
+Création de `/var/lib/gvv` (sudo), `--dry-run`, déplacement, suite complète et Playwright, contrôle des accès directs en 404, essai de `--rollback` puis nouveau déplacement.
+
+#### Étape 6 — Non-régression, documentation, revue (1 j)
+
+Suite complète dans les deux états (avant et après déplacement) ; documentation d'exploitation (opération, crontab, sauvegardes) ; advisory mis à jour ; `/code-review`.
+
+### 4.5 Validation et tests
+
+| Test | Ce qu'il établit |
+|---|---|
+| Registre | Le contrôle répond « non faite », puis « faite » après la commande, puis « non faite » après l'annulation, sur une arborescence temporaire ; une restauration de base ne change pas l'état |
+| `php index.php operations` | Liste et code de retour selon l'état |
+| Alerte | Affichée aux administrateurs tant que l'opération n'est pas faite, refermable pour la session |
+| Script de déplacement | Sur une arborescence temporaire : `--dry-run` ne change rien ; déplacement complet ; deuxième exécution sans effet ; inventaires identiques ; arrêt avant la bascule si un fichier manque ; `--rollback` rétablit l'état initial |
+| `php index.php paths` | Chemin historique sans `paths.php`, chemin du club avec |
+| Scripts de production | Sauvegarde de la base et des fichiers, envoi hors site (à blanc) et restauration en ligne de commande dans les deux états |
+| Playwright | Après déplacement, `GET /uploads/…` et `GET /backups/…` en 404 ; les fichiers restent servis par leurs routes |
+
+Les tests qui écrivent des fichiers créent leur propre racine temporaire et la suppriment, y compris en cas d'échec. Le test automatique de la restauration des fichiers sur un club de test reste au lot 4.
+
+### 4.6 Critères de succès
+
+- gvv.net fonctionne avec ses fichiers sous `/var/lib/gvv`, suite complète verte, accès directs en 404.
+- L'annulation ramène gvv.net à l'état historique sans perte.
+- Une instance sans l'opération ne voit qu'une alerte, et fonctionne comme avant.
+- Les sauvegardes automatiques et l'envoi hors site fonctionnent dans les deux états.
+
+### 4.7 Risques
+
+| Risque | Mitigation |
+|---|---|
+| Écriture pendant le déplacement par une page publique ou une tâche planifiée | crons suspendus par l'opérateur ; inventaires comparés, arrêt avant la bascule en cas d'écart |
+| Racine illisible par le serveur web (groupe, `open_basedir`) | contrôles préalables ; contrôle en ligne avant de lever la maintenance |
+| Crontab de production pointant sur les anciens chemins | commande `paths`, documentation de la nouvelle crontab, rappel dans l'opération |
+| Restauration de base après déplacement | état constaté sur le serveur (EF42), références historiques acceptées |
+
+## 5. Lots suivants (esquisse)
 
 Contenu tiré de la note de conception. Chaque lot sera détaillé (état des lieux, étapes, tests, critères) au moment où il démarre.
-
-### Lot 2 — Déplacement physique et opérations serveur
-
-- Registre des opérations serveur dans `application/operations/`, état constaté sur le serveur, signalement à côté de l'état des migrations (§14, EF39 à EF43).
-- Opération `001_stockage_hors_racine_web` et script `bin/gvv_storage_move.php` : contrôles préalables, inventaires avant/après, bascule atomique de `paths.php`, contrôle en ligne, `--dry-run` et `--rollback` (CD §1.6 phase 4).
-- Droits de la racine de données : l'opération lui donne le groupe du serveur web et le bit setgid, pour que les répertoires créés dessous en `02770` par `Gvv_storage`, y compris par une tâche planifiée, restent lisibles par le serveur web ; vérification en production de l'utilisateur de php-fpm et de celui de la crontab (revue du lot 1, R4).
-- Commande `php index.php paths <type>` et adaptation des scripts externes : sauvegardes automatiques, envoi hors site, restauration des médias, installation, mise à jour, Ansible (CD §1.6 phase 5).
-- Exécution sur gvv.net, puis sur les instances indépendantes au moment choisi par chaque opérateur.
 
 ### Lot 3 — Résolution du club et isolation
 
@@ -411,7 +522,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ---
 
-## 5. Suivi
+## 6. Suivi
 
 ### Lot 1
 
@@ -423,12 +534,21 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 5 — routes par champ des métadonnées (`membre/photo`, `membre/signature_image`, `attachments/file`, `configuration/file`)
 - [x] Étape 6 — compta, procédures, cartes membres, images publiques
 - [x] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou ; migration 188 (appliquée sur gvv.net le 2026-12-02 : 2 références de fonds de carte réécrites)
-- [ ] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review`
+- [x] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review` ; PR #121 fusionnée le 2026-12-04
 - [x] Advisory mis à jour (`doc/security/exposition_directe_uploads.md` §11)
+
+### Lot 2
+
+- [ ] Étape 0 — cadrage, vérifications sur gvv.net
+- [ ] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
+- [ ] Étape 2 — script de déplacement, `--dry-run`, `--rollback`
+- [ ] Étape 3 — répertoire de travail de la restauration sous `tmp/`
+- [ ] Étape 4 — `php index.php paths`, scripts de production
+- [ ] Étape 5 — exécution sur gvv.net
+- [ ] Étape 6 — non-régression, documentation, revue
 
 ### Lots suivants
 
-- [ ] Lot 2 — déplacement physique et opérations serveur
 - [ ] Lot 3 — résolution du club et isolation
 - [ ] Lot 4 — console opérateur, registre des clubs, provisionnement
 - [ ] Lot 5 — migrations, tâches planifiées et sauvegardes par club
