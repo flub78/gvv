@@ -42,6 +42,15 @@ class Migration extends CI_Controller {
         }
         $this->dx_auth->check_uri_permissions();
 
+        // Migrer la base (y compris la ramener à un niveau ancien, qui
+        // supprime des tables et des colonnes) et afficher la configuration
+        // PHP sont réservés aux administrateurs du club.
+        $this->load->library('Gvv_Authorization');
+        if (!$this->dx_auth->is_admin()
+            && !$this->gvv_authorization->has_role($this->dx_auth->get_user_id(), 'club-admin', NULL)) {
+            $this->dx_auth->deny_access();
+        }
+
         $this->load->library('Database');
         $this->load->helper('file');
         $this->load->library('migration');
