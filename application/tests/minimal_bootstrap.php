@@ -44,6 +44,7 @@ require_once APPPATH . 'helpers/bitfields_helper.php';
 require_once APPPATH . 'helpers/assets_helper.php';
 require_once APPPATH . 'helpers/log_helper.php';
 require_once APPPATH . 'helpers/crypto_helper.php';
+require_once APPPATH . 'helpers/gvv_paths_helper.php';
 require_once APPPATH . 'helpers/csv_helper.php';
 require_once APPPATH . 'helpers/markdown_helper.php';
 require_once APPPATH . 'helpers/email_helper.php';

@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-12-01. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-04. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -37,6 +37,7 @@ Modèle de fiche :
 
 | ID | Section | Suggestion | Bénéfice | Coût | Rapport | Statut |
 |---|---|---|---|---|---|---|
+| S-010 | Transverses | Refuser l'accès web à `tmp/` sous la racine du code | notes et fichiers de travail non publiés | S | élevé | proposée |
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-009 | Transverses | Journaliser les requêtes bloquées par les règles nginx de protection des fichiers | tentatives d'accès visibles en cas d'incident | S | élevé | proposée |
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | proposée |
@@ -192,6 +193,16 @@ Performances, sécurité, qualité, documentation.
 - **Coûts** : S. Modification manuelle par l'opérateur sur le serveur, hors dépôt ; volume de journal négligeable. Aucun risque fonctionnel.
 - **Rapport** : élevé.
 - **Premier pas** : modifier les deux fichiers `nginx*.conf_deny_uploads`, `nginx -t && systemctl reload nginx`, puis vérifier qu'un `curl -sI …/backups/x.zip` apparaît en 403 dans le journal.
+- **Décision** :
+
+### S-010 · Refuser l'accès web à `tmp/` sous la racine du code
+- **Statut** : proposée · **Date** : 2026-12-04 · **Origine** : revue (lot 1 multi-clubs, étape 8)
+- **Constat** : le répertoire `tmp/` à la racine du code est servi par le serveur web : sur gvv.net, `http://gvv.net/tmp/analyse-herald-2026-11-25.md` répond 200. Des notes de travail, dont des analyses de sécurité, y sont lisibles par quiconque connaît ou devine le nom.
+- **Proposition** : refuser l'accès à ce répertoire, `location ^~ /tmp/ { deny all; }` sous nginx, un `.htaccess` (`Require all denied`) sous Apache, et le mentionner dans l'avis `doc/security/exposition_directe_uploads.md` pour les autres clubs.
+- **Bénéfices** : notes et fichiers de travail non publiés.
+- **Coûts** : S. Une règle de serveur web, hors application ; aucun risque fonctionnel, l'application ne sert rien depuis `tmp/`.
+- **Rapport** : élevé.
+- **Premier pas** : ajouter la règle sur gvv.net, vérifier un 403 sur `/tmp/…`, puis vérifier si `tmp/` existe en production.
 - **Décision** :
 
 ## 7. Idées pour d'autres projets

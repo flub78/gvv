@@ -134,7 +134,7 @@ class Newsletter_importer {
             return $out;
         }
 
-        $tmp = tempnam(sys_get_temp_dir(), 'nlimp');
+        $tmp = tempnam(gvv_tmp_path(), 'nlimp');
         file_put_contents($tmp, $content);
         $zip = new ZipArchive();
         if ($zip->open($tmp) !== TRUE) {
@@ -338,6 +338,13 @@ class Newsletter_importer {
             return $result;
         }
 
+        // Référence relative au type « storage » quand la racine de la veille
+        // y est rangée (cas par défaut) ; sinon chemin absolu.
+        try {
+            $path = gvv_file_ref('storage', $path);
+        } catch (InvalidArgumentException $e) {
+            // racine de veille configurée hors du type « storage »
+        }
         $this->CI->newsletter_model->update($nl['id'], array('draft_path' => $path, 'title' => mb_substr($meta['title'], 0, 255)));
         if ($nl['status'] === Newsletter_model::STATUS_REVIEWING
             && !$this->CI->newsletter_model->transition($nl['id'], Newsletter_model::STATUS_DRAFT)) {

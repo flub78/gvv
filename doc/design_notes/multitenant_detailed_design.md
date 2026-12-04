@@ -137,7 +137,7 @@ C'est le seul réglage de l'emplacement des fichiers : aucune option de `config.
 | Historique | `<code>/uploads/documents/x.pdf` |
 | Racine de données | `<racine>/clubs/<club>/uploads/documents/x.pdf` |
 
-En mode historique, chaque type est associé à son emplacement actuel : `uploads/`, `backups/`, `application/storage/`, `application/logs/`, `tmp/`, `assets/images/`, `application/config/`. Le mode historique produit donc exactement les chemins d'aujourd'hui.
+En mode historique, chaque type est associé à son emplacement actuel : `uploads/`, `backups/`, `application/storage/`, `application/logs/`, `assets/images/`, `application/config/`. Le mode historique produit donc exactement les chemins d'aujourd'hui, à une exception près : le type `tmp` y est le répertoire temporaire du système, et non `tmp/` sous la racine du code, qui est servi par le web. Aucune route n'envoie un fichier du type `tmp`, où qu'il soit rangé.
 
 **Règles de sûreté.**
 
@@ -147,7 +147,7 @@ En mode historique, chaque type est associé à son emplacement actuel : `upload
 * `resoudre()` applique `realpath()` et vérifie que le résultat est sous la racine du type. Un lien symbolique qui sort de cette racine est refusé.
 * Les répertoires sont créés en `02770` (groupe du serveur web, bit setgid) pour rester gérables par les comptes de maintenance et les tests.
 
-**Les helpers.** Le code de l'application n'appelle pas la classe directement mais des helpers courts, dont les deux premiers sont ceux du lot 1 : `gvv_upload_path()`, `gvv_backup_path()`, `gvv_storage_path()`, `gvv_public_path()`, `gvv_tmp_path()`, `gvv_log_path()`. `config.php` prend `log_path` dans le contexte. `helloasso_log_file` et `newsletter_storage_path` deviennent des chemins relatifs au type `logs` ou `storage`.
+**Les helpers.** Le code de l'application n'appelle pas la classe directement mais des helpers courts, dont les deux premiers sont ceux du lot 1 : `gvv_upload_path()`, `gvv_backup_path()`, `gvv_storage_path()`, `gvv_public_path()`, `gvv_tmp_path()`, `gvv_log_path()`. La journalisation (`MY_Log`) prend son répertoire dans le stockage quand `log_path` est vide : `config.php` n'est pas versionné et ne peut pas porter ce choix. `helloasso_log_file` et `newsletter_storage_path` deviennent des chemins relatifs au type `logs` ou `storage`.
 
 **Les références enregistrées en base.** La forme canonique est relative à la racine du type : `documents/pilots/x/medical/y.pdf` pour le type `uploads`. Toute nouvelle écriture enregistre cette forme. `resoudre()` accepte en plus, de façon permanente, les formes historiques : `./uploads/…`, `uploads/…` et un chemin absolu contenant `/uploads/` ou `/application/storage/`. Elles restent acceptées après la migration des données (§1.6) parce qu'une sauvegarde ancienne restaurée les réintroduit.
 
@@ -270,7 +270,7 @@ Les règles `.htaccess` et nginx actuelles sont conservées : elles ne protègen
 | Isolation entre clubs | Dans le contexte d'un club, aucune référence ne résout vers le répertoire d'un autre club |
 | Migration des références | Montée puis descente : les colonnes reprennent exactement leurs valeurs d'origine ; données sauvegardées et restaurées dans le test |
 | Script de déplacement | Sur une arborescence de test temporaire : `--dry-run` ne change rien ; déplacement complet ; deuxième exécution sans effet ; `--rollback` rétablit l'état initial |
-| Garde-fou | Plus aucun `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur ni `base_url()` vers `uploads/` dans `application/`, hors tests et migrations |
+| Garde-fou | Plus aucun `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` ou `sys_get_temp_dir()` écrit en dur, `application/logs` ni `base_url()` vers `uploads/` dans `application/`, hors tests et migrations ; aucun envoi d'un fichier du type `tmp` ; `Content-Disposition` émis seulement par `File_response` et des fonctions nommées qui produisent un document à la volée |
 | Playwright, accès direct | Après déplacement, `GET /uploads/documents/…` et `GET /backups/…` répondent 404 |
 | Playwright, ligne de commande | Une tâche planifiée lancée avec `GVV_TENANT` écrit son journal dans le répertoire de son club |
 

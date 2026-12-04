@@ -122,8 +122,8 @@ class Motd extends Gvv_Controller {
      */
     private function delete_media_files($media_files) {
         foreach ($media_files as $media) {
-            $file_path = FCPATH . 'uploads/motd/' . $media['filename'];
-            if (is_file($file_path) && !@unlink($file_path)) {
+            $file_path = gvv_file_path('uploads', 'motd/' . basename($media['filename']));
+            if ($file_path !== null && !@unlink($file_path)) {
                 gvv_error("motd: failed to delete media file " . $media['filename'] . " (media #" . $media['id'] . ")");
             }
         }
@@ -261,10 +261,7 @@ class Motd extends Gvv_Controller {
             return $this->json_error($this->lang->line('motd_image_upload_error'));
         }
 
-        $upload_dir = FCPATH . 'uploads/motd/';
-        if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0775, true)) {
-            return $this->json_error($this->lang->line('motd_image_upload_error'));
-        }
+        $upload_dir = gvv_upload_path('motd/');
 
         $config = array(
             'upload_path' => $upload_dir,
@@ -335,15 +332,13 @@ class Motd extends Gvv_Controller {
             }
         }
 
-        $file_path = FCPATH . 'uploads/motd/' . $media['filename'];
-        if (!is_file($file_path)) {
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', 'motd/' . basename($media['filename']),
+                array('mime' => $media['mime_type'], 'filename' => $media['original_filename']))) {
             show_404();
             return;
         }
-
-        header('Content-Type: ' . $media['mime_type']);
-        header('Content-Length: ' . filesize($file_path));
-        readfile($file_path);
+        exit;
     }
 
     /**

@@ -419,4 +419,34 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
         $this->assertEquals(5, $found_count, 'All 5 test configurations should be in results');
     }
+
+    /**
+     * @feature Configuration
+     * Scénario: Un fichier déposé depuis la page de configuration est retrouvé
+     *   Étant donné un paramètre de configuration auquel un fichier a été joint
+     *   Quand l'application cherche ce fichier, par exemple le fond des bons de vol de découverte
+     *   Alors elle le trouve, que sa référence soit enregistrée dans la forme actuelle ou ancienne
+     *   Mais un fichier absent du serveur n'est pas proposé
+     */
+    public function testGetFile_ResolvesCurrentAndHistoricReferences()
+    {
+        $marker = 'test_get_file_' . uniqid();
+        $file = gvv_upload_path('configuration/') . $marker . '.png';
+        file_put_contents($file, 'png');
+        try {
+            $forms = array(
+                'actuelle'   => 'configuration/' . $marker . '.png',
+                'ancienne'   => './uploads/configuration/' . $marker . '.png',
+                'manquante'  => 'configuration/' . $marker . '_absent.png',
+            );
+            foreach ($forms as $suffix => $reference) {
+                $this->CI->db->insert('configuration', array('cle' => $marker . '.' . $suffix, 'valeur' => '', 'file' => $reference));
+            }
+            $this->assertSame(realpath($file), $this->configuration_model->get_file($marker . '.actuelle'));
+            $this->assertSame(realpath($file), $this->configuration_model->get_file($marker . '.ancienne'));
+            $this->assertNull($this->configuration_model->get_file($marker . '.manquante'));
+        } finally {
+            unlink($file);
+        }
+    }
 }

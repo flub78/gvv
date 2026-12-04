@@ -154,12 +154,8 @@ class Rapprochements extends MY_Controller {
      */
     public function import_releve() {
 
-        $upload_path = './uploads/restore/';
-        if (! file_exists($upload_path)) {
-            if (! mkdir($upload_path, 0755)) {
-                die("Cannot create " . $upload_path . " with proper permissions.");
-            }
-        }
+        // Répertoire de travail des restaurations, non servi par le web
+        $upload_path = gvv_upload_path('restore/');
 
         // delete all files in the uploads/restore directory
         // these files are temporary, there is no need to keep them

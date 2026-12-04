@@ -665,15 +665,12 @@ class Acceptance_admin extends Gvv_Controller {
             $filename = $file_path ? basename($file_path) : 'document.pdf';
         }
 
-        if (empty($file_path) || !file_exists($file_path)) {
+        $this->load->library('file_response');
+        if (!$file_path || !$this->file_response->send('uploads', $file_path,
+                array('filename' => $filename, 'mime' => 'application/pdf'))) {
             show_404();
             return;
         }
-
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . $filename . '"');
-        header('Content-Length: ' . filesize($file_path));
-        readfile($file_path);
         exit;
     }
 
@@ -702,15 +699,10 @@ class Acceptance_admin extends Gvv_Controller {
             return;
         }
 
-        $file_path = $item['pdf_path'];
-        if (!file_exists($file_path)) {
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', $item['pdf_path'], array('inline' => false))) {
             show_404();
-            return;
         }
-
-        $this->load->helper('download');
-        $filename = basename($file_path);
-        force_download($filename, file_get_contents($file_path));
     }
 
     // ---------------------------------------------------------------
@@ -734,8 +726,13 @@ class Acceptance_admin extends Gvv_Controller {
             return;
         }
 
-        $dir = dirname($item['pdf_path']);
-        if (strpos($dir, 'uploads/acceptances/items/') === false || !is_dir($dir)) {
+        try {
+            $ref = gvv_file_ref('uploads', $item['pdf_path']);
+        } catch (InvalidArgumentException $e) {
+            return;
+        }
+        $dir = dirname(gvv_upload_path($ref));
+        if (strpos($ref, 'acceptances/items/') !== 0 || !is_dir($dir)) {
             return;
         }
 
@@ -754,7 +751,7 @@ class Acceptance_admin extends Gvv_Controller {
      */
     private function _handle_pdf_upload($action) {
         $item_id = ($action == MODIFICATION) ? $this->input->post('original_id') : time();
-        $dirname = 'uploads/acceptances/items/' . $item_id . '/';
+        $dirname = gvv_upload_path('acceptances/items/' . (int) $item_id . '/');
 
         if (!is_dir($dirname)) {
             if (!mkdir($dirname, 0755, true)) {
@@ -787,7 +784,7 @@ class Acceptance_admin extends Gvv_Controller {
             $file_path = $compression_result['compressed_path'];
         }
 
-        return $file_path;
+        return gvv_file_ref('uploads', $file_path);
     }
 
     /**

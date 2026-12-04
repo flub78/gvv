@@ -32,10 +32,10 @@ class Attachments_model extends Common_Model {
         if ($this->section) {
             $this->db->where('sections.id', $this->section_id);
         }
-        // filter by year selected in session based on file path ./uploads/attachments/<year>/...
+        // filter by year selected in session based on file path attachments/<year>/... (canonical or ./uploads/ prefixed)
         $year = $this->session->userdata('year');
         if ($year) {
-            $this->db->like($this->table . '.file', '/attachments/' . $year . '/', 'both');
+            $this->db->like($this->table . '.file', 'attachments/' . $year . '/', 'both');
         }
  
         $query = $this->db->get();

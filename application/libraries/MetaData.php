@@ -93,6 +93,51 @@ abstract class Metadata {
      *
      * @return string[] Table names
      */
+    /**
+     * Fichier et routes d'un champ image ou upload_image. Le fichier est servi
+     * par la route de son module, qui contrôle les droits : jamais d'URL
+     * directe vers les fichiers déposés.
+     *
+     * @param string $table
+     * @param string $field
+     * @param string $value valeur enregistrée en base
+     * @param mixed  $id    clé de l'enregistrement
+     * @return array [chemin absolu vérifié ou null, URL du fichier ('' si le
+     *               champ n'a pas de route), URL de la vignette PDF ou null]
+     */
+    protected function file_field($table, $field, $value, $id) {
+        $key = rawurlencode((string) $id);
+        switch ($table . '.' . $field) {
+            case 'membres.photo':
+                $this->CI->load->model('membres_model');
+                return array(Membres_model::photo_path($value), site_url('membre/photo/' . $key), null);
+            case 'membres.signature_path':
+                return array(gvv_file_path('uploads', $value), site_url('membre/signature_image/' . $key), null);
+            case 'attachments.file':
+            case 'vue_attachments.file':
+                return array(gvv_file_path('uploads', $value), site_url('attachments/file/' . $key),
+                    site_url('attachments/thumbnail/' . $key));
+            case 'configuration.file':
+            case 'vue_configuration.file':
+                $file = gvv_file_path('uploads', $value);
+                if ($file === null) {
+                    // Valeur réduite au nom du fichier
+                    $file = gvv_file_path('uploads', 'configuration/' . basename((string) $value));
+                }
+                return array($file, site_url('configuration/file/' . $key), null);
+        }
+        return array(null, '', null);
+    }
+
+    /**
+     * Clé de l'enregistrement affiché dans le formulaire en cours, lue dans les
+     * variables de la vue ('' en création).
+     */
+    protected function form_record_id($table) {
+        $value = $this->CI->load->get_var(($table == 'membres') ? 'mlogin' : 'id');
+        return $value === null ? '' : $value;
+    }
+
     function tables_list() {
         return $this->tables;
     }
@@ -1392,39 +1437,12 @@ abstract class Metadata {
 
         } elseif ($subtype == 'image' || $subtype == 'upload_image') {
             if (!$value) return "";
-            // Use base_url() for direct file access (not through CodeIgniter router)
-            // Ensure there's a slash between base_url and path
-            $base = rtrim(base_url(), '/') . '/';
-            $url = $base . ltrim($value, './');
-            if (file_exists($value)) {
-                return attachment($id, $value, $url);
+            list($file, $url, $thumb_url) = $this->file_field($table, $field, $value, $id);
+            if ($url === '') {
+                return htmlspecialchars(basename((string) $value));
             }
-
-            // For configuration files, if the path doesn't start with "./" it might be a relative path
-            if ($table == 'vue_configuration' && $field == 'file' && !str_starts_with($value, './')) {
-                $config_value = "./uploads/configuration/" . $value;
-                if (file_exists($config_value)) {
-                    $url = $base . ltrim($config_value, './');
-                    return attachment($id, $config_value, $url);
-                }
-            }
-
-            if (file_exists($value)) {
-                return attachment($id, $value, $url);
-            }
-
-            // Try legacy location for backward compatibility
-            if ($table == 'membres' && $field == 'photo') {
-                $legacy_value = "uploads/" . basename($value);
-                if (file_exists($legacy_value)) {
-                    $url = $base . $legacy_value;
-                    return attachment($id, $legacy_value, $url);
-                }
-            }
-
-            // $img = (file_exists($filename)) ? img($filename) : '';
-            // return $img;
-            return "Error array_field($table, $field): type=$type, subtype=$subtype, value=" . $value;
+            // Fichier absent : attachment() affiche un avertissement
+            return attachment($id, $file !== null ? $file : $value, $url, $thumb_url);
         } elseif ($subtype == 'color') {
             if ($value) {
                 return '<div style="width: 20px; height: 20px; background-color: ' . $value . '; border-radius: 50%; border: 1px solid black;"></div>';
@@ -2009,82 +2027,32 @@ abstract class Metadata {
             }
 
         } elseif ($subtype == 'upload_image') {
-            // Determine the correct path for different file types
-            $filename = "";
-            if ($table == 'membres' && $field == 'photo') {
-                $filename = $value ? "uploads/photos/$value" : "";
-            } elseif ($table == 'configuration' && $field == 'file') {
-                // Configuration files store full path, use as-is if it exists
-                $filename = $value && file_exists($value) ? $value : "";
-            } elseif ($table == 'attachments' && $field == 'file') {
-                // Attachment files store full path, use as-is if it exists
-                $filename = $value && file_exists($value) ? $value : "";
-            } else {
-                $filename = $value ? "assets/uploads/$value" : "";
-            }
-            
-            // Special handling for configuration file display in forms (limit size, make clickable)
-            if ($table == 'configuration' && $field == 'file' && $filename && file_exists($filename)) {
-                $mime_type = mime_content_type($filename);
+            $img = '';
+            $id = $this->form_record_id($table);
+            list($file, $url, $thumb_url) = $value
+                ? $this->file_field($table, $field, $value, $id) : array(null, '', null);
+            if ($file !== null && $url !== '') {
+                $mime_type = (string) @mime_content_type($file);
                 if (str_starts_with($mime_type, 'image')) {
-                    // For images in configuration forms, show resized version with click to full size
-                    $url = site_url(ltrim($filename, './'));
-                    $img = '<div class="configuration-image-preview">';
-                    $img .= '<a href="' . $url . '" target="_blank" title="Cliquer pour voir en taille réelle">';
-                    $img .= '<img src="' . $url . '" alt="Configuration image" ';
-                    $img .= 'style="max-width: 640px; max-height: 480px; width: auto; height: auto; ';
-                    $img .= 'border: 1px solid #ccc; padding: 3px; cursor: pointer;" />';
-                    $img .= '</a>';
-                    $img .= '<div class="preview-help">';
-                    $img .= '<i class="fa fa-external-link"></i> Cliquer sur l\'image pour la voir en taille réelle';
-                    $img .= '</div>';
-                    $img .= '</div>' . br();
-                } else {
-                    // For non-image files, show icon/link
-                    $url = site_url(ltrim($filename, './'));
-                    $img = attachment('', $filename, $url) . br();
-                }
-            } elseif ($table == 'attachments' && $field == 'file' && $filename && file_exists($filename)) {
-                // Special handling for attachment file display
-                $mime_type = mime_content_type($filename);
-                $url = site_url(ltrim($filename, './'));
-                
-                if (str_starts_with($mime_type, 'image')) {
-                    // For images, show preview with click to full size
-                    $img = '<div class="attachment-image-preview">';
-                    $img .= '<a href="' . $url . '" target="_blank" title="Cliquer pour voir en taille réelle">';
-                    $img .= '<img src="' . $url . '" alt="Attachment image" ';
-                    $img .= 'style="max-width: 400px; max-height: 300px; width: auto; height: auto; ';
-                    $img .= 'border: 1px solid #ccc; padding: 3px; cursor: pointer;" />';
-                    $img .= '</a>';
-                    $img .= '<div class="preview-help">';
-                    $img .= '<i class="fa fa-external-link"></i> Cliquer sur l\'image pour la voir en taille réelle';
-                    $img .= '</div>';
-                    $img .= '</div>' . br();
-                } else {
-                    // For non-image files, show icon/link
-                    $img = attachment('', $filename, $url) . br();
-                }
-            } else {
-                // Default image display for other contexts
-                if ($table == 'membres' && $field == 'photo') {
-                    // Special styling for member photos in forms - constrain to container
-                    if (file_exists($filename)) {
-                        $photo_url = base_url($filename);
-                        $img = '<a href="' . $photo_url . '" target="_blank" title="Cliquer pour voir en taille réelle">' .
-                               '<img src="' . $photo_url . '" alt="Photo" style="max-width: 100%; max-height: 300px; width: auto; height: auto; border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.25rem; background-color: #f8fafc;" />' .
-                               '</a>' . br();
+                    // Aperçu cliquable, taille adaptée au formulaire
+                    if ($table == 'membres') {
+                        $size = 'max-width: 100%; max-height: 300px; width: auto; height: auto; border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.25rem; background-color: #f8fafc;';
+                    } elseif ($table == 'configuration' || $table == 'vue_configuration') {
+                        $size = 'max-width: 640px; max-height: 480px; width: auto; height: auto; border: 1px solid #ccc; padding: 3px; cursor: pointer;';
                     } else {
-                        $img = '';
+                        $size = 'max-width: 400px; max-height: 300px; width: auto; height: auto; border: 1px solid #ccc; padding: 3px; cursor: pointer;';
                     }
+                    $src = htmlspecialchars($url . '?t=' . filemtime($file));
+                    $img = '<div class="attachment-image-preview">'
+                        . '<a href="' . $src . '" target="_blank" title="Cliquer pour voir en taille réelle">'
+                        . '<img src="' . $src . '" alt="Image" style="' . $size . '" /></a>'
+                        . '<div class="preview-help"><i class="fa fa-external-link"></i> Cliquer sur l\'image pour la voir en taille réelle</div>'
+                        . '</div>' . br();
                 } else {
-                    $img = (file_exists($filename)) ? img(array(
-                        'src' => $filename,
-                        'alt' => 'Photo'
-                    )) . br() : '';
+                    $img = attachment('', $file, $url, $thumb_url) . br();
                 }
             }
-            
+
             $img .= form_hidden($field, $value);
             $attrs = array_merge($attrs, array(
                 'type' => 'file',
@@ -2429,7 +2397,7 @@ abstract class Metadata {
 
                 if ($button == $this->CI->lang->line('gvv_button_upload')) {
                     // echo "uploading $userfile to ..." . br();
-                    $config['upload_path'] = './uploads/';
+                    $config['upload_path'] = gvv_upload_path();
                     $config['allowed_types'] = 'zip|png|jpeg|jpg|gif';
                     $config['max_size'] = '4000000';
                     $config['encrypt_name'] = TRUE;

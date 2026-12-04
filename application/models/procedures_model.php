@@ -263,7 +263,7 @@ class Procedures_model extends Common_Model {
      * @return bool Succès de la création
      */
     private function create_procedure_directory($procedure_name) {
-        return $this->file_manager->ensure_directory_exists("./uploads/procedures/{$procedure_name}/");
+        return is_dir(gvv_upload_path("procedures/{$procedure_name}/"));
     }
     
     /**
@@ -273,7 +273,7 @@ class Procedures_model extends Common_Model {
      * @return bool Succès de la suppression
      */
     private function delete_procedure_directory($procedure_name) {
-        $directory_path = FCPATH . "uploads/procedures/" . $procedure_name;
+        $directory_path = Gvv_storage::racine('uploads') . '/procedures/' . $procedure_name;
         
         if (!is_dir($directory_path)) {
             return true; // Nothing to delete
@@ -349,8 +349,7 @@ class Procedures_model extends Common_Model {
      * @return bool True si le fichier existe
      */
     private function has_markdown_file($procedure_name) {
-        $file_path = "./uploads/procedures/{$procedure_name}/procedure_{$procedure_name}.md";
-        return file_exists($file_path);
+        return gvv_file_path('uploads', "procedures/{$procedure_name}/procedure_{$procedure_name}.md") !== null;
     }
     
     /**

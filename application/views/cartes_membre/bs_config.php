@@ -111,11 +111,8 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                     <?php if ($fond_recto): ?>
                         <div class="mb-2 text-center">
                             <?php
-                            $recto_path = FCPATH . 'uploads/configuration/' . basename($fond_recto);
-                            $recto_url = base_url('uploads/configuration/' . basename($fond_recto));
-                            if (file_exists($recto_path)) {
-                                $recto_url .= '?t=' . filemtime($recto_path);
-                            }
+                            // $fond_recto : chemin vérifié du fichier (get_fond_path)
+                            $recto_url = site_url('cartes_membre/fond/recto/' . (int) $year) . '?t=' . filemtime($fond_recto);
                             ?>
                             <img src="<?= $recto_url ?>"
                                  class="img-thumbnail" style="max-height:120px;"
@@ -151,11 +148,8 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                     <?php if ($fond_verso): ?>
                         <div class="mb-2 text-center">
                             <?php
-                            $verso_path = FCPATH . 'uploads/configuration/' . basename($fond_verso);
-                            $verso_url = base_url('uploads/configuration/' . basename($fond_verso));
-                            if (file_exists($verso_path)) {
-                                $verso_url .= '?t=' . filemtime($verso_path);
-                            }
+                            // $fond_verso : chemin vérifié du fichier (get_fond_path)
+                            $verso_url = site_url('cartes_membre/fond/verso/' . (int) $year) . '?t=' . filemtime($fond_verso);
                             ?>
                             <img src="<?= $verso_url ?>"
                                  class="img-thumbnail" style="max-height:120px;"

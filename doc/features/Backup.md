@@ -4,6 +4,10 @@ Il est possible de sauvegarder et restaurer la base de données.
 
 Le contenu des fichiers de sauvegarde, leur chiffrement et les règles de restauration sont décrits dans [format_sauvegarde.md](../design_notes/format_sauvegarde.md).
 
+La phrase secrète d'une sauvegarde chiffrée est transmise à `openssl` hors de la ligne de commande : elle n'apparaît pas dans la liste des processus du serveur. Le répertoire de travail d'une restauration est vidé au début et à la fin de chaque restauration, et une archive de fichiers est vérifiée avant que les fichiers en place ne soient remplacés.
+
+Les sauvegardes sont écrites dans `backups/` sous la racine de GVV, ou dans le répertoire des sauvegardes du club quand `application/config/paths.php` existe (voir `paths.example.php`). Les scripts de sauvegarde automatique ci-dessous ne lisent pas `paths.php` : dans ce cas, indiquez-leur les répertoires par les variables d'environnement `BACKUP_DIR` et `UPLOADS_DIR`.
+
 Attention une sauvegarde complète de l'environnement devrait également comprendre les fichiers de configurations, qui doivent être sauvegardés et restaurés à la main en copiant les arborescences sur un support externe. Les fichiers qui ont été chargés dans l'application (photo des pilotes, pièces jointes, etc) peuvent en revanche être sauvegardés automatiquement, voir "Sauvegarde des media" ci-dessous.
 
 ## Sauvegarde automatique
@@ -19,7 +23,7 @@ Pour lister les tâches cron :
 
 ## Sauvegarde des media
 
-All files are under gvv/uploads
+Les fichiers déposés sont sous `uploads/` (ou dans le répertoire des fichiers du club quand `paths.php` existe).
 
 Il y a des références dans la base de données sur les fichiers chargés.
 

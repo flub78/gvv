@@ -181,10 +181,7 @@ class Meteo extends Gvv_Controller {
         }
 
         if (!empty($_FILES['image_file']['name'])) {
-            $upload_dir = FCPATH . 'uploads/preparation_cards/';
-            if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0775, true)) {
-                return $this->lang->line('meteo_image_upload_error');
-            }
+            $upload_dir = gvv_upload_path('preparation_cards/');
 
             $config = array(
                 'upload_path' => $upload_dir,
@@ -199,7 +196,7 @@ class Meteo extends Gvv_Controller {
             }
 
             $uploaded = $this->upload->data();
-            $_POST['image_url'] = '/uploads/preparation_cards/' . $uploaded['file_name'];
+            $_POST['image_url'] = Preparation_cards_model::LOCAL_IMAGE_PREFIX . $uploaded['file_name'];
         }
 
         return '';
@@ -212,10 +209,7 @@ class Meteo extends Gvv_Controller {
      * @return string|false
      */
     private function store_preparation_card_image($binary, $ext) {
-        $upload_dir = FCPATH . 'uploads/preparation_cards/';
-        if (!is_dir($upload_dir) && !@mkdir($upload_dir, 0775, true)) {
-            return false;
-        }
+        $upload_dir = gvv_upload_path('preparation_cards/');
 
         $filename = 'pc_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         $full_path = $upload_dir . $filename;
@@ -223,7 +217,23 @@ class Meteo extends Gvv_Controller {
             return false;
         }
 
-        return '/uploads/preparation_cards/' . $filename;
+        return Preparation_cards_model::LOCAL_IMAGE_PREFIX . $filename;
+    }
+
+    /**
+     * Image déposée d'une carte de préparation, pour les membres connectés.
+     *
+     * @param string $filename nom du fichier
+     */
+    public function card_image($filename = '') {
+        $name = basename(rawurldecode((string) $filename));
+        $this->load->library('file_response');
+        if ($name === '' || $name === '.' || $name === '..'
+            || !$this->file_response->send('uploads', 'preparation_cards/' . $name)) {
+            show_404();
+            return;
+        }
+        exit;
     }
 
     /**

@@ -72,7 +72,7 @@ $this->lang->load('vols_decouverte');
 <?php if ($briefing): ?>
 <div class="alert alert-warning d-flex align-items-center gap-3 mb-3">
     <div>
-        <?php echo attachment($briefing['id'], $briefing['file_path'], site_url('archived_documents/preview/' . $briefing['id'])); ?>
+        <?php echo attachment($briefing['id'], $briefing['file_path'], site_url('archived_documents/preview/' . $briefing['id']), site_url('archived_documents/thumbnail/' . $briefing['id'])); ?>
     </div>
     <div class="flex-grow-1">
         <i class="fas fa-exclamation-triangle"></i>

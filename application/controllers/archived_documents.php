@@ -197,7 +197,7 @@ class Archived_documents extends Gvv_Controller {
         foreach ($documents as &$doc) {
             $preview_url = site_url('archived_documents/preview/' . $doc['id']);
             ob_start();
-            $doc['attachment_html'] = attachment($doc['id'], $doc['file_path'], $preview_url);
+            $doc['attachment_html'] = attachment($doc['id'], $doc['file_path'], $preview_url, site_url('archived_documents/thumbnail/' . $doc['id']));
             ob_end_clean();
         }
         unset($doc);
@@ -545,7 +545,7 @@ class Archived_documents extends Gvv_Controller {
         $storage_file = time() . '_' . rand(1000, 9999) . '_' . $this->_sanitize_filename($_FILES['userfile']['name']);
 
         $config['upload_path'] = $dirname;
-        $config['allowed_types'] = 'gif|jpg|jpeg|png|pdf|doc|docx|xls|xlsx|odt|ods|odp|ppt|pptx|html|htm';
+        $config['allowed_types'] = 'gif|jpg|jpeg|png|pdf|doc|docx|xls|xlsx|odt|ods|odp|ppt|pptx';
         $config['max_size'] = 10000; // 10MB
         $config['file_name'] = $storage_file;
 
@@ -601,7 +601,7 @@ class Archived_documents extends Gvv_Controller {
             'pilot_login'        => !empty($pilot_login) ? $pilot_login : null,
             'section_id'         => $section_id,
             'machine_immat'      => $machine_immat,
-            'file_path'          => $this->_to_relative_path($file_path),
+            'file_path'          => gvv_file_ref('uploads', $file_path),
             'original_filename'  => $_FILES['userfile']['name'],
             'description'        => $this->input->post('description'),
             'uploaded_by'        => $this->dx_auth->get_username(),
@@ -678,10 +678,7 @@ class Archived_documents extends Gvv_Controller {
         // Regenerate PDF thumbnail if the PDF is newer than the existing thumbnail
         $mime = !empty($doc['mime_type']) ? $doc['mime_type'] : '';
         if ($mime === 'application/pdf' && !empty($doc['file_path'])) {
-            $abs = (strpos($doc['file_path'], './') === 0)
-                ? FCPATH . substr($doc['file_path'], 2)
-                : $doc['file_path'];
-            $real = realpath($abs);
+            $real = $this->_doc_file($doc);
             if ($real) {
                 $this->load->library('pdf_thumbnail');
                 $thumb_path = $this->pdf_thumbnail->get_thumbnail_path($real);
@@ -782,7 +779,7 @@ class Archived_documents extends Gvv_Controller {
                 $storage_file = time() . '_' . rand(1000, 9999) . '_' . $this->_sanitize_filename($_FILES['userfile']['name']);
                 $config = array(
                     'upload_path'   => $dirname,
-                    'allowed_types' => 'gif|jpg|jpeg|png|pdf|doc|docx|xls|xlsx|odt|ods|odp|ppt|pptx|html|htm',
+                    'allowed_types' => 'gif|jpg|jpeg|png|pdf|doc|docx|xls|xlsx|odt|ods|odp|ppt|pptx',
                     'max_size'      => 10000,
                     'file_name'     => $storage_file,
                 );
@@ -801,7 +798,7 @@ class Archived_documents extends Gvv_Controller {
                         $this->load->library('pdf_thumbnail');
                         $this->pdf_thumbnail->generate($file_path);
                     }
-                    $update_data['file_path']         = $this->_to_relative_path($file_path);
+                    $update_data['file_path']         = gvv_file_ref('uploads', $file_path);
                     $update_data['original_filename'] = $_FILES['userfile']['name'];
                     $update_data['file_size']         = $upload_data['file_size'] * 1024;
                     $update_data['mime_type']         = $mime;
@@ -977,11 +974,12 @@ class Archived_documents extends Gvv_Controller {
         }
 
         // Delete the file
-        if (!empty($doc['file_path']) && file_exists($doc['file_path'])) {
+        $file = $this->_doc_file($doc);
+        if ($file) {
             // Delete thumbnail if exists
             $this->load->library('pdf_thumbnail');
-            $this->pdf_thumbnail->delete_thumbnail($doc['file_path']);
-            unlink($doc['file_path']);
+            $this->pdf_thumbnail->delete_thumbnail($file);
+            unlink($file);
         }
 
         // Delete from database
@@ -1036,48 +1034,21 @@ class Archived_documents extends Gvv_Controller {
             return;
         }
 
-        // Security check
-        $dtype_download = !empty($doc['document_type_id'])
-            ? $this->document_types_model->get_by_id('id', $doc['document_type_id'])
-            : null;
-        $scope = !empty($dtype_download['scope']) ? $dtype_download['scope'] : 'pilot';
-        if ($scope === 'pilot') {
-            // Personal document: admin, owner, or gestion_vd for briefing_passager
-            $is_briefing_passager = !empty($dtype_download['code']) && $dtype_download['code'] === 'briefing_passager';
-            $is_gestion_vd = has_role('gestion_vd') || has_role('pilote_vd');
-            if (!$this->_is_admin()
-                && $doc['pilot_login'] !== $this->dx_auth->get_username()
-                && !($is_gestion_vd && $is_briefing_passager)) {
-                redirect('archived_documents/my_documents');
-                return;
-            }
-        }
-        // Section/club document: accessible to any logged-in user
-        // (privacy restriction handled below by _can_access_private_file)
-
-        // Private document: bureau/strict-admin/owner only
-        $type = $dtype_download;
-        $is_private = !empty($type['is_private']);
-        if (!$this->_can_access_private_file($is_private, $doc['pilot_login'])) {
-            $this->session->set_flashdata('message', '<div class="alert alert-warning"><i class="fas fa-lock"></i> ' . $this->lang->line('archived_documents_no_file_access') . '</div>');
-            redirect('archived_documents/view/' . $id);
+        if (!$this->_check_file_access($doc)) {
             return;
         }
 
-        if (!file_exists($doc['file_path'])) {
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', $doc['file_path'],
+                array('filename' => $doc['original_filename'], 'inline' => false))) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Fichier non trouve</div>');
             redirect('archived_documents/my_documents');
-            return;
         }
-
-        // Force download
-        $this->load->helper('download');
-        force_download($doc['original_filename'], file_get_contents($doc['file_path']));
     }
 
     /**
-     * Preview/display a document inline in the browser
-     * The browser will display it if it supports the MIME type, otherwise it will offer to download.
+     * Affiche un document dans le navigateur s'il s'agit d'un PDF ou d'une
+     * image ; tout autre type est proposé en téléchargement (File_response).
      */
     function preview($id) {
         $doc = $this->gvv_model->get_by_id('id', $id);
@@ -1087,107 +1058,42 @@ class Archived_documents extends Gvv_Controller {
             return;
         }
 
-        // Security check
-        $dtype_preview = !empty($doc['document_type_id'])
-            ? $this->document_types_model->get_by_id('id', $doc['document_type_id'])
-            : null;
-        $scope = !empty($dtype_preview['scope']) ? $dtype_preview['scope'] : 'pilot';
-        if ($scope === 'pilot') {
-            // Personal document: admin, owner, or gestion_vd for briefing_passager
-            $is_briefing_passager = !empty($dtype_preview['code']) && $dtype_preview['code'] === 'briefing_passager';
-            $is_gestion_vd = has_role('gestion_vd') || has_role('pilote_vd');
-            if (!$this->_is_admin()
-                && $doc['pilot_login'] !== $this->dx_auth->get_username()
-                && !($is_gestion_vd && $is_briefing_passager)) {
-                redirect('archived_documents/my_documents');
-                return;
-            }
-        }
-        // Section/club document: accessible to any logged-in user
-        // (privacy restriction handled below by _can_access_private_file)
-
-        // Private document: bureau/strict-admin/owner only
-        $type = !empty($doc['document_type_id'])
-            ? $this->document_types_model->get_by_id('id', $doc['document_type_id'])
-            : null;
-        $is_private = !empty($type['is_private']);
-        if (!$this->_can_access_private_file($is_private, $doc['pilot_login'])) {
-            $this->session->set_flashdata('message', '<div class="alert alert-warning"><i class="fas fa-lock"></i> ' . $this->lang->line('archived_documents_no_file_access') . '</div>');
-            redirect('archived_documents/view/' . $id);
+        if (!$this->_check_file_access($doc)) {
             return;
         }
 
-        if (!file_exists($doc['file_path'])) {
+        $file = $this->_doc_file($doc);
+        if (!$file) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Fichier non trouve</div>');
             redirect('archived_documents/my_documents');
             return;
         }
 
-        $mime_type = $this->_detect_inline_mime_type($doc);
-
-        header('Content-Type: ' . $mime_type);
-        header('Content-Disposition: inline; filename="' . basename($doc['original_filename']) . '"');
-        header('Content-Length: ' . filesize($doc['file_path']));
-        readfile($doc['file_path']);
+        $this->load->library('file_response');
+        $this->file_response->send('uploads', $doc['file_path'], array(
+            'filename' => $doc['original_filename'],
+            'mime'     => $this->_detect_inline_mime_type($doc),
+        ));
         exit;
     }
 
     /**
-     * Serve the small PDF thumbnail image inline.
-     * Direct web access to uploads/documents is blocked (see uploads/documents/.htaccess),
-     * so this action is the only way for <img> tags to reach the thumbnail file.
+     * Vignette d'un document PDF, générée à la demande, avec les mêmes droits
+     * que preview() et download(). Seul moyen pour une balise <img> d'atteindre
+     * la vignette : les fichiers déposés ne sont pas servis directement.
      */
     function thumbnail($id) {
         $doc = $this->gvv_model->get_by_id('id', $id);
-
-        if (!$doc) {
+        if (!$doc || $this->_file_access($doc) !== 'ok') {
             show_404();
             return;
         }
-
-        // Security check (same rules as preview()/download())
-        $dtype = !empty($doc['document_type_id'])
-            ? $this->document_types_model->get_by_id('id', $doc['document_type_id'])
-            : null;
-        $scope = !empty($dtype['scope']) ? $dtype['scope'] : 'pilot';
-        if ($scope === 'pilot') {
-            $is_briefing_passager = !empty($dtype['code']) && $dtype['code'] === 'briefing_passager';
-            $is_gestion_vd = has_role('gestion_vd') || has_role('pilote_vd');
-            if (!$this->_is_admin()
-                && $doc['pilot_login'] !== $this->dx_auth->get_username()
-                && !($is_gestion_vd && $is_briefing_passager)) {
-                show_404();
-                return;
-            }
-        }
-
-        $is_private = !empty($dtype['is_private']);
-        if (!$this->_can_access_private_file($is_private, $doc['pilot_login'])) {
+        $this->load->library(array('pdf_thumbnail', 'file_response'));
+        $thumb = $this->pdf_thumbnail->ensure($this->_doc_file($doc));
+        if (!$thumb || !$this->file_response->send('uploads', $thumb, array('mime' => 'image/jpeg'))) {
             show_404();
             return;
         }
-
-        if (empty($doc['file_path']) || !file_exists($doc['file_path'])) {
-            show_404();
-            return;
-        }
-
-        $abs = (strpos($doc['file_path'], './') === 0)
-            ? FCPATH . substr($doc['file_path'], 2)
-            : $doc['file_path'];
-
-        $this->load->library('pdf_thumbnail');
-        $thumb_path = $this->pdf_thumbnail->get_thumbnail_path($abs);
-
-        if (!file_exists($thumb_path)) {
-            show_404();
-            return;
-        }
-
-        header('Content-Type: image/jpeg');
-        header('Content-Length: ' . filesize($thumb_path));
-        header('Cache-Control: private, max-age=86400');
-        readfile($thumb_path);
         exit;
     }
 
@@ -1197,7 +1103,7 @@ class Archived_documents extends Gvv_Controller {
      * propose a download instead of rendering the PDF in a new tab.
      */
     private function _detect_inline_mime_type($doc) {
-        $file_path = !empty($doc['file_path']) ? $doc['file_path'] : '';
+        $file_path = (string) $this->_doc_file($doc);
         $mime_type = !empty($doc['mime_type']) ? trim((string)$doc['mime_type']) : '';
 
         if ($mime_type !== '' && $mime_type !== 'application/octet-stream') {
@@ -1282,9 +1188,10 @@ class Archived_documents extends Gvv_Controller {
 
         $this->email->message(nl2br(htmlspecialchars($body)));
 
-        if (file_exists($doc['file_path'])) {
-            $mime = mime_content_type($doc['file_path']);
-            $this->email->attach($doc['file_path'], 'attachment', $doc['original_filename'], $mime);
+        $file = $this->_doc_file($doc);
+        if ($file) {
+            $mime = mime_content_type($file);
+            $this->email->attach($file, 'attachment', $doc['original_filename'], $mime);
         }
 
         gvv_info("MAIL archived_documents to=" . implode(',', $valid_recipients) . " subject=$subject");
@@ -1332,28 +1239,28 @@ class Archived_documents extends Gvv_Controller {
     }
 
     /**
-     * Get storage path for a document
+     * Get storage directory (absolute) for a document
      */
     private function _get_storage_path($document_type, $pilot_login, $section_id = null) {
-        $base = './uploads/documents/';
+        $base = 'documents/';
 
         if (!$document_type) {
             if (!empty($pilot_login)) {
-                return $base . 'pilots/' . $pilot_login . '/other/';
+                return gvv_upload_path($base . 'pilots/' . $pilot_login . '/other/');
             }
             if (!empty($section_id)) {
-                return $base . 'sections/' . $section_id . '/other/';
+                return gvv_upload_path($base . 'sections/' . $section_id . '/other/');
             }
-            return $base . 'club/other/';
+            return gvv_upload_path($base . 'club/other/');
         }
 
         if ($document_type['scope'] === 'pilot') {
-            return $base . 'pilots/' . $pilot_login . '/' . $document_type['code'] . '/';
+            return gvv_upload_path($base . 'pilots/' . $pilot_login . '/' . $document_type['code'] . '/');
         } elseif ($document_type['scope'] === 'section') {
             $section_id = $section_id ?: ($this->session->userdata('section') ?: 'default');
-            return $base . 'sections/' . $section_id . '/' . $document_type['code'] . '/';
+            return gvv_upload_path($base . 'sections/' . $section_id . '/' . $document_type['code'] . '/');
         } else {
-            return $base . 'club/' . $document_type['code'] . '/';
+            return gvv_upload_path($base . 'club/' . $document_type['code'] . '/');
         }
     }
 
@@ -1415,42 +1322,6 @@ class Archived_documents extends Gvv_Controller {
     }
 
     /**
-     * Generate PDF thumbnail on demand (AJAX endpoint)
-     */
-    function generate_thumbnail() {
-        if (!$this->dx_auth->is_logged_in()) {
-            echo json_encode(['success' => false, 'error' => 'Not authenticated']);
-            return;
-        }
-
-        $file_path = $this->input->post('file_path');
-        if (!$file_path) {
-            echo json_encode(['success' => false, 'error' => 'No file path provided']);
-            return;
-        }
-
-        // Resolve to absolute path
-        $abs = (strpos($file_path, './') === 0) ? FCPATH . substr($file_path, 2) : $file_path;
-        $real = realpath($abs);
-        $uploads_real = realpath(FCPATH . 'uploads');
-        if ($real === false || $uploads_real === false || strpos($real, $uploads_real) !== 0) {
-            echo json_encode(['success' => false, 'error' => 'Invalid file path']);
-            return;
-        }
-
-        $this->load->library('pdf_thumbnail');
-        $result = $this->pdf_thumbnail->generate($real);
-
-        if ($result['success']) {
-            $thumb_rel = dirname($file_path) . '/thumb_' . pathinfo($file_path, PATHINFO_FILENAME) . '.jpg';
-            $thumb_url = rtrim(base_url(), '/') . '/' . ltrim($thumb_rel, './');
-            echo json_encode(['success' => true, 'thumbnail_url' => $thumb_url]);
-        } else {
-            echo json_encode(['success' => false, 'error' => $result['error']]);
-        }
-    }
-
-    /**
      * Rotate a PDF or image document (admin only)
      * @param int    $id        Document ID
      * @param string $direction 'cw' (clockwise) or 'ccw' (counter-clockwise)
@@ -1478,17 +1349,8 @@ class Archived_documents extends Gvv_Controller {
         }
 
         // Resolve and validate file path (must stay within uploads/)
-        $file_path = $doc['file_path'];
-        $abs = (strpos($file_path, './') === 0) ? FCPATH . substr($file_path, 2) : $file_path;
-        $real = realpath($abs);
-        $uploads_real = realpath(FCPATH . 'uploads');
-        if ($real === false || $uploads_real === false || strpos($real, $uploads_real) !== 0) {
-            $this->session->set_flashdata('message', '<div class="alert alert-danger">Chemin de fichier invalide</div>');
-            redirect('archived_documents/view/' . $id);
-            return;
-        }
-
-        if (!file_exists($real)) {
+        $real = $this->_doc_file($doc);
+        if (!$real) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Fichier non trouvé</div>');
             redirect('archived_documents/view/' . $id);
             return;
@@ -1530,14 +1392,62 @@ class Archived_documents extends Gvv_Controller {
     }
 
     /**
-     * Convertit un chemin absolu en chemin relatif (depuis la racine web)
+     * Droit de lire le fichier d'un document (téléchargement, aperçu, vignette).
+     *
+     * Document personnel : administrateur, propriétaire, ou gestionnaire des
+     * vols de découverte pour un briefing passager. Document de section ou du
+     * club : tout utilisateur connecté. Type privé : en plus, bureau,
+     * club-admin ou propriétaire.
+     *
+     * @return string ok, denied (pas d'accès au document) ou private (pas
+     *         d'accès au fichier d'un document privé)
      */
-    private function _to_relative_path($abs_path) {
-        $doc_root = realpath('./');
-        if ($doc_root && strpos($abs_path, $doc_root) === 0) {
-            return '.' . substr($abs_path, strlen($doc_root));
+    private function _file_access($doc) {
+        $dtype = !empty($doc['document_type_id'])
+            ? $this->document_types_model->get_by_id('id', $doc['document_type_id'])
+            : null;
+        $scope = !empty($dtype['scope']) ? $dtype['scope'] : 'pilot';
+        if ($scope === 'pilot') {
+            $is_briefing_passager = !empty($dtype['code']) && $dtype['code'] === 'briefing_passager';
+            $is_gestion_vd = has_role('gestion_vd') || has_role('pilote_vd');
+            if (!$this->_is_admin()
+                && $doc['pilot_login'] !== $this->dx_auth->get_username()
+                && !($is_gestion_vd && $is_briefing_passager)) {
+                return 'denied';
+            }
         }
-        return $abs_path;
+        $is_private = !empty($dtype['is_private']);
+        if (!$this->_can_access_private_file($is_private, $doc['pilot_login'])) {
+            return 'private';
+        }
+        return 'ok';
+    }
+
+    /**
+     * Applique _file_access() pour download() et preview() : redirige avec un
+     * message si l'accès est refusé.
+     *
+     * @return bool true si l'accès est autorisé
+     */
+    private function _check_file_access($doc) {
+        $access = $this->_file_access($doc);
+        if ($access === 'denied') {
+            redirect('archived_documents/my_documents');
+            return false;
+        }
+        if ($access === 'private') {
+            $this->session->set_flashdata('message', '<div class="alert alert-warning"><i class="fas fa-lock"></i> ' . $this->lang->line('archived_documents_no_file_access') . '</div>');
+            redirect('archived_documents/view/' . $doc['id']);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Chemin absolu vérifié du fichier d'un document, ou null s'il manque.
+     */
+    private function _doc_file($doc) {
+        return gvv_file_path('uploads', isset($doc['file_path']) ? $doc['file_path'] : null);
     }
 }
 

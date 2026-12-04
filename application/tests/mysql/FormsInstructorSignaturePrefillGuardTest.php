@@ -41,9 +41,8 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
         $membre = $this->db->select('signature_path')->from('membres')->where('mlogin', $this->instructor_login)->get()->row_array();
         $this->previous_signature_path = $membre ? $membre['signature_path'] : null;
 
-        $this->signature_relpath = 'uploads/tests/sig_guard_' . uniqid() . '.png';
-        $abs_path = FCPATH . $this->signature_relpath;
-        @mkdir(dirname($abs_path), 0775, true);
+        $this->signature_relpath = 'tests/sig_guard_' . uniqid() . '.png';
+        $abs_path = gvv_upload_path('tests/') . basename($this->signature_relpath);
         file_put_contents($abs_path, 'fake-signature-bytes-for-prefill-test');
 
         $this->db->where('mlogin', $this->instructor_login)->update('membres', array('signature_path' => $this->signature_relpath));
@@ -75,14 +74,14 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
         $this->db->where('form_id', $this->form_id)->delete('form_pages');
         $this->db->where('id', $this->form_id)->delete('forms');
 
-        $abs_path = FCPATH . $this->signature_relpath;
+        $abs_path = gvv_upload_path() . $this->signature_relpath;
         if (file_exists($abs_path)) {
             unlink($abs_path);
         }
 
         // Remove the uploads/tests/ scratch directory created in setUp — @rmdir
         // is a no-op if another file is still in it, so this never destroys data.
-        @rmdir(FCPATH . 'uploads/tests');
+        @rmdir(gvv_upload_path() . 'tests');
 
         $this->db->where('mlogin', $this->instructor_login)->update('membres', array('signature_path' => $this->previous_signature_path));
     }
@@ -130,8 +129,8 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
             $this->markTestSkipped('GD extension with JPEG support is required.');
         }
 
-        $jpeg_relpath = 'uploads/tests/sig_guard_' . uniqid() . '.jpg';
-        $jpeg_abs     = FCPATH . $jpeg_relpath;
+        $jpeg_relpath = 'tests/sig_guard_' . uniqid() . '.jpg';
+        $jpeg_abs     = gvv_upload_path('tests/') . basename($jpeg_relpath);
         $im = imagecreatetruecolor(60, 20);
         imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));
         imagejpeg($im, $jpeg_abs);

@@ -118,9 +118,9 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 | U3 | `libraries/MetaData.php` rendu `image`/`upload_image` et photo membre | images pilotées par métadonnées, photos, `vue_configuration` | route générique `attachments/serve/...` **ou** délégation au contrôleur courant | selon table/champ |
 | U4 | `models/membres_model.php` (HTML photo dans la liste) | photo membre | `membre/photo/$mlogin` | connecté ; visibilité de la liste des membres |
 | U5 | `controllers/compta.php::_attachment_url()` — 3 appels | justificatifs comptables | route de prévisualisation compta | droits compta de la section |
-| U6 | `views/procedures/bs_view.php`, `views/procedures/bs_attachments.php` | vignettes et aperçus des pièces jointes de procédures | `procedures/attachment_view/$id/$file` + `.../thumb/...` (réutiliser `procedures/download`) | droits de consultation de la procédure |
-| U7 | `views/cartes_membre/bs_config.php` | fonds recto/verso de carte | `cartes_membre/fond/{recto|verso}/$annee` | admin (configuration des cartes) |
-| U8 | `controllers/vols_decouverte.php` (carrousel), `views/vols_avion/bs_statistic.php` | images publiques propres au club | `public_files/<nom>` | aucun, limité au type `public` |
+| U6 | `views/procedures/bs_view.php`, `views/procedures/bs_attachments.php` | vignettes et aperçus des pièces jointes de procédures | `procedures/file/$id/$fichier` (affichage, vignettes `thumb_*` comprises) et `procedures/download/$id/$fichier` | droits de consultation de la procédure |
+| U7 | `views/cartes_membre/bs_config.php` | fonds recto/verso de carte | `cartes_membre/fond/{recto|verso}/$annee` | CA (configuration des cartes) |
+| U8 | `controllers/vols_decouverte.php` (carrousel), `views/vols_avion/bs_statistic.php`, `views/vols_planeur/bs_statistic.php` | images publiques propres au club | `public_files/<chemin>` | aucun, limité aux images du type `public` |
 
 **Déjà servis par contrôleur — aucune modification** : `motd/media/$id`, `forms_admin/submission_file/...`, `procedures/download/...`, `archived_documents/preview|download/...`.
 
@@ -131,9 +131,14 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 | `./uploads/…` | `attachments.file`, `attachments.file_backup`, `archived_documents.file_path`, `newsletters.pdf_path` | relative au type `uploads` |
 | `uploads/…` | `form_submission_files.storage_path`, `vols_decouverte_looks.fond_recto_path`, `fond_verso_path` | relative au type `uploads` |
 | Chemin absolu | `newsletters.draft_path` | relative au type `storage` |
-| Nom seul, répertoire implicite | `membres.photo`, `procedures.markdown_file`, `email_list_external.source_file` | inchangée ; le répertoire implicite passe par les helpers |
+| `uploads/…` | `membres.signature_path` (2 lignes sur gvv.net) | relative au type `uploads` |
+| Nom seul, répertoire implicite | `membres.photo`, `email_list_external.source_file`, `motd_media.filename` (`uploads/motd/`) | inchangée ; le répertoire implicite passe par les helpers |
+| Relatif à `uploads/` | `procedures.markdown_file` (`procedures/<nom>/<nom>.md`) | déjà canonique |
+| `./uploads/…`, `uploads/…` (oubliées par la migration 187, reprises par la 188) | `configuration.file`, `configuration.valeur` des clés `carte_recto_<année>`, `carte_verso_<année>`, `carte_layout_<année>`, `vols_decouverte.pdf_path` | relative au type `uploads` |
+| `/uploads/preparation_cards/<nom>` ou URL externe | `preparation_cards.image_url` | inchangée ; l'image locale est servie par `meteo/card_image/<nom>` |
+| `./uploads/<nom>` (fichier de configuration, pas en base) | `logo_club` (`config/club.php`) | relative au type `uploads` à l'enregistrement ; la forme historique reste lue |
 
-À vérifier au cadrage : `configuration.file`, `motd_media.filename`, `acceptance_signatures.file_path`, `acceptance_items.pdf_path`, `vols_decouverte.pdf_path`, `membres.signature_path`, `events.signature_path` (vides sur gvv.net).
+Constat du cadrage (gvv.net, 2026-12-02) : `configuration.file`, `motd_media`, `acceptance_signatures`, `acceptance_items.pdf_path` sont vides. `vols_decouverte.pdf_path` (9 lignes), `membres.signature_path` (26), `events.signature_path` (2) et `attachments.file_backup` (3) contiennent la valeur parasite `0` : la migration la laisse telle quelle et les lecteurs la traitent comme une absence de fichier.
 
 #### 3.4.4 XSS stockée (O5)
 
@@ -152,15 +157,17 @@ Défaut indépendant relevé lors de la conception : `encrypt_file()` et `decryp
 
 Le mécanisme est décrit en conception détaillée §1.4. Résumé de ce que le lot 1 met en place :
 
-- **Pointeur** `application/config/paths.php`, non versionné (`paths.example.php` versionné). Il renvoie un tableau `data_root` + `club`. Absent : mode historique. Il ne contient aucun secret.
-- **`Gvv_storage`**, chargeable avant CodeIgniter (`config.php` en a besoin pour `log_path`). C'est la seule classe qui connaît l'arborescence :
+- **Pointeur** `application/config/paths.php`, non versionné (`paths.example.php` versionné). Il renvoie un tableau `data_root` + `club`. Absent : mode historique. Il ne contient aucun secret. Dans ce lot, `club` est obligatoire quand le pointeur existe ; son absence (hébergement commun) relève du lot 3.
+- **`Gvv_storage`**, chargeable avant CodeIgniter (la journalisation en a besoin). C'est la seule classe qui connaît l'arborescence :
   - `chemin(type, relatif)` ;
+  - `canonique(type, référence)`, forme canonique d'une référence, sans accès disque (utilisée par la migration des références) ;
   - `resoudre(type, référence)`, qui accepte la forme canonique et les formes historiques, applique `realpath()` et vérifie que le résultat reste sous la racine du type ;
   - types en liste fermée (`uploads`, `backups`, `storage`, `public`, `tmp`, `logs`, `config`), relatif contenant `..`, octet nul ou `/` initial refusé, identifiant de club validé ;
   - répertoires créés en `02770`.
 - **Helpers** (`helpers/gvv_paths_helper.php`, autoload) : `gvv_upload_path()`, `gvv_backup_path()`, `gvv_storage_path()`, `gvv_public_path()`, `gvv_tmp_path()`, `gvv_log_path()`.
-- **Mode historique**, sans pointeur : `uploads/`, `backups/`, `application/storage/`, `assets/images/`, `tmp/`, `application/logs/`, `application/config/` sous la racine du code. Ce sont les chemins actuels.
-- **`File_response`** : seule brique qui envoie un fichier au navigateur, appelée après le contrôle des droits par le contrôleur du module. Elle résout par `Gvv_storage::resoudre()`, renvoie 404 si le fichier est absent, et émet les en-têtes : `Content-Type` explicite ; `inline` seulement pour `image/*` et `application/pdf`, sinon `attachment` ; `Cache-Control: private` ; `ETag` sur `filemtime+size` avec réponse `304`.
+- **Mode historique**, sans pointeur : `uploads/`, `backups/`, `application/storage/`, `assets/images/`, `application/logs/`, `application/config/` sous la racine du code, qui sont les chemins actuels ; le type `tmp` est le répertoire temporaire du système, hors de l'arborescence servie par le web.
+- **Fichiers temporaires jamais servis** : aucune route n'envoie un fichier du type `tmp`, où que ce type soit rangé ; un fichier temporaire est supprimé par la requête qui l'a créé.
+- **`File_response`** : seule brique qui envoie un fichier au navigateur, appelée après le contrôle des droits par le contrôleur du module. Elle résout par `Gvv_storage::resoudre()` ; si le fichier est absent, elle n'envoie rien et le contrôleur répond (404 ou message). En-têtes : `Content-Type` explicite ; `inline` seulement pour `application/pdf` et les images matricielles (pas SVG), sinon `attachment` et `application/octet-stream` ; `X-Content-Type-Options: nosniff` ; `Cache-Control: private` ; `ETag` sur `filemtime+size` avec réponse `304`.
 - **Helper `attachment()`** : signature étendue `attachment($id, $filename, $url = "", $thumb_url = null)`. Plus aucune URL construite avec `base_url()`.
 
 ### 3.6 Étapes
@@ -184,59 +191,73 @@ Indépendantes du reste, à faire en premier.
 #### Étape 2 — Stockage centralisé (1 j)
 
 - `Gvv_storage`, `paths.example.php`, entrée `.gitignore` pour `paths.php`, `gvv_paths_helper.php` dans l'autoload.
-- `config.php` : `log_path` obtenu du stockage.
+- Journaux : `config.php` n'étant pas versionné, c'est `MY_Log` qui prend le répertoire du type `logs` quand `log_path` est vide (cas de toutes les instances). Un `log_path` explicite reste prioritaire.
 - **Validation** : tests §3.7.2 ; suite complète inchangée (aucun appelant encore modifié).
 
 #### Étape 3 — Références en base (1,5 j) ⭐
 
 Livrée tôt parce qu'elle corrige déjà un défaut : le chemin absolu de `newsletters.draft_path` empêche de restaurer la veille sur un autre serveur.
 
-- Tous les lecteurs des colonnes du §3.4.3 passent par `Gvv_storage::resoudre()`, et tous les écrivains enregistrent la forme canonique. Cela doit précéder la migration : un lecteur qui utiliserait encore la valeur brute ne trouverait plus le fichier.
-- Migration CodeIgniter qui réécrit en forme canonique les valeurs reconnues et liste les autres dans son journal. La descente rétablit exactement les valeurs d'origine. Mise à jour de `config/migration.php`.
+- Tous les lecteurs des colonnes du §3.4.3 passent par `Gvv_storage::resoudre()`, et tous les écrivains enregistrent la forme canonique. Cela doit précéder la migration : un lecteur qui utiliserait encore la valeur brute ne trouverait plus le fichier. Les helpers `gvv_file_path(type, référence)` (chemin vérifié ou `null` pour une référence vide, `0`, invalide ou un fichier absent) et `gvv_file_ref(type, chemin)` servent de point d'entrée ; `acceptance_items.pdf_path` suit la même règle.
+- Les URL directes qui subsistaient jusqu'aux étapes 4 à 6 passaient toutes par `gvv_upload_url()`, transitoire, supprimé à l'étape 6.
+- Migration `187_references_fichiers_relatives` : réécrit en forme canonique les valeurs reconnues et liste les autres dans son journal. Les valeurs d'origine sont gardées dans `migration_187_references`, que la descente utilise pour les rétablir exactement ; une valeur écrite après la montée reçoit à la descente le préfixe historique de sa colonne. Mise à jour de `config/migration.php`.
 - **Tests** : §3.7.3.
 
 #### Étape 4 — Documents archivés et XSS (1,5 j) ⭐
 
 Livre O4 et O5.
 
-- `archived_documents/thumbnail/$id` : sert `thumb_*.jpg` via `File_response`, après `_can_access_private_file()` + contrôle propriétaire/CA (mêmes règles que `preview()`).
-- `attachment()` : paramètre `$thumb_url`. Les vues `bs_my_documents.php`, `bs_view.php`, `bs_pending.php`, `bs_uploadView.php` (briefing passager) et `archived_documents.php::page()` passent `site_url('archived_documents/thumbnail/'.$id)`.
-- `generate_thumbnail()` (AJAX) renvoie l'URL de la route ; `bs_pdf_thumbnails_js.php` adapté.
-- `preview()` : `inline` seulement pour image/PDF, sinon `attachment` + `application/octet-stream`.
-- `allowed_types` : retirer `html|htm`.
-- Chemins de `archived_documents.php` via les helpers.
+- **`File_response`** (§3.5) créée ; `preview()` l'utilise.
+- **Vignettes servies par route.** `Pdf_thumbnail::ensure()` génère la vignette si elle manque ou si le PDF est plus récent ; `File_response` l'envoie, après le contrôle des droits. Routes : `archived_documents/thumbnail/$id` (mêmes droits que `preview()` et `download()`, regroupés dans `_file_access()`), `attachments/thumbnail/$id` (bureau, comme la liste des justificatifs), `forms_admin/submission_file_thumbnail` (déjà en place, génère désormais à la demande).
+- **`attachment($id, $fichier, $url, $thumb_url)`** n'a plus de route par défaut : sans `$thumb_url`, un PDF est représenté par une icône. Le défaut pointait vers `archived_documents/thumbnail/<id>` avec l'identifiant du justificatif (vignette 404 ou vignette d'un autre document, constaté à l'étape 3). Les vues des documents archivés, du briefing passager et la liste des justificatifs (`MetaData`) passent leur route.
+- **Génération par chemin supprimée.** Les deux `generate_thumbnail()` (documents archivés, justificatifs), qui traitaient tout fichier de `uploads/` désigné par son chemin sans vérifier les droits, sont retirées avec `bs_pdf_thumbnails_js.php`. Le script de `bs_footer.php` charge une à une les vignettes manquantes par leur route (`data-thumb-url`).
+- **`preview()`** passe par `File_response` : un document ni PDF ni image matricielle (HTML, SVG…) est téléchargé au lieu d'être affiché.
+- **`allowed_types`** sans `html|htm` (création et remplacement du fichier).
 - **Tests** : §3.7.4.
 
 #### Étape 5 — Rendu générique piloté par les métadonnées (2 j)
 
-- Route générique `attachments/serve` (ou délégation) pour les cas `image`/`upload_image` de `MetaData.php` : photos de membres, `vue_configuration`, fichiers de configuration. Contrôle d'accès par table/champ, en réutilisant la visibilité existante ; photo de membre = connecté + droit de voir la fiche.
-- `MetaData.php` et `membres_model.php` n'émettent plus d'URL directe ; la photo passe par `membre/photo/$mlogin`.
-- Chemins de `membre.php` et `MetaData.php` via les helpers.
+- **Délégation par champ** plutôt qu'une route générique : `MetaData::file_field()` associe chaque champ `image`/`upload_image` à la route de son module, qui contrôle les droits et envoie le fichier par `File_response`. Un champ sans route n'affiche que le nom du fichier.
+
+  | Champ | Route | Droits |
+  |---|---|---|
+  | `membres.photo` | `membre/photo/$mlogin` | utilisateur connecté (comme les fiches des membres) |
+  | `membres.signature_path` | `membre/signature_image/$mlogin` | le membre lui-même, club-admin |
+  | `attachments.file`, `vue_attachments.file` | `attachments/file/$id`, vignette `attachments/thumbnail/$id` | bureau |
+  | `configuration.file`, `vue_configuration.file` | `configuration/file/$id` | club-admin |
+
+- `MetaData.php` (affichage en table et en formulaire) et `membres_model.php` (liste des membres) n'émettent plus d'URL directe. En formulaire, la clé de l'enregistrement est lue dans les variables de la vue.
+- `Membres_model::photo_path()` trouve une photo dans `photos/` ou à son emplacement le plus ancien ; `membre.php` (dépôt, suppression, fiche PDF) et le formulaire de signature passent par les helpers et les routes.
 - **Tests** : §3.7.5.
 
-#### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j)
+#### Étape 6 — Comptabilité, procédures, cartes membres, images publiques (2,5 j) ✅
 
-- **Compta** (U5) : route de prévisualisation des justificatifs ; `_attachment_url()` renvoie la route. Chemins de `compta.php` et `rapprochements.php`.
-- **Procédures** (U6) : `procedures/attachment_view` + `.../thumb`, en réutilisant `procedures/download`. Vues `bs_view.php`, `bs_attachments.php`. Chemins de `procedures_model.php` et `procedures.php`.
-- **Cartes membres** (U7) : `cartes_membre/fond/{recto|verso}/$annee` (admin). Chemins de `cartes_membre.php` et `cartes_membre_model.php`.
-- **Images publiques du club** (U8) : contrôleur `public_files`, sans authentification, limité au type `public`. Carrousel des vols de découverte et avion du mois.
+- **Compta** (U5) : `compta/attachment_file/$id` et `compta/attachment_thumbnail/$id`, avec les droits de `get_attachments_section()` (bureau, trésorier, titulaire d'un des comptes de l'écriture) ; `_attachment_url()` renvoie la route et `get_attachments_section()` passe la route de vignette à `attachment()`. Les répertoires de `compta.php` et `rapprochements.php` viennent de `gvv_upload_path()`.
+- **Procédures** (U6) : `procedures/file/$id/$fichier` affiche un fichier joint ou sa vignette, `procedures/download` le télécharge ; tous deux avec les droits de `view()` (procédure publiée, ou CA et administrateur) et un nom de fichier réduit à son nom de base. La gestion (création, modification, contenu, fichiers joints : `ajout`, `modifier`, `edit_markdown`, `save_markdown`, `attachments`, `upload_file`, `delete_file`) était ouverte à tout membre connecté : elle est réservée au CA, et `delete_file` réduit lui aussi le nom à son nom de base. `File_manager` et `procedures_model.php` prennent leurs chemins dans les helpers.
+- **Cartes membres** (U7) : `cartes_membre/fond/{recto|verso}/$annee` (CA). Fonds et mises en page enregistrés en forme canonique, lus par `gvv_file_path()` ; la photo passe par `Membres_model::photo_path()`.
+- **Images publiques du club** (U8) : contrôleur `public_files` (route `public_files/<chemin>`), sans authentification, limité aux images du type `public` ; helper `gvv_public_url()`. Carrousel des vols de découverte et graphiques des statistiques avion et planeur (générés dans `gvv_public_path()`).
+- **Derniers appelants de `gvv_upload_url()`**, supprimé : pièces jointes des séances théoriques (`formation_seances_theoriques/attachment_file/$id`, droits de `detail()`), fonds des looks de bons VD (`vols_decouverte_looks/fond/$id/{recto|verso}`, droits VD complets), signatures dans la vue d'une soumission (`forms_admin/submission_file`).
 - **Tests** : §3.7.5.
 
-#### Étape 7 — Chemins restants : journaux, veille, temporaires, divers (2 j)
+#### Étape 7 — Chemins restants : journaux, veille, temporaires, divers (2 j) ✅
 
-- **Journaux** : `current_logfile()`, `helloasso_log_file`, lecture des journaux dans `admin.php`.
-- **Veille** : `Newsletter_files` prend sa racine dans `gvv_storage_path('newsletter/')` ; `newsletter_storage_path` devient relatif.
-- **Temporaires** : tous les `/tmp/…` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid()`). `uploads/restore/` reste au même endroit dans ce lot ; son passage dans `tmp/restore/` se fait au déplacement physique (lot 2).
-- **Restauration** : le répertoire de travail est vidé après chaque restauration, en succès comme en échec (archive copiée, zip déchiffré, sous-répertoires extraits) ; la restauration des fichiers ne vide plus `uploads/` avant d'avoir validé l'archive ([format_sauvegarde.md](../design_notes/format_sauvegarde.md) §4, règles 2 et 3).
-- **Divers** : fichiers restants du §3.4.1, dont `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`) et `config/attachments.php`.
+- **Journaux** : `current_logfile()` (`log_path` de la configuration, sinon type `logs`), journaux HelloAsso dans `gvv_log_path()` (`helloasso_log_file` devient un nom de fichier), consultation et téléchargement des journaux dans `admin.php` (téléchargement par `File_response`).
+- **Veille** : `Newsletter_files` prend sa racine dans `gvv_storage_path()` ; `newsletter_storage_path` devient relatif au type `storage` (défaut `newsletter/`, une valeur historique absolue reste acceptée).
+- **Temporaires** : tous les `/tmp/…`, `tempnam()` et `sys_get_temp_dir()` passent par `gvv_tmp_path()`, avec des noms non prévisibles (`uniqid('', true)`) ; chaque fichier temporaire (QR codes, PDF intermédiaires, copies, archives) est supprimé par la requête qui l'a créé. En mode historique, le type `tmp` est le répertoire temporaire du système (décision du 2026-12-02 : `tmp/` sous la racine du code est servi par le web). Le répertoire de travail des restaurations reste `uploads/restore/` dans ce lot (bibliothèque `Restore_workdir`, aussi utilisée par les imports OpenFlyers) ; son passage dans le type `tmp` se fait au déplacement physique (lot 2).
+- **Restauration** : `Restore_workdir` vide le répertoire de travail au début et à la fin de chaque restauration, en succès comme en échec, y compris quand une erreur affichée termine la requête ; la restauration des fichiers valide l'archive (lisible, sans lien, sans chemin absolu ni `..`) avant de vider `uploads/`, et la copie de sécurité des fichiers en place va dans `gvv_backup_path()` ([format_sauvegarde.md](../design_notes/format_sauvegarde.md) §4, règles 1 à 3). Sauvegardes de la base et des fichiers envoyées par `File_response`.
+- **Envois de fichiers restants** : la veille (`newsletter.php`, `newsletter_admin.php` ; un SVG n'est affiché que sous une politique de sécurité qui interdit tout script), les acceptations (`acceptance.php`, `acceptance_admin.php`), les réponses aux formulaires (`forms_admin.php`, plus aucun `image/*` affiché d'office), les bons de vol de découverte (`print_vd`), les médias des messages du jour (`motd/media`) envoient leurs fichiers par `File_response`. Nouvelles routes : `meteo/card_image/<nom>` (images des cartes de préparation, membres connectés) et `parametres/image/<clé>` (logo du club, pour qui peut lire le paramètre).
+- **Références de configuration et bons VD** : `configuration.php`, le logo du club (`parametres.php`) et les bons VD enregistrent des références canoniques ; la migration 188 reprend `configuration.file`, les fonds et mises en page de cartes de membre (`configuration.valeur`) et `vols_decouverte.pdf_path`, oubliés par la migration 187, avec le même mécanisme (valeurs d'origine conservées pour la descente). La forme historique reste lue.
+- **Divers** : `admin.php`/`Database.php` (`getcwd().'/backups/'` → `gvv_backup_path()`), `config/attachments.php` (chemins relatifs aux fichiers déposés), `scripts/cleanup_temp_attachments.php`, `openflyers.php`, `email_lists`, `motd`, `meteo`.
 - **Validation** : test garde-fou §3.7.6 ; `php -l` sur tous les fichiers modifiés.
 
 #### Étape 8 — Non-régression, documentation, revue (1,5 j)
 
-- Suite complète `./run-all-tests.sh --coverage` en mode historique, puis une seconde fois avec un `paths.php` pointant vers une racine temporaire préparée par les tests (§3.7.6).
-- Smoke test Playwright (§3.7.7).
-- Documentation (§3.8).
-- `/code-review` du diff complet ; corrections.
+- **Deux modes** : suite complète en mode historique, puis avec un `paths.php` pointant vers une racine temporaire (§3.7.6). Les tests qui écrivaient leurs fixtures à un chemin historique écrit en dur obtiennent désormais leurs chemins du stockage centralisé ; le journal du jour créé par la suite de tests reste inscriptible par le serveur web.
+- **Playwright** : `uploads-serving-smoke.spec.js` (§3.7.7) ; `migration-test.spec.js` (descente de dix versions, remontée, restauration) passe.
+- **Défauts trouvés et corrigés** : descente de migration à travers 188 et 187 (classe déclarée deux fois : mécanisme commun dans `libraries/Migration_references_fichiers.php`) ; protection `.htaccess` du répertoire de travail des restaurations supprimée par son vidage.
+- **Documentation** (§3.8).
+- **`/code-review`** : [revue du lot 1](../reviews/multitenant_lot1_review.md). Corrigés : fond des bons VD ignoré après la migration 188 (`configuration_model::get_file()` résout la référence) ; `Forms_file_storage` sous `Gvv_storage` ; téléchargement des documents archivés et des éléments à accepter, images et modèle PDF des formulaires envoyés par `File_response` ; garde-fou étendu à `readfile`, `fpassthru`, `force_download` ; liens non suivis par le vidage de `uploads/` ; nom de fichier UTF-8 (RFC 6266). Droits des répertoires créés (R4) : `02770` conservé, règle de groupe reportée au lot 2. Copie de sécurité des fichiers supprimée après une restauration réussie (R5). Restent ouverts dans la revue des points mineurs.
+- **Tests qui lisent le code source** : remplacés par des tests HTTP (règle de `doc/todo.md`, Dette technique) pour le contrôle de propriété des justificatifs (`ComptaAttachmentsAuthorizationTest` → `ModuleFileRoutesTest`) et pour les droits sur les fichiers des documents archivés (`ArchivedDocumentsThumbnailAccessTest`) ; l'ancienne assertion de `ArchivedDocumentsEmailTest` est retirée.
 
 **Total estimé : ~13 j** (hors aléas). Les étapes 0, 3 et 4 sont livrables et déployables séparément.
 
@@ -246,7 +267,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.1 Mesures immédiates (Étape 0)
 
-- `CryptoHelperTest` complété :
+- `CryptoHelperTest` complété (la phrase secrète passe sur le descripteur 3, `-pass fd:3`, en PHP comme dans les scripts) :
   - chiffrer puis déchiffrer redonne le contenu d'origine ;
   - un fichier chiffré par l'ancienne méthode se déchiffre avec la nouvelle ;
   - la commande construite ne contient pas la phrase secrète.
@@ -262,38 +283,41 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 #### 3.7.3 Références en base (Étape 3)
 
 - Résolution : chaque forme historique observée et la forme canonique désignent le même fichier.
-- Migration : montée puis descente sur des lignes de test créées par le test ; les valeurs reprennent exactement leur état d'origine. Les lignes préexistantes sont sauvegardées et restaurées à l'identique.
+- Migration (`ReferencesFichiersMigrationTest`) : montée puis descente sur des lignes de test créées par le test ; les valeurs reprennent exactement leur état d'origine. Les lignes préexistantes et la table de sauvegarde de la migration sont photographiées et restaurées à l'identique, que la base soit déjà migrée ou non. Une sauvegarde antérieure restaurée sans effacer la base, puis remise à jour, repasse la migration sans erreur ; la remise en état du test tient aussi quand la migration échoue.
 - Restauration d'une sauvegarde antérieure à la migration : les fichiers restent accessibles.
 
 #### 3.7.4 Documents archivés (Étape 4)
 
-- `ArchivedDocumentsThumbnailAccessTest` :
-  - propriétaire → vignette 200, `image/jpeg` ;
+- `ArchivedDocumentsThumbnailAccessTest` (HTTP, suite mysql) :
+  - propriétaire → vignette 200, `image/jpeg`, générée à la demande ; 304 sur `If-None-Match` ;
   - autre pilote non admin → refus ;
-  - document privé, non bureau → refus ;
-  - `preview()` d'une pièce ni image ni PDF → en-tête `attachment` ;
-  - dépôt d'un `.html` refusé avec un message d'erreur.
+  - document privé : refus hors bureau, vignette pour le bureau ;
+  - `preview()` d'une pièce ni image ni PDF → `attachment`, `application/octet-stream`, `nosniff` ; un PDF reste `inline` ;
+  - dépôt d'un `.html` refusé avec un message d'erreur ;
+  - vignette d'un justificatif : bureau oui, simple membre non ;
+  - génération d'une vignette par chemin de fichier → 404.
 
 #### 3.7.5 Rendu générique, compta, procédures, cartes, images publiques (Étapes 5 et 6)
 
-- `MemberPhotoServeTest` : photo accessible connecté, 404 sans photo, refus non authentifié.
-- Rendu `MetaData` d'un champ `image` : la sortie ne contient plus d'URL directe vers `uploads/`.
-- `ProcedureAttachmentAccessTest`, `ComptaAttachmentAccessTest`, `CarteFondAccessTest` : accès autorisé selon les droits du module, refus sinon, refus d'un nom de fichier sortant du répertoire.
-- `PublicFilesTest` : une image publique est servie sans authentification ; un fichier d'un autre type est refusé.
+- `MetadataFileRoutesTest` (HTTP, suite mysql) : photo d'un membre visible connecté, refusée sans connexion, 404 sans photo ; signature visible du membre et de l'administrateur seulement ; justificatif réservé au bureau ; fiche d'un membre et liste des justificatifs sans lien direct vers `uploads/`.
+- `ModuleFileRoutesTest` (HTTP, suite mysql) : justificatif d'une écriture vu par le titulaire du compte (et sa vignette) et le bureau, refusé à un autre membre ; fichier d'une procédure publiée vu d'un membre, d'une procédure en préparation réservé au CA, téléchargement proposé en pièce jointe, nom de fichier sortant du répertoire refusé ; gestion des fichiers d'une procédure réservée au CA, suppression hors du répertoire sans effet ; fond de carte réservé au CA ; image publique servie sans authentification, fichier qui n'est pas une image et chemin sortant du type `public` refusés.
 
 #### 3.7.6 Non-régression transverse
 
-- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests et migrations, `'./uploads/'`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `APPPATH.'storage`, `application/logs` dans un chemin, ou une URL `base_url()` vers `uploads/`.
+- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests, migrations, bibliothèques tierces et `Gvv_storage`, un en-tête `Content-Disposition`, un `readfile`, `fpassthru` ou `force_download` ailleurs que dans `File_response` (exceptions nommées par fonction : documents générés à la volée, exports, `tfpdf::Output`), `'./uploads/'`, `FCPATH` suivi de `uploads` sur la même ligne, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `sys_get_temp_dir()`, `APPPATH.'storage` ou `'logs'`, `application/logs` dans un chemin, une URL `base_url()` vers `uploads/`, ou un envoi d'un fichier du type `tmp`. Une configuration non versionnée est remplacée par son modèle `*.example.php`.
+- `RestoreWorkdirTest` : archive ordinaire acceptée ; archive avec `..`, lien ou illisible refusée ; répertoire de travail vidé au début et à la fin.
+- `ReferencesFichiersConfigurationMigrationTest` (suite mysql) : migration 188 montée puis descendue, paramètre ordinaire non touché, état de la base rétabli.
+- `ModuleFileRoutesTest` : images des cartes de préparation réservées aux membres connectés ; logo du club refusé à un simple membre, paramètre non image jamais servi.
 - Suite complète en mode historique, puis avec une racine temporaire. Tests existants à surveiller : liste de la conception détaillée §1.7 (dont `FormsFileStorageTest`, `AttachmentStorageFeatureTest`, `ArchivedDocumentsVisibilityTest`, `ProceduresIntegrationTest`, `CartesMemberModelTest`, `LogHelperTest`, `DatabaseRestoreTest`, `CryptoHelperTest`).
 - Couverture ≥ baseline.
 
 #### 3.7.7 Smoke test Playwright
 
-Scénario `uploads_serving.spec`, plus les smoke tests existants listés dans la conception détaillée §1.7 :
+Scénario `uploads-serving-smoke.spec.js`, plus les smoke tests existants listés dans la conception détaillée §1.7 :
 
 1. pilote → `archived_documents/my_documents` : la vignette d'un PDF s'affiche (route `thumbnail/<id>` = 200) ;
-2. admin → `archived_documents/page` : idem sur la liste ;
-3. liste des membres : la photo d'un membre s'affiche ;
+2. admin → documents d'un pilote (`archived_documents/pilot_documents/<login>`) : idem ;
+3. fiche d'un membre : sa photo s'affiche ;
 4. page publique des vols de découverte : le carrousel s'affiche ;
 5. accès direct `GET /uploads/documents/<chemin>` → 403 (règles intérimaires toujours actives).
 
@@ -351,6 +375,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 - Registre des opérations serveur dans `application/operations/`, état constaté sur le serveur, signalement à côté de l'état des migrations (§14, EF39 à EF43).
 - Opération `001_stockage_hors_racine_web` et script `bin/gvv_storage_move.php` : contrôles préalables, inventaires avant/après, bascule atomique de `paths.php`, contrôle en ligne, `--dry-run` et `--rollback` (CD §1.6 phase 4).
+- Droits de la racine de données : l'opération lui donne le groupe du serveur web et le bit setgid, pour que les répertoires créés dessous en `02770` par `Gvv_storage`, y compris par une tâche planifiée, restent lisibles par le serveur web ; vérification en production de l'utilisateur de php-fpm et de celui de la crontab (revue du lot 1, R4).
 - Commande `php index.php paths <type>` et adaptation des scripts externes : sauvegardes automatiques, envoi hors site, restauration des médias, installation, mise à jour, Ansible (CD §1.6 phase 5).
 - Exécution sur gvv.net, puis sur les instances indépendantes au moment choisi par chaque opérateur.
 
@@ -377,7 +402,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - Une entrée cron par tâche, passant par l'orchestrateur (§10, EF3).
 - Sauvegardes et envoi hors site par club, rétention et surveillance par dossier (§10, EF29, EF30).
 - Clé de sauvegarde par club et chiffrement des sauvegardes automatiques (§10, EF35 à EF37) ; écran de consultation et de téléchargement de la clé de sauvegarde par l'administrateur du club (§5, EF36).
-- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php` ; format 2 de la sauvegarde de la base : manifeste, répertoire de configuration du club, clés comprises, liste fermée d'entrées, compatibilité avec les versions qui ne connaissent que le format 1 ; anciennes sauvegardes acceptées (§5, EF44, EF45, [format_sauvegarde.md](../design_notes/format_sauvegarde.md) §5). Utile aussi aux instances indépendantes.
+- Clés de données (HelloAsso, Agenda) regroupées dans `cles_donnees.php` ; format 2 de la sauvegarde de la base : manifeste avec le club d'origine, confirmation explicite avant de restaurer la sauvegarde d'un autre club, répertoire de configuration du club, clés comprises, liste fermée d'entrées, compatibilité avec les versions qui ne connaissent que le format 1 ; anciennes sauvegardes acceptées (§5, EF44 à EF46, [format_sauvegarde.md](../design_notes/format_sauvegarde.md) §5). Utile aussi aux instances indépendantes.
 
 ### Lot 6 — Conversion d'une instance indépendante
 
@@ -389,16 +414,16 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 1
 
-- [ ] Étape 0 — ~~règle nginx `/backups/` en production~~ (fait, 2026-12-01) ; phrase secrète hors de la ligne de commande
-- [ ] Étape 1 — cadrage, colonnes à vérifier, inventaire des tests
-- [ ] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path`
-- [ ] Étape 3 — lecteurs et écrivains des références, migration des références
-- [ ] Étape 4 — `archived_documents/thumbnail`, `attachment($thumb_url)`, `generate_thumbnail`, `preview()` durci, `allowed_types` sans `html`
-- [ ] Étape 5 — route générique des métadonnées + `membre/photo`
-- [ ] Étape 6 — compta, procédures, cartes membres, images publiques
-- [ ] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou
+- [x] Étape 0 — ~~règle nginx `/backups/` en production~~ (fait, 2026-12-01) ; phrase secrète hors de la ligne de commande
+- [x] Étape 1 — cadrage, colonnes à vérifier (§3.4.3), inventaire des tests. Couverture non mesurable sur le poste (Xdebug absent) : la référence est la suite complète verte
+- [x] Étape 2 — `Gvv_storage`, `paths.php`, helpers, `log_path` (via `MY_Log`)
+- [x] Étape 3 — lecteurs et écrivains des références, migration 187 (appliquée sur gvv.net le 2026-12-02 : 1006 références réécrites)
+- [x] Étape 4 — `File_response`, vignettes par route, `attachment()` sans défaut, `generate_thumbnail` retirés, `preview()` durci, `allowed_types` sans `html`
+- [x] Étape 5 — routes par champ des métadonnées (`membre/photo`, `membre/signature_image`, `attachments/file`, `configuration/file`)
+- [x] Étape 6 — compta, procédures, cartes membres, images publiques
+- [x] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou ; migration 188 (appliquée sur gvv.net le 2026-12-02 : 2 références de fonds de carte réécrites)
 - [ ] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review`
-- [ ] Advisory mis à jour
+- [x] Advisory mis à jour (`doc/security/exposition_directe_uploads.md` §11)
 
 ### Lots suivants
 

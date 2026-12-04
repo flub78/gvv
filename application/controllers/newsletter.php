@@ -34,18 +34,18 @@ class Newsletter extends MY_Controller {
             show_404();
             return;
         }
-        $path = $newsletter['pdf_path'];
-        // Vérifier que le fichier est dans le répertoire uploads/newsletters/
-        $real      = realpath($path);
-        $real_base = realpath('./uploads/newsletters/');
-        if (!$real || !$real_base || strpos($real, $real_base) !== 0 || !file_exists($real)) {
+        // Vérifier que le fichier est dans le répertoire des PDF de la veille
+        $real      = gvv_file_path('uploads', $newsletter['pdf_path']);
+        $real_base = realpath(gvv_upload_path('newsletters/'));
+        if (!$real || !$real_base || strpos($real, $real_base . '/') !== 0) {
             show_404();
             return;
         }
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . basename($real) . '"');
-        header('Content-Length: ' . filesize($real));
-        readfile($real);
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', $real, array('mime' => 'application/pdf'))) {
+            show_404();
+            return;
+        }
         exit;
     }
 

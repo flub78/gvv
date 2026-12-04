@@ -58,7 +58,7 @@ $this->lang->load('archived_documents');
                 </td>
                 <td>
                     <?php $preview_url = site_url('archived_documents/preview/' . $doc['id']); ?>
-                    <?= attachment($doc['id'], $doc['file_path'], $preview_url) ?>
+                    <?= attachment($doc['id'], $doc['file_path'], $preview_url, site_url('archived_documents/thumbnail/' . $doc['id'])) ?>
                 </td>
                 <td><?= date('d/m/Y', strtotime($doc['uploaded_at'])) ?></td>
                 <td>
@@ -137,4 +137,3 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
-<?php $this->load->view('archived_documents/bs_pdf_thumbnails_js'); ?>

@@ -553,7 +553,7 @@ class Form_submissions_model extends CI_Model {
             return false;
         }
 
-        $path = FCPATH . ltrim((string) $file['storage_path'], '/');
+        $path = (string) gvv_file_path('uploads', $file['storage_path']);
         if (is_file($path)) {
             @unlink($path);
         }
@@ -649,7 +649,7 @@ class Form_submissions_model extends CI_Model {
         $CI->load->library('pdf_thumbnail');
 
         foreach ($files as $file) {
-            $path = FCPATH . ltrim((string) $file['storage_path'], '/');
+            $path = (string) gvv_file_path('uploads', $file['storage_path']);
             if (is_file($path)) {
                 if ($file['widget_name'] === 'uploaded_response') {
                     $CI->pdf_thumbnail->delete_thumbnail($path);

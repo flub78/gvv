@@ -5,7 +5,8 @@
  */
 
 // === Temporary Upload Settings ===
-$config['temp_upload_path'] = './uploads/attachments/temp/';
+// Chemins relatifs au répertoire des fichiers déposés (gvv_upload_path())
+$config['temp_upload_path'] = 'attachments/temp/';
 $config['temp_file_lifetime'] = 86400; // 24 hours
 $config['max_pending_files_per_session'] = 20;
 $config['max_temp_storage_mb'] = 500;
@@ -42,7 +43,7 @@ $config['compression'] = [
 
 // === Batch Compression Settings ===
 $config['batch_compression_chunk_size'] = 100;
-$config['batch_compression_temp_backup'] = './uploads/attachments/_batch_backup/';
+$config['batch_compression_temp_backup'] = 'attachments/_batch_backup/';
 $config['batch_compression_log_detail'] = 'full'; // 'full' or 'summary'
 
 /* End of file attachments.php */

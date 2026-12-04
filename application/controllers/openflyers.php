@@ -83,12 +83,9 @@ class OpenFlyers extends MY_Controller {
      * Import a CSV journal 
      */
     public function import_operations() {
-        $upload_path = './uploads/restore/';
-        if (! file_exists($upload_path)) {
-            if (! mkdir($upload_path, 0755)) {
-                die("Cannot create " . $upload_path . " with proper permissions.");
-            }
-        }
+        // Répertoire de travail des restaurations : le fichier importé y reste
+        // jusqu'à l'import suivant (son chemin est gardé en session)
+        $upload_path = gvv_upload_path('restore/');
 
         // delete all files in the uploads/restore directory
         // these files are temporary, there is no need to keep them
@@ -221,12 +218,9 @@ class OpenFlyers extends MY_Controller {
      * Import les soldes en CSV
      */
     public function import_soldes($compare = false) {
-        $upload_path = './uploads/restore/';
-        if (! file_exists($upload_path)) {
-            if (! mkdir($upload_path)) {
-                die("Cannot create " . $upload_path);
-            }
-        }
+        // Répertoire de travail des restaurations : le fichier importé y reste
+        // jusqu'à l'import suivant (son chemin est gardé en session)
+        $upload_path = gvv_upload_path('restore/');
 
         $compare_date = $this->input->post('import_date');
         if (!$compare_date) {

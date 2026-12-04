@@ -351,7 +351,7 @@ class Parametres extends MY_Controller {
             return NULL;
         }
         $this->load->library('upload', array(
-            'upload_path'   => './uploads/',
+            'upload_path'   => gvv_upload_path(),
             'allowed_types' => 'jpg|jpeg|gif|png',
             'max_size'      => '500',
             'encrypt_name'  => TRUE,
@@ -361,7 +361,30 @@ class Parametres extends MY_Controller {
             return NULL;
         }
         $uploaded = $this->upload->data();
-        return './uploads/' . $uploaded['file_name'];
+        return gvv_file_ref('uploads', $uploaded['full_path']);
+    }
+
+    /**
+     * Image d'un paramètre de type image (logo du club), pour qui peut lire
+     * ce paramètre.
+     *
+     * @param string $field nom de champ du paramètre (clé, « . » remplacé par « __ »)
+     */
+    public function image($field = '') {
+        $key = str_replace('__', '.', (string) $field);
+        $def = $this->parametres_store->definition($key);
+        if (!$def || $def['type'] !== 'image' || !$this->parametres_store->can_read($key)) {
+            show_404();
+            return;
+        }
+        $current = $this->parametres_store->get($key);
+        $this->load->library('file_response');
+        if ((string) $current['value'] === ''
+            || !$this->file_response->send('uploads', (string) $current['value'])) {
+            show_404();
+            return;
+        }
+        exit;
     }
 
     /**

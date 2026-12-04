@@ -145,7 +145,7 @@ class Attachments extends Gvv_Controller {
         // Sanitize section name for use as directory name (remove spaces and special chars)
         $section_name = $this->sanitize_filename($section_name);
 
-        $dirname = './uploads/attachments/' . $year . '/' . $section_name . '/';
+        $dirname = gvv_upload_path('attachments/' . $year . '/' . $section_name . '/');
         if (!file_exists($dirname)) {
             // Create directory with full permissions
             $old_umask = umask(0);
@@ -206,18 +206,19 @@ class Attachments extends Gvv_Controller {
             if ($compression_result['success']) {
                 // Compression succeeded
                 $compressed_path = $compression_result['compressed_path'];
-                $_POST['file'] = $this->_to_relative_path($compressed_path);
+                $file_path = $compressed_path;
+                $_POST['file'] = gvv_file_ref('uploads', $compressed_path);
 
                 // Original file is already replaced by compressed version (in-place compression)
                 log_message('info', "File compressed successfully: " . basename($compressed_path));
             } else {
                 // Compression skipped or failed - use original file
-                $_POST['file'] = $this->_to_relative_path($file_path);
+                $_POST['file'] = gvv_file_ref('uploads', $file_path);
                 log_message('info', "Compression skipped: " . $compression_result['error']);
             }
 
             // Generate PDF thumbnail if applicable
-            $final_file_path = $_POST['file'];
+            $final_file_path = $file_path;
             $mime = mime_content_type($final_file_path);
             if ($mime === 'application/pdf') {
                 $this->load->library('pdf_thumbnail');
@@ -234,12 +235,13 @@ class Attachments extends Gvv_Controller {
 
             if ($initial_id) {
                 $initial_elt = $this->gvv_model->get_by_id('id', $initial_id);
-                if (!empty($initial_elt['file']) && file_exists($initial_elt['file'])) {
+                $old_file = $initial_elt ? gvv_file_path('uploads', $initial_elt['file']) : null;
+                if ($old_file) {
                     // Delete old thumbnail if it exists
                     $this->load->library('pdf_thumbnail');
-                    $this->pdf_thumbnail->delete_thumbnail($initial_elt['file']);
+                    $this->pdf_thumbnail->delete_thumbnail($old_file);
                     // Delete old file
-                    unlink($initial_elt['file']);
+                    unlink($old_file);
                 }
             }
 
@@ -258,76 +260,62 @@ class Attachments extends Gvv_Controller {
         }
 
         $elt = $this->gvv_model->get_by_id('id', $id);
+        $file = $elt ? gvv_file_path('uploads', $elt['file']) : null;
 
-        if (!empty($elt['file']) && file_exists($elt['file'])) {
+        if ($file) {
             // Delete thumbnail if it exists
             $this->load->library('pdf_thumbnail');
-            $this->pdf_thumbnail->delete_thumbnail($elt['file']);
+            $this->pdf_thumbnail->delete_thumbnail($file);
             // Delete file
-            unlink($elt['file']);
+            unlink($file);
         }
 
         parent::delete($id);
     }
 
     /**
-     * Generate PDF thumbnail on demand (AJAX endpoint)
-     * Used for existing PDFs that don't have thumbnails yet
+     * Fichier d'un justificatif, affiché s'il s'agit d'un PDF ou d'une image,
+     * téléchargé sinon. Réservé à ceux qui voient la liste des justificatifs
+     * (bureau).
      *
-     * @param string $file_path Base64 encoded file path
+     * @param int $id identifiant du justificatif
      */
-    function generate_thumbnail() {
-        // Only allow authenticated users
-        if (!$this->dx_auth->is_logged_in()) {
-            echo json_encode(['success' => false, 'error' => 'Not authenticated']);
+    function file($id = 0) {
+        if (!has_role('bureau')) {
+            show_404();
             return;
         }
-
-        $file_path = $this->input->post('file_path');
-        if (!$file_path) {
-            echo json_encode(['success' => false, 'error' => 'No file path provided']);
+        $attachment = $this->gvv_model->get_by_id('id', (int) $id);
+        $this->load->library('file_response');
+        if (!$attachment || !$this->file_response->send('uploads', (string) $attachment['file'])) {
+            show_404();
             return;
         }
-
-        // Security: ensure the file is within uploads directory
-        $real_path = realpath($file_path);
-        $uploads_path = realpath('./uploads');
-        if ($real_path === false || strpos($real_path, $uploads_path) !== 0) {
-            echo json_encode(['success' => false, 'error' => 'Invalid file path']);
-            return;
-        }
-
-        // Check if file exists and is a PDF
-        if (!file_exists($file_path)) {
-            echo json_encode(['success' => false, 'error' => 'File not found']);
-            return;
-        }
-
-        $mime = mime_content_type($file_path);
-        if ($mime !== 'application/pdf') {
-            echo json_encode(['success' => false, 'error' => 'Not a PDF file']);
-            return;
-        }
-
-        // Generate thumbnail
-        $this->load->library('pdf_thumbnail');
-        $result = $this->pdf_thumbnail->generate($file_path);
-
-        if ($result['success']) {
-            // Return the thumbnail URL
-            $base = rtrim(base_url(), '/') . '/';
-            $thumb_url = $base . ltrim($result['thumbnail_path'], './');
-            echo json_encode([
-                'success' => true,
-                'thumbnail_url' => $thumb_url
-            ]);
-        } else {
-            echo json_encode([
-                'success' => false,
-                'error' => $result['error']
-            ]);
-        }
+        exit;
     }
+
+    /**
+     * Vignette d'un justificatif PDF, générée à la demande. Réservée à ceux qui
+     * voient la liste des justificatifs (bureau).
+     *
+     * @param int $id identifiant du justificatif
+     */
+    function thumbnail($id = 0) {
+        if (!has_role('bureau')) {
+            show_404();
+            return;
+        }
+        $attachment = $this->gvv_model->get_by_id('id', (int) $id);
+        $file = $attachment ? gvv_file_path('uploads', $attachment['file']) : null;
+        $this->load->library(array('pdf_thumbnail', 'file_response'));
+        $thumb = $file ? $this->pdf_thumbnail->ensure($file) : null;
+        if (!$thumb || !$this->file_response->send('uploads', $thumb, array('mime' => 'image/jpeg'))) {
+            show_404();
+            return;
+        }
+        exit;
+    }
+
     /**
      * Un test pour les invocations CLI
      * current status:
@@ -380,11 +368,8 @@ class Attachments extends Gvv_Controller {
             return;
         }
 
-        $file_path = $elt['file'];
-        $abs = (strpos($file_path, './') === 0) ? FCPATH . substr($file_path, 2) : $file_path;
-        $real = realpath($abs);
-        $uploads_real = realpath(FCPATH . 'uploads');
-        if ($real === false || $uploads_real === false || strpos($real, $uploads_real) !== 0) {
+        $real = gvv_file_path('uploads', $elt['file']);
+        if ($real === null) {
             $msg = 'Chemin de fichier invalide';
             if ($is_ajax) {
                 header('Content-Type: application/json');
@@ -409,7 +394,7 @@ class Attachments extends Gvv_Controller {
         }
 
         $mime = @mime_content_type($real);
-        $tmp_base = sys_get_temp_dir() . '/gvv_rotate_' . uniqid();
+        $tmp_base = gvv_tmp_path('gvv_rotate_' . uniqid('', true));
 
         if ($mime === 'application/pdf') {
             $qpdf = trim(@shell_exec('which qpdf 2>/dev/null'));
@@ -510,17 +495,6 @@ class Attachments extends Gvv_Controller {
         } else {
             redirect('attachments/page');
         }
-    }
-
-    /**
-     * Convertit un chemin absolu en chemin relatif (depuis la racine web)
-     */
-    private function _to_relative_path($abs_path) {
-        $doc_root = realpath('./');
-        if ($doc_root && strpos($abs_path, $doc_root) === 0) {
-            return '.' . substr($abs_path, strlen($doc_root));
-        }
-        return $abs_path;
     }
 
     public function message($to = 'World') {

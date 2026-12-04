@@ -142,7 +142,7 @@ class Pdf_thumbnail
     {
         if (!$this->pdftoppm_path) return null;
 
-        $prefix = sys_get_temp_dir() . '/pdf_thumb_' . uniqid();
+        $prefix = gvv_tmp_path('pdf_thumb_' . uniqid('', true));
         $cmd = sprintf(
             '%s -r 72 -jpeg -f 1 -l 1 %s %s 2>&1',
             escapeshellcmd($this->pdftoppm_path),
@@ -164,7 +164,7 @@ class Pdf_thumbnail
 
     private function try_convert($pdf_path)
     {
-        $temp_file = sys_get_temp_dir() . '/pdf_thumb_' . uniqid() . '.jpg';
+        $temp_file = gvv_tmp_path('pdf_thumb_' . uniqid('', true)) . '.jpg';
         $cmd = sprintf(
             '%s -density 72 -thumbnail %dx%d -background white -alpha remove -flatten %s[0] %s 2>&1',
             escapeshellcmd($this->convert_path),
@@ -185,7 +185,7 @@ class Pdf_thumbnail
 
     private function try_ghostscript($pdf_path)
     {
-        $temp_file = sys_get_temp_dir() . '/pdf_thumb_' . uniqid() . '.jpg';
+        $temp_file = gvv_tmp_path('pdf_thumb_' . uniqid('', true)) . '.jpg';
         $cmd = sprintf(
             '%s -dNOPAUSE -dBATCH -dSAFER -dQUIET -dFirstPage=1 -dLastPage=1 ' .
             '-sDEVICE=jpeg -dJPEGQ=85 -r72 -dPDFFitPage -g%dx%d ' .
@@ -285,6 +285,27 @@ class Pdf_thumbnail
     // -------------------------------------------------------------------------
     // Public utilities
     // -------------------------------------------------------------------------
+
+    /**
+     * Vignette d'un PDF, générée si elle manque ou si le PDF est plus récent.
+     *
+     * @param string $pdf_path chemin absolu vérifié du PDF
+     * @return string|null chemin de la vignette, null si elle ne peut être produite
+     */
+    public function ensure($pdf_path)
+    {
+        if (!$pdf_path || !is_file($pdf_path)) {
+            return null;
+        }
+        $thumb_path = $this->get_thumbnail_path($pdf_path);
+        if (!file_exists($thumb_path) || @filemtime($pdf_path) > @filemtime($thumb_path)) {
+            $result = $this->generate($pdf_path, true);
+            if (!$result['success']) {
+                return null;
+            }
+        }
+        return $thumb_path;
+    }
 
     public function delete_thumbnail($pdf_path)
     {

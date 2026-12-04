@@ -128,21 +128,30 @@ class VdBonPdfTest extends TestCase
         $this->assertIsPdf($output);
     }
 
+    /**
+     * @feature Vols de découverte
+     * Scénario: Le bon porte le QR code de son vol sans laisser de fichier de travail
+     *   Étant donné une présentation de bon qui place un QR code au recto
+     *   Quand le bon d'un vol de découverte est produit avec le lien de ce vol
+     *   Alors le bon contient l'image du QR code
+     *   Et l'image intermédiaire du QR code ne reste pas sur le serveur
+     */
     public function testGenerateWithQrUrlProducesQrImageAndPlacesIt()
     {
         $layout = $this->emptyLayout();
         $layout['recto']['qr_field'] = array('enabled' => true, 'x' => 175, 'y' => 5, 'size' => 30);
 
         $data = array('numero' => 'unittest_' . uniqid(), 'qr_url' => 'https://example.org/vols_decouverte/action/test');
-        $expectedQrPath = sys_get_temp_dir() . '/vd_qrcode_' . $data['numero'] . '.png';
-        $this->tempFiles[] = $expectedQrPath;
+        $before = glob(gvv_tmp_path('vd_qrcode_*.png')) ?: array();
 
         $pdf = new Vd_bon_pdf();
         $pdf->generate($data, $layout);
         $output = $pdf->Output('vd_test.pdf', 'S');
 
         $this->assertIsPdf($output);
-        $this->assertFileExists($expectedQrPath, 'The QR code PNG must be generated when qr_url is provided');
+        $this->assertRegExp('#/Subtype\s*/Image#', $output, 'The QR code image must be placed in the PDF');
+        $after = glob(gvv_tmp_path('vd_qrcode_*.png')) ?: array();
+        $this->assertSame(array(), array_values(array_diff($after, $before)), 'The QR code PNG must not be left behind');
     }
 
     public function testGenerateWithQrFieldDisabledDoesNotPlaceQr()

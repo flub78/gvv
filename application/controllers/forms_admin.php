@@ -26,7 +26,7 @@ class Forms_admin extends MY_Controller {
      * Same storage location/convention as Forms_public::$upload_base_dir — a submission
      * edited in place must store its replacement files exactly like a fresh submission.
      */
-    private $upload_base_dir = 'uploads/forms_submissions';
+    private $upload_base_dir = 'forms_submissions';
 
     /** Extensions accepted for form content images (logos, etc.). */
     private $image_allowed_mimes = array('image/png', 'image/jpeg', 'image/gif', 'image/webp');
@@ -955,6 +955,9 @@ class Forms_admin extends MY_Controller {
             $fname = (string) $f['field_name'];
             $files_by_name[$fname] = (string) $f['original_name'];
             if (!empty($f['storage_path'])) {
+                // Signature affichée par la route du fichier de la soumission
+                $f['url'] = site_url('forms_admin/submission_file/' . (int) $form['id'] . '/'
+                    . (int) $submission['id'] . '/' . (int) $f['id']) . '?inline=1';
                 $sig_files[$fname] = $f;
             }
         }
@@ -1161,8 +1164,11 @@ class Forms_admin extends MY_Controller {
         $safe_title = preg_replace('/[^a-z0-9_\-]/i', '_', $form['title']);
         $filename   = 'reponse_' . (int) $submission['id'] . '_' . $safe_title . '.pdf';
 
-        $tmp_html = tempnam(sys_get_temp_dir(), 'gvv_pdf_') . '.html';
-        $tmp_pdf  = tempnam(sys_get_temp_dir(), 'gvv_pdf_') . '.pdf';
+        // Noms imprévisibles ; tempnam() créerait en plus un fichier sans
+        // extension, jamais supprimé
+        $tmp_base = gvv_tmp_path('gvv_pdf_' . uniqid('', true));
+        $tmp_html = $tmp_base . '.html';
+        $tmp_pdf  = $tmp_base . '.pdf';
 
         file_put_contents($tmp_html, $html);
 
@@ -1296,9 +1302,9 @@ class Forms_admin extends MY_Controller {
                 continue;
             }
             $name = $div->getAttribute('data-gvv-name');
-            if (isset($sig_files[$name]) && !empty($sig_files[$name]['storage_path'])) {
+            if (isset($sig_files[$name]) && !empty($sig_files[$name]['url'])) {
                 $img = $dom->createElement('img');
-                $img->setAttribute('src', base_url(ltrim((string) $sig_files[$name]['storage_path'], '/')));
+                $img->setAttribute('src', $sig_files[$name]['url']);
                 $img->setAttribute('style', 'max-width:100%; max-height:80px; border:1px solid #dee2e6; border-radius:4px; display:block;');
                 $div->parentNode->replaceChild($img, $div);
             } else {
@@ -1411,7 +1417,7 @@ class Forms_admin extends MY_Controller {
             }
             $name = $div->getAttribute('data-gvv-name');
             if (isset($sig_files[$name]) && !empty($sig_files[$name]['storage_path'])) {
-                $abs_path = FCPATH . ltrim((string) $sig_files[$name]['storage_path'], '/');
+                $abs_path = (string) gvv_file_path('uploads', $sig_files[$name]['storage_path']);
                 if (file_exists($abs_path) && is_readable($abs_path)) {
                     $sig_info = @getimagesize($abs_path);
                     $sig_mime = ($sig_info && !empty($sig_info['mime'])) ? $sig_info['mime'] : 'image/png';
@@ -1986,7 +1992,7 @@ class Forms_admin extends MY_Controller {
 
         if ($this->db->trans_status() === FALSE) {
             foreach ($new_files as $uf) {
-                $fp = FCPATH . ltrim((string) $uf['storage_path'], '/');
+                $fp = (string) gvv_file_path('uploads', $uf['storage_path']);
                 if (is_file($fp)) {
                     @unlink($fp);
                 }
@@ -2042,12 +2048,9 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $relative_path = ltrim((string) $file['storage_path'], '/');
-        $full_path = FCPATH . $relative_path;
-        $uploads_root = realpath(FCPATH . 'uploads');
-        $real = realpath($full_path);
+        $real = gvv_file_path('uploads', $file['storage_path']);
 
-        if ($real === false || $uploads_root === false || strpos($real, $uploads_root) !== 0 || !is_file($real)) {
+        if ($real === null || !is_file($real)) {
             $this->session->set_flashdata('forms_error', 'Fichier introuvable sur le stockage.');
             redirect('forms_admin/submissions/' . (int) $form['id']);
             return;
@@ -2107,39 +2110,24 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $relative_path = ltrim((string) $file['storage_path'], '/');
-        $full_path = FCPATH . $relative_path;
-        $uploads_root = realpath(FCPATH . 'uploads');
-        $resolved = realpath($full_path);
-
-        if ($resolved === false || $uploads_root === false || strpos($resolved, $uploads_root) !== 0 || !is_file($resolved)) {
-            $this->session->set_flashdata('forms_error', 'Fichier introuvable sur le stockage.');
-            redirect('forms_admin/submission/' . (int) $form['id'] . '/' . (int) $submission['id']);
-            return;
-        }
-
-        $mime_type = !empty($file['mime_type']) ? $file['mime_type'] : 'application/octet-stream';
-        $inline = ((int) $this->input->get('inline') === 1);
-        $inline_allowed = $inline && (strpos($mime_type, 'image/') === 0 || $mime_type === 'application/pdf');
-
-        header('Content-Type: ' . $mime_type);
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: private, no-store, no-cache, must-revalidate');
-
         $safe_name = basename((string) $file['original_name']);
         if ($safe_name === '') {
             $safe_name = basename((string) $file['stored_name']);
         }
-        $safe_name = str_replace(["\r", "\n", '"'], ['', '', ''], $safe_name);
 
-        if ($inline_allowed) {
-            header('Content-Disposition: inline; filename="' . $safe_name . '"');
-        } else {
-            header('Content-Disposition: attachment; filename="' . $safe_name . '"');
+        // Affiché dans le navigateur sur demande (?inline=1) pour un PDF ou une
+        // image matricielle seulement ; tout le reste, SVG compris, est téléchargé.
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', (string) $file['storage_path'], array(
+                'filename' => $safe_name,
+                'mime'     => (string) $file['mime_type'],
+                'inline'   => ((int) $this->input->get('inline') === 1),
+            ))) {
+            $this->session->set_flashdata('forms_error', 'Fichier introuvable sur le stockage.');
+            redirect('forms_admin/submission/' . (int) $form['id'] . '/' . (int) $submission['id']);
+            return;
         }
-
-        readfile($resolved);
+        exit;
     }
 
     /**
@@ -2167,28 +2155,19 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $relative_path = ltrim((string) $file['storage_path'], '/');
-        $full_path = FCPATH . $relative_path;
-        $uploads_root = realpath(FCPATH . 'uploads');
-        $resolved = realpath($full_path);
+        $resolved = gvv_file_path('uploads', $file['storage_path']);
 
-        if ($resolved === false || $uploads_root === false || strpos($resolved, $uploads_root) !== 0 || !is_file($resolved)) {
+        if ($resolved === null || !is_file($resolved)) {
             show_404();
             return;
         }
 
-        $this->load->library('pdf_thumbnail');
-        $thumb_path = $this->pdf_thumbnail->get_thumbnail_path($resolved);
-
-        if (!file_exists($thumb_path)) {
+        $this->load->library(array('pdf_thumbnail', 'file_response'));
+        $thumb = $this->pdf_thumbnail->ensure($resolved);
+        if (!$thumb || !$this->file_response->send('uploads', $thumb, array('mime' => 'image/jpeg'))) {
             show_404();
             return;
         }
-
-        header('Content-Type: image/jpeg');
-        header('Content-Length: ' . filesize($thumb_path));
-        header('Cache-Control: private, max-age=86400');
-        readfile($thumb_path);
         exit;
     }
 
@@ -2698,7 +2677,7 @@ class Forms_admin extends MY_Controller {
         $code      = $form['code'];
         $dir       = $this->forms_file_storage->form_dir($code);
         $safe_code = $this->forms_file_storage->safe_code($code);
-        $zip_path  = sys_get_temp_dir() . '/' . $safe_code . '_' . uniqid() . '.zip';
+        $zip_path  = gvv_tmp_path($safe_code . '_' . uniqid('', true) . '.zip');
 
         $original_dir = getcwd();
         chdir($dir);
@@ -3401,7 +3380,7 @@ class Forms_admin extends MY_Controller {
     }
 
     private function _unzip_to_tmpdir($uploaded_tmp_path) {
-        $tmp_dir = sys_get_temp_dir() . '/gvv_zip_' . uniqid();
+        $tmp_dir = gvv_tmp_path('gvv_zip_' . uniqid('', true));
         mkdir($tmp_dir, 0700, true);
 
         exec('unzip -o ' . escapeshellarg($uploaded_tmp_path) . ' -d ' . escapeshellarg($tmp_dir), $output, $return_code);

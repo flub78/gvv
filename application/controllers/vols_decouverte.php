@@ -202,8 +202,8 @@ class Vols_decouverte extends Gvv_Controller {
         $look = $this->vols_decouverte_looks_model->get_look_for_section($vd['club']);
         $layout = $this->vols_decouverte_looks_model->get_layout($look);
 
-        $fond_recto = !empty($look['fond_recto_path']) ? FCPATH . $look['fond_recto_path'] : image_dir() . 'Bon-Bapteme.png';
-        $fond_verso = !empty($look['fond_verso_path']) ? FCPATH . $look['fond_verso_path'] : null;
+        $fond_recto = gvv_file_path('uploads', $look['fond_recto_path']) ?: image_dir() . 'Bon-Bapteme.png';
+        $fond_verso = gvv_file_path('uploads', $look['fond_verso_path']);
 
         // Type de vol : même résolution que generate_pdf() (produit/tarif applicable à la date de vente)
         $tarif = $this->db->select('produits.description AS description')
@@ -250,14 +250,10 @@ class Vols_decouverte extends Gvv_Controller {
         $pdf->generate($data, $layout, $fond_recto, $fond_verso);
         $pdf_binary = $pdf->Output('vol_decouverte_' . $id . '.pdf', 'S');
 
-        $upload_dir = FCPATH . 'uploads/vols_decouverte/';
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0775, true);
-        }
-        $relative = 'uploads/vols_decouverte/vol_decouverte_' . $id . '.pdf';
-        file_put_contents(FCPATH . $relative, $pdf_binary);
+        $path = gvv_upload_path('vols_decouverte/') . 'vol_decouverte_' . $id . '.pdf';
+        file_put_contents($path, $pdf_binary);
 
-        $this->gvv_model->update($this->kid, array($this->kid => $id, 'pdf_path' => $relative), $id);
+        $this->gvv_model->update($this->kid, array($this->kid => $id, 'pdf_path' => gvv_file_ref('uploads', $path)), $id);
     }
 
     /**
@@ -924,12 +920,12 @@ class Vols_decouverte extends Gvv_Controller {
         // Bon généré et stocké à la vente/modification (nouveau moteur) : on sert ce
         // fichier tel quel plutôt que de le régénérer, pour préserver son apparence
         // d'origine (cf. décision "stabilité de l'apparence historique").
-        if (!empty($vd['pdf_path']) && file_exists(FCPATH . $vd['pdf_path'])) {
-            $this->output
-                ->set_content_type('application/pdf')
-                ->set_header('Content-Disposition: inline; filename="vol_decouverte_' . $id . '.pdf"')
-                ->set_output(file_get_contents(FCPATH . $vd['pdf_path']));
-            return;
+        if (!empty($vd['pdf_path'])) {
+            $this->load->library('file_response');
+            if ($this->file_response->send('uploads', $vd['pdf_path'],
+                    array('filename' => 'vol_decouverte_' . $id . '.pdf', 'mime' => 'application/pdf'))) {
+                exit;
+            }
         }
 
         $data = [];
@@ -978,8 +974,9 @@ class Vols_decouverte extends Gvv_Controller {
 
         // Bon généré et stocké à la vente/modification (nouveau moteur) : on envoie ce
         // fichier tel quel plutôt que de le régénérer (même raison que print_vd()).
-        if (!empty($vd['pdf_path']) && file_exists(FCPATH . $vd['pdf_path'])) {
-            $pdf_content = file_get_contents(FCPATH . $vd['pdf_path']);
+        $stored_pdf = !empty($vd['pdf_path']) ? gvv_file_path('uploads', $vd['pdf_path']) : null;
+        if ($stored_pdf !== null) {
+            $pdf_content = file_get_contents($stored_pdf);
             $this->send_email_with_pdf($vd, $pdf_content, $id, $validity);
             return;
         }
@@ -1047,14 +1044,15 @@ class Vols_decouverte extends Gvv_Controller {
         $this->email->message($message);
 
         // Attach PDF
-        $temp_file = "/tmp/vol_decouverte_acs_" . $id . ".pdf";
+        $temp_file = gvv_tmp_path('vol_decouverte_acs_' . $id . '_' . uniqid('', true) . '.pdf');
         file_put_contents($temp_file, $pdf_content);
         $this->email->attach($temp_file, 'attachment', "vol_decouverte_acs_" . $id . ".pdf", 'application/pdf');
 
         // Send email
         gvv_info("MAIL send_email_with_pdf to=$to subject=$subject");
-        if ($this->email->send()) {
-            unlink($temp_file); // Clean up after sending
+        $sent = $this->email->send();
+        @unlink($temp_file); // supprimé que l'envoi ait réussi ou non
+        if ($sent) {
             $msg = '<div class="alert alert-success alert-dismissible fade show">'
                  . '<i class="fas fa-check"></i> '
                  . 'Email envoyé avec succès à ' . htmlspecialchars($vd['beneficiaire_email'])
@@ -1079,11 +1077,10 @@ class Vols_decouverte extends Gvv_Controller {
         $id = $data['id'];
         $this->data = $this->gvv_model->get_by_id($this->kid, $id);
 
-        $tempDir = sys_get_temp_dir();
         $index_page = $this->config->item('index_page');
 
         $qr_url = site_url('vols_decouverte/action/' . $obfuscated_id);
-        $qr_name =  $tempDir . '/qrcode_' . $id . '.png';
+        $qr_name = gvv_tmp_path('qrcode_' . $id . '_' . uniqid('', true) . '.png');
         QRcode::png($qr_url, $qr_name, QR_ECLEVEL_L, 10, 1);
 
         // create new PDF document
@@ -1157,6 +1154,7 @@ class Vols_decouverte extends Gvv_Controller {
 
             // Add QR code
             $pdf->Image($qr_name, $qrX, $qrY, $qrSize, $qrSize, 'PNG', '', 'T', false, 300, '', false, false, 0, 'CM');
+            unlink($qr_name); // incorporé au PDF
         }
 
         /** Verso */
@@ -1763,13 +1761,14 @@ EOD;
      */
     /**
      * Liste les images du carrousel de la page publique VD.
-     * Le contenu du répertoire assets/images/vd_carousel/ pilote le carrousel :
+     * Le contenu du répertoire vd_carousel/ des images publiques du club
+     * (assets/images/ en mode historique) pilote le carrousel :
      * ajouter ou supprimer un fichier image y suffit à changer les photos affichées.
      *
      * @return array URLs publiques des images, triées par nom de fichier
      */
     private function _get_carousel_images() {
-        $dir = FCPATH . image_dir() . 'vd_carousel/';
+        $dir = Gvv_storage::racine('public') . '/vd_carousel/';
         if (!is_dir($dir)) {
             return array();
         }
@@ -1778,10 +1777,9 @@ EOD;
         $files = glob($dir . '*.{' . implode(',', $extensions) . '}', GLOB_BRACE) ?: array();
         sort($files, SORT_STRING);
 
-        $base = base_url() . image_dir() . 'vd_carousel/';
         $images = array();
         foreach ($files as $file) {
-            $images[] = $base . rawurlencode(basename($file));
+            $images[] = gvv_public_url('vd_carousel/' . basename($file));
         }
         return $images;
     }

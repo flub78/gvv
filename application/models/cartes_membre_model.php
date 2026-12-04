@@ -120,19 +120,8 @@ class Cartes_membre_model extends CI_Model {
      * @return string|null
      */
     public function get_photo_path($photo) {
-        if (empty($photo)) {
-            return null;
-        }
-        $paths = array(
-            FCPATH . 'uploads/photos/' . $photo,
-            FCPATH . 'uploads/' . $photo,
-        );
-        foreach ($paths as $p) {
-            if (file_exists($p)) {
-                return $p;
-            }
-        }
-        return null;
+        $this->load->model('membres_model');
+        return Membres_model::photo_path($photo);
     }
 
     /**
@@ -140,7 +129,7 @@ class Cartes_membre_model extends CI_Model {
      *
      * @param int    $annee
      * @param string $face    'recto' ou 'verso'
-     * @param string $valeur  Chemin relatif (depuis FCPATH) vers le fichier uploadé
+     * @param string $valeur  Référence du fichier déposé (gvv_file_ref)
      */
     public function save_fond_path($annee, $face, $valeur) {
         $cle = 'carte_' . $face . '_' . (int)$annee;
@@ -174,8 +163,7 @@ class Cartes_membre_model extends CI_Model {
         if (!$row || empty($row['valeur'])) {
             return null;
         }
-        $path = FCPATH . $row['valeur'];
-        return file_exists($path) ? $path : null;
+        return gvv_file_path('uploads', $row['valeur']);
     }
 
     /**
@@ -238,7 +226,7 @@ class Cartes_membre_model extends CI_Model {
 
     /**
      * Retourne la configuration de mise en page pour une année.
-     * Lit le fichier JSON depuis uploads/configuration/ ou retourne le layout par défaut.
+     * Lit le fichier JSON du répertoire configuration/ des fichiers déposés, ou retourne le layout par défaut.
      *
      * @param int $annee
      * @return array
@@ -252,8 +240,8 @@ class Cartes_membre_model extends CI_Model {
             ->get()->row_array();
 
         if ($row && !empty($row['valeur'])) {
-            $path = FCPATH . $row['valeur'];
-            if (file_exists($path)) {
+            $path = gvv_file_path('uploads', $row['valeur']);
+            if ($path !== null) {
                 $decoded = json_decode(file_get_contents($path), true);
                 if (is_array($decoded)) {
                     return $this->_normalize_layout($decoded);
@@ -283,21 +271,18 @@ class Cartes_membre_model extends CI_Model {
 
     /**
      * Sauvegarde la configuration de mise en page pour une année.
-     * Écrit un fichier JSON dans uploads/configuration/ et référence dans la table configuration.
+     * Écrit un fichier JSON dans le répertoire configuration/ des fichiers déposés et le référence dans la table configuration.
      *
      * @param int   $annee
      * @param array $layout
      */
     public function save_layout($annee, $layout) {
-        $upload_dir = FCPATH . 'uploads/configuration/';
-        if (!is_dir($upload_dir)) {
-            mkdir($upload_dir, 0775, true);
-        }
+        $upload_dir = gvv_upload_path('configuration/');
         $filename = 'carte_layout_' . (int)$annee . '.json';
         file_put_contents($upload_dir . $filename, json_encode($layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
         $cle      = 'carte_layout_' . (int)$annee;
-        $relative = 'uploads/configuration/' . $filename;
+        $relative = gvv_file_ref('uploads', $upload_dir . $filename);
         $exists   = $this->db->where('cle', $cle)->count_all_results('configuration') > 0;
         if ($exists) {
             $this->db->where('cle', $cle)->update('configuration', array('valeur' => $relative));

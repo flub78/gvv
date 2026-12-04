@@ -9,7 +9,7 @@ if (!defined('BASEPATH'))
  */
 class Forms_public extends CI_Controller {
 
-    private $upload_base_dir = 'uploads/forms_submissions';
+    private $upload_base_dir = 'forms_submissions';
     private $_event_type_map_ulm = null;
 
     public function __construct() {
@@ -552,7 +552,7 @@ class Forms_public extends CI_Controller {
 
         if (!$submission_id || $this->db->trans_status() === FALSE) {
             foreach ($uploaded_files as $uf) {
-                $fp = FCPATH . ltrim((string) $uf['storage_path'], '/');
+                $fp = (string) gvv_file_path('uploads', $uf['storage_path']);
                 if (is_file($fp)) {
                     @unlink($fp);
                 }
@@ -743,32 +743,15 @@ class Forms_public extends CI_Controller {
             return;
         }
 
-        $path       = $this->forms_file_storage->image_path($code, $filename);
-        $images_dir = realpath($this->forms_file_storage->images_dir($code));
-        $resolved   = realpath($path);
-
-        if ($resolved === false || $images_dir === false || strpos($resolved, $images_dir) !== 0 || !is_file($resolved)) {
-            show_404();
-            return;
-        }
-
-        $info = getimagesize($resolved);
-        $mime = $info ? $info['mime'] : 'application/octet-stream';
-
-        header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
-        readfile($resolved);
+        $this->_send_form_file($this->forms_file_storage->image_path($code, $filename));
     }
 
     /**
      * Serves a form's blank PDF template (Lot 16 / EF18) —
      * uploads/formulaires/{code}/template.pdf — offered as a download on the
      * public page when allow_upload_response is enabled and a template has
-     * been uploaded. Never served statically: same realpath containment
-     * check as image(), the storage directory stays protected by its
-     * deny-all .htaccess.
+     * been uploaded. Never served statically: sent by File_response, the
+     * storage directory stays protected by its deny-all .htaccess.
      */
     public function pdf_template($code = '') {
         $code = trim((string) $code);
@@ -777,20 +760,7 @@ class Forms_public extends CI_Controller {
             return;
         }
 
-        $path      = $this->forms_file_storage->pdf_template_path($code);
-        $form_dir  = realpath($this->forms_file_storage->form_dir($code));
-        $resolved  = realpath($path);
-
-        if ($resolved === false || $form_dir === false || strpos($resolved, $form_dir) !== 0 || !is_file($resolved)) {
-            show_404();
-            return;
-        }
-
-        header('Content-Type: application/pdf');
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
-        readfile($resolved);
+        $this->_send_form_file($this->forms_file_storage->pdf_template_path($code), 'application/pdf');
     }
 
     /**
@@ -821,23 +791,21 @@ class Forms_public extends CI_Controller {
             return;
         }
 
-        $path        = $this->forms_file_storage->shared_image_path($filename);
-        $images_dir  = realpath($this->forms_file_storage->shared_images_dir());
-        $resolved    = realpath($path);
+        $this->_send_form_file($this->forms_file_storage->shared_image_path($filename));
+    }
 
-        if ($resolved === false || $images_dir === false || strpos($resolved, $images_dir) !== 0 || !is_file($resolved)) {
+    /**
+     * Envoie un fichier du répertoire des formulaires par File_response, qui
+     * vérifie que son chemin réel reste parmi les fichiers déposés ; 404 si
+     * le fichier manque.
+     */
+    private function _send_form_file($path, $mime = null) {
+        $reference = $this->forms_file_storage->reference($path);
+        $this->load->library('file_response');
+        if ($reference === null
+            || !$this->file_response->send('uploads', $reference, $mime ? array('mime' => $mime) : array())) {
             show_404();
-            return;
         }
-
-        $info = getimagesize($resolved);
-        $mime = $info ? $info['mime'] : 'application/octet-stream';
-
-        header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($resolved));
-        header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
-        readfile($resolved);
     }
 
     /**
@@ -1096,8 +1064,8 @@ class Forms_public extends CI_Controller {
             $path = $this->_resolve_gvv_source($src[1], $pilot_login, $instructor_login, $machine_immat, $club_id);
             if ($path === null || $path === '') continue;
 
-            $abs_path = FCPATH . ltrim((string) $path, '/');
-            if (!file_exists($abs_path)) continue;
+            $abs_path = gvv_file_path('uploads', $path);
+            if (!$abs_path) continue;
 
             $data = @file_get_contents($abs_path);
             if ($data === false || $data === '') continue;

@@ -205,7 +205,7 @@ $is_rotatable = $can_access_file && (!empty($is_admin) || $is_owner) && (
                 ?>
                 <style>.doc-preview-large .doc-thumbnail { width: 300px; max-height: 400px; } .doc-preview-large .fas { font-size: 5em; }</style>
                 <div class="mb-3 doc-preview-large">
-                    <?= attachment($document['id'], $document['file_path'], $preview_url) ?>
+                    <?= attachment($document['id'], $document['file_path'], $preview_url, site_url('archived_documents/thumbnail/' . $document['id'])) ?>
                 </div>
                 <?php if ($is_rotatable): ?>
                 <a href="<?= site_url('archived_documents/rotate/' . $document['id'] . '/ccw') ?>"
@@ -364,4 +364,3 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 <?php endif; ?>
-<?php $this->load->view('archived_documents/bs_pdf_thumbnails_js'); ?>

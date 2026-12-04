@@ -161,7 +161,9 @@ async function restoreDatabaseViaGui(page, backupFilePath) {
     page.locator('button[type="submit"]').first().click()
   ]);
 
-  const resultContent = await page.locator('body').textContent();
+  // Texte visible seulement : textContent inclurait le contenu des scripts du
+  // pied de page, dont les commentaires contiennent le mot « error »
+  const resultContent = await page.locator('body').innerText();
   if (resultContent.includes('error') || resultContent.includes('erreur')) {
     throw new Error('Restore reported an error');
   }
@@ -171,6 +173,14 @@ async function restoreDatabaseViaGui(page, backupFilePath) {
 
 test.describe('Database Migration End-to-End Test', () => {
 
+  /**
+   * @feature Sauvegarde et migrations
+   * Scénario: Une base sauvegardée, ramenée en arrière puis remise à jour, se restaure à l'identique
+   *   Étant donné un administrateur qui sauvegarde la base depuis l'écran de sauvegarde
+   *   Quand il ramène la base dix versions en arrière, puis la remet à jour
+   *   Alors l'application fonctionne de nouveau
+   *   Et la sauvegarde prise au départ se restaure sans erreur
+   */
   test('should backup, downgrade, upgrade, and restore database via GUI', async ({ page }) => {
     test.setTimeout(240000); // 4 minutes — includes safety-net recovery time
 

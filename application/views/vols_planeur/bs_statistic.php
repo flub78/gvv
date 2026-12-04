@@ -108,9 +108,9 @@ echo br(2);
         echo br() . hr();
 
         echo heading($header, 4);
-        $filename = image_dir() . "planeur_mois_$year.png";
+        $filename = gvv_public_path() . "planeur_mois_$year.png";
         if (file_exists($filename))
-                echo img($filename);
+                echo img(gvv_public_url("planeur_mois_$year.png") . '?t=' . filemtime($filename));
 
         $bar = array(
                 array(
@@ -489,9 +489,9 @@ echo br(2);
         echo br() . hr();
         $header = $this->lang->line("gvv_vols_planeur_header_hours") . ' ' . $year . ' ' . $this->lang->line("gvv_vols_planeur_header_per_glider");
         echo heading($header, 4);
-        $filename = image_dir() . "planeur_machine_$year.png";
+        $filename = gvv_public_path() . "planeur_machine_$year.png";
         if (file_exists($filename))
-                echo img($filename);
+                echo img(gvv_public_url("planeur_machine_$year.png") . '?t=' . filemtime($filename));
 
         $bar = array(
                 array(
