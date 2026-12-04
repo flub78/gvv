@@ -53,7 +53,7 @@ class FormsUploadSubmitTest extends TestCase
         foreach ($this->created_submission_ids as $submission_id) {
             $files = $this->db->where('submission_id', $submission_id)->get('form_submission_files')->result_array();
             foreach ($files as $file) {
-                $path = FCPATH . ltrim((string) $file['storage_path'], '/');
+                $path = (string) gvv_file_path('uploads', $file['storage_path']);
                 if (is_file($path)) {
                     @unlink($path);
                 }
@@ -63,7 +63,7 @@ class FormsUploadSubmitTest extends TestCase
         }
 
         foreach (array($this->enabled_form_id, $this->disabled_form_id) as $form_id) {
-            $dir = FCPATH . 'uploads/reponses/' . $form_id;
+            $dir = Gvv_storage::racine('uploads') . '/reponses/' . $form_id;
             if (is_dir($dir)) {
                 foreach (glob($dir . '/*') as $f) {
                     @unlink($f);
@@ -126,7 +126,7 @@ class FormsUploadSubmitTest extends TestCase
         $this->assertNotEmpty($file, 'Un enregistrement form_submission_files (widget_name=uploaded_response) doit exister.');
         $this->assertSame('application/pdf', $file['mime_type']);
 
-        $expected_path = FCPATH . 'uploads/reponses/' . $this->enabled_form_id . '/reponse_' . $submission['id'] . '.pdf';
+        $expected_path = Gvv_storage::racine('uploads') . '/reponses/' . $this->enabled_form_id . '/reponse_' . $submission['id'] . '.pdf';
         $this->assertFileExists($expected_path, 'Le fichier téléversé doit être nommé reponse_{submission_id}.pdf');
     }
 
@@ -153,7 +153,7 @@ class FormsUploadSubmitTest extends TestCase
         $count = (int) $this->db->where('form_id', $this->enabled_form_id)->count_all_results('form_submissions');
         $this->assertSame(0, $count, 'Aucune réponse ne doit subsister.');
 
-        $files = glob(FCPATH . 'uploads/reponses/' . $this->enabled_form_id . '/*') ?: array();
+        $files = glob(Gvv_storage::racine('uploads') . '/reponses/' . $this->enabled_form_id . '/*') ?: array();
         $this->assertSame(array(), $files, 'Aucun fichier ne doit subsister.');
     }
 

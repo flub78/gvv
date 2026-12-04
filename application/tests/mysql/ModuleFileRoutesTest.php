@@ -254,8 +254,11 @@ class ModuleFileRoutesTest extends TestCase
      */
     public function testPublicFiles_ImagesOnlyWithoutLogin()
     {
-        $dir = Gvv_storage::racine('public') . '/' . $this->marker . '/';
+        // Sous-répertoire lisible par le serveur web quel que soit le groupe
+        // du répertoire parent (assets/images/ en mode historique n'est pas setgid)
+        $dir = Gvv_storage::chemin('public') . $this->marker . '/';
         mkdir($dir);
+        chmod($dir, 0755);
         $this->dirs[] = rtrim($dir, '/');
         $this->put($dir . 'photo.png', $this->png());
         $this->put($dir . 'notes.txt', 'texte');

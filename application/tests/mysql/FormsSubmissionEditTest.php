@@ -71,12 +71,7 @@ class FormsSubmissionEditTest extends TestCase
         $this->fixture_png = APPPATH . 'tests/data/attachments/images/small_receipt_scan_600x400.png';
         $this->assertFileExists($this->fixture_png);
 
-        $this->upload_dir = FCPATH . 'uploads/forms_submissions/' . date('Y/m');
-        if (!is_dir($this->upload_dir)) {
-            $old_umask = umask(0);
-            mkdir($this->upload_dir, 0775, true);
-            umask($old_umask);
-        }
+        $this->upload_dir = rtrim(gvv_upload_path('forms_submissions/' . date('Y/m') . '/'), '/');
 
         $this->file_path = $this->upload_dir . '/edit_test_file_' . $ts . '.pdf';
         file_put_contents($this->file_path, 'fake pdf content for test');
@@ -84,7 +79,7 @@ class FormsSubmissionEditTest extends TestCase
             'submission_id' => $this->submission_id, 'widget_name' => 'piece_jointe',
             'original_name' => 'ancien.pdf', 'stored_name' => basename($this->file_path),
             'mime_type' => 'application/pdf', 'size_bytes' => filesize($this->file_path),
-            'storage_path' => 'uploads/forms_submissions/' . date('Y/m') . '/' . basename($this->file_path),
+            'storage_path' => gvv_file_ref('uploads', $this->file_path),
             'created_at' => $now, 'updated_at' => $now,
         ));
         $this->old_file_id = $this->db->insert_id();
@@ -95,7 +90,7 @@ class FormsSubmissionEditTest extends TestCase
             'submission_id' => $this->submission_id, 'widget_name' => 'signature_test',
             'original_name' => 'signature.png', 'stored_name' => basename($this->sig_path),
             'mime_type' => 'image/png', 'size_bytes' => filesize($this->sig_path),
-            'storage_path' => 'uploads/forms_submissions/' . date('Y/m') . '/' . basename($this->sig_path),
+            'storage_path' => gvv_file_ref('uploads', $this->sig_path),
             'created_at' => $now, 'updated_at' => $now,
         ));
         $this->old_sig_id = $this->db->insert_id();

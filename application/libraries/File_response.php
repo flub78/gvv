@@ -93,7 +93,10 @@ class File_response {
             ob_end_clean();
         }
         header('Content-Type: ' . $mime);
-        header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $filename . '"');
+        // Nom ASCII pour les anciens clients, nom exact en UTF-8 (RFC 6266)
+        $ascii = preg_replace('/[^\x20-\x7E]/', '_', $filename);
+        header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $ascii . '"'
+            . ($ascii !== $filename ? "; filename*=UTF-8''" . rawurlencode($filename) : ''));
         header('Content-Length: ' . filesize($path));
         readfile($path);
         return true;

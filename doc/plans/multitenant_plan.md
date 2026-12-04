@@ -252,11 +252,12 @@ Livre O4 et O5.
 
 #### Étape 8 — Non-régression, documentation, revue (1,5 j)
 
-- Suite complète `./run-all-tests.sh --coverage` en mode historique, puis une seconde fois avec un `paths.php` pointant vers une racine temporaire préparée par les tests (§3.7.6).
-- Smoke test Playwright (§3.7.7).
-- Documentation (§3.8).
-- `/code-review` du diff complet ; corrections.
-- Tests qui lisent le code source et que le lot casse : remplacés par des tests HTTP (règle de `doc/todo.md`, Dette technique). Déjà fait pour le contrôle de propriété des justificatifs (`ComptaAttachmentsAuthorizationTest` → `ModuleFileRoutesTest`) ; `ArchivedDocumentsEmailTest` reste à convertir.
+- **Deux modes** : suite complète en mode historique, puis avec un `paths.php` pointant vers une racine temporaire (§3.7.6). Les tests qui écrivaient leurs fixtures à un chemin historique écrit en dur obtiennent désormais leurs chemins du stockage centralisé ; le journal du jour créé par la suite de tests reste inscriptible par le serveur web.
+- **Playwright** : `uploads-serving-smoke.spec.js` (§3.7.7) ; `migration-test.spec.js` (descente de dix versions, remontée, restauration) passe.
+- **Défauts trouvés et corrigés** : descente de migration à travers 188 et 187 (classe déclarée deux fois : mécanisme commun dans `libraries/Migration_references_fichiers.php`) ; protection `.htaccess` du répertoire de travail des restaurations supprimée par son vidage.
+- **Documentation** (§3.8).
+- **`/code-review`** : [revue du lot 1](../reviews/multitenant_lot1_review.md). Corrigés : fond des bons VD ignoré après la migration 188 (`configuration_model::get_file()` résout la référence) ; `Forms_file_storage` sous `Gvv_storage` ; téléchargement des documents archivés et des éléments à accepter, images et modèle PDF des formulaires envoyés par `File_response` ; garde-fou étendu à `readfile`, `fpassthru`, `force_download` ; liens non suivis par le vidage de `uploads/` ; nom de fichier UTF-8 (RFC 6266). Droits des répertoires créés (R4) : `02770` conservé, règle de groupe reportée au lot 2. Restent ouverts dans la revue : copies de sécurité des fichiers non purgées (R5), points mineurs.
+- **Tests qui lisent le code source** : remplacés par des tests HTTP (règle de `doc/todo.md`, Dette technique) pour le contrôle de propriété des justificatifs (`ComptaAttachmentsAuthorizationTest` → `ModuleFileRoutesTest`) et pour les droits sur les fichiers des documents archivés (`ArchivedDocumentsThumbnailAccessTest`) ; l'ancienne assertion de `ArchivedDocumentsEmailTest` reste à retirer après accord.
 
 **Total estimé : ~13 j** (hors aléas). Les étapes 0, 3 et 4 sont livrables et déployables séparément.
 
@@ -303,7 +304,7 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.6 Non-régression transverse
 
-- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests, migrations, bibliothèques tierces et `Gvv_storage`, un en-tête `Content-Disposition` émis ailleurs que dans `File_response` (exceptions nommées par fonction : documents générés à la volée, exports, `tfpdf::Output`), `'./uploads/'`, `FCPATH.'uploads`, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `sys_get_temp_dir()`, `APPPATH.'storage` ou `'logs'`, `application/logs` dans un chemin, une URL `base_url()` vers `uploads/`, ou un envoi d'un fichier du type `tmp`. Une configuration non versionnée est remplacée par son modèle `*.example.php`.
+- `UploadsNoDirectUrlTest` (garde-fou) : échoue si `application/` contient encore, hors tests, migrations, bibliothèques tierces et `Gvv_storage`, un en-tête `Content-Disposition`, un `readfile`, `fpassthru` ou `force_download` ailleurs que dans `File_response` (exceptions nommées par fonction : documents générés à la volée, exports, `tfpdf::Output`), `'./uploads/'`, `FCPATH` suivi de `uploads` sur la même ligne, `getcwd()` suivi d'un répertoire de travail, `/tmp/` écrit en dur, `sys_get_temp_dir()`, `APPPATH.'storage` ou `'logs'`, `application/logs` dans un chemin, une URL `base_url()` vers `uploads/`, ou un envoi d'un fichier du type `tmp`. Une configuration non versionnée est remplacée par son modèle `*.example.php`.
 - `RestoreWorkdirTest` : archive ordinaire acceptée ; archive avec `..`, lien ou illisible refusée ; répertoire de travail vidé au début et à la fin.
 - `ReferencesFichiersConfigurationMigrationTest` (suite mysql) : migration 188 montée puis descendue, paramètre ordinaire non touché, état de la base rétabli.
 - `ModuleFileRoutesTest` : images des cartes de préparation réservées aux membres connectés ; logo du club refusé à un simple membre, paramètre non image jamais servi.
@@ -312,11 +313,11 @@ Principes (CLAUDE.md) : chaque nouveau test porte une description Gherkin en fra
 
 #### 3.7.7 Smoke test Playwright
 
-Scénario `uploads_serving.spec`, plus les smoke tests existants listés dans la conception détaillée §1.7 :
+Scénario `uploads-serving-smoke.spec.js`, plus les smoke tests existants listés dans la conception détaillée §1.7 :
 
 1. pilote → `archived_documents/my_documents` : la vignette d'un PDF s'affiche (route `thumbnail/<id>` = 200) ;
-2. admin → `archived_documents/page` : idem sur la liste ;
-3. liste des membres : la photo d'un membre s'affiche ;
+2. admin → documents d'un pilote (`archived_documents/pilot_documents/<login>`) : idem ;
+3. fiche d'un membre : sa photo s'affiche ;
 4. page publique des vols de découverte : le carrousel s'affiche ;
 5. accès direct `GET /uploads/documents/<chemin>` → 403 (règles intérimaires toujours actives).
 
@@ -374,6 +375,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 - Registre des opérations serveur dans `application/operations/`, état constaté sur le serveur, signalement à côté de l'état des migrations (§14, EF39 à EF43).
 - Opération `001_stockage_hors_racine_web` et script `bin/gvv_storage_move.php` : contrôles préalables, inventaires avant/après, bascule atomique de `paths.php`, contrôle en ligne, `--dry-run` et `--rollback` (CD §1.6 phase 4).
+- Droits de la racine de données : l'opération lui donne le groupe du serveur web et le bit setgid, pour que les répertoires créés dessous en `02770` par `Gvv_storage`, y compris par une tâche planifiée, restent lisibles par le serveur web ; vérification en production de l'utilisateur de php-fpm et de celui de la crontab (revue du lot 1, R4).
 - Commande `php index.php paths <type>` et adaptation des scripts externes : sauvegardes automatiques, envoi hors site, restauration des médias, installation, mise à jour, Ansible (CD §1.6 phase 5).
 - Exécution sur gvv.net, puis sur les instances indépendantes au moment choisi par chaque opérateur.
 
@@ -421,7 +423,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 6 — compta, procédures, cartes membres, images publiques
 - [x] Étape 7 — journaux, veille, temporaires, chemins restants, garde-fou ; migration 188 (appliquée sur gvv.net le 2026-12-02 : 2 références de fonds de carte réécrites)
 - [ ] Étape 8 — non-régression dans les deux modes, Playwright, documentation, `/code-review`
-- [ ] Advisory mis à jour
+- [x] Advisory mis à jour (`doc/security/exposition_directe_uploads.md` §11)
 
 ### Lots suivants
 

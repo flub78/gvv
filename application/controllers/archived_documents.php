@@ -1038,16 +1038,12 @@ class Archived_documents extends Gvv_Controller {
             return;
         }
 
-        $file = $this->_doc_file($doc);
-        if (!$file) {
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', $doc['file_path'],
+                array('filename' => $doc['original_filename'], 'inline' => false))) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">Fichier non trouve</div>');
             redirect('archived_documents/my_documents');
-            return;
         }
-
-        // Force download
-        $this->load->helper('download');
-        force_download($doc['original_filename'], file_get_contents($file));
     }
 
     /**

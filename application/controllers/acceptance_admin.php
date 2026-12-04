@@ -699,15 +699,10 @@ class Acceptance_admin extends Gvv_Controller {
             return;
         }
 
-        $file_path = gvv_file_path('uploads', $item['pdf_path']);
-        if (!$file_path) {
+        $this->load->library('file_response');
+        if (!$this->file_response->send('uploads', $item['pdf_path'], array('inline' => false))) {
             show_404();
-            return;
         }
-
-        $this->load->helper('download');
-        $filename = basename($file_path);
-        force_download($filename, file_get_contents($file_path));
     }
 
     // ---------------------------------------------------------------

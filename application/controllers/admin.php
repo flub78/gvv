@@ -882,7 +882,8 @@ class Admin extends MY_Controller {
         $files = array_diff(scandir($dir), array('.', '..'));
         foreach ($files as $file) {
             $path = $dir . '/' . $file;
-            if (is_dir($path)) {
+            // Un lien est supprimé, jamais suivi : son contenu peut être hors de uploads/
+            if (is_dir($path) && !is_link($path)) {
                 $this->remove_directory($path);
             } else {
                 unlink($path);

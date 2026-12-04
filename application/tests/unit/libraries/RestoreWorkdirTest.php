@@ -88,6 +88,7 @@ class RestoreWorkdirTest extends TestCase
      *   Quand une nouvelle restauration commence, puis quand elle se termine
      *   Alors le répertoire de travail est vide à chaque fois
      *   Mais le répertoire lui-même est conservé
+     *   Et sa protection contre l'accès par le web est conservée
      */
     public function testOuvrirEtVider_EmptyTheWorkdirCompletely()
     {
@@ -95,15 +96,18 @@ class RestoreWorkdirTest extends TestCase
         mkdir($dir . '/extrait/profond', 0777, true);
         file_put_contents($dir . '/archive.zip', 'zip');
         file_put_contents($dir . '/extrait/profond/dump.sql', 'sql');
+        file_put_contents($dir . '/.htaccess', 'Require all denied');
+        file_put_contents($dir . '/extrait/.htaccess', 'extrait');
 
         $workdir = new Restore_workdir(array('dir' => $dir));
         $this->assertSame($dir . '/', $workdir->ouvrir());
-        $this->assertSame(array(), array_values(array_diff(scandir($dir), array('.', '..'))));
+        $this->assertSame(array('.htaccess'), array_values(array_diff(scandir($dir), array('.', '..'))));
 
         mkdir($dir . '/config');
         file_put_contents($dir . '/config/cles.php', 'secret');
         $workdir->vider();
         $this->assertDirectoryExists($dir);
-        $this->assertSame(array(), array_values(array_diff(scandir($dir), array('.', '..'))));
+        $this->assertSame(array('.htaccess'), array_values(array_diff(scandir($dir), array('.', '..'))));
+        $this->assertSame('Require all denied', file_get_contents($dir . '/.htaccess'));
     }
 }
