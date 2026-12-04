@@ -612,27 +612,26 @@ if (! function_exists('attachment')) {
     function attachment($id, $filename, $url = "", $thumb_url = null) {
         if (!$filename) return "";
 
-        // Référence d'un fichier déposé (forme canonique ou historique), sinon
-        // chemin relatif à la racine du projet ou absolu.
+        // Référence d'un fichier déposé (forme canonique ou historique) :
+        // seuls les fichiers déposés du club sont affichés.
         $abs = function_exists('gvv_file_path') ? gvv_file_path('uploads', $filename) : null;
-        if ($abs === null) {
-            $abs = (strpos($filename, './') === 0) ? FCPATH . substr($filename, 2) : $filename;
-        }
+        $href = htmlspecialchars($url);
 
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
-        if (!file_exists($abs) || !is_readable($abs)) {
+        if ($abs === null || !is_readable($abs)) {
             $tooltip = htmlspecialchars($filename);
-            return "<a href=\"$url\"><i class=\"fas fa-exclamation-triangle fa-2x text-warning\" title=\"Fichier introuvable : $tooltip\"></i></a>";
+            return "<a href=\"$href\"><i class=\"fas fa-exclamation-triangle fa-2x text-warning\" title=\"Fichier introuvable : $tooltip\"></i></a>";
         }
 
-        $image_exts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif', 'tiff', 'tif'];
+        // Pas de SVG : le serveur l'envoie en téléchargement, il ne s'afficherait pas en vignette
+        $image_exts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'tiff', 'tif'];
 
         $inner_html = "";
         if (in_array($ext, $image_exts)) {
             $mtime = @filemtime($abs);
             $versioned_url = $url . ($mtime ? '?t=' . $mtime : '');
-            $inner_html = '<img class="doc-thumbnail" src="' . $versioned_url . '"/>';
+            $inner_html = '<img class="doc-thumbnail" src="' . htmlspecialchars($versioned_url) . '"/>';
         } elseif ($ext === 'pdf') {
             // Les fichiers déposés ne sont pas servis directement : la vignette
             // passe par la route du module ($thumb_url), qui contrôle les droits
@@ -665,7 +664,7 @@ if (! function_exists('attachment')) {
         } else {
             $inner_html = '<i class="fas fa-file fa-2x" title="' . htmlspecialchars($filename) . '"></i>';
         }
-        return "<a href=\"$url\" target=\"_blank\" rel=\"noopener\">$inner_html</a>";
+        return "<a href=\"$href\" target=\"_blank\" rel=\"noopener\">$inner_html</a>";
     }
 }
 
