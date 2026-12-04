@@ -184,7 +184,10 @@ class Gvv_storage {
                     return $relatif;
                 }
             }
-            $pos = strpos($reference, '/' . $historique);
+            // Dernière occurrence : la racine d'une autre installation peut
+            // elle-même contenir « /uploads/ », alors que GVV ne crée aucun
+            // sous-répertoire de ce nom dans ses types de fichiers.
+            $pos = strrpos($reference, '/' . $historique);
             if ($pos === false) {
                 throw new InvalidArgumentException("Gvv_storage: chemin absolu hors du type $type");
             }

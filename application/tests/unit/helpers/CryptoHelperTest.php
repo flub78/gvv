@@ -521,6 +521,33 @@ class CryptoHelperTest extends TestCase
     }
 
     /**
+     * @feature Sauvegarde et migrations
+     * Scénario: Une sauvegarde déchiffrée avec une mauvaise phrase secrète donne la raison de l'échec
+     *   Étant donné une sauvegarde chiffrée avec une phrase secrète
+     *   Quand on tente de la déchiffrer avec une autre phrase secrète
+     *   Alors le déchiffrement échoue
+     *   Et le message d'erreur de l'outil de chiffrement est rapporté
+     */
+    public function testOpensslEncRun_WrongPassphraseReportsError()
+    {
+        $original = tempnam(sys_get_temp_dir(), 'test_enc_run_');
+        file_put_contents($original, 'Content');
+        $chiffre = $original . '.enc';
+        $dechiffre = $original . '.dec';
+        try {
+            $this->assertSame(0, openssl_enc_run(false, $original, $chiffre, 'bonne phrase'));
+            $erreur = '';
+            $code = openssl_enc_run(true, $chiffre, $dechiffre, 'mauvaise phrase', $erreur);
+            $this->assertNotSame(0, $code);
+            $this->assertStringContainsString('bad decrypt', $erreur);
+        } finally {
+            foreach (array($original, $chiffre, $dechiffre) as $f) {
+                if (file_exists($f)) unlink($f);
+            }
+        }
+    }
+
+    /**
      * Test decrypt_file with non-existent input file
      */
     public function testDecryptFileWithNonExistentFile()
