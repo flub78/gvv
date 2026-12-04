@@ -359,7 +359,11 @@ COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_S
 TODAY=$(date '+%Y-%m-%d')
 YEAR=$(date '+%Y')
 if [ -n "$COMPTE_AT" ] && [ -n "$COMPTE_512" ]; then
+    # L'écriture d'un passage précédent référence un compte 411 supprimé par
+    # delete_user : on la retire pour qu'une nouvelle exécution n'en ajoute pas
     mysql_exec -e "
+        DELETE FROM ecritures
+         WHERE description = 'Solde initial test regression solde' AND club = $ULM_SECTION;
         INSERT INTO ecritures (annee_exercise, date_creation, date_op, compte1, compte2, montant,
                                description, type, saisie_par, gel, club, categorie, created_by, created_at)
         VALUES ($YEAR, '$TODAY', '$TODAY', $COMPTE_512, $COMPTE_AT, 76.60,
@@ -448,12 +452,22 @@ test_login() {
 
     echo -n "Testing login for $username... "
 
-    # Attempt login using curl
-    # The GVV login form posts to /auth/login
-    response=$(curl -s -X POST "http://gvv.net/auth/login" \
+    local jar="$LOGIN_TMP_DIR/cookies_${username}.txt"
+
+    # Comme un navigateur : la page de connexion dépose le cookie du jeton
+    # CSRF, que le formulaire renvoie dans le champ gvv_csrf_token (csrf.js).
+    # Sans ce jeton, la connexion est refusée en 403.
+    curl -s -o /dev/null -c "$jar" "http://gvv.net/auth/login"
+    local token
+    token=$(awk '$6 ~ /gvv_csrf_cookie$/ { print $7 }' "$jar" | tail -1)
+
+    # -d suffit à faire un POST ; -X POST le referait aussi sur la redirection
+    response=$(curl -s "http://gvv.net/auth/login" \
+        -b "$jar" \
+        --data-urlencode "gvv_csrf_token=$token" \
         -d "username=$username" \
         -d "password=$password" \
-        -c "$LOGIN_TMP_DIR/cookies_${username}.txt" \
+        -c "$jar" \
         -L \
         -w "%{http_code}" \
         -o "$page")
