@@ -435,11 +435,12 @@ Suivi du lot 1 fermé ; décisions (§4.2) ; vérification sur gvv.net de l'util
 2. mode maintenance activé, rappel de suspendre les crons ;
 3. sauvegarde complète de la base et des fichiers par le mécanisme existant ;
 4. inventaire avant : nombre de fichiers et somme de contrôle par type, références en base qui ne pointent sur aucun fichier ;
-5. déplacement par `rename()` sur le même système de fichiers, sinon copie vérifiée puis suppression ; `uploads/restore/` vers `tmp/restore/` ; groupe et setgid sur la racine ;
-6. inventaire après, comparé ; toute différence arrête le script avant la bascule ;
+5. copie vérifiée (empreinte des octets lus), jamais `rename()` : la source reste intacte jusqu'à la bascule ; `uploads/restore/` vers `tmp/restore/` ; groupe de la racine et setgid ; images du club seulement pour `public` (`vd_carousel/`, graphiques mensuels) ;
+6. inventaire après, comparé ; toute différence arrête le script avant la bascule et supprime les copies ;
 7. écriture atomique de `paths.php`, vidage de l'OPcache ;
-8. contrôle en ligne : un fichier de chaque type par le service de fichiers, `GET /uploads/…` et `GET /backups/…` en 404 ;
-9. levée du mode maintenance.
+8. suppression des sources inchangées depuis leur copie ; un journal qui a grandi reçoit sa fin dans la copie ; un autre fichier modifié ou créé pendant l'opération reste en place et est signalé (relancer la commande) ;
+9. contrôle en ligne (`--url`) : `GET /uploads/…` et `GET /backups/…` en 404, une image publique servie par `public_files` ;
+10. levée du mode maintenance, maintenue si le contrôle en ligne échoue.
 
 `--rollback` supprime `paths.php` et replace les répertoires ; aucune donnée en base n'est modifiée dans un sens ni dans l'autre (formes historiques acceptées).
 
@@ -547,7 +548,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 - [x] Étape 0 — cadrage, vérifications sur gvv.net (§4.3)
 - [x] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
-- [ ] Étape 2 — script de déplacement, `--dry-run`, `--rollback`
+- [x] Étape 2 — script de déplacement, `--dry-run`, `--rollback` : moteur `Gvv_storage_move` (testé sur arborescence temporaire, 8 tests), `bin/gvv_storage_move.php` (base, sauvegardes, contrôle en ligne). À blanc sur gvv.net le 2026-12-05 : 2 139 fichiers, 9,4 Go dont 9,1 Go de journaux, 181 références déjà introuvables en base
 - [ ] Étape 3 — répertoire de travail de la restauration sous `tmp/`
 - [ ] Étape 4 — `php index.php paths`, scripts de production
 - [ ] Étape 5 — exécution sur gvv.net

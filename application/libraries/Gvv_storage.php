@@ -112,6 +112,19 @@ class Gvv_storage {
     }
 
     /**
+     * Emplacement historique d'un type, relatif à la racine du code (mode
+     * sans paths.php ; pour « tmp », celui qui sert au transit des
+     * restaurations). Sert au déplacement des fichiers et à son annulation.
+     *
+     * @param string $type
+     * @return string sans / final
+     */
+    public static function historique($type) {
+        self::valider_type($type);
+        return $type === 'tmp' ? self::$historique['uploads'] . '/restore' : self::$historique[$type];
+    }
+
+    /**
      * Racine d'un type, sans / final. Ne crée rien.
      *
      * @param string $type
