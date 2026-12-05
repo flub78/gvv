@@ -100,6 +100,8 @@ $show_avions   = empty($section) || !empty($section['gestion_avions']);
     </div>
     <?php endif; ?>
 
+    <?php $this->load->view('operations/bs_alerte', array('operations_a_faire' => $operations_a_faire)); ?>
+
     <!-- Messages du jour (section repliable, toujours affichee) -->
     <div class="card mb-4" id="motdSectionCard">
         <div class="card-header bg-primary text-white d-flex flex-wrap align-items-center gap-2"
