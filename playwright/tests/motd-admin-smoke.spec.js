@@ -26,12 +26,7 @@ const UPLOAD_URL = '/index.php/motd/upload_image';
 // Smallest possible valid 1x1 transparent PNG.
 const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
-const DB_CONFIG = {
-  host: 'localhost',
-  user: 'gvv_user',
-  password: 'lfoyfgbj',
-  database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const PILOT_USER = { username: 'testuser', password: 'password' };
@@ -43,6 +38,21 @@ async function login(page, user) {
   await page.fill('input[name="password"]', user.password);
   await page.click('button[type="submit"], input[type="submit"]');
   await page.waitForLoadState('networkidle');
+}
+
+/**
+ * La liste des messages est paginée dans le navigateur, et la base partagée
+ * en contient des centaines (messages générés pour les documents à
+ * accepter) : on filtre la liste sur le titre cherché au lieu de supposer
+ * qu'il figure sur la première page.
+ */
+async function openListFilteredBy(page, text) {
+  await page.goto(LIST_URL);
+  await page.waitForLoadState('networkidle');
+  const search = page.locator('.dataTables_filter input, .dt-search input').first();
+  await search.fill(text);
+  // Cette version de DataTables filtre sur keyup, que fill() ne déclenche pas
+  await search.dispatchEvent('keyup');
 }
 
 async function checkNoPhpErrors(page) {
@@ -68,6 +78,14 @@ test.describe('MOTD Admin Smoke Tests', () => {
     console.log('MOTD admin list loaded successfully');
   });
 
+  /**
+   * @feature Messages du jour
+   * Scénario: L'administrateur crée, modifie puis supprime un message du jour
+   *   Étant donné un administrateur et une liste de messages déjà longue
+   *   Quand il crée un message, le retrouve dans la liste et change son titre
+   *   Alors le titre modifié apparaît dans la liste
+   *   Et une fois le message supprimé il n'y figure plus
+   */
   test('admin can create, edit and delete a message', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -76,45 +94,49 @@ test.describe('MOTD Admin Smoke Tests', () => {
     await checkNoPhpErrors(page);
 
     const title = 'Playwright smoke ' + Date.now();
-    await page.fill('input[name="title"]', title);
-    await page.fill('textarea[name="content"]', 'Contenu de test Playwright.');
-    await page.fill('input[name="start_date"]', '01/01/2026');
-    await page.fill('input[name="end_date"]', '31/12/2026');
+    try {
+      await page.fill('input[name="title"]', title);
+      await page.fill('textarea[name="content"]', 'Contenu de test Playwright.');
+      await page.fill('input[name="start_date"]', '01/01/2026');
+      await page.fill('input[name="end_date"]', '31/12/2026');
 
-    await page.click('#validate');
-    await page.waitForLoadState('networkidle');
-    await checkNoPhpErrors(page);
+      await page.click('#validate');
+      await page.waitForLoadState('networkidle');
+      await checkNoPhpErrors(page);
 
-    await page.goto(LIST_URL);
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator(`text=${title}`)).toBeVisible();
+      await openListFilteredBy(page, title);
+      await expect(page.locator(`text=${title}`)).toBeVisible();
 
-    // Edit
-    const row = page.locator('tr', { hasText: title });
-    await row.locator('a[href*="/motd/edit/"]').click();
-    await page.waitForLoadState('networkidle');
-    await checkNoPhpErrors(page);
+      // Edit
+      const row = page.locator('tr', { hasText: title });
+      await row.locator('a[href*="/motd/edit/"]').click();
+      await page.waitForLoadState('networkidle');
+      await checkNoPhpErrors(page);
 
-    const editedTitle = title + ' (modifié)';
-    await page.fill('input[name="title"]', editedTitle);
-    // No confirm() dialog on this button (validation_button() only wires
-    // the confirm onclick to the optional #delete button, not #validate).
-    await page.click('#validate');
-    await page.waitForLoadState('networkidle');
+      const editedTitle = title + ' (modifié)';
+      await page.fill('input[name="title"]', editedTitle);
+      // No confirm() dialog on this button (validation_button() only wires
+      // the confirm onclick to the optional #delete button, not #validate).
+      await page.click('#validate');
+      await page.waitForLoadState('networkidle');
 
-    await page.goto(LIST_URL);
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator(`text=${editedTitle}`)).toBeVisible();
+      await openListFilteredBy(page, editedTitle);
+      await expect(page.locator(`text=${editedTitle}`)).toBeVisible();
 
-    // Delete
-    const editedRow = page.locator('tr', { hasText: editedTitle });
-    page.once('dialog', dialog => dialog.accept());
-    await editedRow.locator('a[href*="/motd/delete/"]').click();
-    await page.waitForLoadState('networkidle');
+      // Delete
+      const editedRow = page.locator('tr', { hasText: editedTitle });
+      page.once('dialog', dialog => dialog.accept());
+      await editedRow.locator('a[href*="/motd/delete/"]').click();
+      await page.waitForLoadState('networkidle');
 
-    await page.goto(LIST_URL);
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator(`text=${editedTitle}`)).not.toBeVisible();
+      await openListFilteredBy(page, editedTitle);
+      await expect(page.locator(`text=${editedTitle}`)).not.toBeVisible();
+    } finally {
+      // Le message ne doit pas rester en base si une étape a échoué
+      const conn = await mysql.createConnection(DB_CONFIG);
+      await conn.query('DELETE FROM motd_messages WHERE title IN (?, ?)', [title, title + ' (modifié)']);
+      await conn.end();
+    }
 
     console.log('MOTD create/edit/delete flow completed successfully');
   });
@@ -149,6 +171,13 @@ test.describe('MOTD Admin Smoke Tests', () => {
     console.log('Non-admin correctly denied access to MOTD admin list');
   });
 
+  /**
+   * @feature Messages du jour
+   * Scénario: Supprimer un message supprime aussi l'image qu'il contenait
+   *   Étant donné un message du jour illustré par une image déposée par l'administrateur
+   *   Quand l'administrateur supprime ce message
+   *   Alors l'image n'est plus conservée sur le serveur
+   */
   test('deleting a message removes its linked image file from disk', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -189,8 +218,7 @@ test.describe('MOTD Admin Smoke Tests', () => {
       expect(linkedMedia.message_id).not.toBeNull();
       messageId = linkedMedia.message_id;
 
-      await page.goto(LIST_URL);
-      await page.waitForLoadState('networkidle');
+      await openListFilteredBy(page, title);
       const row = page.locator('tr', { hasText: title });
       page.once('dialog', dialog => dialog.accept());
       await row.locator('a[href*="/motd/delete/"]').click();

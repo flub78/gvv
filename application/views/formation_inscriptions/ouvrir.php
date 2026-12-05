@@ -53,6 +53,14 @@ $this->lang->load('gvv');
         echo '</div>';
     }
     
+    // Refus de l'enregistrement (inscription déjà ouverte, erreur technique)
+    if (!empty($erreur)) {
+        echo '<div class="alert alert-danger alert-dismissible fade show" role="alert" id="erreur-ouverture">';
+        echo '<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' . $erreur;
+        echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+        echo '</div>';
+    }
+
     echo render_flash($this->session);
     ?>
 

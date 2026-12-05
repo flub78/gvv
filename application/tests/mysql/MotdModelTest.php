@@ -612,6 +612,34 @@ class MotdModelTest extends TestCase
         $this->assertEquals(1, $rows[0]['acknowledged_count']);
     }
 
+    /**
+     * Scénario: Un message ancien reste dans la liste des messages de l'administrateur
+     *   Étant donné un message du jour publié il y a deux ans
+     *   Et plus de cinquante messages publiés depuis
+     *   Quand l'administrateur consulte la liste des messages du jour
+     *   Alors le message ancien y figure encore
+     */
+    public function testSelectPage_KeepsMessagesBeyondOneServerPage()
+    {
+        $per_page = defined('PER_PAGE') ? PER_PAGE : 50;
+        $ancien = $this->motd_model->create_message($this->base_message(array(
+            'title' => 'Message ancien',
+            'start_date' => date('Y-m-d H:i:s', strtotime('-2 years')),
+            'end_date' => date('Y-m-d H:i:s', strtotime('-2 years +1 day')),
+        )));
+        $this->test_message_ids[] = $ancien;
+        for ($i = 0; $i < $per_page; $i++) {
+            $this->test_message_ids[] = $this->motd_model->create_message($this->base_message(array(
+                'title' => 'Message récent ' . $i,
+            )));
+        }
+
+        $ids = array_column($this->motd_model->select_page($per_page, 0), 'id');
+
+        $this->assertGreaterThan($per_page, count($ids));
+        $this->assertContains((string) $ancien, array_map('strval', $ids));
+    }
+
     // ==================== User prefs ====================
 
     public function testGetPrefs_DefaultsWhenNoneStored()

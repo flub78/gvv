@@ -84,6 +84,12 @@ class Motd_model extends Common_Model {
     /**
      * Admin list view (vue_motd_messages): adds a human-readable target_label
      * column so the table view doesn't need to resolve list names itself.
+     *
+     * Returns every message, whatever $per_page and $premier: the list is
+     * paginated and searched in the browser (DataTables), and its view has no
+     * link to further server pages. A server page of PER_PAGE rows would hide
+     * every older message — and the documents to accept generate one message
+     * per targeted member.
      */
     public function select_page($per_page = 0, $premier = 0, $selection = array()) {
         $this->db->select('id, title, level, start_date, end_date, target_type,
@@ -93,9 +99,6 @@ class Motd_model extends Common_Model {
             $this->db->where($selection);
         }
         $this->db->order_by('start_date', 'desc');
-        if ($per_page) {
-            $this->db->limit($per_page, $premier);
-        }
 
         $rows = $this->get_to_array($this->db->get());
 
