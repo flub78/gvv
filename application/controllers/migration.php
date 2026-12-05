@@ -110,6 +110,8 @@ class Migration extends CI_Controller {
             $levels [$i] = $i;
         }
         $data ['levels'] = $levels;
+        $this->load->library('operations_serveur');
+        $data ['operations_a_faire'] = $this->operations_serveur->a_faire_sur_ce_serveur();
 
         load_last_view('migration/avant', $data);
     }

@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-12-04. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-05. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -40,7 +40,7 @@ Modèle de fiche :
 | S-010 | Transverses | Refuser l'accès web à `tmp/` sous la racine du code | notes et fichiers de travail non publiés | S | élevé | proposée |
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-009 | Transverses | Journaliser les requêtes bloquées par les règles nginx de protection des fichiers | tentatives d'accès visibles en cas d'incident | S | élevé | proposée |
-| S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | proposée |
+| S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | faite |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
 | S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML (audit fait) | diagrammes lisibles sans deviner les flèches, plus d'image cassée | M | moyen | proposée |
 | S-006 | Architecture | Sortir le stockage de la racine web, en lot autonome | sécurité des fichiers, prérequis multi-clubs | L | moyen | proposée |
@@ -52,14 +52,14 @@ Modèle de fiche :
 Artefacts, chaînes de fabrication, doublons, répartition des rôles entre outils.
 
 ### S-004 · Cron testable en ligne de commande sur la plateforme de développement
-- **Statut** : proposée · **Date** : 2026-11-25 · **Origine** : au fil de l'eau (synchronisation Google Agenda)
+- **Statut** : faite · **Date** : 2026-11-25 · **Origine** : au fil de l'eau (synchronisation Google Agenda)
 - **Constat** : le `config.php` local de gvv.net fixe `uri_protocol = REQUEST_URI`. En ligne de commande, CodeIgniter ne route alors pas les arguments : `php index.php reservation_scheduler cron` et `php index.php agenda_google_traitement cron` ne font rien, sans message. `config.example.php` utilise `AUTO`, qui route la ligne de commande.
 - **Proposition** : passer le `config.php` de développement à `AUTO`, comme l'exemple.
 - **Bénéfices** : les entrées cron (rappels, alarmes, Google Agenda) deviennent testables localement, comme en production.
 - **Coûts** : S. Risque : une adresse du site qui dépendrait de `REQUEST_URI` ; à vérifier par la suite Playwright.
 - **Rapport** : élevé.
 - **Premier pas** : passer à `AUTO`, lancer la suite Playwright et une cron en ligne de commande.
-- **Décision** :
+- **Décision** : 2026-12-05, acceptée pendant le lot 2 multi-clubs, qui ajoute des commandes en ligne (`operations`, `paths`). `config.php` de gvv.net passé à `AUTO` (fichier local, non suivi par git) ; `php index.php operations` testé par `OperationsServeurAlerteTest`, suite Playwright complète relancée.
 
 ## 2. Architecture
 Découpage en modules, flux de données, dépendances, choix techniques.

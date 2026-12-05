@@ -425,6 +425,8 @@ Suivi du lot 1 fermé ; décisions (§4.2) ; vérification sur gvv.net de l'util
 - `php index.php operations` : liste des opérations à faire, code de retour non nul s'il reste une opération de sécurité.
 - Alerte Bootstrap refermable sur les pages d'administration, revenant à chaque session tant que l'opération n'est pas faite (EF41), et rappel à côté de l'état des migrations.
 
+**Résultat (2026-12-05).** Registre (`Operation_serveur`, `Operations_serveur`) et opération 001 ; alerte sur le tableau de bord des administrateurs du club et sur la page des migrations, refermée pour la session du navigateur ; `php index.php operations` (code 1 s'il reste une opération de sécurité). Contrôle « faite ? » : les `.htaccess` suivis par git restant dans `uploads/` et `backups/` du code, la règle devient « ne contiennent plus que leurs fichiers de protection » (conception §14 mise à jour). Tests : `OperationsServeurTest` (arborescences temporaires), `OperationsServeurAlerteTest` (alerte par HTTP, ligne de commande). Pour tester la ligne de commande, `config.php` de gvv.net est passé à `uri_protocol = AUTO` (S-004). En chemin, faille corrigée : la page des migrations était ouverte à tout membre connecté (PR #122, fusionnée).
+
 #### Étape 2 — Script de déplacement (2,5 j)
 
 `bin/gvv_storage_move.php --root=<racine> --club=<id> [--dry-run] [--rollback]`, idempotent, selon CD §1.6 phase 4 :
@@ -544,7 +546,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 ### Lot 2
 
 - [x] Étape 0 — cadrage, vérifications sur gvv.net (§4.3)
-- [ ] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
+- [x] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
 - [ ] Étape 2 — script de déplacement, `--dry-run`, `--rollback`
 - [ ] Étape 3 — répertoire de travail de la restauration sous `tmp/`
 - [ ] Étape 4 — `php index.php paths`, scripts de production
