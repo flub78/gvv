@@ -77,6 +77,13 @@ class Formation_inscriptions extends MY_Controller {
     /**
      * Formulaire d'ouverture d'une nouvelle inscription
      */
+    /**
+     * Refus de l'enregistrement d'une inscription, affiché par ouvrir() dans
+     * la même requête (un message flash ne s'afficherait qu'à la suivante)
+     * @var string|null
+     */
+    private $erreur_ouverture = null;
+
     public function ouvrir() {
         log_message('debug', 'FORMATION_INSCRIPTIONS: ouvrir() method called');
         
@@ -87,7 +94,8 @@ class Formation_inscriptions extends MY_Controller {
             'inscription' => array(),
             'pilotes' => $this->membres_model->get_selector(),
             'programmes' => $this->formation_programme_model->get_selector(),
-            'instructeurs' => $this->membres_model->get_selector_instructeurs()
+            'instructeurs' => $this->membres_model->get_selector_instructeurs(),
+            'erreur' => $this->erreur_ouverture
         );
         
         $this->load->view('formation_inscriptions/ouvrir', $data);
@@ -116,14 +124,14 @@ class Formation_inscriptions extends MY_Controller {
         
         $existing = $this->formation_inscription_model->get_by_pilote_programme($pilote_id, $programme_id, 'ouverte');
         if (!empty($existing)) {
-            $this->session->set_flashdata('error', $this->lang->line('formation_inscription_already_open'));
+            $this->erreur_ouverture = $this->lang->line('formation_inscription_already_open');
             return $this->ouvrir();
         }
         
         // Get programme version
         $programme = $this->formation_programme_model->get($programme_id);
         if (!$programme) {
-            $this->session->set_flashdata('error', 'Programme introuvable');
+            $this->erreur_ouverture = 'Programme introuvable';
             return $this->ouvrir();
         }
         
@@ -159,7 +167,7 @@ class Formation_inscriptions extends MY_Controller {
             // Log the SQL query
             log_message('error', 'FORMATION_INSCRIPTIONS: Last query: ' . $this->db->last_query());
             
-            $this->session->set_flashdata('error', $error_msg);
+            $this->erreur_ouverture = $error_msg;
             return $this->ouvrir();
         }
         

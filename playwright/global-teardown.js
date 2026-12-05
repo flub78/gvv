@@ -1,16 +1,26 @@
 // @ts-check
 /**
- * Global teardown: restore the original sender email after all tests.
+ * Global teardown: restore the original sender email after all tests, and
+ * remove the temporary acceptances granted to the test users by
+ * global-setup.js.
  */
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
 const { DB_CONFIG } = require('./tests/helpers/gvv-config');
+const { releaseTestUsersAcceptances } = require('./tests/helpers/testUsersAcceptances');
 
 const CONFIG_KEY = 'vd.email.sender_email';
 const SAVE_FILE = path.join(__dirname, '.original_sender_email.tmp');
 
 module.exports = async function globalTeardown() {
+    const cleanup = await mysql.createConnection(DB_CONFIG);
+    const released = await releaseTestUsersAcceptances(cleanup);
+    await cleanup.end();
+    if (released > 0) {
+        console.log(`[global-teardown] ${released} temporary acceptance(s) of the test users removed`);
+    }
+
     if (!fs.existsSync(SAVE_FILE)) {
         console.warn('[global-teardown] save file not found, skipping restore');
         return;

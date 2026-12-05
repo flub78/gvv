@@ -6,7 +6,8 @@
  * training data of another pilot. Formation pages are now restricted to the
  * pilot themselves or to instructors / CA / RP / admins.
  *
- * Uses read-only access: no data is created or modified.
+ * Uses read-only access: no data is created or modified (the database is
+ * only read, to know which inscriptions belong to the pilot).
  *
  * Prerequisites:
  *   - Feature flag gestion_formations enabled
@@ -19,6 +20,8 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG } = require('../helpers/gvv-config');
 
 const INSTRUCTEUR = { username: 'abraracourcix', password: 'password' };
 const PILOTE = { username: 'asterix', password: 'password' };
@@ -44,6 +47,15 @@ async function inscriptionIds(page, url) {
 
 test.describe('Formation access control', () => {
 
+  /**
+   * @feature Formation
+   * Scénario: Un pilote ne peut pas lire la formation d'un autre pilote
+   *   Étant donné un pilote qui suit une formation
+   *   Et un autre pilote qui en suit une aussi
+   *   Quand le premier pilote ouvre la fiche, la progression ou l'export de la formation de l'autre
+   *   Alors l'accès lui est refusé
+   *   Mais il accède toujours à ses propres formations
+   */
   test('a pilot cannot read the formation of another pilot', async ({ page }) => {
     await login(page, INSTRUCTEUR);
     const allIds = await inscriptionIds(page, '/index.php/formation_inscriptions');
@@ -51,7 +63,19 @@ test.describe('Formation access control', () => {
     await login(page, PILOTE);
     const ownIds = await inscriptionIds(page, '/index.php/formation_progressions/mes_formations');
 
-    const otherId = allIds.find(id => !ownIds.includes(id));
+    // mes_formations ne liste que les formations en cours : l'appartenance
+    // d'une inscription se lit en base, pour ne pas prendre une formation
+    // close d'asterix pour celle d'un autre pilote.
+    const db = await mysql.createConnection(DB_CONFIG);
+    let ownAll;
+    try {
+      const [rows] = await db.query(
+        'SELECT id FROM formation_inscriptions WHERE pilote_id = ?', [PILOTE.username]);
+      ownAll = rows.map(r => String(r.id));
+    } finally {
+      await db.end();
+    }
+    const otherId = allIds.find(id => !ownAll.includes(id));
     test.skip(!otherId, 'No inscription of another pilot found');
 
     for (const url of [

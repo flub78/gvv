@@ -89,10 +89,23 @@ test.describe('Formation Inscriptions Workflow', () => {
 
   // L'ouverture d'une formation donne le rôle élève, sa clôture le révoque :
   // les lignes de rôle créées pendant ces tests sont supprimées à la fin.
+  // Les inscriptions créées par ce test (reconnues à leur commentaire) le
+  // sont aussi : clôturées mais laissées en base, elles passeraient pour des
+  // formations d'asterix aux yeux des autres tests.
   const startedAt = new Date();
   test.afterAll(async () => {
     const db = await mysql.createConnection(DB_CONFIG);
     try {
+      const [rows] = await db.query(
+        `SELECT id FROM formation_inscriptions
+         WHERE pilote_id = 'asterix' AND commentaires LIKE 'Test inscription Playwright %'`
+      );
+      const ids = rows.map(r => r.id);
+      if (ids.length > 0) {
+        await db.query('DELETE FROM formation_seances WHERE inscription_id IN (?)', [ids]);
+        await db.query('DELETE FROM formation_autorisations_solo WHERE inscription_id IN (?)', [ids]);
+        await db.query('DELETE FROM formation_inscriptions WHERE id IN (?)', [ids]);
+      }
       await db.query(
         `DELETE urps FROM user_roles_per_section urps
          JOIN users u ON u.id = urps.user_id
@@ -153,6 +166,13 @@ test.describe('Formation Inscriptions Workflow', () => {
     }
   });
 
+  /**
+   * @feature Formation
+   * Scénario: Un responsable ouvre une formation pour un pilote
+   *   Étant donné un pilote sans formation en cours pour un programme actif
+   *   Quand un responsable lui ouvre une inscription à ce programme
+   *   Alors l'inscription est créée et sa fiche s'affiche
+   */
   test('Step 3: should open a new inscription', async ({ page }) => {
     await login(page);
 
@@ -170,7 +190,9 @@ test.describe('Formation Inscriptions Workflow', () => {
       if (await cloturerBtn.isVisible().catch(() => false)) {
         await cloturerBtn.click();
         await page.waitForLoadState('networkidle');
+        // Un abandon exige un motif : sans lui, l'inscription resterait ouverte
         await page.check('input[type="radio"][value="abandonnee"]').catch(() => {});
+        await page.fill('textarea[name="motif"]', 'Nettoyage test Playwright').catch(() => {});
         await page.click('button[type="submit"], input[type="submit"]');
         await page.waitForLoadState('networkidle');
       } else {
