@@ -9,11 +9,20 @@ const fs = require('fs');
 const path = require('path');
 const { DB_CONFIG } = require('./tests/helpers/gvv-config');
 const { releaseTestUsersAcceptances } = require('./tests/helpers/testUsersAcceptances');
+const { removeTestStatements } = require('./tests/helpers/bankStatementsCleanup');
 
 const CONFIG_KEY = 'vd.email.sender_email';
 const SAVE_FILE = path.join(__dirname, '.original_sender_email.tmp');
 
 module.exports = async function globalTeardown() {
+    const startedAt = Number(process.env.GVV_PLAYWRIGHT_STARTED_AT);
+    if (startedAt) {
+        const removed = removeTestStatements(startedAt);
+        if (removed > 0) {
+            console.log(`[global-teardown] ${removed} test bank statement(s) removed from the restore work directory`);
+        }
+    }
+
     const cleanup = await mysql.createConnection(DB_CONFIG);
     const released = await releaseTestUsersAcceptances(cleanup);
     await cleanup.end();

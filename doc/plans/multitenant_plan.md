@@ -457,11 +457,11 @@ En mode racine de données, `Restore_workdir` utilise `tmp/restore/` du club ; m
 
 #### Étape 5 — Exécution sur gvv.net (1 j)
 
-Création de `/var/lib/gvv` (sudo), `--dry-run`, déplacement, suite complète et Playwright, contrôle des accès directs en 404, essai de `--rollback` puis nouveau déplacement.
+Journaux de plus d'une semaine supprimés au préalable (fait le 2026-12-06 : 9,2 Go ramenés à 1 Go). Création de `/var/lib/gvv` (sudo), `--dry-run`, déplacement, suite complète et Playwright, contrôle des accès directs en 404, essai de `--rollback` puis nouveau déplacement.
 
 #### Étape 6 — Non-régression, documentation, revue (1 j)
 
-Suite complète dans les deux états (avant et après déplacement) ; documentation d'exploitation (opération, crontab, sauvegardes) ; advisory mis à jour ; `/code-review`.
+Suite complète dans les deux états (avant et après déplacement) ; documentation d'exploitation (opération, crontab, sauvegardes ; en production, supprimer avant le déplacement les journaux de plus d'un an) ; advisory mis à jour ; `/code-review`.
 
 ### 4.5 Validation et tests
 
