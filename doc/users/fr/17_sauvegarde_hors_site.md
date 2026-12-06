@@ -190,11 +190,14 @@ which rclone
 ```
 Notez le chemin complet retourné (ex. `/usr/bin/rclone`) : cron ne dispose pas toujours du même `PATH` qu'un shell interactif, mieux vaut utiliser le chemin absolu dans les entrées crontab.
 
-Vérifiez le répertoire de sauvegarde locale existant (déjà utilisé par `tools/autobackup.py`/`tools/autobackup_media.py`) :
+Vérifiez le répertoire de sauvegarde locale existant (déjà utilisé par `tools/autobackup.py`/`tools/autobackup_media.py`). GVV l'indique, selon que ses fichiers sont encore dans `backups/` du code ou ont été sortis de la racine web :
 
 ```bash
-ls -la /home/frederic/git/gvv/backups/
+cd /home/frederic/git/gvv
+ls -la "$(php index.php paths backups)"
 ```
+
+`php index.php paths backups` doit pouvoir démarrer GVV, base comprise. Si le `php` de la tâche cron n'est pas le bon, désignez-le par la variable `GVV_PHP` (par exemple `GVV_PHP=/usr/bin/php8.4`).
 
 ### 2.3 Script d'envoi
 
@@ -205,7 +208,7 @@ tools/rclone_offsite_upload.sh "<motif des sauvegardes locales>" <remote:chemin/
 ```
 
 Pour chaque type de sauvegarde, il :
-1. sélectionne la sauvegarde locale la plus récente correspondant au motif (à mettre **entre guillemets**). Le chemin du dossier peut contenir des espaces ; le motif ne porte que sur le nom des fichiers ;
+1. sélectionne la sauvegarde locale la plus récente correspondant au motif (à mettre **entre guillemets**). Un motif sans dossier, comme `"media_backup_*.tar.gz"`, est cherché dans le répertoire des sauvegardes du club que donne GVV : c'est la forme à utiliser, elle reste valable quand les fichiers sont sortis de la racine web. Un chemin de dossier peut contenir des espaces ; le motif ne porte que sur le nom des fichiers. Le journal suit la même règle : un nom seul, comme `logfile.txt`, désigne un fichier du répertoire des sauvegardes ;
 2. vérifie qu'elle date de moins de 36 heures. Sinon, c'est que la sauvegarde locale ne tourne plus : sans ce contrôle, rclone renverrait sans erreur l'ancien fichier et la panne passerait inaperçue ;
 3. l'envoie avec `rclone copy` ;
 4. écrit le résultat dans le log (`envoi OK` ou `ALERTE : envoi hors-site ECHOUE …` avec la cause) ;
@@ -218,9 +221,9 @@ Les deux scripts du §2.3 et du §2.4 chargent des fonctions communes depuis `to
 Testez-le manuellement avant la mise en cron :
 
 ```bash
-/home/frederic/git/gvv/tools/rclone_offsite_upload.sh "/home/frederic/git/gvv/backups/*_backup_*_migration_*.zip" gdrive:GVV_backups/database/ /home/frederic/git/gvv/backups/logfile.txt
+/home/frederic/git/gvv/tools/rclone_offsite_upload.sh "*_backup_*_migration_*.zip" gdrive:GVV_backups/database/ logfile.txt
 echo "code retour: $?"
-tail -n 3 /home/frederic/git/gvv/backups/logfile.txt
+tail -n 3 "$(cd /home/frederic/git/gvv && php index.php paths backups)/logfile.txt"
 ```
 
 ### 2.4 Rétention distante (suppression après trois jours)
@@ -238,8 +241,8 @@ tools/rclone_safe_retention.sh <remote:chemin/> <fichier_log>
 Testez-le manuellement avant la mise en cron :
 
 ```bash
-/home/frederic/git/gvv/tools/rclone_safe_retention.sh gdrive:GVV_backups/database/ /home/frederic/git/gvv/backups/logfile.txt
-tail -n 2 /home/frederic/git/gvv/backups/logfile.txt
+/home/frederic/git/gvv/tools/rclone_safe_retention.sh gdrive:GVV_backups/database/ logfile.txt
+tail -n 2 "$(cd /home/frederic/git/gvv && php index.php paths backups)/logfile.txt"
 ```
 
 > **⚠️ Fenêtre de rétention courte** : avec un envoi quotidien et une rétention de trois jours, seules 3 à 4 sauvegardes distantes coexistent à tout moment. Si un problème (corruption de données, suppression accidentelle) n'est détecté qu'après ce délai, il n'y a plus de copie distante saine disponible. Gardez aussi à l'esprit que dans les durées rclone `M` (majuscule) signifie *mois* et `m` (minuscule) *minutes* — une confusion de casse peut vider le dossier distant en une seule exécution.
@@ -254,14 +257,14 @@ Ajoutez (exemple : tous les jours à 3h du matin, après les sauvegardes locales
 
 ```
 # Sauvegarde hors-site quotidienne (base de données)
-0 3 * * * /home/frederic/git/gvv/tools/rclone_offsite_upload.sh "/home/frederic/git/gvv/backups/*_backup_*_migration_*.zip" gdrive:GVV_backups/database/ /home/frederic/git/gvv/backups/logfile.txt https://hc-ping.com/<uuid-db>
+0 3 * * * /home/frederic/git/gvv/tools/rclone_offsite_upload.sh "*_backup_*_migration_*.zip" gdrive:GVV_backups/database/ logfile.txt https://hc-ping.com/<uuid-db>
 
 # Sauvegarde hors-site quotidienne (médias)
-5 3 * * * /home/frederic/git/gvv/tools/rclone_offsite_upload.sh "/home/frederic/git/gvv/backups/media_backup_*.tar.gz" gdrive:GVV_backups/media/ /home/frederic/git/gvv/backups/logfile.txt https://hc-ping.com/<uuid-media>
+5 3 * * * /home/frederic/git/gvv/tools/rclone_offsite_upload.sh "media_backup_*.tar.gz" gdrive:GVV_backups/media/ logfile.txt https://hc-ping.com/<uuid-media>
 
 # Rétention distante (suppression > 3 jours, avec garde-fou), après les deux envois
-15 3 * * * /home/frederic/git/gvv/tools/rclone_safe_retention.sh gdrive:GVV_backups/database/ /home/frederic/git/gvv/backups/logfile.txt
-16 3 * * * /home/frederic/git/gvv/tools/rclone_safe_retention.sh gdrive:GVV_backups/media/ /home/frederic/git/gvv/backups/logfile.txt
+15 3 * * * /home/frederic/git/gvv/tools/rclone_safe_retention.sh gdrive:GVV_backups/database/ logfile.txt
+16 3 * * * /home/frederic/git/gvv/tools/rclone_safe_retention.sh gdrive:GVV_backups/media/ logfile.txt
 ```
 
 Adaptez `/home/frederic/git/gvv/` au chemin réel d'installation sur votre serveur. Le cinquième champ de l'heure doit rester `*` (tous les jours de la semaine) : `0` limiterait l'envoi au dimanche.
@@ -276,7 +279,7 @@ crontab -l | grep -E 'rclone|GVV_backups'
 
 ```bash
 echo "code retour: $?"
-tail -n 3 /home/frederic/git/gvv/backups/logfile.txt
+tail -n 3 "$(cd /home/frederic/git/gvv && php index.php paths backups)/logfile.txt"
 ```
 
 Un code retour `0` et une ligne `envoi OK` confirment le succès. En cas d'échec, la ligne `ALERTE` indique la cause et rclone affiche généralement une erreur explicite juste au-dessus (jeton expiré, quota dépassé…) — voir §5 Dépannage.

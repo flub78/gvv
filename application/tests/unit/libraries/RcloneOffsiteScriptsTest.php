@@ -157,6 +157,48 @@ class RcloneOffsiteScriptsTest extends TestCase
     }
 
     /**
+     * Scénario: La crontab désigne les sauvegardes par leur nom seulement
+     *   Étant donné une sauvegarde locale de cette nuit dans le répertoire des sauvegardes du club
+     *   Quand l'envoi hors-site s'exécute avec un motif et un journal désignés par leur nom seulement
+     *   Alors la sauvegarde est cherchée dans le répertoire des sauvegardes du club
+     *   Et elle est envoyée
+     *   Et le compte rendu est écrit dans le journal du répertoire des sauvegardes
+     */
+    public function testUpload_PatternWithoutDirectoryUsesClubBackups()
+    {
+        $this->backup('media_backup_20261206.tar.gz');
+        $args = $this->upload_args();
+        $args[0] = 'media_backup_*.tar.gz';
+        $args[2] = 'logfile.txt';
+
+        $rc = $this->run_script($this->upload, $args, 'BACKUP_DIR=' . escapeshellarg($this->dir . '/backups'));
+
+        $this->assertSame(0, $rc, $this->read('backups/logfile.txt'));
+        $this->assertStringContainsString('media_backup_20261206.tar.gz', $this->read('rclone.calls'));
+        $this->assertStringContainsString('envoi OK', $this->read('backups/logfile.txt'));
+    }
+
+    /**
+     * Scénario: Sans réponse de GVV sur l'emplacement des sauvegardes, l'envoi est une alerte
+     *   Étant donné un serveur où GVV ne peut pas indiquer où sont les sauvegardes du club
+     *   Quand l'envoi hors-site s'exécute avec un motif qui ne contient que le nom des fichiers
+     *   Alors rien n'est envoyé
+     *   Et le service de supervision reçoit un signal d'échec
+     */
+    public function testUpload_UnknownBackupDirectoryIsAnAlert()
+    {
+        $args = $this->upload_args();
+        $args[0] = 'media_backup_*.tar.gz';
+
+        $rc = $this->run_script($this->upload, $args, 'GVV_PHP=/bin/false');
+
+        $this->assertSame(1, $rc);
+        $this->assertStringContainsString('répertoire des sauvegardes inconnu', $this->read('log.txt'));
+        $this->assertSame('', $this->read('rclone.calls'));
+        $this->assertSame("https://hc-ping.com/uuid-test/fail\n", $this->read('curl.calls'));
+    }
+
+    /**
      * Scénario: Sans service de supervision configuré, l'envoi fonctionne quand même
      *   Étant donné une sauvegarde locale de cette nuit et aucun service de supervision indiqué
      *   Quand l'envoi hors-site s'exécute

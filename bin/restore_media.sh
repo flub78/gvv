@@ -5,7 +5,13 @@
 # Usage: bin/restore_media.sh [OPTIONS] <archive.tar.gz>
 #
 # L'archive doit être au format généré par la sauvegarde des médias GVV
-# (fichier tar.gz contenant les fichiers du répertoire uploads/).
+# (fichier tar.gz contenant les fichiers du répertoire uploads/). Ce format
+# ne dépend pas de l'emplacement des fichiers : une archive faite avant le
+# déplacement hors de la racine web se restaure après, et inversement.
+#
+# Le répertoire restauré est donné par GVV (php index.php paths uploads),
+# selon application/config/paths.php ; UPLOADS_DIR reste prioritaire.
+# GVV_PHP désigne l'exécutable PHP (défaut : php).
 #
 
 set -euo pipefail
@@ -13,7 +19,13 @@ set -euo pipefail
 # Répertoire racine du projet (parent du répertoire bin/)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-UPLOADS_DIR="$PROJECT_DIR/uploads"
+if [[ -z "${UPLOADS_DIR:-}" ]]; then
+    if ! UPLOADS_DIR="$(cd "$PROJECT_DIR" && "${GVV_PHP:-php}" index.php paths uploads)" || [[ "$UPLOADS_DIR" != /* ]]; then
+        echo "Erreur : emplacement des fichiers inconnu (${GVV_PHP:-php} index.php paths uploads a échoué)." >&2
+        echo "GVV doit pouvoir démarrer, base comprise ; GVV_PHP désigne un autre PHP." >&2
+        exit 1
+    fi
+fi
 
 # Options par défaut
 MERGE=false
@@ -24,7 +36,8 @@ usage() {
     cat <<EOF
 Usage: $(basename "$0") [OPTIONS] <archive.tar.gz>
 
-Restaure les médias GVV depuis une archive tar.gz dans le répertoire uploads/.
+Restaure les médias GVV depuis une archive tar.gz dans le répertoire des
+fichiers déposés du club : $UPLOADS_DIR
 
 OPTIONS:
   --merge              Fusionne les médias de l'archive avec les médias existants

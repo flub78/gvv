@@ -452,7 +452,7 @@ En mode racine de données, `Restore_workdir::chemin()` donne `tmp/restore/` du 
 
 - `php index.php paths <type>` : chemin absolu d'un type pour l'instance.
 - `tools/autobackup.py`, `tools/autobackup_media.py`, `bin/restore_media.sh` obtiennent leurs répertoires par cette commande ; `BACKUP_DIR` et `UPLOADS_DIR` restent prioritaires.
-- `tools/rclone_offsite_upload.sh` : motif relatif au répertoire des sauvegardes ; la ligne de crontab documentée ne contient plus de chemin absolu sous le code.
+- `tools/rclone_offsite_upload.sh`, `tools/rclone_safe_retention.sh` : motif et journal désignés par leur nom seul, dans le répertoire des sauvegardes ; la ligne de crontab documentée ne contient plus de chemin absolu sous le code. Une tâche cron n'écrit plus elle-même dans `backups/` du code, que l'opération 001 veut vide.
 - La restauration des fichiers accepte les archives produites avant et après le déplacement.
 
 #### Étape 5 — Exécution sur gvv.net (1 j)
@@ -550,7 +550,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
 - [x] Étape 2 — script de déplacement, `--dry-run`, `--rollback` : moteur `Gvv_storage_move` (testé sur arborescence temporaire, 8 tests), `bin/gvv_storage_move.php` (base, sauvegardes, contrôle en ligne). À blanc sur gvv.net le 2026-12-05 : 2 139 fichiers, 9,4 Go dont 9,1 Go de journaux, 181 références déjà introuvables en base
 - [x] Étape 3 — répertoire de travail de la restauration dans `tmp/restore/` en mode racine de données (restaurations, imports de relevés et OpenFlyers)
-- [ ] Étape 4 — `php index.php paths`, scripts de production
+- [x] Étape 4 — `php index.php paths <type>` ; `tools/gvv_paths.py` pour les sauvegardes Python ; `restore_media.sh` ; motif et journal sans dossier pour les scripts rclone (répertoire des sauvegardes du club) ; `BACKUP_DIR`, `UPLOADS_DIR` prioritaires, `GVV_PHP` pour choisir le PHP ; documentation des crontabs
 - [ ] Étape 5 — exécution sur gvv.net
 - [ ] Étape 6 — non-régression, documentation, revue
 

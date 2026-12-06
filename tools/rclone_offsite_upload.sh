@@ -4,12 +4,16 @@
 #
 # Usage: rclone_offsite_upload.sh <motif_fichiers> <remote:chemin/> <fichier_log> [url_ping]
 #
-#   motif_fichiers  motif shell des sauvegardes locales, entre guillemets
-#                   (ex. "/home/aeroclub/gvv/backups/media_backup_*.tar.gz").
+#   motif_fichiers  motif shell des sauvegardes locales, entre guillemets.
+#                   Sans « / », il est relatif au répertoire des sauvegardes
+#                   du club, donné par GVV (php index.php paths backups) :
+#                   "media_backup_*.tar.gz". Avec un dossier, il est pris
+#                   tel quel ("/home/aeroclub/gvv/backups/media_backup_*.tar.gz").
 #                   Le dossier peut contenir des espaces ; le motif (après le
 #                   dernier « / ») ne porte que sur le nom des fichiers.
 #   remote:chemin/  dossier distant rclone (ex. gdrive:GVV_backups/media/)
-#   fichier_log     journal où ajouter le compte rendu
+#   fichier_log     journal où ajouter le compte rendu ; un nom sans « / »
+#                   désigne un fichier du répertoire des sauvegardes du club
 #   url_ping        facultatif : URL de ping du check (ex. https://hc-ping.com/<uuid>),
 #                   avec ou sans « / » final.
 #                   Succès : ping de l'URL ; échec : ping de <url>/fail avec la fin du
@@ -27,6 +31,9 @@
 #   MAX_AGE_HOURS  âge maximal de la sauvegarde locale, en heures entières (défaut : 36).
 #                  Une valeur invalide est une erreur (alerte), jamais un contrôle désactivé.
 #   RCLONE, CURL   chemins des exécutables (défaut : /usr/bin/rclone, /usr/bin/curl)
+#   BACKUP_DIR     répertoire des sauvegardes pour un motif ou un journal sans
+#                  dossier, à la place de celui que donne GVV
+#   GVV_PHP        exécutable PHP pour interroger GVV (défaut : php)
 
 set -u
 
@@ -59,6 +66,12 @@ fail() {
 case "$MAX_AGE_HOURS" in
     ''|*[!0-9]*) fail "MAX_AGE_HOURS='$MAX_AGE_HOURS' n'est pas un nombre entier d'heures" ;;
 esac
+
+# Motif sans dossier : répertoire des sauvegardes du club
+if [ "${PATTERN#*/}" = "$PATTERN" ]; then
+    BACKUPS=$(gvv_backups_dir 2>&1) || fail "répertoire des sauvegardes inconnu ($BACKUPS)"
+    PATTERN="$BACKUPS/$PATTERN"
+fi
 
 # Sauvegarde locale la plus récente correspondant au motif. Le dossier est protégé
 # (espaces possibles) ; seul le nom de fichier est développé comme motif.

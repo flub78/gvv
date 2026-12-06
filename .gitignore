@@ -78,3 +78,6 @@ backups/*
 
 # Fichiers de la veille (brouillons, versions, paquets d exécution)
 application/storage/*
+
+# Cache Python des scripts tools/
+__pycache__/
