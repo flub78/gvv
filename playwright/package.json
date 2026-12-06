@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test --project=chromium",
-    "test:all": "playwright test --project=sequential --workers=1 && playwright test --project=chromium",
+    "test": "playwright test --project=chromium --project=rapprochements",
+    "test:all": "playwright test --project=sequential --workers=1 && playwright test --project=chromium --project=rapprochements",
     "test:sequential": "playwright test --project=sequential --workers=1",
     "test:chromium": "playwright test --project=chromium"
   },
