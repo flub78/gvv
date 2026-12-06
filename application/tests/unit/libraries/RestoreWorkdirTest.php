@@ -46,6 +46,28 @@ class RestoreWorkdirTest extends TestCase
     }
 
     /**
+     * Scénario: Les fichiers en transit d'une restauration suivent l'emplacement des fichiers du club
+     *   Étant donné une instance dont les fichiers sont à leur emplacement historique
+     *   Alors les fichiers en transit d'une restauration sont dans le répertoire des fichiers déposés
+     *   Mais quand les fichiers du club sont sortis de la racine web
+     *   Alors ils sont dans le répertoire temporaire du club, hors des fichiers déposés
+     */
+    public function testChemin_SuitLEmplacementDesFichiers()
+    {
+        Gvv_storage::configurer(null);
+        try {
+            $this->assertSame(Gvv_storage::racine('uploads') . '/restore/', Restore_workdir::chemin());
+
+            Gvv_storage::configurer(array('data_root' => $this->root . '/donnees', 'club' => 'aeroclub'));
+            $chemin = Restore_workdir::chemin();
+            $this->assertSame($this->root . '/donnees/clubs/aeroclub/tmp/restore/', $chemin);
+            $this->assertDirectoryExists($chemin);
+        } finally {
+            Gvv_storage::configurer(false);
+        }
+    }
+
+    /**
      * Scénario: Une archive de fichiers ordinaire est acceptée
      *   Étant donné une sauvegarde des fichiers du club contenant des répertoires et des documents
      *   Quand elle est vérifiée avant restauration

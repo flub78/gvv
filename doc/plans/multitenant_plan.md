@@ -446,7 +446,7 @@ Suivi du lot 1 fermé ; décisions (§4.2) ; vérification sur gvv.net de l'util
 
 #### Étape 3 — Répertoire de travail de la restauration (0,5 j)
 
-En mode racine de données, `Restore_workdir` utilise `tmp/restore/` du club ; mode historique inchangé.
+En mode racine de données, `Restore_workdir::chemin()` donne `tmp/restore/` du club ; mode historique inchangé (`uploads/restore/`). Les imports de relevés bancaires et d'OpenFlyers, qui partagent ce répertoire, passent par la même méthode.
 
 #### Étape 4 — Scripts de production (1,5 j)
 
@@ -549,7 +549,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 0 — cadrage, vérifications sur gvv.net (§4.3)
 - [x] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
 - [x] Étape 2 — script de déplacement, `--dry-run`, `--rollback` : moteur `Gvv_storage_move` (testé sur arborescence temporaire, 8 tests), `bin/gvv_storage_move.php` (base, sauvegardes, contrôle en ligne). À blanc sur gvv.net le 2026-12-05 : 2 139 fichiers, 9,4 Go dont 9,1 Go de journaux, 181 références déjà introuvables en base
-- [ ] Étape 3 — répertoire de travail de la restauration sous `tmp/`
+- [x] Étape 3 — répertoire de travail de la restauration dans `tmp/restore/` en mode racine de données (restaurations, imports de relevés et OpenFlyers)
 - [ ] Étape 4 — `php index.php paths`, scripts de production
 - [ ] Étape 5 — exécution sur gvv.net
 - [ ] Étape 6 — non-régression, documentation, revue
