@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-12-05. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-06. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -37,6 +37,7 @@ Modèle de fiche :
 
 | ID | Section | Suggestion | Bénéfice | Coût | Rapport | Statut |
 |---|---|---|---|---|---|---|
+| S-011 | Comptabilité | Ne plus garder le relevé bancaire après le rapprochement | données bancaires non conservées sur le serveur | S à M | élevé | proposée |
 | S-010 | Transverses | Refuser l'accès web à `tmp/` sous la racine du code | notes et fichiers de travail non publiés | S | élevé | proposée |
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-009 | Transverses | Journaliser les requêtes bloquées par les règles nginx de protection des fichiers | tentatives d'accès visibles en cas d'incident | S | élevé | proposée |
@@ -170,6 +171,18 @@ de `CLAUDE.md`.
 - **Coûts** : à évaluer.
 - **Rapport** : à évaluer.
 - **Premier pas** : préciser l'usage de la seconde adresse (envois en copie, listes de diffusion, connexion).
+- **Décision** :
+
+### 5.3 Comptabilité
+
+### S-011 · Ne plus garder le relevé bancaire après le rapprochement
+- **Statut** : proposée · **Date** : 2026-12-06 · **Origine** : au fil de l'eau (lot 2 multi-clubs, nettoyage des tests de rapprochement)
+- **Constat** : l'import d'un relevé bancaire le dépose dans le répertoire de travail des restaurations, où chaque page du rapprochement le relit. Il n'est supprimé qu'à l'import suivant ou à la restauration suivante : le dernier relevé réel reste sur le serveur indéfiniment. Le déplacement des fichiers hors de la racine web le protège des accès directs, sans le faire disparaître.
+- **Proposition** : supprimer le relevé à la fin du travail de rapprochement : bouton « terminer le rapprochement », déconnexion, ou durée maximale de conservation.
+- **Bénéfices** : le serveur ne conserve plus de données bancaires au-delà de la session de travail ; moins de données sensibles dans les sauvegardes.
+- **Coûts** : S à M. Choisir le moment de suppression ; un rapprochement interrompu devra réimporter le relevé.
+- **Rapport** : élevé.
+- **Premier pas** : décider du moment de suppression avec les trésoriers.
 - **Décision** :
 
 ## 6. Transverses
