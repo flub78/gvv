@@ -16,17 +16,18 @@ const CODE_ROOT = path.resolve(__dirname, '../../..');
 const TEST_DATA = path.resolve(__dirname, '../../test-data');
 
 /**
- * Répertoire des fichiers déposés de l'instance : uploads/ du code, ou celui
- * du club dans la racine de données quand application/config/paths.php existe.
+ * Répertoire de travail des restaurations : uploads/restore/ du code, ou
+ * tmp/restore/ du club dans la racine de données quand
+ * application/config/paths.php existe.
  */
-function uploadsRoot() {
+function restoreWorkdir() {
   const pointer = path.join(CODE_ROOT, 'application/config/paths.php');
   if (!fs.existsSync(pointer)) {
-    return path.join(CODE_ROOT, 'uploads');
+    return path.join(CODE_ROOT, 'uploads', 'restore');
   }
   const { data_root, club } = JSON.parse(
     execFileSync('php', ['-r', 'echo json_encode(include $argv[1]);', pointer]).toString());
-  return path.join(data_root, 'clubs', club, 'uploads');
+  return path.join(data_root, 'clubs', club, 'tmp', 'restore');
 }
 
 /**
@@ -34,7 +35,7 @@ function uploadsRoot() {
  * @returns {number} nombre de relevés supprimés
  */
 function removeTestStatements(since) {
-  const restore = path.join(uploadsRoot(), 'restore');
+  const restore = restoreWorkdir();
   let removed = 0;
   for (const name of fs.readdirSync(TEST_DATA)) {
     const file = path.join(restore, name);
