@@ -25,6 +25,9 @@ const REQUIRED_TEST_USERS = ['testadmin', 'asterix', 'obelix', 'abraracourcix', 
 const LOCAL_IPS = ['127.0.0.1', '::1'];
 
 module.exports = async function globalSetup() {
+    // Début de la session, pour que le nettoyage global ne supprime que les
+    // fichiers déposés pendant les tests (le teardown tourne dans ce processus)
+    process.env.GVV_PLAYWRIGHT_STARTED_AT = String(Date.now() - 1000);
     const connection = await mysql.createConnection(DB_CONFIG);
 
     const [users] = await connection.query(
