@@ -131,7 +131,10 @@ function gvv_move_sauvegarde($code, $club_dir) {
     return true;
 }
 
-/** Contrôle en ligne : plus d'accès direct, images publiques servies par GVV */
+/**
+ * Contrôle en ligne : plus d'accès direct (404, ou 403 quand une règle du
+ * serveur web refuse déjà le répertoire), images publiques servies par GVV.
+ */
 function gvv_move_controle($url, $annuler, array $exemples) {
     $erreurs = array();
     $statut = function ($adresse) {
@@ -152,8 +155,8 @@ function gvv_move_controle($url, $annuler, array $exemples) {
             }
         } elseif (!$annuler) {
             $s = $statut($url . $segments);
-            if ($s !== 404) {
-                $erreurs[] = "accès direct à $chemin : réponse $s au lieu de 404";
+            if ($s !== 404 && $s !== 403) {
+                $erreurs[] = "accès direct à $chemin : réponse $s au lieu de 404 ou 403";
             }
         }
     }
@@ -178,6 +181,6 @@ $deplacement = new Gvv_storage_move(array(
 ));
 $retour = $deplacement->executer();
 if ($url === null && in_array($retour, array(Gvv_storage_move::OK, Gvv_storage_move::RESTES), true) && !isset($options['dry-run'])) {
-    echo "Contrôle en ligne à faire : un fichier de uploads/ ou backups/ demandé directement doit répondre 404.\n";
+    echo "Contrôle en ligne à faire : un fichier de uploads/ ou backups/ demandé directement doit répondre 404 ou 403.\n";
 }
 exit($retour);

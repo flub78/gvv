@@ -224,6 +224,14 @@ class MaintenancePotentielTest extends TestCase
     // mise_a_jour_manuelle()
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Une correction manuelle d'échéance de maintenance est tracée
+     *   Étant donné un dossier de maintenance ouvert sur un aéronef
+     *   Quand un responsable corrige à la main son échéance
+     *   Alors la nouvelle échéance est enregistrée
+     *   Et le dossier reste ouvert
+     *   Et la correction est inscrite au journal avec son auteur et le dossier concerné
+     */
     public function testMiseAJourManuelleMetAJourEtJournaliseAvecMarqueurMaintenance()
     {
         $programme_id = $this->creerProgramme(array('regle_butee_date' => 1));
@@ -242,7 +250,8 @@ class MaintenancePotentielTest extends TestCase
         // 'statut' n'est pas un champ autorise pour une correction de potentiel : ignore.
         $this->assertSame('ouvert', $dossier['statut']);
 
-        $logfile = APPPATH . 'logs/log-' . date('Y-m-d') . '.php';
+        // Journal du club, dans le code ou dans la racine de données
+        $logfile = gvv_log_path() . 'log-' . date('Y-m-d') . '.php';
         $this->assertFileExists($logfile);
         $contenu = file_get_contents($logfile);
         $this->assertStringContainsString('MAINTENANCE', $contenu);

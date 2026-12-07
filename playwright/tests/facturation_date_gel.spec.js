@@ -17,12 +17,7 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 
-const DB_CONFIG = {
-    host: 'localhost',
-    user: 'gvv_user',
-    password: 'lfoyfgbj',
-    database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const SECTION_ID = 1;
 const LOCKED_TEXT = 'Facturation verrouillée';

@@ -11,12 +11,7 @@ const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
 
-const DB_CONFIG = {
-    host: 'localhost',
-    user: 'gvv_user',
-    password: 'lfoyfgbj',
-    database: 'gvv2',
-};
+const { DB_CONFIG } = require('./gvv-config');
 
 /**
  * @param {string[]} prefixes préfixes de bénéficiaire propres au test (incluant un horodatage)

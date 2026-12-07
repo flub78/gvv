@@ -19,7 +19,7 @@
       "env": {
         "MYSQL_HOST": "localhost",
         "MYSQL_USER": "gvv_user",
-        "MYSQL_PASSWORD": "lfoyfgbj",
+        "MYSQL_PASSWORD": "<mot de passe de application/config/database.php>",
         "MYSQL_DATABASE": "gvv2"
       }
     },

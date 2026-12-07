@@ -8,8 +8,8 @@
  * en cas d'échec, avec les lignes ajoutées en base ; la photo d'origine du
  * membre est rétablie.
  *
- * Les chemins sont ceux du mode historique (uploads/, assets/images/) : le
- * test s'exécute sans paths.php, comme le reste de la suite Playwright.
+ * Les fichiers sont créés là où l'application les cherche : dans le code
+ * (uploads/, assets/images/) ou dans la racine de données quand paths.php existe.
  *
  * @feature Stockage des fichiers
  */
@@ -17,6 +17,7 @@ const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const GVV_ROOT = path.resolve(__dirname, '../..');
@@ -27,11 +28,11 @@ const PDF_FIXTURE = path.join(GVV_ROOT, 'application/tests/data/attachments/docu
 const MEDICAL_TYPE_ID = 1;
 
 const marker = 'pwtest_uploads_' + Date.now();
-const docDir = path.join(GVV_ROOT, 'uploads', 'documents', marker);
+const docDir = clubPath('uploads', 'documents', marker);
 const docRef = 'documents/' + marker + '/certificat.pdf';
 const photoName = marker + '.png';
-const photoPath = path.join(GVV_ROOT, 'uploads', 'photos', photoName);
-const carouselPath = path.join(GVV_ROOT, 'assets', 'images', 'vd_carousel', 'zz_' + marker + '.png');
+const photoPath = clubPath('uploads', 'photos', photoName);
+const carouselPath = clubPath('public', 'vd_carousel', 'zz_' + marker + '.png');
 
 // Image PNG 1x1 valide
 const PNG = Buffer.from(

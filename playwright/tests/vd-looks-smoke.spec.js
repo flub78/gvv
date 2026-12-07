@@ -2,6 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 const mysql = require('mysql2/promise');
 
 /**
@@ -29,8 +30,8 @@ const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const MEMBER_USER = { username: 'testuser', password: 'password' };
 // Small fixture (well under upload_max_filesize) — Bon-Bapteme.png is too large for the test php.ini limit.
 const FOND_FIXTURE = path.resolve(__dirname, '../../assets/images/gvv_icon_64.png');
-const DB_CONFIG = { host: 'localhost', user: 'gvv_user', password: 'lfoyfgbj', database: 'gvv2' };
-const FOND_DIR = path.resolve(__dirname, '../../uploads/configuration/vd');
+const { DB_CONFIG } = require('./helpers/gvv-config');
+const FOND_DIR = clubPath('uploads', 'configuration', 'vd');
 
 async function query(sql, params) {
     const connection = await mysql.createConnection(DB_CONFIG);

@@ -22,12 +22,7 @@ const DASHBOARD_URL = '/index.php/welcome';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const PILOT_USER = { username: 'testuser', password: 'password' };
 
-const DB_CONFIG = {
-  host: 'localhost',
-  user: 'gvv_user',
-  password: 'lfoyfgbj',
-  database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 async function login(page, user) {
   await page.goto(LOGIN_URL);

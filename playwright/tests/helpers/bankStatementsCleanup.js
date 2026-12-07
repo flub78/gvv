@@ -10,25 +10,10 @@
  */
 const path = require('path');
 const fs = require('fs');
-const { execFileSync } = require('child_process');
 
-const CODE_ROOT = path.resolve(__dirname, '../../..');
+const { restoreWorkdir } = require('./gvvPaths');
+
 const TEST_DATA = path.resolve(__dirname, '../../test-data');
-
-/**
- * Répertoire de travail des restaurations : uploads/restore/ du code, ou
- * tmp/restore/ du club dans la racine de données quand
- * application/config/paths.php existe.
- */
-function restoreWorkdir() {
-  const pointer = path.join(CODE_ROOT, 'application/config/paths.php');
-  if (!fs.existsSync(pointer)) {
-    return path.join(CODE_ROOT, 'uploads', 'restore');
-  }
-  const { data_root, club } = JSON.parse(
-    execFileSync('php', ['-r', 'echo json_encode(include $argv[1]);', pointer]).toString());
-  return path.join(data_root, 'clubs', club, 'tmp', 'restore');
-}
 
 /**
  * @param {number} since début de la session de tests (ms)

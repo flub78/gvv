@@ -27,17 +27,13 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 const fs = require('fs');
 
 const LOGIN_URL = '/index.php/auth/login';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 
-const DB_CONFIG = {
-    host: 'localhost',
-    user: 'gvv_user',
-    password: 'lfoyfgbj',
-    database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const PDF_FIXTURE = path.join(__dirname, '..', '..', 'application', 'tests', 'data', 'attachments', 'documents', 'small_invoice_90kb.pdf');
 const COMMENT = 'Réponse scannée — test Playwright';
@@ -51,6 +47,15 @@ async function login(page, user) {
     await page.waitForLoadState('networkidle');
 }
 
+/**
+ * @feature Formulaires
+ * Scénario: Une réponse déposée en fichier se gère depuis l'administration
+ *   Étant donné un formulaire public qui accepte une réponse déjà remplie, déposée en fichier
+ *   Quand une personne dépose sa réponse avec un commentaire
+ *   Alors l'administrateur voit la réponse, identifiée par ce commentaire, avec sa miniature
+ *   Et il peut la faire pivoter
+ *   Et quand il la supprime, le fichier déposé n'est plus conservé
+ */
 test('public upload response is manageable (thumbnail, rotate, delete) in admin', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     const ts = Date.now();
@@ -98,7 +103,7 @@ test('public upload response is manageable (thumbnail, rotate, delete) in admin'
         );
         expect(submissionRows.length).toBe(1);
         submissionId = submissionRows[0].id;
-        const filePath = path.join(__dirname, '..', '..', 'uploads', 'reponses', String(formId), 'reponse_' + submissionId + '.pdf');
+        const filePath = clubPath('uploads', 'reponses', String(formId), 'reponse_' + submissionId + '.pdf');
         expect(fs.existsSync(filePath)).toBe(true);
 
         // --- Admin side: submission visible, with the comment as identifier ---
@@ -156,7 +161,7 @@ test('public upload response is manageable (thumbnail, rotate, delete) in admin'
             // through the web server); may be a no-op depending on permissions, which
             // does not affect DB-level test correctness. Normally already deleted by
             // the delete-submission step above.
-            const dir = path.join(__dirname, '..', '..', 'uploads', 'reponses', String(formId));
+            const dir = clubPath('uploads', 'reponses', String(formId));
             try {
                 for (const f of fs.readdirSync(dir)) {
                     fs.unlinkSync(path.join(dir, f));

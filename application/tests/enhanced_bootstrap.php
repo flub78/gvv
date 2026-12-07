@@ -364,7 +364,7 @@ class MockLog {
     }
     
     public function log_file() {
-        return APPPATH . 'logs/log-' . date('Y-m-d') . '.php';
+        return gvv_log_path() . 'log-' . date('Y-m-d') . '.php';
     }
     
     public function count_lines($function, $pattern) {

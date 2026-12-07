@@ -3,6 +3,7 @@ const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 
 /**
  * Smoke tests — Génération et stockage du PDF à la vente/modification (Lot 4)
@@ -21,7 +22,6 @@ const path = require('path');
 const LOGIN_URL = '/index.php/auth/login';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const { DB_CONFIG } = require('./helpers/gvv-config');
-const GVV_ROOT = path.resolve(__dirname, '../..');
 
 /**
  * Chemin du PDF d'un bon à partir de sa référence en base : forme canonique,
@@ -30,7 +30,7 @@ const GVV_ROOT = path.resolve(__dirname, '../..');
  */
 function storedPdfPath(reference) {
     const relative = reference.replace(/^\.?\/?uploads\//, '');
-    return path.join(GVV_ROOT, 'uploads', relative);
+    return clubPath('uploads', relative);
 }
 const FLAG_KEY = 'vd.new_pdf_engine.enabled';
 

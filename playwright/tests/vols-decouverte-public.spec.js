@@ -29,13 +29,13 @@ test.describe.configure({ mode: 'serial' });
 // ---------------------------------------------------------------------------
 // DB helpers — run arbitrary SQL against the test database via the mysql CLI
 // ---------------------------------------------------------------------------
-const DB = { host: 'localhost', user: 'gvv_user', password: 'lfoyfgbj', database: 'gvv2' };
+const { DB_CONFIG: DB } = require('./helpers/gvv-config');
 
 function runSQL(sql) {
     const tmp = path.join(os.tmpdir(), `gvv_playwright_${process.pid}_${Date.now()}.sql`);
     fs.writeFileSync(tmp, sql);
     try {
-        execSync(`mysql -h${DB.host} -u${DB.user} -p${DB.password} ${DB.database} < ${tmp}`, { stdio: 'pipe' });
+        execSync(`mysql -h${DB.host} -u${DB.user} ${DB.database} < ${tmp}`, { stdio: 'pipe', env: { ...process.env, MYSQL_PWD: DB.password } });
     } finally {
         try { fs.unlinkSync(tmp); } catch (_) {}
     }

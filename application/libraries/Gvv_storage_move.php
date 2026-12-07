@@ -125,6 +125,10 @@ class Gvv_storage_move {
         if ($nombre === 0 && $pointeur_ok) {
             $this->dire($this->annuler ? 'Rien à faire : les fichiers sont déjà à leur emplacement historique.'
                 : 'Rien à faire : les fichiers sont déjà dans la racine de données.');
+            if ($this->verrou()) {
+                $this->dire('Le mode maintenance est actif (une exécution précédente l\'a peut-être maintenu) : '
+                    . 'levez-le depuis l\'administration une fois l\'instance vérifiée.');
+            }
             return self::OK;
         }
         if ($this->a_blanc) {
@@ -574,7 +578,7 @@ class Gvv_storage_move {
             $this->dire('Bascule : paths.php supprimé, GVV utilise de nouveau les emplacements historiques.');
         } else {
             $temporaire = $fichier . '.' . getmypid() . '.tmp';
-            $contenu = "<?php\n// Écrit par bin/gvv_storage_move.php le " . date('Y-m-d H:i:s') . "\n"
+            $contenu = "<?php\n// Écrit par bin/gvv_storage_move.php le " . date('c') . "\n"
                 . "// Voir application/config/paths.example.php\n"
                 . 'return ' . var_export($this->pointeur_vise_donnees(), true) . ";\n";
             if (file_put_contents($temporaire, $contenu) === false) {

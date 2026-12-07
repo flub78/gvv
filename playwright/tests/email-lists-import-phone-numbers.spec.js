@@ -6,9 +6,10 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 const { deleteViaApp } = require('./helpers/csrf');
 
-const UPLOADS_ROOT = path.join(__dirname, '..', '..', 'uploads', 'email_lists');
+const UPLOADS_ROOT = clubPath('uploads', 'email_lists');
 
 test.describe('Email Lists Import - Phone Numbers and Names', () => {
     let createdListIds = [];

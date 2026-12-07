@@ -9,6 +9,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const { csrfPost } = require('./helpers/csrf');
+const { removeProgrammes } = require('./helpers/maintenanceCleanup');
 
 const LOGIN_URL = '/index.php/auth/login';
 const MECANO_USER = { username: 'obelix', password: 'password' };
@@ -32,6 +33,22 @@ async function switchToPlaneurSection(page) {
 
 test.describe('Maintenance - Programmes entretien (mecano)', () => {
 
+    // Données créées par les tests, supprimées même en cas d'échec
+    const createdProgrammes = [];
+
+    test.afterAll(async () => {
+        await removeProgrammes(createdProgrammes);
+    });
+
+    /**
+     * @feature Maintenance des aéronefs
+     * Scénario: Un mécanicien crée un programme d'entretien et en dépose les versions
+     *   Étant donné un mécanicien de la section planeur
+     *   Quand il crée un programme d'entretien et y dépose le document qui le décrit
+     *   Alors les rubriques et tâches du document apparaissent dans le programme
+     *   Et un nouveau dépôt du même document ne les duplique pas
+     *   Et le programme peut être désactivé puis réactivé
+     */
     test('mecano can create a program, upload a markdown version, see parsed structure, and re-upload', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -40,6 +57,7 @@ test.describe('Maintenance - Programmes entretien (mecano)', () => {
         await page.goto('/index.php/maintenance_programmes/create');
         await page.waitForLoadState('networkidle');
         const code = 'SMOKE' + Date.now();
+        createdProgrammes.push(code);
         await page.fill('#code', code);
         await page.fill('#titre', 'Visite 100 heures cellule');
         await page.check('#regle_butee_heures');
@@ -92,6 +110,14 @@ test.describe('Maintenance - Programmes entretien (mecano)', () => {
         await expect(rowAfterReactivate).toContainText('Actif');
     });
 
+    /**
+     * @feature Maintenance des aéronefs
+     * Scénario: Un document de programme sans rubrique est refusé
+     *   Étant donné un mécanicien qui a créé un programme d'entretien
+     *   Quand il dépose un document qui ne contient aucune rubrique
+     *   Alors le dépôt est refusé avec un message qui explique pourquoi
+     *   Et le document n'est pas archivé
+     */
     test('rejects an invalid markdown file without archiving it', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -99,6 +125,7 @@ test.describe('Maintenance - Programmes entretien (mecano)', () => {
         await page.goto('/index.php/maintenance_programmes/create');
         await page.waitForLoadState('networkidle');
         const code = 'SMOKEBAD' + Date.now();
+        createdProgrammes.push(code);
         await page.fill('#code', code);
         await page.fill('#titre', 'Programme invalide');
         await page.click('button[type="submit"]');
@@ -109,11 +136,14 @@ test.describe('Maintenance - Programmes entretien (mecano)', () => {
 
         const invalidPath = path.join(__dirname, '..', '..', 'doc', 'test-data', 'maintenance_invalid_smoke.md');
         require('fs').writeFileSync(invalidPath, '# Programme sans section\n\nDu texte, mais aucune section.');
-        await page.setInputFiles('#markdown_file', invalidPath);
-        await page.click('button[type="submit"]');
-        await page.waitForLoadState('networkidle');
-        await expect(page.locator('.alert-danger')).toBeVisible();
-        await expect(page.locator('body')).toContainText('section');
-        require('fs').unlinkSync(invalidPath);
+        try {
+            await page.setInputFiles('#markdown_file', invalidPath);
+            await page.click('button[type="submit"]');
+            await page.waitForLoadState('networkidle');
+            await expect(page.locator('.alert-danger')).toBeVisible();
+            await expect(page.locator('body')).toContainText('section');
+        } finally {
+            require('fs').rmSync(invalidPath, { force: true });
+        }
     });
 });

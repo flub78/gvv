@@ -312,6 +312,31 @@ class GvvStorageMoveTest extends TestCase
     }
 
     /**
+     * Scénario: Un contrôle en ligne en échec laisse l'instance en maintenance
+     *   Étant donné une instance dont les fichiers viennent d'être déplacés
+     *   Quand le contrôle en ligne qui suit le déplacement échoue
+     *   Alors l'instance reste en maintenance avec la raison de l'échec
+     *   Et relancer la commande rappelle que la maintenance est toujours active
+     */
+    public function testControleEnLigne_EchecMaintientLaMaintenance()
+    {
+        $retour = $this->deplacement(array(
+            'controle_en_ligne' => function (array $exemples) {
+                return array('accès direct à ' . $exemples['uploads'] . ' : réponse 200');
+            },
+        ))->executer();
+
+        $this->assertSame(Gvv_storage_move::CONTROLE, $retour);
+        $this->assertTrue($this->verrou());
+        $this->assertStringContainsString('réponse 200', implode("\n", $this->messages));
+        $this->assertTrue($this->operation_faite());
+
+        $this->assertSame(Gvv_storage_move::OK, $this->deplacement()->executer());
+        $this->assertStringContainsString('Le mode maintenance est actif', implode("\n", $this->messages));
+        $this->assertTrue($this->verrou());
+    }
+
+    /**
      * Scénario: L'annulation remet l'instance dans son état d'origine
      *   Étant donné une instance dont les fichiers ont été déplacés hors de la racine web
      *   Quand l'administrateur du serveur annule le déplacement
