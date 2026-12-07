@@ -33,6 +33,8 @@
 include('./application/libraries/Gvv_Controller.php');
 class Compta extends Gvv_Controller {
     protected $controller = 'compta';
+    /** aller_section change la section de la session : POST seulement (CSRF). */
+    protected $post_only_methods = array('delete', 'aller_section');
     protected $back_dashboard = 'welcome/section/treasurer';
     protected $model = 'ecritures_model';
     protected $modification_level = 'tresorier';
@@ -58,7 +60,7 @@ class Compta extends Gvv_Controller {
         // mon_compte, journal_compte, export, pdf, new_year, datatable_journal_compte and filterValidation are accessible to regular users (own data only)
         // get_attachments_section, attachment_file and attachment_thumbnail are also accessible to account owners (authorization checked inside the method)
         $method = $this->router->fetch_method();
-        if (!in_array($method, ['mon_compte', 'journal_compte', 'export', 'pdf', 'new_year', 'datatable_journal_compte', 'filterValidation', 'transfert', 'export_ecritures', 'preview_export_ecritures', 'import_ecritures', 'confirm_import', 'ajax_ecritures_for_transfer', 'create_missing_compte', 'get_attachments_section', 'attachment_file', 'attachment_thumbnail'])) {
+        if (!in_array($method, ['mon_compte', 'aller_section', 'journal_compte', 'export', 'pdf', 'new_year', 'datatable_journal_compte', 'filterValidation', 'transfert', 'export_ecritures', 'preview_export_ecritures', 'import_ecritures', 'confirm_import', 'ajax_ecritures_for_transfer', 'create_missing_compte', 'get_attachments_section', 'attachment_file', 'attachment_thumbnail'])) {
             $this->require_roles(['tresorier', 'bureau']);
         }
 
@@ -2035,6 +2037,8 @@ class Compta extends Gvv_Controller {
         if ($user == $this->dx_auth->get_username()) {
         } else if ($this->user_has_role('bureau')) {
         } else if ($compte == $info_pilote['compte']) {
+        } else if (isset($account_data['club']) && $this->has_modification_rights((int) $account_data['club'])) {
+            // Tresorier of the account's own section (same rule as journal_compte())
         } else if ($cross_section_tresorier) {
             // Tresorier in any section — read-only access allowed when feature flag is active
         } else if ($this->allow_roles(['ca'], NULL)) {
@@ -2584,6 +2588,45 @@ class Compta extends Gvv_Controller {
             gvv_debug("mon_compte: calling compte_pilote fallback");
             $this->compte_pilote($mlogin, $target_section);
         }
+    }
+
+    /**
+     * Bascule la section active sur une section où le membre est actif (rôle
+     * 'user') et a un compte, puis
+     * ouvre la page demandée dans cette section : son relevé de compte, ou le
+     * paiement en ligne (approvisionnement, bar), qui ne travaillent que sur la
+     * section active. Appelé par les cartes de l'espace personnel.
+     *
+     * @param int    $section_id  Section du compte
+     * @param string $destination compte | approvisionner | bar
+     */
+    function aller_section($section_id = 0, $destination = 'compte') {
+        $destinations = array(
+            'compte'         => 'compta/mon_compte',
+            'approvisionner' => 'paiements_en_ligne/demande',
+            'bar'            => 'paiements_en_ligne/bar_debit_solde',
+        );
+        $section_id = (int) $section_id;
+        $mlogin = $this->dx_auth->get_username();
+
+        // Le rôle 'user' dans la section est exigé pour y être en session
+        // (MY_Controller::_check_login_permission déconnecte sinon).
+        $has_user_role = $this->db->where('user_id', $this->dx_auth->get_user_id())
+            ->where('section_id', $section_id)
+            ->where('types_roles_id', 1)
+            ->where('revoked_at IS NULL', null, false)
+            ->count_all_results('user_roles_per_section') > 0;
+
+        if (!isset($destinations[$destination]) || $section_id <= 0 || !$has_user_role
+            || !$this->comptes_model->has_compte_in_section($mlogin, $section_id)) {
+            gvv_error("aller_section: $mlogin refusé vers la section $section_id ($destination)");
+            $this->session->set_flashdata('error', $this->lang->line('gvv_comptes_error_account_not_found'));
+            redirect('welcome');
+            return;
+        }
+
+        $this->session->set_userdata('section', $section_id);
+        redirect($destinations[$destination]);
     }
 
     /**

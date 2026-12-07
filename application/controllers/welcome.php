@@ -200,6 +200,29 @@ class Welcome extends Gvv_Controller {
             }
         }
         unset($account);
+
+        // Sections où le membre est actif : il y a le rôle 'user' (id 1), le seul
+        // qui permet d'y être en session (MY_Controller::_check_login_permission).
+        // Ailleurs, il n'a qu'un ancien compte : ses cartes n'apparaissent que
+        // s'il reste un solde (dashboard_comptes_helper).
+        $this->load->helper('dashboard_comptes');
+        $role_rows = $this->db->select('section_id')
+            ->from('user_roles_per_section')
+            ->where('user_id', $this->user_id)
+            ->where('types_roles_id', 1)
+            ->where('revoked_at IS NULL', null, false)
+            ->get()->result_array();
+        $role_sections = array();
+        foreach ($role_rows as $row) {
+            $role_sections[(int) $row['section_id']] = true;
+        }
+        foreach ($raw_accounts as &$account) {
+            $actif_section = isset($role_sections[(int) $account['club']]);
+            $account['actif_section'] = $actif_section;
+            $account['carte_compte'] = dashboard_carte_compte_visible($account['solde'], $actif_section);
+            $account['carte_approvisionnement'] = dashboard_carte_approvisionnement_visible($account['solde'], $actif_section);
+        }
+        unset($account);
         $data['user_accounts'] = $raw_accounts;
 
         // Active section data (gestion_planeurs, gestion_avions, libelle_menu_avions, …)
@@ -247,29 +270,29 @@ class Welcome extends Gvv_Controller {
             $active_section_id = !empty($data['section']['id']) ? (int) $data['section']['id'] : 0;
         }
 
-        // Sections avec fonctionnalités CB activées pour ce pilote
-        // Visible si la section a has_bar=1 OU (has_approvisio_par_cb=1 ET enabled=1)
+        // Paiements possibles, une entrée par section où le pilote a un compte :
+        // bar si la section a has_bar=1 et que le pilote y est actif,
+        // approvisionnement si has_approvisio_par_cb=1, HelloAsso activé, et que
+        // le pilote y est actif ou y doit de l'argent. Les cartes basculent la
+        // section active avant d'ouvrir la page de paiement (compta/aller_section).
         $data['payment_sections'] = array();
-        $data['active_payment_section'] = null;
         if (!empty($data['user_accounts'])) {
             $this->load->model('paiements_en_ligne_model');
             foreach ($data['user_accounts'] as $account) {
                 $section_id = (int) $account['club'];
                 $section_row = $this->db->where('id', $section_id)->get('sections')->row_array();
-                $has_bar            = !empty($section_row['has_bar']) && !empty($section_row['bar_account_id']);
+                $has_bar            = !empty($section_row['has_bar']) && !empty($section_row['bar_account_id'])
+                    && $account['actif_section'];
                 $enabled            = $this->paiements_en_ligne_model->get_config('helloasso', 'enabled', $section_id) === '1';
-                $has_approvisio_par_cb = !empty($section_row['has_approvisio_par_cb']) && $enabled;
+                $has_approvisio_par_cb = !empty($section_row['has_approvisio_par_cb']) && $enabled
+                    && $account['carte_approvisionnement'];
                 if ($has_bar || $has_approvisio_par_cb) {
-                    $entry = array(
+                    $data['payment_sections'][] = array(
                         'section_id'           => $section_id,
                         'section_name'         => $account['section_name'],
                         'has_bar'              => $has_bar,
                         'has_approvisio_par_cb' => $has_approvisio_par_cb,
                     );
-                    $data['payment_sections'][] = $entry;
-                    if ($section_id === $active_section_id) {
-                        $data['active_payment_section'] = $entry;
-                    }
                 }
             }
         }

@@ -89,6 +89,8 @@ $show_avions   = empty($section) || !empty($section['gestion_avions']);
         </div>
     </div>
 
+    <?= render_flash($this->session) ?>
+
     <?php if (!empty($public_encryption_key)): ?>
     <div class="alert alert-danger alert-dismissible fade show" role="alert" id="publicEncryptionKeyAlert">
         <h5 class="alert-heading">
