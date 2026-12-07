@@ -43,7 +43,7 @@ $active_record = TRUE;
 
 $db['default']['hostname'] = 'localhost';
 $db['default']['username'] = 'gvv_user';
-$db['default']['password'] = 'lfoyfgbj';
+$db['default']['password'] = '';			// à renseigner localement, jamais dans le dépôt
 $db['default']['database'] = 'gvv_test';
 $db['default']['dbdriver'] = 'mysql';
 $db['default']['dbprefix'] = '';

@@ -51,17 +51,29 @@ class FormationSeanceAttachmentsTest extends TestCase
 
     // ── 1. Upload directory ──────────────────────────────────────────────────
 
+    /**
+     * Scénario: Les justificatifs des séances de formation ont leur répertoire
+     *   Étant donné une instance où des séances de formation ont reçu des justificatifs
+     *   Alors le répertoire des justificatifs de formation existe parmi les fichiers du club
+     *   Et l'application peut y écrire
+     */
     public function testUploadDirectoryExistsAndIsWritable()
     {
-        $dir = FCPATH . 'uploads/formation';
+        $dir = Gvv_storage::racine('uploads') . '/formation';
         $this->assertDirectoryExists($dir, 'uploads/formation/ doit exister');
         $this->assertTrue(is_writable($dir), 'uploads/formation/ doit être accessible en écriture');
     }
 
+    /**
+     * Scénario: Les justificatifs de formation sont rangés par année
+     *   Étant donné le répertoire des justificatifs de formation du club
+     *   Quand un justificatif est déposé une nouvelle année
+     *   Alors un sous-répertoire de l'année peut être créé et alimenté
+     */
     public function testAnnualSubdirectoryCanBeCreated()
     {
         $year = date('Y');
-        $dir  = FCPATH . 'uploads/formation/' . $year;
+        $dir  = Gvv_storage::racine('uploads') . '/formation/' . $year;
         if (!is_dir($dir)) {
             mkdir($dir, 0777, true);
         }
@@ -71,6 +83,13 @@ class FormationSeanceAttachmentsTest extends TestCase
 
     // ── 2. Insert & retrieve ─────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un justificatif joint à une séance de formation est retrouvé
+     *   Étant donné une séance de formation
+     *   Quand un instructeur y joint un document avec une description
+     *   Alors le document est enregistré pour cette séance
+     *   Et sa description et son emplacement sont retrouvés tels quels
+     */
     public function testAttachmentInsertAndRetrieve()
     {
         // Find a real seance to link to (use any existing row)
@@ -81,7 +100,7 @@ class FormationSeanceAttachmentsTest extends TestCase
 
         // Create a physical dummy file in the upload directory
         $year     = date('Y');
-        $dir      = FCPATH . 'uploads/formation/' . $year . '/';
+        $dir      = Gvv_storage::racine('uploads') . '/formation/' . $year . '/';
         if (!is_dir($dir)) {
             mkdir($dir, 0777, true);
         }
@@ -114,6 +133,12 @@ class FormationSeanceAttachmentsTest extends TestCase
         $this->assertEquals($rel_path, $row['file']);
     }
 
+    /**
+     * Scénario: Les justificatifs d'une séance de formation sont listés ensemble
+     *   Étant donné une séance de formation qui a reçu plusieurs documents
+     *   Quand on consulte les justificatifs de cette séance
+     *   Alors tous ses documents sont présentés
+     */
     public function testGetAttachmentsBySeanceId()
     {
         $seance = $this->CI->db->select('id')->from('formation_seances')
@@ -122,7 +147,7 @@ class FormationSeanceAttachmentsTest extends TestCase
         $seance_id = (int)$seance['id'];
 
         $year = date('Y');
-        $dir  = FCPATH . 'uploads/formation/' . $year . '/';
+        $dir  = Gvv_storage::racine('uploads') . '/formation/' . $year . '/';
         if (!is_dir($dir)) {
             mkdir($dir, 0777, true);
         }
@@ -155,6 +180,13 @@ class FormationSeanceAttachmentsTest extends TestCase
 
     // ── 3. Delete removes DB record and physical file ────────────────────────
 
+    /**
+     * Scénario: Supprimer un justificatif de formation supprime aussi le document
+     *   Étant donné un document joint à une séance de formation
+     *   Quand ce justificatif est supprimé
+     *   Alors le document n'est plus conservé sur le serveur
+     *   Et la séance ne le référence plus
+     */
     public function testDeleteAttachmentRemovesRecordAndFile()
     {
         $seance = $this->CI->db->select('id')->from('formation_seances')
@@ -163,7 +195,7 @@ class FormationSeanceAttachmentsTest extends TestCase
         $seance_id = (int)$seance['id'];
 
         $year     = date('Y');
-        $dir      = FCPATH . 'uploads/formation/' . $year . '/';
+        $dir      = Gvv_storage::racine('uploads') . '/formation/' . $year . '/';
         if (!is_dir($dir)) {
             mkdir($dir, 0777, true);
         }

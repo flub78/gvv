@@ -34,6 +34,7 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 const fs = require('fs');
 const os = require('os');
 const { execFileSync } = require('child_process');
@@ -41,14 +42,9 @@ const { execFileSync } = require('child_process');
 const LOGIN_URL = '/index.php/auth/login';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 
-const DB_CONFIG = {
-    host: 'localhost',
-    user: 'gvv_user',
-    password: 'lfoyfgbj',
-    database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
-const UPLOADS_ROOT = path.join(__dirname, '..', '..', 'uploads', 'formulaires');
+const UPLOADS_ROOT = clubPath('uploads', 'formulaires');
 const SHARED_CSS_PATH = path.join(UPLOADS_ROOT, '.commun', 'style.css');
 const SHARED_IMAGES_DIR = path.join(UPLOADS_ROOT, '.commun', 'images');
 
@@ -94,6 +90,14 @@ async function login(page, user) {
     await page.waitForLoadState('networkidle');
 }
 
+/**
+ * @feature Formulaires
+ * Scénario: Un formulaire créé à partir d'une archive se remplace et s'affiche au public
+ *   Étant donné un administrateur qui dépose l'archive d'un nouveau formulaire
+ *   Quand il remplace ensuite son contenu par une nouvelle archive
+ *   Alors le formulaire affiche le nouveau contenu au public, avec la mise en forme commune aux formulaires
+ *   Et quand le formulaire est supprimé, ses fichiers ne sont plus conservés
+ */
 test('create a form by archive deposit, replace its content via form_restore, and render publicly with shared CSS', async ({ page, request }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     const ts = Date.now();

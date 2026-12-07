@@ -26,12 +26,7 @@ const MEMBER_LOGIN = 'testuser';
 const PDF_FIXTURE = path.resolve(__dirname, '../../application/tests/data/attachments/documents/small_invoice_90kb.pdf');
 const GVV_ROOT = path.resolve(__dirname, '../..');
 
-const DB_CONFIG = {
-  host: 'localhost',
-  user: 'gvv_user',
-  password: 'lfoyfgbj',
-  database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 async function login(page, user) {
   await page.goto(LOGIN_URL);

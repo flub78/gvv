@@ -81,3 +81,6 @@ application/storage/*
 
 # Cache Python des scripts tools/
 __pycache__/
+
+# Configuration locale des serveurs MCP (contient des secrets) ; modèle : .mcp.example.json
+.mcp.json

@@ -30,10 +30,8 @@ const PASSWORD       = 'password';
 const SECTION_ID     = 4;   // Général (has compte 467 required for save)
 const ADMIN_CONFIG_URL = '/index.php/paiements_en_ligne/admin_config';
 
-// DB access
-const DB_USER = 'gvv_user';
-const DB_PASS = 'lfoyfgbj';
-const DB_NAME = 'gvv2';
+// DB access : paramètres lus dans application/config/database.php (non suivi par git)
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 // Test config values written during save test
 const TEST_CLIENT_ID  = 'test_client_playwright';
@@ -43,8 +41,8 @@ const TEST_SLUG       = 'aeroclub-playwright-test';
 
 function runSql(sql) {
     return execSync(
-        `mysql -u${DB_USER} -p${DB_PASS} ${DB_NAME} -se "${sql}"`,
-        { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
+        `mysql -h${DB_CONFIG.host} -u${DB_CONFIG.user} ${DB_CONFIG.database} -se "${sql}"`,
+        { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, MYSQL_PWD: DB_CONFIG.password } }
     ).trim();
 }
 

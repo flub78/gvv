@@ -19,6 +19,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { clubPath } = require('./helpers/gvvPaths');
 const mysql = require('mysql2/promise');
 const { csrfPost } = require('./helpers/csrf');
 
@@ -36,12 +37,7 @@ const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const OUTSIDER_USER = { username: 'abraracourcix', password: 'password' };
 const TARGET_USER = { username: 'assurancetourix', password: 'password' };
 
-const DB_CONFIG = {
-  host: 'localhost',
-  user: 'gvv_user',
-  password: 'lfoyfgbj',
-  database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 async function login(page, user) {
   await page.goto(LOGIN_URL);
@@ -125,7 +121,7 @@ test.describe.serial('MOTD Security Smoke Tests', () => {
     await conn.end();
     if (media) {
       await require('fs').promises.unlink(
-        require('path').join(__dirname, '..', '..', 'uploads', 'motd', media.filename)
+        clubPath('uploads', 'motd', media.filename)
       ).catch(() => {});
     }
   });

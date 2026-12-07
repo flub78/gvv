@@ -17,7 +17,7 @@ class LogLibraryTest extends TestCase
         $this->CI =& get_instance();
         
         // Ensure log directory exists and is writable
-        $log_dir = "application/logs";
+        $log_dir = rtrim(gvv_log_path(), '/');
         if (!is_dir($log_dir)) {
             mkdir($log_dir, 0755, true);
         }
@@ -49,7 +49,7 @@ class LogLibraryTest extends TestCase
      */
     public function testLogDirectoryPermissions()
     {
-        $log_dir = "application/logs";
+        $log_dir = rtrim(gvv_log_path(), '/');
         
         $this->assertTrue(is_dir($log_dir), "$log_dir should be a directory");
         $this->assertTrue(is_writable($log_dir), "$log_dir should be writable");

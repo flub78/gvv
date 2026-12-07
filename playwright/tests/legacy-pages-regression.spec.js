@@ -16,12 +16,7 @@ const { csrfPost } = require('./helpers/csrf');
 
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 
-const DB_CONFIG = {
-  host: 'localhost',
-  user: 'gvv_user',
-  password: 'lfoyfgbj',
-  database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const BROKEN_REPORT = 'pw_broken_report';
 

@@ -85,7 +85,8 @@ class AttachmentsControllerTest extends TestCase
 
         // Set test data directory
         $this->test_files_dir = APPPATH . 'tests/data/attachments';
-        $this->upload_base_dir = './uploads/attachments';
+        // Répertoire des justificatifs du club, dans le code ou dans la racine de données
+        $this->upload_base_dir = Gvv_storage::racine('uploads') . '/attachments';
 
         // Ensure upload directory exists
         if (!is_dir($this->upload_base_dir)) {
@@ -299,7 +300,10 @@ class AttachmentsControllerTest extends TestCase
     }
 
     /**
-     * Test: Directory structure is {base}/{year}/{section}/
+     * Scénario: Les justificatifs comptables sont rangés par année et par section
+     *   Étant donné un trésorier qui joint un justificatif à une écriture d'une section
+     *   Quand le justificatif est enregistré
+     *   Alors il est rangé parmi les justificatifs du club, dans le répertoire de l'année puis de la section
      */
     public function testDirectoryStructureIsCorrect()
     {
@@ -320,8 +324,8 @@ class AttachmentsControllerTest extends TestCase
         $file_path = $upload_result['file_path'];
         $dir_path = dirname($file_path);
 
-        // Pattern: ./uploads/attachments/{year}/{section}
-        $pattern = '#^\\./uploads/attachments/\d{4}/[^/]+$#';
+        // Pattern: <fichiers déposés du club>/attachments/{year}/{section}
+        $pattern = '#^' . preg_quote(Gvv_storage::racine('uploads'), '#') . '/attachments/\d{4}/[^/]+$#';
         $this->assertRegExp($pattern, $dir_path);
     }
 

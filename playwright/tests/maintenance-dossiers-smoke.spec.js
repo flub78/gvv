@@ -10,6 +10,7 @@
 
 const { test, expect } = require('@playwright/test');
 const { csrfPost } = require('./helpers/csrf');
+const { removeProgrammes } = require('./helpers/maintenanceCleanup');
 
 const LOGIN_URL = '/index.php/auth/login';
 const MECANO_USER = { username: 'obelix', password: 'password' };
@@ -32,6 +33,21 @@ async function switchToPlaneurSection(page) {
 
 test.describe('Maintenance - Dossiers entretien (mecano)', () => {
 
+    // Données créées par les tests, supprimées même en cas d'échec
+    const createdProgrammes = [];
+
+    test.afterAll(async () => {
+        await removeProgrammes(createdProgrammes);
+    });
+
+    /**
+     * @feature Maintenance des aéronefs
+     * Scénario: Un mécanicien suit un dossier d'entretien de bout en bout
+     *   Étant donné un mécanicien et un programme d'entretien
+     *   Quand il ouvre un dossier sur un aéronef, le suspend, le réactive puis le clôture
+     *   Alors chaque changement d'état est confirmé
+     *   Et le dossier reste consultable dans l'historique de l'aéronef
+     */
     test('mecano can open a dossier on an aircraft and go through its lifecycle', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -40,6 +56,7 @@ test.describe('Maintenance - Dossiers entretien (mecano)', () => {
         await page.goto('/index.php/maintenance_programmes/create');
         await page.waitForLoadState('networkidle');
         const code = 'SMOKEDOS' + Date.now();
+        createdProgrammes.push(code);
         await page.fill('#code', code);
         await page.fill('#titre', 'Programme test dossier');
         await page.click('button[type="submit"]');

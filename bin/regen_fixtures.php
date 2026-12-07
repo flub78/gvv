@@ -3,11 +3,15 @@
  * Simple fixture regenerator - directly using database
  */
 
-// Read database config manually
-$host = 'localhost';
-$user = 'gvv_user';
-$pass = 'lfoyfgbj';
-$db = 'gvv2';
+// Connexion lue dans la configuration de l'instance (non versionnée)
+define('BASEPATH', dirname(__DIR__) . '/system/');
+$db = array();
+$active_group = 'default';
+include dirname(__DIR__) . '/application/config/database.php';
+$host = $db[$active_group]['hostname'];
+$user = $db[$active_group]['username'];
+$pass = $db[$active_group]['password'];
+$db = $db[$active_group]['database'];
 
 $conn = new mysqli($host, $user, $pass, $db);
 if ($conn->connect_error) {

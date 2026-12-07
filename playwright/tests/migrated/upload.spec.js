@@ -25,6 +25,7 @@ const mysql = require('mysql2/promise');
 const LoginPage = require('../helpers/LoginPage');
 const { DB_CONFIG } = require('../helpers/gvv-config');
 const path = require('path');
+const { clubPath } = require('../helpers/gvvPaths');
 const fs = require('fs');
 const { csrfPost } = require('../helpers/csrf');
 
@@ -38,7 +39,7 @@ const MEMBER_EDIT_PATH = `membre/edit/${TEST_MEMBER}`;
 
 // Member photos are stored here by membre.php (uploads/photos/, not uploads/).
 // __dirname is playwright/tests/migrated → three levels up is the repo root.
-const PHOTOS_DIR = path.resolve(__dirname, '../../../uploads/photos');
+const PHOTOS_DIR = clubPath('uploads', 'photos');
 
 // Path to test image (try legacy fixture first, then stable repo assets)
 function resolveTestImagePath() {

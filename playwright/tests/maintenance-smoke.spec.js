@@ -31,6 +31,7 @@ const { test, expect } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
 const { csrfPost } = require('./helpers/csrf');
+const { removeProgrammes, removeEquipements } = require('./helpers/maintenanceCleanup');
 
 const LOGIN_URL = '/index.php/auth/login';
 const MECANO_USER = { username: 'obelix', password: 'password' };
@@ -54,6 +55,24 @@ async function switchToUlmSection(page) {
 
 test.describe('Maintenance - Parcours mecano de bout en bout', () => {
 
+    // Données créées par les tests, supprimées même en cas d'échec
+    const createdProgrammes = [];
+    const createdEquipements = [];
+
+    test.afterAll(async () => {
+        await removeProgrammes(createdProgrammes);
+        await removeEquipements(createdEquipements);
+    });
+
+    /**
+     * @feature Maintenance des aéronefs
+     * Scénario: Parcours complet d'un mécanicien sur un équipement
+     *   Étant donné un mécanicien de la section ULM
+     *   Quand il crée un équipement, ouvre un dossier d'entretien dessus et y saisit une opération
+     *   Alors le potentiel restant apparaît dans la synthèse de navigabilité
+     *   Et un compte rendu déposé avec une opération est consultable depuis le dossier
+     *   Et après transfert de l'équipement vers un autre aéronef, l'historique du dossier reste accessible
+     */
     test('equipement -> dossier -> operation directe (potentiel visible) -> operation compte rendu (document consultable) -> transfert (historique preserve)', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToUlmSection(page);
@@ -67,6 +86,7 @@ test.describe('Maintenance - Parcours mecano de bout en bout', () => {
         await page.goto('/index.php/maintenance_equipements/create');
         await page.waitForLoadState('networkidle');
         const nom = 'E2E smoke ' + Date.now();
+        createdEquipements.push(nom);
         await page.fill('#nom', nom);
         const aeronefOptions = await page.locator('#aeronef_id option').all();
         const initialAeronefValue = await aeronefOptions[1].getAttribute('value');
@@ -80,6 +100,7 @@ test.describe('Maintenance - Parcours mecano de bout en bout', () => {
         await page.goto('/index.php/maintenance_programmes/create');
         await page.waitForLoadState('networkidle');
         const code = 'SMOKEE2E' + Date.now();
+        createdProgrammes.push(code);
         await page.fill('#code', code);
         await page.fill('#titre', 'Visite 100 heures - equipement e2e');
         await page.check('#regle_butee_heures');
@@ -128,11 +149,14 @@ test.describe('Maintenance - Parcours mecano de bout en bout', () => {
         await page.fill('#date_operation', new Date().toISOString().slice(0, 10));
         const fixturePath = path.join(__dirname, 'fixtures-tmp-compte-rendu.pdf');
         fs.writeFileSync(fixturePath, '%PDF-1.4 smoke test compte rendu');
-        await page.setInputFiles('#compte_rendu', fixturePath);
-        await page.fill('#commentaire', 'Operation avec compte rendu e2e');
-        await page.click('button[type="submit"]');
-        await page.waitForLoadState('networkidle');
-        fs.unlinkSync(fixturePath);
+        try {
+            await page.setInputFiles('#compte_rendu', fixturePath);
+            await page.fill('#commentaire', 'Operation avec compte rendu e2e');
+            await page.click('button[type="submit"]');
+            await page.waitForLoadState('networkidle');
+        } finally {
+            fs.rmSync(fixturePath, { force: true });
+        }
         await expect(page.locator('.alert-success')).toBeVisible();
 
         // Badge "compte rendu" sur la nouvelle operation, lien vers le document depuis son edition

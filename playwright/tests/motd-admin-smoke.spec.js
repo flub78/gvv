@@ -16,6 +16,7 @@ const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 const { csrfPost } = require('./helpers/csrf');
 
 const LOGIN_URL = '/index.php/auth/login';
@@ -198,7 +199,7 @@ test.describe('MOTD Admin Smoke Tests', () => {
 
     try {
       const [[media]] = await conn.query('SELECT filename FROM motd_media WHERE id = ?', [mediaId]);
-      const filePath = path.join(__dirname, '..', '..', 'uploads', 'motd', media.filename);
+      const filePath = clubPath('uploads', 'motd', media.filename);
       expect(fs.existsSync(filePath)).toBe(true);
 
       // Create the message referencing the uploaded image in its content, so
@@ -237,7 +238,7 @@ test.describe('MOTD Admin Smoke Tests', () => {
       // left exactly as they were found.
       const [leftover] = await conn.query('SELECT filename FROM motd_media WHERE id = ?', [mediaId]);
       if (leftover.length > 0) {
-        const strayPath = path.join(__dirname, '..', '..', 'uploads', 'motd', leftover[0].filename);
+        const strayPath = clubPath('uploads', 'motd', leftover[0].filename);
         try { if (fs.existsSync(strayPath)) fs.unlinkSync(strayPath); } catch (e) { /* www-data-owned: ignore */ }
         await conn.query('DELETE FROM motd_media WHERE id = ?', [mediaId]);
       }

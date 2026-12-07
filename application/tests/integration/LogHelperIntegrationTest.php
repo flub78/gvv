@@ -18,7 +18,7 @@ class LogHelperIntegrationTest extends TestCase {
         require_once APPPATH . 'helpers/log_helper.php';
 
         // Ensure log directory exists and is writable
-        $log_dir = APPPATH . 'logs';
+        $log_dir = rtrim(gvv_log_path(), '/');
         if (!is_dir($log_dir)) {
             mkdir($log_dir, 0755, true);
         }
@@ -29,14 +29,14 @@ class LogHelperIntegrationTest extends TestCase {
         }
 
         // Store current log file for cleanup - use APPPATH directly since current_logfile() uses getcwd()
-        $this->test_log_file = APPPATH . 'logs/log-' . date('Y-m-d') . '.php';
+        $this->test_log_file = gvv_log_path() . 'log-' . date('Y-m-d') . '.php';
     }
 
     /**
      * Helper method to get the correct log file path
      */
     private function getLogFilePath() {
-        return APPPATH . 'logs/log-' . date('Y-m-d') . '.php';
+        return gvv_log_path() . 'log-' . date('Y-m-d') . '.php';
     }
 
     // ========== Tests for gvv_log() function ==========

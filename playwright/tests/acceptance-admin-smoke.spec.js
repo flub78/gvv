@@ -35,12 +35,7 @@ const TEST_USER = {
 const MEMBER_LOGIN = 'testuser';
 const FIXTURE_DOC_DESCRIPTION = 'Acceptance admin smoke fixture doc';
 
-const DB_CONFIG = {
-  host: 'localhost',
-  user: 'gvv_user',
-  password: 'lfoyfgbj',
-  database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 /**
  * Helper: login as admin

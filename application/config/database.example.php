@@ -43,7 +43,7 @@ $active_record = TRUE;
 
 $db['default']['hostname'] = 'localhost';
 $db['default']['username'] = 'gvv_user';
-$db['default']['password'] = 'lfoyfgbj';
+$db['default']['password'] = '';			// à renseigner dans database.php, jamais dans ce modèle
 $db['default']['database'] = 'gvv2';
 $db['default']['dbdriver'] = 'mysqli';			// = 'mysqli' impératif pour PHP 7
 $db['default']['dbprefix'] = '';
