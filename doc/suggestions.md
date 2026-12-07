@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-12-06. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-07. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -37,11 +37,13 @@ Modèle de fiche :
 
 | ID | Section | Suggestion | Bénéfice | Coût | Rapport | Statut |
 |---|---|---|---|---|---|---|
+| S-013 | Configuration | Déclarer l'option `tresorers_can_access_others_sections` dans la configuration | option connue et réglable, comportement des trésoriers explicite | S | élevé | proposée |
 | S-011 | Comptabilité | Ne plus garder le relevé bancaire après le rapprochement | données bancaires non conservées sur le serveur | S à M | élevé | proposée |
 | S-010 | Transverses | Refuser l'accès web à `tmp/` sous la racine du code | notes et fichiers de travail non publiés | S | élevé | proposée |
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-009 | Transverses | Journaliser les requêtes bloquées par les règles nginx de protection des fichiers | tentatives d'accès visibles en cas d'incident | S | élevé | proposée |
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | faite |
+| S-012 | Paiements en ligne | Approvisionner en ligne le compte d'une section où l'on n'est plus actif | dettes des anciens membres réglables en ligne | M | moyen | proposée |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
 | S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML (audit fait) | diagrammes lisibles sans deviner les flèches, plus d'image cassée | M | moyen | proposée |
 | S-006 | Architecture | Sortir le stockage de la racine web, en lot autonome | sécurité des fichiers, prérequis multi-clubs | L | moyen | proposée |
@@ -183,6 +185,30 @@ de `CLAUDE.md`.
 - **Coûts** : S à M. Choisir le moment de suppression ; un rapprochement interrompu devra réimporter le relevé.
 - **Rapport** : élevé.
 - **Premier pas** : décider du moment de suppression avec les trésoriers.
+- **Décision** :
+
+### 5.4 Paiements en ligne
+
+### S-012 · Approvisionner en ligne le compte d'une section où l'on n'est plus actif
+- **Statut** : proposée · **Date** : 2026-12-07 · **Origine** : au fil de l'eau (PR #123, cartes de compte par section)
+- **Constat** : la page d'approvisionnement HelloAsso ne travaille que sur la section active. Un membre ne peut être dans une section, en session, que s'il y a le rôle « user ». Un ancien membre resté débiteur dans une section ne peut donc pas régler sa dette en ligne : la PR #123 masque pour lui la carte « Approvisionner mon compte … ».
+- **Proposition** : `paiements_en_ligne/demande` accepte une section explicite, après avoir vérifié que le membre y a un compte. La carte est alors proposée à l'ancien membre dont le compte est débiteur.
+- **Bénéfices** : les anciens membres peuvent solder leur compte sans passer par le trésorier ; moins de relances.
+- **Coûts** : M. Il faut toucher au parcours HelloAsso : formulaire, redirections d'erreur, limite de demandes en attente, page de retour. C'est un flux de paiement, donc risqué ; les tests de paiement sont à reprendre.
+- **Rapport** : moyen.
+- **Premier pas** : relever dans `paiements_en_ligne.php` tout ce qui lit la section de la session pendant une demande d'approvisionnement.
+- **Décision** :
+
+### 5.5 Configuration
+
+### S-013 · Déclarer l'option `tresorers_can_access_others_sections` dans la configuration
+- **Statut** : proposée · **Date** : 2026-12-07 · **Origine** : au fil de l'eau (revue de la PR #123)
+- **Constat** : le code lit `tresorers_can_access_others_sections` (relevés de compte, menus, tableau de bord), mais aucun fichier de configuration ne la déclare. Elle vaut donc toujours « désactivée », sans que l'administrateur sache qu'elle existe.
+- **Proposition** : la déclarer, désactivée et commentée, dans `config.example.php`, avec une phrase sur ce qu'elle permet : un trésorier consulte en lecture les comptes des autres sections.
+- **Bénéfices** : option connue et réglable par club ; comportement des trésoriers explicite.
+- **Coûts** : S. Aucun risque tant que la valeur par défaut reste désactivée.
+- **Rapport** : élevé.
+- **Premier pas** : ajouter la ligne commentée dans `config.example.php`.
 - **Décision** :
 
 ## 6. Transverses
