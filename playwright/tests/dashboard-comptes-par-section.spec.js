@@ -171,6 +171,7 @@ test.describe('Espace personnel - comptes par section', () => {
      *   Quand il ouvre le relevé de son compte Avion depuis son espace personnel
      *   Et qu'il clique sur le compte d'en face de cette opération
      *   Alors il voit le relevé de ce compte d'en face, dans la section Avion
+     *   Et l'opération y figure
      */
     test('treasurer follows the other account link to the right account', async ({ page }) => {
         const db = await mysql.createConnection(DB_CONFIG);
@@ -194,6 +195,7 @@ test.describe('Espace personnel - comptes par section', () => {
             expect(page.url()).toContain(`compta/journal_compte/${produit.id}`);
             expect(await page.content()).toContain(`datatable_journal_compte/${produit.id}`);
             await expect(page.locator('body')).toContainText('Section: Avion');
+            await expect(page.locator('#journal-table tbody')).toContainText('playwright carte compte tresorier');
         } finally {
             if (entryId) await db.query('DELETE FROM ecritures WHERE id = ?', [entryId]);
             await db.end();
