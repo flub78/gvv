@@ -22,6 +22,12 @@ class Gvv_Authorization
 {
 
     protected $CI;
+    /**
+     * types_roles.id du rôle 'user' : le seul qui permet d'être en session dans
+     * une section (MY_Controller::_check_login_permission).
+     */
+    const ROLE_USER_ID = 1;
+
     protected $use_new_system = FALSE; // Feature flag
     protected $cache = array(); // Runtime cache for permissions
 
@@ -145,6 +151,27 @@ class Gvv_Authorization
         $this->cache[$cache_key] = $roles;
 
         return $roles;
+    }
+
+    /**
+     * Sections où l'utilisateur a le rôle 'user' non révoqué, c'est-à-dire
+     * celles où il peut être en session (connexion, choix de section, bascule
+     * depuis le tableau de bord).
+     *
+     * @param int $user_id User ID
+     * @return int[] Identifiants de section, par ordre croissant
+     */
+    public function sections_with_user_role($user_id)
+    {
+        $rows = $this->CI->db->select('section_id')
+            ->from('user_roles_per_section')
+            ->where('user_id', (int) $user_id)
+            ->where('types_roles_id', self::ROLE_USER_ID)
+            ->where('section_id IS NOT NULL', null, false)
+            ->where('revoked_at IS NULL', null, false)
+            ->order_by('section_id', 'ASC')
+            ->get()->result_array();
+        return array_map('intval', array_column($rows, 'section_id'));
     }
 
     /**

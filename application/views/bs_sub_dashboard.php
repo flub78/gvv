@@ -107,6 +107,8 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         </div>
     </div>
 
+    <?= render_flash($this->session) ?>
+
     <?php if ($dashboard_section === 'user'): ?>
     <!-- ================================================================
          Section Utilisateur
@@ -124,7 +126,12 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         <?php endif; ?>
 
         <?php
-        $accounts = isset($user_accounts) ? $user_accounts : array();
+        // Comptes à afficher (dashboard_comptes_helper) ; le bouton bascule la
+        // section active sur celle du compte avant d'ouvrir le relevé, pour que
+        // les liens de la page mènent dans la bonne section.
+        $accounts = array_filter(isset($user_accounts) ? $user_accounts : array(), function ($account) {
+            return !isset($account['carte_compte']) || $account['carte_compte'];
+        });
         if (!empty($accounts)) :
             foreach ($accounts as $account) :
                 $section_name = isset($account['section_name']) ? $account['section_name'] : $account['club'];
@@ -148,7 +155,11 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
                 <?php else: ?>
                 <div class="card-text text-muted"><?= translation('dashboard_consult') ?></div>
                 <?php endif; ?>
-                <a href="<?= controller_url('compta/mon_compte/' . $account['club']) ?>" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
+                <?php if (!isset($account['actif_section']) || $account['actif_section']): ?>
+                <a href="<?= controller_url('compta/aller_section/' . (int) $account['club'] . '/compte') ?>" data-gvv-post="1" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
+                <?php else: // ancien membre : pas de bascule possible, relevé en lecture ?>
+                <a href="<?= controller_url('compta/mon_compte/' . (int) $account['club']) ?>" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
+                <?php endif; ?>
             </div>
         </div>
         <?php
@@ -313,7 +324,7 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
             </div>
         </div>
 
-        <?php if (!empty($active_payment_section) || !empty($show_pay_cotisation_card)): ?>
+        <?php if (!empty($payment_sections) || !empty($show_pay_cotisation_card)): ?>
         <?php
             $active_section_name = (!empty($section['id']) && (int) $section['id'] > 0 && !empty($section['nom']))
                 ? $section['nom']
@@ -343,29 +354,30 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         </div>
         <?php endif; ?>
 
-        <?php if (!empty($active_payment_section)): ?>
-            <?php if ($active_payment_section['has_bar']): ?>
+        <?php // Une carte par section ; le bouton bascule la section active avant le paiement ?>
+        <?php foreach ($payment_sections as $payment_section): ?>
+            <?php if ($payment_section['has_approvisio_par_cb']): ?>
             <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <div class="sub-card text-center">
-                    <i class="fas fa-coffee text-warning"></i>
-                    <div class="card-title"><?= $this->lang->line('gvv_dashboard_pay_bar') ?></div>
-                    <div class="card-text text-muted"><?= htmlspecialchars($active_payment_section['section_name']) ?></div>
-                    <a href="<?= controller_url('paiements_en_ligne/bar_debit_solde') ?>" class="btn btn-warning btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
+                    <i class="fas fa-wallet text-success"></i>
+                    <div class="card-title"><?= sprintf($this->lang->line('gvv_dashboard_provision_account'), htmlspecialchars($payment_section['section_name'])) ?></div>
+                    <div class="card-text text-muted"><?= $this->lang->line('gvv_dashboard_provision_sub') ?></div>
+                    <a href="<?= controller_url('compta/aller_section/' . (int) $payment_section['section_id'] . '/approvisionner') ?>" data-gvv-post="1" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
                 </div>
             </div>
             <?php endif; ?>
 
-            <?php if ($active_payment_section['has_approvisio_par_cb']): ?>
+            <?php if ($payment_section['has_bar']): ?>
             <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <div class="sub-card text-center">
-                    <i class="fas fa-wallet text-success"></i>
-                    <div class="card-title"><?= sprintf($this->lang->line('gvv_dashboard_provision_account'), htmlspecialchars($active_payment_section['section_name'])) ?></div>
-                    <div class="card-text text-muted"><?= $this->lang->line('gvv_dashboard_provision_sub') ?></div>
-                    <a href="<?= controller_url('paiements_en_ligne/demande') ?>" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
+                    <i class="fas fa-coffee text-warning"></i>
+                    <div class="card-title"><?= $this->lang->line('gvv_dashboard_pay_bar') ?></div>
+                    <div class="card-text text-muted"><?= htmlspecialchars($payment_section['section_name']) ?></div>
+                    <a href="<?= controller_url('compta/aller_section/' . (int) $payment_section['section_id'] . '/bar') ?>" data-gvv-post="1" class="btn btn-warning btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
                 </div>
             </div>
             <?php endif; ?>
-        <?php endif; ?>
+        <?php endforeach; ?>
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('gvv_dashboard_payments_title')); ?>
         <?php endif; ?>
     </div>
