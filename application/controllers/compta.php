@@ -1948,6 +1948,41 @@ class Compta extends Gvv_Controller {
     }
 
     /**
+     * Le membre connecté peut-il consulter le relevé de ce compte ?
+     * Règle unique pour la page du relevé (select_data) et le chargement de ses
+     * lignes (datatable_journal_compte) : propriétaire, compte du pilote,
+     * bureau, trésorier de la section du compte, trésorier d'une autre section
+     * si l'option tresorers_can_access_others_sections est active, CA.
+     *
+     * @param int   $compte        Identifiant du compte
+     * @param array $account_data  Ligne du compte (comptes)
+     * @return bool
+     */
+    private function _can_view_account_journal($compte, $account_data) {
+        $mlogin = $this->dx_auth->get_username();
+        if ($this->comptes_model->user($compte) == $mlogin) {
+            return TRUE;
+        }
+        if ($this->user_has_role('bureau')) {
+            return TRUE;
+        }
+        $info_pilote = $this->membres_model->get_by_id('mlogin', $mlogin);
+        if (isset($info_pilote['compte']) && $compte == $info_pilote['compte']) {
+            return TRUE;
+        }
+        // Trésorier de la section du compte (même règle que journal_compte())
+        if (isset($account_data['club']) && $this->has_modification_rights((int) $account_data['club'])) {
+            return TRUE;
+        }
+        // Trésorier d'une autre section, lecture seule, si l'option est active
+        if ($this->config->item('tresorers_can_access_others_sections') && $this->has_modification_rights(NULL)) {
+            return TRUE;
+        }
+        // Membres du CA (toutes sections), lecture seule
+        return $this->allow_roles(['ca'], NULL);
+    }
+
+    /**
      * Fetch data for account extract for display, PDF or export
      *
      * Enter description here ...
@@ -2027,23 +2062,7 @@ class Compta extends Gvv_Controller {
         } else {
             $this->data['select_result'] = $this->gvv_model->select_journal($compte, 1000000, 0, [], $query_section_id);
         }
-        $user = $this->comptes_model->user($compte);
-        $mlogin = $this->dx_auth->get_username();
-        $info_pilote = $this->membres_model->get_by_id('mlogin', $mlogin);
-
-        // Check that the user has the right to display this account
-        $cross_section_tresorier = $this->config->item('tresorers_can_access_others_sections')
-            && $this->has_modification_rights(NULL);
-        if ($user == $this->dx_auth->get_username()) {
-        } else if ($this->user_has_role('bureau')) {
-        } else if ($compte == $info_pilote['compte']) {
-        } else if (isset($account_data['club']) && $this->has_modification_rights((int) $account_data['club'])) {
-            // Tresorier of the account's own section (same rule as journal_compte())
-        } else if ($cross_section_tresorier) {
-            // Tresorier in any section — read-only access allowed when feature flag is active
-        } else if ($this->allow_roles(['ca'], NULL)) {
-            // CA members (globally) — read-only access allowed
-        } else {
+        if (!$this->_can_view_account_journal($compte, $account_data)) {
             $this->_deny_access();
         }
 
@@ -2204,27 +2223,9 @@ class Compta extends Gvv_Controller {
             }
         }
 
-        // Authorization check - same logic as select_data()
-        $user = $this->comptes_model->user($compte);
-        $mlogin = $this->dx_auth->get_username();
-        $info_pilote = $this->membres_model->get_by_id('mlogin', $mlogin);
-
-        // Check that the user has the right to display this account
-        $authorized = false;
-        if ($user == $mlogin) {
-            $authorized = true;
-        } else if ($this->user_has_role('bureau')) {
-            $authorized = true;
-        } else if ($compte == $info_pilote['compte']) {
-            $authorized = true;
-        }
-
-        // CA members (globally) can view any account journal — read-only, same as comptes/balance.
-        if (!$authorized) {
-            $authorized = $this->allow_roles(['ca'], NULL);
-        }
-
-        if (!$authorized) {
+        // Same rule as the page itself (select_data()): the rows load only if the page may show them
+        if (!$this->_can_view_account_journal($compte, $data)) {
+            $mlogin = $this->dx_auth->get_username();
             log_message('error', "Unauthorized access attempt to datatable_journal_compte by user=$mlogin for compte=$compte");
             $this->output->set_output(json_encode(['error' => 'Access denied']));
             return;
@@ -2592,10 +2593,10 @@ class Compta extends Gvv_Controller {
 
     /**
      * Bascule la section active sur une section où le membre est actif (rôle
-     * 'user') et a un compte, puis
-     * ouvre la page demandée dans cette section : son relevé de compte, ou le
-     * paiement en ligne (approvisionnement, bar), qui ne travaillent que sur la
-     * section active. Appelé par les cartes de l'espace personnel.
+     * 'user') et a un compte, puis ouvre la page demandée dans cette section :
+     * son relevé de compte, ou le paiement en ligne (approvisionnement, bar),
+     * qui ne travaillent que sur la section active. Appelé par les cartes de
+     * l'espace personnel.
      *
      * @param int    $section_id  Section du compte
      * @param string $destination compte | approvisionner | bar
@@ -2611,11 +2612,8 @@ class Compta extends Gvv_Controller {
 
         // Le rôle 'user' dans la section est exigé pour y être en session
         // (MY_Controller::_check_login_permission déconnecte sinon).
-        $has_user_role = $this->db->where('user_id', $this->dx_auth->get_user_id())
-            ->where('section_id', $section_id)
-            ->where('types_roles_id', 1)
-            ->where('revoked_at IS NULL', null, false)
-            ->count_all_results('user_roles_per_section') > 0;
+        $has_user_role = in_array($section_id,
+            $this->gvv_authorization->sections_with_user_role($this->dx_auth->get_user_id()), TRUE);
 
         if (!isset($destinations[$destination]) || $section_id <= 0 || !$has_user_role
             || !$this->comptes_model->has_compte_in_section($mlogin, $section_id)) {
