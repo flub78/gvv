@@ -75,6 +75,19 @@ async function insertEcriture(db, club, debite, credite, montant, description) {
     return res.insertId;
 }
 
+/** Compte 411 d'asterix dans une section où il n'est pas actif (supprimé par l'appelant). */
+async function createFormerMemberAccount(db, club) {
+    const [existing] = await db.query(
+        "SELECT COUNT(*) AS n FROM comptes WHERE pilote = 'asterix' AND codec = '411' AND club = ?", [club]);
+    expect(existing[0].n, 'asterix has no account in this section before the test').toBe(0);
+    const [res] = await db.query(
+        `INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par,
+            created_by, created_at, updated_by, updated_at)
+         VALUES ('(411) Asterix Le Gaulois', 'asterix', 'playwright ancien compte', '411', 1, 0, 0, ?,
+            'testadmin', 'testadmin', NOW(), 'testadmin', NOW())`, [club]);
+    return res.insertId;
+}
+
 test.describe('Espace personnel - comptes par section', () => {
 
     /**
@@ -209,9 +222,9 @@ test.describe('Espace personnel - comptes par section', () => {
      *   Et ce compte est soldé
      *   Quand il ouvre son espace personnel
      *   Alors il ne voit ni la carte de ce compte ni la proposition de l'approvisionner
-     *   Quand ce compte devient débiteur
+     *   Quand ce compte devient créditeur
      *   Alors il voit la carte de ce compte
-     *   Mais on ne lui propose toujours pas de l'approvisionner
+     *   Mais on ne lui propose pas de l'approvisionner
      *   Quand il ouvre la carte de ce compte
      *   Alors il voit le relevé de son compte ULM
      *   Et il reste dans sa section active
@@ -222,15 +235,7 @@ test.describe('Espace personnel - comptes par section', () => {
         let entryId = null;
         try {
             const club = SECTIONS.ULM;
-            const [existing] = await db.query(
-                "SELECT COUNT(*) AS n FROM comptes WHERE pilote = 'asterix' AND codec = '411' AND club = ?", [club]);
-            expect(existing[0].n, 'asterix has no ULM account before the test').toBe(0);
-            const [res] = await db.query(
-                `INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par,
-                    created_by, created_at, updated_by, updated_at)
-                 VALUES ('(411) Asterix Le Gaulois', 'asterix', 'playwright ancien compte ULM', '411', 1, 0, 0, ?,
-                    'testadmin', 'testadmin', NOW(), 'testadmin', NOW())`, [club]);
-            compteId = res.insertId;
+            compteId = await createFormerMemberAccount(db, club);
 
             await login(page, 'asterix', SECTIONS.Planeur);
             await openPersonalSpace(page);
@@ -239,7 +244,7 @@ test.describe('Espace personnel - comptes par section', () => {
             await expect(card(page, 'Approvisionner mon compte ULM \\(CB\\)')).toHaveCount(0);
 
             const produit = await compteProduit(db, club);
-            entryId = await insertEcriture(db, club, compteId, produit.id, 50.00, 'playwright dette ancien membre');
+            entryId = await insertEcriture(db, club, produit.id, compteId, 50.00, 'playwright avoir ancien membre');
 
             await openPersonalSpace(page);
             await expect(card(page, 'Approvisionner mon compte ULM \\(CB\\)')).toHaveCount(0);
@@ -252,6 +257,81 @@ test.describe('Espace personnel - comptes par section', () => {
             expect(await activeSection(page)).toBe(String(SECTIONS.Planeur));
         } finally {
             if (entryId) await db.query('DELETE FROM ecritures WHERE id = ?', [entryId]);
+            if (compteId) await db.query('DELETE FROM comptes WHERE id = ?', [compteId]);
+            await db.end();
+        }
+    });
+
+    /**
+     * @feature Tableau de bord
+     * Scénario: Un ancien membre débiteur d'une section peut approvisionner ce compte
+     *   Étant donné un membre qui a gardé un compte débiteur dans la section ULM où il n'est plus actif
+     *   Et qui est connecté dans la section Planeur
+     *   Quand il ouvre son espace personnel
+     *   Alors on lui propose d'approvisionner son compte ULM
+     *   Quand il choisit de l'approvisionner
+     *   Alors la page de paiement concerne la section ULM
+     *   Et il reste connecté dans la section Planeur
+     *   Quand il saisit un montant refusé
+     *   Alors le formulaire lui est représenté avec l'erreur, toujours pour la section ULM
+     */
+    test('former member in debt can provision the inactive section account', async ({ page }) => {
+        const db = await mysql.createConnection(DB_CONFIG);
+        let compteId = null;
+        let entryId = null;
+        try {
+            const club = SECTIONS.ULM;
+            compteId = await createFormerMemberAccount(db, club);
+            const produit = await compteProduit(db, club);
+            entryId = await insertEcriture(db, club, compteId, produit.id, 50.00, 'playwright dette ancien membre');
+
+            await login(page, 'asterix', SECTIONS.Planeur);
+            await openPersonalSpace(page);
+            await card(page, 'Approvisionner mon compte ULM \\(CB\\)').getByRole('link').click();
+            await page.waitForLoadState('domcontentloaded');
+
+            expect(page.url()).toContain(`paiements_en_ligne/demande/${club}`);
+            await expect(page.locator('body')).toContainText('Section : ULM');
+            expect(await activeSection(page)).toBe(String(SECTIONS.Planeur));
+
+            // Montant au-delà du maximum : refusé par le serveur, sans paiement créé
+            const max = Number(await page.locator('#montant').getAttribute('max'));
+            await page.locator('#montant').evaluate(el => { el.removeAttribute('max'); el.removeAttribute('min'); });
+            await page.fill('#montant', String(max + 1000));
+            await page.click('button[name="button"][value="valider"]');
+            await page.waitForLoadState('domcontentloaded');
+
+            expect(page.url()).toContain(`paiements_en_ligne/demande/${club}`);
+            await expect(page.locator('.alert-danger')).toBeVisible();
+            await expect(page.locator('body')).toContainText('Section : ULM');
+            expect(await page.locator('form[name="saisie"]').getAttribute('action')).toContain(`demande/${club}`);
+        } finally {
+            if (entryId) await db.query('DELETE FROM ecritures WHERE id = ?', [entryId]);
+            if (compteId) await db.query('DELETE FROM comptes WHERE id = ?', [compteId]);
+            await db.end();
+        }
+    });
+
+    /**
+     * @feature Tableau de bord
+     * Scénario: Un ancien membre ne peut pas approvisionner un compte soldé d'une section
+     *   Étant donné un membre qui a gardé un compte soldé dans la section ULM où il n'est plus actif
+     *   Quand il demande la page de paiement de ce compte
+     *   Alors il revient à son espace personnel avec un message expliquant pourquoi
+     */
+    test('former member cannot provision a settled inactive section account', async ({ page }) => {
+        const db = await mysql.createConnection(DB_CONFIG);
+        let compteId = null;
+        try {
+            compteId = await createFormerMemberAccount(db, SECTIONS.ULM);
+
+            await login(page, 'asterix', SECTIONS.Planeur);
+            await page.goto(`/index.php/paiements_en_ligne/demande/${SECTIONS.ULM}`);
+            await page.waitForLoadState('domcontentloaded');
+
+            expect(page.url()).toContain('welcome/section/user');
+            await expect(page.locator('.alert-danger')).toContainText('plus actif dans cette section');
+        } finally {
             if (compteId) await db.query('DELETE FROM comptes WHERE id = ?', [compteId]);
             await db.end();
         }
@@ -282,12 +362,7 @@ test.describe('Espace personnel - comptes par section', () => {
         const db = await mysql.createConnection(DB_CONFIG);
         let compteId = null;
         try {
-            const [res] = await db.query(
-                `INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par,
-                    created_by, created_at, updated_by, updated_at)
-                 VALUES ('(411) Asterix Le Gaulois', 'asterix', 'playwright ancien compte ULM', '411', 1, 0, 0, ?,
-                    'testadmin', 'testadmin', NOW(), 'testadmin', NOW())`, [SECTIONS.ULM]);
-            compteId = res.insertId;
+            compteId = await createFormerMemberAccount(db, SECTIONS.ULM);
 
             await login(page, 'asterix', SECTIONS.Planeur);
             await expectSwitchRefused(page, SECTIONS.ULM);
