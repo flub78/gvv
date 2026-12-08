@@ -23,7 +23,7 @@
     </div>
 </div>
 
-<?= form_open('paiements_en_ligne/demande', array('name' => 'saisie')) ?>
+<?= form_open(isset($form_action) ? $form_action : 'paiements_en_ligne/demande', array('name' => 'saisie')) ?>
 
 <div class="mb-3" style="max-width: 300px;">
     <label for="montant" class="form-label">

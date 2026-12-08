@@ -362,7 +362,11 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
                     <i class="fas fa-wallet text-success"></i>
                     <div class="card-title"><?= sprintf($this->lang->line('gvv_dashboard_provision_account'), htmlspecialchars($payment_section['section_name'])) ?></div>
                     <div class="card-text text-muted"><?= $this->lang->line('gvv_dashboard_provision_sub') ?></div>
+                    <?php if ($payment_section['actif_section']): ?>
                     <a href="<?= controller_url('compta/aller_section/' . (int) $payment_section['section_id'] . '/approvisionner') ?>" data-gvv-post="1" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
+                    <?php else: // ancien membre débiteur : pas de bascule possible, paiement pour cette section ?>
+                    <a href="<?= controller_url('paiements_en_ligne/demande/' . (int) $payment_section['section_id']) ?>" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
+                    <?php endif; ?>
                 </div>
             </div>
             <?php endif; ?>

@@ -32,6 +32,7 @@ $lang['gvv_bar_carte_error_section']     = "Aucune section active trouvée dans 
 $lang['gvv_bar_carte_error_disabled']    = "Les paiements en ligne ne sont pas activés pour cette section. Contactez l'administrateur.";
 $lang['gvv_decouverte_error_cb_disabled']  = "Le paiement des vols de découverte par CB n'est pas activé pour cette section. Contactez l'administrateur.";
 $lang['gvv_provision_error_cb_disabled']   = "Le provisionnement de compte par CB n'est pas activé pour cette section. Contactez l'administrateur.";
+$lang['gvv_provision_error_section_inactive'] = "Vous n'êtes plus actif dans cette section : l'approvisionnement en ligne n'y est possible que pour régler un solde débiteur.";
 $lang['gvv_bar_carte_error_checkout']    = "Impossible d'initier le paiement HelloAsso. Veuillez réessayer ou contacter l'administrateur.";
 
 // Index / transactions pilote (EF6)

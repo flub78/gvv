@@ -61,14 +61,17 @@ class DashboardComptesHelperTest extends PHPUnit\Framework\TestCase {
     }
 
     /**
-     * Scénario: On ne propose pas à un ancien membre d'approvisionner son compte
+     * Scénario: On ne propose à un ancien membre d'approvisionner son compte que s'il est débiteur
      *   Étant donné un membre qui n'est plus actif dans une section
-     *   Et dont le compte dans cette section est soldé, créditeur ou débiteur
      *   Quand il ouvre son espace personnel
-     *   Alors on ne lui propose pas d'approvisionner ce compte
+     *   Alors on lui propose d'approvisionner ce compte s'il est débiteur, même d'un faible montant
+     *   Mais pas si ce compte est soldé ou créditeur
      */
-    public function test_ancien_membre_sans_approvisionnement() {
-        foreach (array(0.0, 120.0, -0.5, -45.0, null) as $solde) {
+    public function test_ancien_membre_approvisionne_seulement_si_debiteur() {
+        foreach (array(-0.5, -45.0) as $solde) {
+            $this->assertTrue(dashboard_carte_approvisionnement_visible($solde, false), "solde $solde");
+        }
+        foreach (array(0.0, 120.0, null) as $solde) {
             $this->assertFalse(dashboard_carte_approvisionnement_visible($solde, false), "solde $solde");
         }
     }

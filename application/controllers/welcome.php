@@ -263,8 +263,10 @@ class Welcome extends Gvv_Controller {
         // Paiements possibles, une entrée par section où le pilote a un compte :
         // bar si la section a has_bar=1 et que le pilote y est actif,
         // approvisionnement si has_approvisio_par_cb=1, HelloAsso activé, et que
-        // le pilote y est actif. Les cartes basculent la section active avant
-        // d'ouvrir la page de paiement (compta/aller_section).
+        // le pilote y est actif ou débiteur. Pour une section où il est actif,
+        // la carte bascule la section active avant d'ouvrir le paiement
+        // (compta/aller_section) ; ailleurs, la page de paiement reçoit la
+        // section (paiements_en_ligne/demande/<section>).
         $data['payment_sections'] = array();
         if (!empty($data['user_accounts'])) {
             $this->load->model('paiements_en_ligne_model');
@@ -280,6 +282,7 @@ class Welcome extends Gvv_Controller {
                     $data['payment_sections'][] = array(
                         'section_id'           => $section_id,
                         'section_name'         => $account['section_name'],
+                        'actif_section'        => $account['actif_section'],
                         'has_bar'              => $has_bar,
                         'has_approvisio_par_cb' => $has_approvisio_par_cb,
                     );

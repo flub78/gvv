@@ -32,6 +32,7 @@ $lang['gvv_bar_carte_error_section']     = "Geen actieve sectie gevonden in uw s
 $lang['gvv_bar_carte_error_disabled']    = "Online betalingen zijn niet ingeschakeld voor deze sectie. Neem contact op met de beheerder.";
 $lang['gvv_decouverte_error_cb_disabled']  = "CB-betaling van ontdekkingsvluchten is niet ingeschakeld voor deze sectie. Neem contact op met de beheerder.";
 $lang['gvv_provision_error_cb_disabled']   = "Rekeningopwaardering via CB is niet ingeschakeld voor deze sectie. Neem contact op met de beheerder.";
+$lang['gvv_provision_error_section_inactive'] = "U bent niet meer actief in deze sectie: online opwaarderen is daar alleen mogelijk om een negatief saldo te vereffenen.";
 $lang['gvv_bar_carte_error_checkout']    = "Kan HelloAsso betaling niet starten. Probeer het opnieuw of neem contact op met de beheerder.";
 
 // Index / piloot transacties (EF6)
