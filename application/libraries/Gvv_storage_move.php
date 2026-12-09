@@ -146,14 +146,23 @@ class Gvv_storage_move {
         }
 
         $verrou_avant = $this->verrou();
-        $this->verrouiller(true);
+        try {
+            $this->verrouiller(true);
+        } catch (RuntimeException $e) {
+            $this->dire('REFUS : ' . $e->getMessage());
+            return self::REFUS;
+        }
         $this->dire('Mode maintenance activé. Suspendez les tâches planifiées de l\'instance pendant l\'opération.');
         try {
             return $this->deplacer($transferts);
         } finally {
             if (!$this->maintenance_maintenue) {
-                $this->verrouiller($verrou_avant);
-                $this->dire($verrou_avant ? 'Mode maintenance laissé actif (il l\'était avant).' : 'Mode maintenance levé.');
+                try {
+                    $this->verrouiller($verrou_avant);
+                    $this->dire($verrou_avant ? 'Mode maintenance laissé actif (il l\'était avant).' : 'Mode maintenance levé.');
+                } catch (RuntimeException $e) {
+                    $this->dire('ATTENTION : ' . $e->getMessage() . ' Levez-le depuis l\'administration une fois l\'instance vérifiée.');
+                }
             }
         }
     }
@@ -167,47 +176,20 @@ class Gvv_storage_move {
             }
         }
 
-        // Inventaire avant, après la sauvegarde qui vient d'ajouter ses fichiers
-        $transferts = $this->transferts();
-        $introuvables_avant = $this->introuvables($this->pointeur_source());
-
-        // Copie, avec l'empreinte de ce qui a été lu
-        $copies = array();
+        // Jusqu'à la bascule comprise, toute erreur (copie, base, écriture de
+        // paths.php) arrête avant que les sources ne soient touchées
         try {
-            foreach ($transferts as $t) {
-                foreach ($t['fichiers'] as $relatif => $taille) {
-                    $copies[] = $this->copier($t, $relatif);
-                }
-            }
-        } catch (RuntimeException $e) {
+            $resultat = $this->copier_et_basculer();
+        } catch (Throwable $e) {
             $this->dire('ARRÊT : ' . $e->getMessage());
             $this->defaire();
+            $this->dire('Les copies sont supprimées, les fichiers d\'origine n\'ont pas été touchés.');
             return self::ARRET;
         }
-
-        // Inventaire après, comparé
-        $ecarts = array();
-        foreach ($copies as $c) {
-            if (!is_file($c['destination']) || hash_file('sha256', $c['destination']) !== $c['empreinte']) {
-                $ecarts[] = $c['destination'];
-            }
-        }
-        $introuvables_apres = $this->introuvables($this->pointeur_vise());
-        if ($introuvables_avant !== $introuvables_apres) {
-            $ecarts[] = "références introuvables en base : $introuvables_avant avant, $introuvables_apres après";
-        }
-        if ($ecarts) {
-            foreach ($ecarts as $ecart) {
-                $this->dire("ÉCART : $ecart");
-            }
-            $this->dire('ARRÊT avant la bascule : les copies sont supprimées, les fichiers d\'origine n\'ont pas été touchés.');
-            $this->defaire();
+        if ($resultat === null) {
             return self::ARRET;
         }
-        $this->dire(count($copies) . ' fichier(s) copiés et vérifiés'
-            . ($introuvables_avant === null ? '.' : ", $introuvables_avant référence(s) introuvable(s) en base avant comme après."));
-
-        $this->basculer();
+        list($copies, $transferts) = $resultat;
 
         $restes = $this->supprimer_sources($copies, $transferts);
 
@@ -235,6 +217,52 @@ class Gvv_storage_move {
         $this->dire($this->annuler ? 'Annulation terminée : les fichiers sont à leur emplacement historique.'
             : 'Déplacement terminé : les fichiers sont hors de la racine web.');
         return self::OK;
+    }
+
+    /**
+     * Copie, vérification et bascule.
+     *
+     * @return array|null [copies, transferts] ; null si un écart a arrêté
+     *                    l'opération (copies déjà supprimées)
+     * @throws Throwable erreur avant ou pendant la bascule
+     */
+    private function copier_et_basculer() {
+        // Inventaire avant, après la sauvegarde qui vient d'ajouter ses fichiers
+        $transferts = $this->transferts();
+        $introuvables_avant = $this->introuvables($this->pointeur_source());
+
+        // Copie, avec l'empreinte de ce qui a été lu
+        $copies = array();
+        foreach ($transferts as $t) {
+            foreach ($t['fichiers'] as $relatif => $taille) {
+                $copies[] = $this->copier($t, $relatif);
+            }
+        }
+
+        // Inventaire après, comparé
+        $ecarts = array();
+        foreach ($copies as $c) {
+            if (!is_file($c['destination']) || hash_file('sha256', $c['destination']) !== $c['empreinte']) {
+                $ecarts[] = $c['destination'];
+            }
+        }
+        $introuvables_apres = $this->introuvables($this->pointeur_vise());
+        if ($introuvables_avant !== $introuvables_apres) {
+            $ecarts[] = "références introuvables en base : $introuvables_avant avant, $introuvables_apres après";
+        }
+        if ($ecarts) {
+            foreach ($ecarts as $ecart) {
+                $this->dire("ÉCART : $ecart");
+            }
+            $this->dire('ARRÊT avant la bascule : les copies sont supprimées, les fichiers d\'origine n\'ont pas été touchés.');
+            $this->defaire();
+            return null;
+        }
+        $this->dire(count($copies) . ' fichier(s) copiés et vérifiés'
+            . ($introuvables_avant === null ? '.' : ", $introuvables_avant référence(s) introuvable(s) en base avant comme après."));
+
+        $this->basculer();
+        return array($copies, $transferts);
     }
 
     // ------------------------------------------------------------------
@@ -572,8 +600,8 @@ class Gvv_storage_move {
     private function basculer() {
         $fichier = $this->fichier_pointeur();
         if ($this->annuler) {
-            if (is_file($fichier)) {
-                unlink($fichier);
+            if (is_file($fichier) && !@unlink($fichier)) {
+                throw new RuntimeException("suppression impossible de $fichier : GVV utiliserait encore la racine de données");
             }
             $this->dire('Bascule : paths.php supprimé, GVV utilise de nouveau les emplacements historiques.');
         } else {
@@ -585,7 +613,10 @@ class Gvv_storage_move {
                 throw new RuntimeException("écriture impossible de $temporaire");
             }
             chmod($temporaire, 0644);
-            rename($temporaire, $fichier);
+            if (!@rename($temporaire, $fichier)) {
+                @unlink($temporaire);
+                throw new RuntimeException("écriture impossible de $fichier : GVV utiliserait encore les emplacements historiques");
+            }
             $this->dire("Bascule : paths.php écrit, GVV utilise " . $this->club_dir() . '.');
         }
         if (function_exists('opcache_invalidate')) {
@@ -607,15 +638,37 @@ class Gvv_storage_move {
         return strtoupper($m[1]) === 'TRUE';
     }
 
+    /**
+     * Active ou lève le mode maintenance. program.php est remplacé d'un bloc :
+     * une écriture interrompue ne le laisse jamais tronqué.
+     *
+     * @throws RuntimeException program.php n'a pas pu être modifié
+     */
     private function verrouiller($actif) {
-        $contenu = file_get_contents($this->program());
+        $fichier = $this->program();
+        $echec = 'application/config/program.php n\'a pas pu être modifié : le mode maintenance n\'a pas pu être '
+            . ($actif ? 'activé.' : 'levé.');
+        $contenu = @file_get_contents($fichier);
+        if ($contenu === false) {
+            throw new RuntimeException($echec);
+        }
         $nouveau = preg_replace("/(\\\$config\['locked'\]\s*=\s*)(TRUE|FALSE)(\s*;)/i",
             '${1}' . ($actif ? 'TRUE' : 'FALSE') . '${3}', $contenu);
-        if ($nouveau !== $contenu) {
-            file_put_contents($this->program(), $nouveau);
-            if (function_exists('opcache_invalidate')) {
-                @opcache_invalidate($this->program(), true);
-            }
+        if ($nouveau === $contenu) {
+            return;
+        }
+        $temporaire = $fichier . '.' . getmypid() . '.tmp';
+        if (@file_put_contents($temporaire, $nouveau) !== strlen($nouveau)) {
+            @unlink($temporaire);
+            throw new RuntimeException($echec);
+        }
+        @chmod($temporaire, fileperms($fichier) & 0777);
+        if (!@rename($temporaire, $fichier)) {
+            @unlink($temporaire);
+            throw new RuntimeException($echec);
+        }
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($fichier, true);
         }
     }
 

@@ -75,15 +75,15 @@ class Formation_inscriptions extends MY_Controller {
     }
     
     /**
-     * Formulaire d'ouverture d'une nouvelle inscription
-     */
-    /**
      * Refus de l'enregistrement d'une inscription, affiché par ouvrir() dans
      * la même requête (un message flash ne s'afficherait qu'à la suivante)
      * @var string|null
      */
     private $erreur_ouverture = null;
 
+    /**
+     * Formulaire d'ouverture d'une nouvelle inscription
+     */
     public function ouvrir() {
         log_message('debug', 'FORMATION_INSCRIPTIONS: ouvrir() method called');
         

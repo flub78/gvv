@@ -10,6 +10,7 @@ $lang['operations_maintenance'] = "onderhoud";
 $lang['operations_commande'] = "Opdracht";
 $lang['operations_annulation'] = "Terugdraaien";
 $lang['operations_documentation'] = "Documentatie";
+$lang['operations_fermer'] = "Sluiten";
 $lang['operations_aucune'] = "Geen serveroperatie uit te voeren.";
 $lang['operations_cli_entete'] = "Uit te voeren serveroperaties:";
 

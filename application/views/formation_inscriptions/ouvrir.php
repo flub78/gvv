@@ -49,7 +49,7 @@ $this->lang->load('gvv');
         echo '<div class="alert alert-danger alert-dismissible fade show" role="alert">';
         echo '<strong><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Erreurs de validation</strong><br>';
         echo validation_errors();
-        echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+        echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' . html_escape($this->lang->line('gvv_button_close')) . '"></button>';
         echo '</div>';
     }
     
@@ -57,7 +57,7 @@ $this->lang->load('gvv');
     if (!empty($erreur)) {
         echo '<div class="alert alert-danger alert-dismissible fade show" role="alert" id="erreur-ouverture">';
         echo '<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ' . $erreur;
-        echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+        echo '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' . html_escape($this->lang->line('gvv_button_close')) . '"></button>';
         echo '</div>';
     }
 

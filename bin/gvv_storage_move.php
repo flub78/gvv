@@ -116,13 +116,19 @@ function gvv_move_introuvables($pointeur) {
  */
 function gvv_move_sauvegarde($code, $club_dir) {
     $c = gvv_move_db();
-    $env = 'DB_NAME=' . escapeshellarg($c['database']) . ' DB_USER=' . escapeshellarg($c['username'])
-        . ' DB_PASSWORD=' . escapeshellarg($c['password']) . ' DB_HOST=' . escapeshellarg($c['hostname']);
+    // Paramètres passés par l'environnement du processus, hérité par les
+    // scripts : le mot de passe n'apparaît pas dans la ligne de commande (ps)
+    $env = array('DB_NAME' => $c['database'], 'DB_USER' => $c['username'],
+        'DB_PASSWORD' => $c['password'], 'DB_HOST' => $c['hostname']);
     if ($club_dir !== null) {
-        $env .= ' BACKUP_DIR=' . escapeshellarg("$club_dir/backups/") . ' UPLOADS_DIR=' . escapeshellarg("$club_dir/uploads");
+        $env['BACKUP_DIR'] = "$club_dir/backups/";
+        $env['UPLOADS_DIR'] = "$club_dir/uploads";
+    }
+    foreach ($env as $nom => $valeur) {
+        putenv("$nom=$valeur");
     }
     foreach (array('autobackup.py', 'autobackup_media.py') as $script) {
-        passthru("$env python3 " . escapeshellarg("$code/tools/$script") . ' 2>&1', $retour);
+        passthru('python3 ' . escapeshellarg("$code/tools/$script") . ' 2>&1', $retour);
         if ($retour !== 0) {
             echo "La sauvegarde $script a échoué (code $retour).\n";
             return false;

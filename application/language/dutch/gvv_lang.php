@@ -97,6 +97,7 @@ $lang['gvv_button_club_admin'] = "Beheerder";
 $lang['gvv_button_accounter'] = "Boekhouder";
 $lang['gvv_button_admin'] = "Systeembeheerder";
 $lang['gvv_button_help'] = "Help";
+$lang['gvv_button_close'] = "Sluiten";
 $lang['gvv_button_site'] = "Clubwebsite";
 
 $lang['gvv_button_exit'] = "Uitloggen";
