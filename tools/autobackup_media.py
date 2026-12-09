@@ -15,10 +15,12 @@ import os.path
 import glob
 import subprocess
 
-# configuration
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-backup_dir = os.environ.get('BACKUP_DIR', os.path.join(_script_dir, '..', 'backups') + os.sep)
-uploads_dir = os.environ.get('UPLOADS_DIR', os.path.join(_script_dir, '..', 'uploads'))
+from gvv_paths import gvv_path
+
+# configuration : emplacements donnés par GVV (php index.php paths <type>),
+# selon application/config/paths.php ; BACKUP_DIR et UPLOADS_DIR restent prioritaires
+backup_dir = gvv_path('backups', 'BACKUP_DIR') + os.sep
+uploads_dir = gvv_path('uploads', 'UPLOADS_DIR')
 prefix = os.environ.get('MEDIA_BACKUP_PREFIX', 'media')
 
 # fin de configuration

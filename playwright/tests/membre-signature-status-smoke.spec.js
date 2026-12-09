@@ -16,12 +16,7 @@ const mysql = require('mysql2/promise');
 const LOGIN_URL = '/index.php/auth/login';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 
-const DB_CONFIG = {
-    host: 'localhost',
-    user: 'gvv_user',
-    password: 'lfoyfgbj',
-    database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const TEST_LOGIN = 'pwsigsmoke';
 

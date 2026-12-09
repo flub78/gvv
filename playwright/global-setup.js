@@ -7,12 +7,16 @@
  *    DX_max_login_attempts, the login page requires a CAPTCHA and every
  *    automated login fails;
  *  - replace production email with a test address. The original value is
- *    saved to a temp file to be restored by global-teardown.js.
+ *    saved to a temp file to be restored by global-teardown.js;
+ *  - let the test users accept the mandatory documents already in the
+ *    shared database, which would otherwise redirect them to the acceptance
+ *    page (removed by global-teardown.js, see helpers/testUsersAcceptances.js).
  */
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
 const { DB_CONFIG } = require('./tests/helpers/gvv-config');
+const { acceptForTestUsers } = require('./tests/helpers/testUsersAcceptances');
 
 const TEST_EMAIL = 'gvv-test@yopmail.com';
 const CONFIG_KEY = 'vd.email.sender_email';
@@ -21,6 +25,9 @@ const REQUIRED_TEST_USERS = ['testadmin', 'asterix', 'obelix', 'abraracourcix', 
 const LOCAL_IPS = ['127.0.0.1', '::1'];
 
 module.exports = async function globalSetup() {
+    // Début de la session, pour que le nettoyage global ne supprime que les
+    // fichiers déposés pendant les tests (le teardown tourne dans ce processus)
+    process.env.GVV_PLAYWRIGHT_STARTED_AT = String(Date.now() - 1000);
     const connection = await mysql.createConnection(DB_CONFIG);
 
     const [users] = await connection.query(
@@ -43,6 +50,11 @@ module.exports = async function globalSetup() {
     );
     if (cleared.affectedRows > 0) {
         console.log(`[global-setup] ${cleared.affectedRows} failed login attempt(s) cleared for ${LOCAL_IPS.join(', ')}`);
+    }
+
+    const accepted = await acceptForTestUsers(connection);
+    if (accepted > 0) {
+        console.log(`[global-setup] ${accepted} pre-existing mandatory acceptance(s) granted to the test users`);
     }
 
     // Save original value to temp file

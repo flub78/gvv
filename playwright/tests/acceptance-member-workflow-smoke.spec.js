@@ -22,14 +22,9 @@ const WELCOME_URL = '/index.php/welcome';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const MEMBER_USER = { username: 'testuser', password: 'password' };
 const PDF_FIXTURE = path.resolve(__dirname, '../../application/tests/data/attachments/documents/small_invoice_90kb.pdf');
-const GVV_ROOT = path.resolve(__dirname, '../..');
 
-const DB_CONFIG = {
-  host: 'localhost',
-  user: 'gvv_user',
-  password: 'lfoyfgbj',
-  database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
+const { refPath } = require('./helpers/gvvPaths');
 
 async function login(page, user) {
   // Visiting /auth/login while already authenticated (e.g. switching from
@@ -60,7 +55,7 @@ async function cleanup(conn) {
   );
   for (const doc of docs) {
     if (!doc.file_path) continue;
-    const abs = path.resolve(GVV_ROOT, doc.file_path.replace(/^\.\//, ''));
+    const abs = refPath('uploads', doc.file_path);
     fs.promises.unlink(abs).catch(() => {});
     const thumb = path.join(path.dirname(abs), 'thumb_' + path.basename(abs, path.extname(abs)) + '.jpg');
     fs.promises.unlink(thumb).catch(() => {});

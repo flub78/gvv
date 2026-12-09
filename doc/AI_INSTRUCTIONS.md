@@ -378,6 +378,7 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 | Authentification et autorisations | `authoriz` `access-control` `auth-login` `login` `navigation-policy` `abraracourcix` `asterix` `goudurix` `obelix` `panoramix` `gaulois` `legacy-users` `roles` `DXAuth` |
 | Pages publiques | `legal` |
 | Configuration | `config` `parametres` |
+| Opérations serveur | `OperationsServeur` `operations-serveur` |
 | Stockage des fichiers | `GvvStorage` `gvv_?paths` |
 | Sauvegarde et migrations | `DatabaseRestore` `FileRotator` `migration` |
 | Socle technique | `.` |

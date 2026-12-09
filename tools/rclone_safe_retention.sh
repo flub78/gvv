@@ -5,6 +5,8 @@
 # sauvegarde n'a été envoyée depuis plusieurs jours.
 #
 # Usage: rclone_safe_retention.sh <remote:chemin/> <fichier_log>
+#   fichier_log : un nom sans « / » désigne un fichier du répertoire des
+#   sauvegardes du club (BACKUP_DIR, sinon php index.php paths backups)
 #
 # Le compte rendu distingue les causes d'annulation :
 #   - erreur rclone (jeton expiré, réseau…) : le contenu distant n'a pas pu être lu ;

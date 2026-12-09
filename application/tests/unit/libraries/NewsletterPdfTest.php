@@ -54,6 +54,43 @@ class NewsletterPdfTest extends TestCase
         $this->assertGreaterThan(5000, strlen($out));
     }
 
+    /**
+     * @feature Newsletter
+     * Scénario: Les images du brouillon figurent dans le PDF quand les fichiers du club sont hors du site web
+     *   Étant donné un brouillon de newsletter illustré d'une photo et d'un dessin
+     *   Et des fichiers du club rangés en dehors du répertoire publié par le serveur web
+     *   Quand le PDF du brouillon est produit
+     *   Alors le PDF est complet
+     *   Et la photo y figure
+     */
+    public function test_images_outside_web_root_are_embedded(): void
+    {
+        $dir = sys_get_temp_dir() . '/gvv_nl_pdf_' . getmypid();
+        @mkdir($dir . '/img', 0700, true);
+        $png = imagecreatetruecolor(120, 80);
+        imagefill($png, 0, 0, imagecolorallocate($png, 30, 90, 160));
+        imagepng($png, $dir . '/img/photo.png');
+        file_put_contents($dir . '/img/dessin.svg',
+            '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40"><rect width="100" height="40" fill="#c33"/></svg>');
+        $document_root = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $_SERVER['DOCUMENT_ROOT'] = dirname(APPPATH);
+        try {
+            $markdown = self::DRAFT . "\n![Photo](img/photo.png)\n\n![Dessin](img/dessin.svg)\n";
+            $out = $this->pdf->render($markdown, 'Veille – essai', array('image_dir' => $dir . '/img'));
+            $this->assertStringStartsWith('%PDF-', $out);
+            $this->assertStringContainsString('/Subtype /Image', $out);
+        } finally {
+            if ($document_root === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $document_root;
+            }
+            array_map('unlink', glob($dir . '/img/*'));
+            @rmdir($dir . '/img');
+            @rmdir($dir);
+        }
+    }
+
     private static function section(string $title, int $paragraphs): string
     {
         return "## $title\n\n" . str_repeat("Paragraphe de texte assez long pour occuper deux lignes dans la page du PDF de la newsletter de veille, sans plus.\n\n", $paragraphs);

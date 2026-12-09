@@ -32,7 +32,7 @@ You can also create a `.env` file (copy from `.env.example`) to set a persistent
 cd playwright
 npx playwright test                       # Tous les tests
 npx playwright test --headed              # Avec affichage navigateur
-npx playwright test --project=chromium    # Navigateur spécifique
+npx playwright test --project=chromium    # Tests parallèles (sans les projets sequential et rapprochements, à un seul worker)
 npx playwright show-report                # Rapport HTML
 npx playwright test --reporter=line       # Results in 
 npx playwright test tests/bugfix-payeur-selector.spec.js  # to run a single test

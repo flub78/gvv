@@ -9,7 +9,7 @@ Le mécanisme hors-site n'est **pas une fonctionnalité de l'application GVV** (
 Cette séparation découle directement du PRD (ENF-001, et l'exclusion explicite de `GoogleCal.php` en 3.2) : une panne du mécanisme hors-site ne doit jamais pouvoir affecter l'application, et réciproquement l'application ne doit pas être un point de passage obligé pour l'envoi hors-site. Conséquence directe :
 
 * Aucun contrôleur, vue, modèle ou migration de base de données GVV n'est concerné.
-* Le mécanisme n'a pas besoin d'accéder à la base de données GVV ni à sa session : il opère uniquement sur les fichiers déjà produits dans `backups/`.
+* Le mécanisme n'a pas besoin de la session GVV : il opère uniquement sur les fichiers déjà produits dans le répertoire des sauvegardes. Ce répertoire est `backups/` du code, ou celui du club quand ses fichiers sont sortis de la racine web ; un motif ou un journal désigné par son nom seul le fait demander à GVV (`php index.php paths backups`), qui démarre alors avec sa base. `BACKUP_DIR` ou un chemin complet évitent cette dépendance.
 * Il peut continuer à fonctionner même si l'application GVV est indisponible.
 
 ## 2. Composants et responsabilités
@@ -21,7 +21,7 @@ Cette séparation découle directement du PRD (ENF-001, et l'exclusion explicite
 | **rclone** | Client CLI qui gère l'upload vers Google Drive et la suppression des fichiers distants trop anciens (`--min-age`) ; sa configuration (client OAuth **dédié au club** — cf. §4 — et jeton du compte `info@planeur-abbeville.fr`) est stockée sur le serveur, hors du dépôt (ENF-002) | Outil externe existant |
 | `tools/rclone_safe_retention.sh` | Encapsule la purge `rclone delete --min-age` d'un garde-fou : n'efface les fichiers distants anciens que s'il subsiste déjà une sauvegarde distante de moins de trois jours, sinon annule la purge et journalise une alerte qui distingue une erreur rclone d'une absence de copie récente. Aucun secret ni chemin en dur (tout en paramètre) | Oui |
 | **Supervision externe** (Healthchecks.io, voir §5) | Reçoit un signal de succès ou d'échec par type de sauvegarde ; alerte (email, SMS…) sur échec signalé ou en l'absence de signal | Service externe, configuration seulement |
-| `backups/logfile.txt` | Journal partagé, déjà utilisé par les deux scripts existants ; l'envoi hors-site peut y ajouter ses propres lignes selon la même convention | Existant, réutilisé |
+| `logfile.txt` du répertoire des sauvegardes | Journal partagé, déjà utilisé par les deux scripts existants ; l'envoi hors-site peut y ajouter ses propres lignes selon la même convention | Existant, réutilisé |
 
 ## 3. Flux d'exécution quotidien
 

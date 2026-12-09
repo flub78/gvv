@@ -15,9 +15,11 @@ import glob
 import calendar
 import MySQLdb    # apt-get install python-mysqldb
 
-# configuration
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-backup_dir = os.environ.get('BACKUP_DIR', os.path.join(_script_dir, '..', 'backups') + os.sep)
+from gvv_paths import gvv_path
+
+# configuration : emplacement donné par GVV (php index.php paths backups),
+# selon application/config/paths.php ; BACKUP_DIR reste prioritaire
+backup_dir = gvv_path('backups', 'BACKUP_DIR') + os.sep
 database = os.environ.get('DB_NAME', 'ci3')
 user = os.environ.get('DB_USER', 'ci3')
 password = os.environ.get('DB_PASSWORD', 'ci3')

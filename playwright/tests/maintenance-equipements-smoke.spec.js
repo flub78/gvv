@@ -8,6 +8,7 @@
 
 const { test, expect } = require('@playwright/test');
 const { csrfPost } = require('./helpers/csrf');
+const { removeEquipements } = require('./helpers/maintenanceCleanup');
 
 const LOGIN_URL = '/index.php/auth/login';
 const MECANO_USER = { username: 'obelix', password: 'password' };
@@ -30,6 +31,21 @@ async function switchToPlaneurSection(page) {
 
 test.describe('Maintenance - Equipements (mecano)', () => {
 
+    // Données créées par les tests, supprimées même en cas d'échec
+    const createdEquipements = [];
+
+    test.afterAll(async () => {
+        await removeEquipements(createdEquipements);
+    });
+
+    /**
+     * @feature Maintenance des aéronefs
+     * Scénario: Un mécanicien gère un équipement d'aéronef
+     *   Étant donné un mécanicien de la section
+     *   Quand il crée un équipement, le modifie, tente de le transférer vers un autre aéronef puis le désactive
+     *   Alors chaque action donne un résultat visible
+     *   Et un transfert impossible est expliqué plutôt qu'ignoré
+     */
     test('mecano can create, edit, transfer and deactivate an equipement', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -43,6 +59,7 @@ test.describe('Maintenance - Equipements (mecano)', () => {
         await page.goto('/index.php/maintenance_equipements/create');
         await page.waitForLoadState('networkidle');
         const nom = 'Parachute smoke ' + Date.now();
+        createdEquipements.push(nom);
         await page.fill('#nom', nom);
         const aeronefOptions = await page.locator('#aeronef_id option').all();
         expect(aeronefOptions.length).toBeGreaterThan(1);

@@ -226,7 +226,7 @@ Les opérations serveur sont donc un registre parallèle aux migrations. Elles s
 | Proposée à partir du niveau de migration | le niveau de la phase 3 (conception détaillée §1.6), qui la rend possible |
 | Commande exacte, complétée avec les valeurs de l'instance | `php bin/gvv_storage_move.php --root=/var/lib/gvv --club=abbeville` |
 | Commande d'annulation (EF43) | la même avec `--rollback` |
-| Contrôle « faite ? » | `paths.php` existe, sa racine est hors de la racine web, et `uploads/` et `backups/` n'existent plus dans le code |
+| Contrôle « faite ? » | `paths.php` existe, sa racine existe hors du code et de la racine web, et `uploads/` et `backups/` du code ne contiennent plus que leurs fichiers de protection (`.htaccess`, suivis par git) |
 
 Le contrôle ne lit que l'état réel du serveur. Une opération faite à la main est donc reconnue comme faite, et une restauration de base ne change rien à son état (EF42).
 

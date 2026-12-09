@@ -194,7 +194,7 @@ class Newsletter_pdf {
     }
 
     /**
-     * Images de la version : chemin absolu et taille en millimètres ; les
+     * Images de la version : contenu intégré et taille en millimètres ; les
      * images introuvables ou non intégrables sont retirées.
      */
     private function images($html, $image_dir) {
@@ -213,7 +213,9 @@ class Newsletter_pdf {
             } else {
                 $size = 'width="' . round(min(170, $wpx * 0.2646), 1) . 'mm"';
             }
-            return '<img src="' . htmlspecialchars($path) . '" ' . $size . ' />';
+            // Image passée en données : TCPDF préfixe tout chemin absolu par la
+            // racine web, or les fichiers du club peuvent être hors de celle-ci
+            return '<img src="@' . base64_encode(file_get_contents($path)) . '" ' . $size . ' />';
         }, $html);
     }
 

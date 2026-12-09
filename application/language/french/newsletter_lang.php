@@ -257,6 +257,7 @@ $lang['nl_import_already_validated']       = 'L\'édition « %s » de cette pér
 $lang['nl_import_version_exists']          = 'La version %d est déjà importée dans l\'édition « %s » (dernière version : v%d). Faites produire une version supérieure par l\'agent.';
 $lang['nl_import_db_error']                = 'L\'édition n\'a pas pu être créée en base de données.';
 $lang['nl_import_storage_error']           = 'Le brouillon n\'a pas pu être enregistré dans %s.';
+$lang['nl_import_orphan_dir']              = 'Le dossier %s existe déjà sans version correspondante en base : c\'est le reste d\'une édition supprimée ou d\'une base restaurée. Faites-le supprimer ou déplacer du serveur, puis recommencez l\'import.';
 $lang['nl_import_status_unchanged']        = 'La nouvelle version est importée, mais l\'édition n\'a pas pu repasser à l\'état brouillon.';
 
 $lang['nl_pdf_period']                     = 'Période du %s';

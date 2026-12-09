@@ -19,6 +19,7 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const path = require('path');
+const { clubPath } = require('./helpers/gvvPaths');
 const fs = require('fs');
 const os = require('os');
 const { execFileSync } = require('child_process');
@@ -26,14 +27,9 @@ const { execFileSync } = require('child_process');
 const LOGIN_URL = '/index.php/auth/login';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 
-const DB_CONFIG = {
-    host: 'localhost',
-    user: 'gvv_user',
-    password: 'lfoyfgbj',
-    database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
-const STAMP_DIR = path.join(__dirname, '..', '..', 'uploads', 'formulaires', '.tampons');
+const STAMP_DIR = clubPath('uploads', 'formulaires', '.tampons');
 const GLOBAL_STAMP = path.join(STAMP_DIR, 'global.png');
 // 20x20 RGBA PNG, blue disc on a transparent background (colour type 6 =>
 // transparency detected, no warning expected). Not fully transparent: wkhtmltopdf
@@ -53,6 +49,16 @@ async function login(page, user) {
     await page.waitForLoadState('networkidle');
 }
 
+/**
+ * @feature Formulaires
+ * Scénario: Le tampon de l'association figure sur les réponses, jamais sur le formulaire public
+ *   Étant donné un administrateur qui dépose le tampon de l'association
+ *   Et un formulaire prévoyant l'emplacement du tampon, auquel une personne a répondu
+ *   Quand l'administrateur consulte cette réponse ou en produit le PDF
+ *   Alors le tampon y figure
+ *   Mais le formulaire vierge présenté au public ne le montre pas
+ *   Et l'administrateur peut retirer le tampon après confirmation
+ */
 test('association stamp: configured in admin, applied to answer view and PDF, never public', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     const ts = Date.now();
@@ -153,7 +159,7 @@ test('association stamp: configured in admin, applied to answer view and PDF, ne
             await connection.execute('DELETE FROM form_pages WHERE form_id = ?', [formId]);
             await connection.execute('DELETE FROM forms WHERE id = ?', [formId]);
         }
-        fs.rmSync(path.join(__dirname, '..', '..', 'uploads', 'formulaires', code), { recursive: true, force: true });
+        fs.rmSync(clubPath('uploads', 'formulaires', code), { recursive: true, force: true });
         await connection.end();
     }
 });

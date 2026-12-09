@@ -26,6 +26,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { DB_CONFIG } = require('./helpers/gvv-config');
+const { clubPath } = require('./helpers/gvvPaths');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -53,17 +54,12 @@ function rmrf(p) {
 }
 
 async function cleanup() {
-    const [nls] = await db.query('SELECT id, draft_path FROM newsletters WHERE title LIKE ?', ['ZZTest PW veille%']);
+    const [nls] = await db.query('SELECT id FROM newsletters WHERE title LIKE ?', ['ZZTest PW veille%']);
     await db.query('DELETE FROM newsletters WHERE title = ?', [ARCHIVED]);
     const [revs] = await db.query('SELECT id FROM newsletter_reviews WHERE reviewer_email = ?', [REVIEWER]);
-    for (const n of nls) {
-        if (n.draft_path) {
-            // …/editions/<id>/v<N>/brouillon.md → racine du stockage
-            const root = path.resolve(n.draft_path, '..', '..', '..', '..');
-            rmrf(path.join(root, 'editions', String(n.id)));
-            for (const r of revs) rmrf(path.join(root, 'reponses', String(r.id)));
-        }
-    }
+    // Fichiers de la veille : racine par défaut newsletter/ du type « storage »
+    for (const n of nls) rmrf(clubPath('storage', 'newsletter', 'editions', String(n.id)));
+    for (const r of revs) rmrf(clubPath('storage', 'newsletter', 'reponses', String(r.id)));
     await db.query('DELETE FROM newsletter_reviews WHERE reviewer_email = ?', [REVIEWER]);
     for (const n of nls) await db.query('DELETE FROM newsletters WHERE id = ?', [n.id]);
 }

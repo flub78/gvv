@@ -406,7 +406,11 @@ Le lot 1 a mis en place l'infrastructure sans rien déplacer : sans `application
 | `tools/rclone_offsite_upload.sh` | motif des sauvegardes passé par la crontab en chemin absolu (`/home/aeroclub/gvv/backups/…`) |
 | `bin/restore_media.sh` | `uploads/` calculé depuis le répertoire du script |
 | Répertoire de travail de la restauration | `uploads/restore/` dans les deux modes (`Restore_workdir`), partagé avec l'import OpenFlyers |
-| gvv.net | dépôt servi par php-fpm (www-data), développeur dans le groupe www-data ; PHPUnit et Playwright partagent la base et liront le même `paths.php` |
+| gvv.net, serveur | Apache, PHP 8.4 en php-fpm (pool `www`, utilisateur et groupe `www-data`), sans `open_basedir` ni en php-fpm ni en ligne de commande ; développeur dans le groupe `www-data` (constaté le 2026-12-04) |
+| gvv.net, racine web | `DocumentRoot /var/www/html/gvv.net`, montage lié du dépôt `/home/frederic/git/gvv` : la racine web a deux chemins réels selon qu'on passe par le web ou par la ligne de commande ; le contrôle « hors racine web » compare la racine de données aux deux |
+| gvv.net, systèmes de fichiers | le dépôt est sur le répertoire personnel chiffré (ecryptfs), `/var/lib` sur la partition racine : le déplacement vers `/var/lib/gvv` passe par la copie vérifiée, pas par `rename()` ; 595 Go libres |
+| gvv.net, crons | crontab du développeur : `tools/autobackup_media.py` à 2 h 10, journal dans `backups/` du dépôt ; aucun cron sous `www-data`. Après déplacement, ce cron écrit sous la racine de données, accessible par le groupe `www-data` |
+| gvv.net, base et tests | PHPUnit et Playwright partagent la base et liront le même `paths.php` |
 
 ### 4.4 Étapes
 
@@ -421,6 +425,8 @@ Suivi du lot 1 fermé ; décisions (§4.2) ; vérification sur gvv.net de l'util
 - `php index.php operations` : liste des opérations à faire, code de retour non nul s'il reste une opération de sécurité.
 - Alerte Bootstrap refermable sur les pages d'administration, revenant à chaque session tant que l'opération n'est pas faite (EF41), et rappel à côté de l'état des migrations.
 
+**Résultat (2026-12-05).** Registre (`Operation_serveur`, `Operations_serveur`) et opération 001 ; alerte sur le tableau de bord des administrateurs du club et sur la page des migrations, refermée pour la session du navigateur ; `php index.php operations` (code 1 s'il reste une opération de sécurité). Contrôle « faite ? » : les `.htaccess` suivis par git restant dans `uploads/` et `backups/` du code, la règle devient « ne contiennent plus que leurs fichiers de protection » (conception §14 mise à jour). Tests : `OperationsServeurTest` (arborescences temporaires), `OperationsServeurAlerteTest` (alerte par HTTP, ligne de commande). Pour tester la ligne de commande, `config.php` de gvv.net est passé à `uri_protocol = AUTO` (S-004). En chemin, faille corrigée : la page des migrations était ouverte à tout membre connecté (PR #122, fusionnée).
+
 #### Étape 2 — Script de déplacement (2,5 j)
 
 `bin/gvv_storage_move.php --root=<racine> --club=<id> [--dry-run] [--rollback]`, idempotent, selon CD §1.6 phase 4 :
@@ -429,32 +435,40 @@ Suivi du lot 1 fermé ; décisions (§4.2) ; vérification sur gvv.net de l'util
 2. mode maintenance activé, rappel de suspendre les crons ;
 3. sauvegarde complète de la base et des fichiers par le mécanisme existant ;
 4. inventaire avant : nombre de fichiers et somme de contrôle par type, références en base qui ne pointent sur aucun fichier ;
-5. déplacement par `rename()` sur le même système de fichiers, sinon copie vérifiée puis suppression ; `uploads/restore/` vers `tmp/restore/` ; groupe et setgid sur la racine ;
-6. inventaire après, comparé ; toute différence arrête le script avant la bascule ;
+5. copie vérifiée (empreinte des octets lus), jamais `rename()` : la source reste intacte jusqu'à la bascule ; `uploads/restore/` vers `tmp/restore/` ; groupe de la racine et setgid ; images du club seulement pour `public` (`vd_carousel/`, graphiques mensuels) ;
+6. inventaire après, comparé ; toute différence arrête le script avant la bascule et supprime les copies ;
 7. écriture atomique de `paths.php`, vidage de l'OPcache ;
-8. contrôle en ligne : un fichier de chaque type par le service de fichiers, `GET /uploads/…` et `GET /backups/…` en 404 ;
-9. levée du mode maintenance.
+8. suppression des sources inchangées depuis leur copie ; un journal qui a grandi reçoit sa fin dans la copie ; un autre fichier modifié ou créé pendant l'opération reste en place et est signalé (relancer la commande) ;
+9. contrôle en ligne (`--url`) : `GET /uploads/…` et `GET /backups/…` en 404, ou en 403 quand une règle du serveur web refuse déjà le répertoire (`.htaccess` d'Apache), une image publique servie par `public_files` ;
+10. levée du mode maintenance, maintenue si le contrôle en ligne échoue.
 
 `--rollback` supprime `paths.php` et replace les répertoires ; aucune donnée en base n'est modifiée dans un sens ni dans l'autre (formes historiques acceptées).
 
 #### Étape 3 — Répertoire de travail de la restauration (0,5 j)
 
-En mode racine de données, `Restore_workdir` utilise `tmp/restore/` du club ; mode historique inchangé.
+En mode racine de données, `Restore_workdir::chemin()` donne `tmp/restore/` du club ; mode historique inchangé (`uploads/restore/`). Les imports de relevés bancaires et d'OpenFlyers, qui partagent ce répertoire, passent par la même méthode.
 
 #### Étape 4 — Scripts de production (1,5 j)
 
 - `php index.php paths <type>` : chemin absolu d'un type pour l'instance.
 - `tools/autobackup.py`, `tools/autobackup_media.py`, `bin/restore_media.sh` obtiennent leurs répertoires par cette commande ; `BACKUP_DIR` et `UPLOADS_DIR` restent prioritaires.
-- `tools/rclone_offsite_upload.sh` : motif relatif au répertoire des sauvegardes ; la ligne de crontab documentée ne contient plus de chemin absolu sous le code.
+- `tools/rclone_offsite_upload.sh`, `tools/rclone_safe_retention.sh` : motif et journal désignés par leur nom seul, dans le répertoire des sauvegardes ; la ligne de crontab documentée ne contient plus de chemin absolu sous le code. Une tâche cron n'écrit plus elle-même dans `backups/` du code, que l'opération 001 veut vide.
 - La restauration des fichiers accepte les archives produites avant et après le déplacement.
 
 #### Étape 5 — Exécution sur gvv.net (1 j)
 
-Création de `/var/lib/gvv` (sudo), `--dry-run`, déplacement, suite complète et Playwright, contrôle des accès directs en 404, essai de `--rollback` puis nouveau déplacement.
+Journaux de plus d'une semaine supprimés au préalable (fait le 2026-12-06 : 9,2 Go ramenés à 1 Go). Création de `/var/lib/gvv` (sudo), `--dry-run`, déplacement, suite complète et Playwright, contrôle des accès directs en 404, essai de `--rollback` puis nouveau déplacement.
 
-#### Étape 6 — Non-régression, documentation, revue (1 j)
+#### Étape 6 — Secrets hors du dépôt, garde-fou des specs Playwright (0,5 j)
 
-Suite complète dans les deux états (avant et après déplacement) ; documentation d'exploitation (opération, crontab, sauvegardes) ; advisory mis à jour ; `/code-review`.
+Suites de l'exécution sur gvv.net.
+
+- Plus aucun mot de passe de base dans les fichiers suivis : modèle de configuration avec une valeur à remplacer, scripts et outils qui lisent `application/config/database.php` ou l'environnement, configuration des serveurs MCP sortie du suivi (modèle `.mcp.example.json`). Le mot de passe de l'utilisateur MySQL de gvv.net, présent dans l'historique git, est changé.
+- Un test échoue si un fichier de `playwright/` construit un chemin disque vers `uploads/`, `backups/`, `application/logs` ou `application/storage` à partir du code au lieu de passer par `gvvPaths.js`, cause de la suppression du tampon réel à l'étape 5.
+
+#### Étape 7 — Non-régression, documentation, revue (1 j)
+
+Suite complète dans les deux états (avant et après déplacement) ; documentation d'exploitation (opération, crontab, sauvegardes ; en production, supprimer avant le déplacement les journaux de plus d'un an) ; advisory mis à jour ; `/code-review`.
 
 ### 4.5 Validation et tests
 
@@ -466,13 +480,13 @@ Suite complète dans les deux états (avant et après déplacement) ; documentat
 | Script de déplacement | Sur une arborescence temporaire : `--dry-run` ne change rien ; déplacement complet ; deuxième exécution sans effet ; inventaires identiques ; arrêt avant la bascule si un fichier manque ; `--rollback` rétablit l'état initial |
 | `php index.php paths` | Chemin historique sans `paths.php`, chemin du club avec |
 | Scripts de production | Sauvegarde de la base et des fichiers, envoi hors site (à blanc) et restauration en ligne de commande dans les deux états |
-| Playwright | Après déplacement, `GET /uploads/…` et `GET /backups/…` en 404 ; les fichiers restent servis par leurs routes |
+| Playwright | Après déplacement, `GET /uploads/…` et `GET /backups/…` en 404 ou 403 ; les fichiers restent servis par leurs routes ; les tests qui préparent ou lisent des fichiers sur le disque les cherchent à l'emplacement du club, dans les deux états |
 
 Les tests qui écrivent des fichiers créent leur propre racine temporaire et la suppriment, y compris en cas d'échec. Le test automatique de la restauration des fichiers sur un club de test reste au lot 4.
 
 ### 4.6 Critères de succès
 
-- gvv.net fonctionne avec ses fichiers sous `/var/lib/gvv`, suite complète verte, accès directs en 404.
+- gvv.net fonctionne avec ses fichiers sous `/var/lib/gvv`, suite complète verte, accès directs en 404 ou 403.
 - L'annulation ramène gvv.net à l'état historique sans perte.
 - Une instance sans l'opération ne voit qu'une alerte, et fonctionne comme avant.
 - Les sauvegardes automatiques et l'envoi hors site fonctionnent dans les deux états.
@@ -539,13 +553,14 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 2
 
-- [ ] Étape 0 — cadrage, vérifications sur gvv.net
-- [ ] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
-- [ ] Étape 2 — script de déplacement, `--dry-run`, `--rollback`
-- [ ] Étape 3 — répertoire de travail de la restauration sous `tmp/`
-- [ ] Étape 4 — `php index.php paths`, scripts de production
-- [ ] Étape 5 — exécution sur gvv.net
-- [ ] Étape 6 — non-régression, documentation, revue
+- [x] Étape 0 — cadrage, vérifications sur gvv.net (§4.3)
+- [x] Étape 1 — registre des opérations serveur, `php index.php operations`, alerte
+- [x] Étape 2 — script de déplacement, `--dry-run`, `--rollback` : moteur `Gvv_storage_move` (testé sur arborescence temporaire, 9 tests), `bin/gvv_storage_move.php` (base, sauvegardes, contrôle en ligne). À blanc sur gvv.net le 2026-12-05 : 2 139 fichiers, 9,4 Go dont 9,1 Go de journaux, 181 références déjà introuvables en base
+- [x] Étape 3 — répertoire de travail de la restauration dans `tmp/restore/` en mode racine de données (restaurations, imports de relevés et OpenFlyers)
+- [x] Étape 4 — `php index.php paths <type>` ; `tools/gvv_paths.py` pour les sauvegardes Python ; `restore_media.sh` ; motif et journal sans dossier pour les scripts rclone (répertoire des sauvegardes du club) ; `BACKUP_DIR`, `UPLOADS_DIR` prioritaires, `GVV_PHP` pour choisir le PHP ; documentation des crontabs
+- [x] Étape 5 — exécution sur gvv.net le 2026-12-06 : 2 037 fichiers déplacés sous `/var/lib/gvv/clubs/gvvnet`, 181 références introuvables avant comme après ; accès directs en 404 (`backups/` en 403 par son `.htaccess`, d'où le contrôle en ligne qui accepte 403), images publiques servies ; `--rollback` puis nouveau déplacement sans écart. Corrigés : tests et bootstraps de test qui supposaient fichiers et journaux dans le code (PHPUnit, helper Playwright `gvvPaths.js`), images du PDF des newsletters (TCPDF préfixait leur chemin par la racine web). Les specs qui écrivaient ou nettoyaient des fichiers à l'emplacement historique en laissaient dans la racine de données ; `forms-stamp-smoke` a ainsi supprimé le tampon global réel de gvv.net, restauré depuis sa source. Toutes passent par `gvvPaths.js`. Les specs de maintenance suppriment ce qu'elles créent (`maintenanceCleanup.js` : programmes, dossiers, opérations, documents et fichiers, équipements), restes existants purgés ; le mot de passe de la base est retiré des specs Playwright (`DB_CONFIG`). Après déplacement : PHPUnit vert avec les mêmes tests ignorés qu'avant ; Playwright 954 réussis, 1 échec dû à un programme de test laissé en base (corrigé depuis)
+- [x] Étape 6 — secrets hors du dépôt, garde-fou des specs Playwright : mot de passe retiré des 8 fichiers suivis qui le contenaient (`.mcp.json` sorti du suivi, modèle `.mcp.example.json`) ; `PlaywrightGvvPathsTest` vert, et il signale les 13 specs fautives d'avant l'étape 5. Mot de passe MySQL de gvv.net non changé : machine de développement à un seul utilisateur, derrière un pare-feu (décision du 2026-12-09)
+- [ ] Étape 7 — non-régression, documentation, revue
 
 ### Lots suivants
 
