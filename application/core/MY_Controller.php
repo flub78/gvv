@@ -147,19 +147,14 @@ class MY_Controller extends CI_Controller
 
         log_message('debug', "MY_Controller: _check_login_permission called for user_id={$this->user_id}, section_id={$section_id}");
 
+        $user_role_sections = $this->gvv_authorization->sections_with_user_role($this->user_id);
+
         // If no section is set, auto-select first section where user has 'user' role
         if (!$section_is_set) {
             log_message('debug', "MY_Controller: No section in session, auto-selecting first available section for user");
 
-            $this->db->where('user_id', $this->user_id);
-            $this->db->where('types_roles_id', 1); // 'user' role
-            $this->db->where('revoked_at IS NULL');
-            $this->db->order_by('section_id', 'ASC');
-            $this->db->limit(1);
-            $query = $this->db->get('user_roles_per_section');
-
-            if ($query && $query->num_rows() > 0) {
-                $section_id = $query->row()->section_id;
+            if (!empty($user_role_sections)) {
+                $section_id = $user_role_sections[0];
                 $this->session->set_userdata('section', $section_id);
                 log_message('debug', "MY_Controller: Auto-selected section {$section_id} for user");
             } else {
@@ -170,17 +165,9 @@ class MY_Controller extends CI_Controller
             }
         }
 
-        // Check if user has the 'user' role (role_id = 1) for this section
-        $this->db->where('user_id', $this->user_id);
-        $this->db->where('section_id', $section_id);
-        $this->db->where('types_roles_id', 1);
-        $this->db->where('revoked_at IS NULL');
-        $query = $this->db->get('user_roles_per_section');
-
-        log_message('debug', "MY_Controller: SQL query: " . $this->db->last_query());
-
-        $has_user_role = ($query && $query->num_rows() > 0);
-        log_message('debug', "MY_Controller: Query returned " . ($query ? $query->num_rows() : 0) . " rows, has_user_role=" . ($has_user_role ? 'true' : 'false'));
+        // Check if user has the 'user' role for this section
+        $has_user_role = in_array((int) $section_id, $user_role_sections, TRUE);
+        log_message('debug', "MY_Controller: has_user_role=" . ($has_user_role ? 'true' : 'false') . " for section {$section_id}");
 
         if (!$has_user_role) {
             $username = $this->dx_auth->get_username();
