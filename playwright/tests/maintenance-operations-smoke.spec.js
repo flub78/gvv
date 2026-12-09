@@ -9,6 +9,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const { csrfPost } = require('./helpers/csrf');
+const { removeProgrammes } = require('./helpers/maintenanceCleanup');
 
 const LOGIN_URL = '/index.php/auth/login';
 const MECANO_USER = { username: 'obelix', password: 'password' };
@@ -32,6 +33,21 @@ async function switchToPlaneurSection(page) {
 
 test.describe('Maintenance - Operations (mecano)', () => {
 
+    // Données créées par les tests, supprimées même en cas d'échec
+    const createdProgrammes = [];
+
+    test.afterAll(async () => {
+        await removeProgrammes(createdProgrammes);
+    });
+
+    /**
+     * @feature Maintenance des aéronefs
+     * Scénario: Un mécanicien enregistre une opération d'entretien
+     *   Étant donné un dossier d'entretien ouvert sur un aéronef avec un programme à échéance horaire
+     *   Quand le mécanicien saisit une opération et coche une tâche réalisée
+     *   Alors l'opération apparaît dans l'historique du dossier
+     *   Et il peut la corriger ensuite
+     */
     test('mecano records a direct-entry operation, checks tasks, and potentiel updates', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -40,6 +56,7 @@ test.describe('Maintenance - Operations (mecano)', () => {
         await page.goto('/index.php/maintenance_programmes/create');
         await page.waitForLoadState('networkidle');
         const code = 'SMOKEOP' + Date.now();
+        createdProgrammes.push(code);
         await page.fill('#code', code);
         await page.fill('#titre', 'Visite 100 heures cellule');
         await page.check('#regle_butee_heures');
@@ -91,7 +108,7 @@ test.describe('Maintenance - Operations (mecano)', () => {
         await page.waitForLoadState('networkidle');
         await expect(page.locator('.alert-success')).toBeVisible();
 
-        // Cleanup handled by test harness cleanup script (see notes) — nothing else to assert here.
+        // Programme, dossier et opération sont supprimés en afterAll.
         test.info().annotations.push({ type: 'cleanup', description: `programme=${programmeId} dossier=${dossierId}` });
     });
 });

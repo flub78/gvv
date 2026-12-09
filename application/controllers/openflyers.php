@@ -85,9 +85,10 @@ class OpenFlyers extends MY_Controller {
     public function import_operations() {
         // Répertoire de travail des restaurations : le fichier importé y reste
         // jusqu'à l'import suivant (son chemin est gardé en session)
-        $upload_path = gvv_upload_path('restore/');
+        $this->load->library('restore_workdir');
+        $upload_path = Restore_workdir::chemin();
 
-        // delete all files in the uploads/restore directory
+        // delete all files in the restore work directory
         // these files are temporary, there is no need to keep them
         // I only keep the last one for debugging
         $files = glob($upload_path . '*'); // get all file names
@@ -220,7 +221,8 @@ class OpenFlyers extends MY_Controller {
     public function import_soldes($compare = false) {
         // Répertoire de travail des restaurations : le fichier importé y reste
         // jusqu'à l'import suivant (son chemin est gardé en session)
-        $upload_path = gvv_upload_path('restore/');
+        $this->load->library('restore_workdir');
+        $upload_path = Restore_workdir::chemin();
 
         $compare_date = $this->input->post('import_date');
         if (!$compare_date) {
@@ -231,7 +233,7 @@ class OpenFlyers extends MY_Controller {
             return;
         }
 
-        // delete all files in the uploads/restore directory
+        // delete all files in the restore work directory
         // these files are temporary, there is no need to keep them
         // I only keep the last one for debugging
         $files = glob($upload_path . '*'); // get all file names

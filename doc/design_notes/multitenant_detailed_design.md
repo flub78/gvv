@@ -241,9 +241,9 @@ La migration est découpée en phases livrables séparément. Les phases 1 à 3 
 2. **Arrêt des écritures.** Page de maintenance et suspension des crons de l'instance.
 3. **Sauvegarde complète** de la base et des médias par le mécanisme existant.
 4. **Inventaire avant** : nombre de fichiers et somme de contrôle par type ; nombre de références en base qui ne pointent sur aucun fichier (elles peuvent déjà exister et ne sont pas des régressions).
-5. **Déplacement** des répertoires du §1.1 vers ceux du §1.3, par `rename()` quand la racine est sur le même système de fichiers, sinon par copie vérifiée puis suppression. `uploads/restore/` va dans `tmp/restore/`. Les journaux anciens peuvent être compressés ou laissés à la rotation.
+5. **Copie** des répertoires du §1.1 vers ceux du §1.3, toujours par copie vérifiée, même sur un seul système de fichiers : la source reste intacte jusqu'à la bascule, et un arrêt ne laisse rien à réparer. `uploads/restore/` va dans `tmp/restore/`. Les journaux anciens peuvent être compressés ou laissés à la rotation.
 6. **Inventaire après**, comparé à l'inventaire avant : mêmes nombres, mêmes sommes, même nombre de références introuvables. Toute différence arrête le script avant l'étape 7.
-7. **Bascule** : écriture atomique de `paths.php` (fichier temporaire puis `rename()`), puis vidage de l'OPcache.
+7. **Bascule** : écriture atomique de `paths.php` (fichier temporaire puis `rename()`), puis vidage de l'OPcache. Les sources inchangées depuis leur copie sont alors supprimées ; un journal qui a grandi entre-temps reçoit sa fin dans la copie, tout autre fichier modifié reste en place et est signalé.
 8. **Contrôle en ligne** : une requête de chaque type de fichier par le service de fichiers, et un accès direct `GET /uploads/…` qui doit répondre 404.
 9. **Reprise** des crons et levée de la maintenance.
 

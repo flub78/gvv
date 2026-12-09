@@ -49,7 +49,7 @@ stages {
 
 ```bash
 export GVV_TEST_DB_PASSPHRASE="votre_passphrase"
-export MYSQL_PASSWORD="lfoyfgbj"
+export MYSQL_PASSWORD="<mot de passe de application/config/database.php>"
 ./bin/init_test_database.sh
 ```
 

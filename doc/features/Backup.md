@@ -38,6 +38,30 @@ logfile.txt avec les sauvegardes de base de données.
 Contrairement à la sauvegarde manuelle depuis l'interface d'administration
 (bouton "Sauvegarder les médias"), ce script ne propose pas de chiffrement.
 
+## Emplacements utilisés par les scripts
+
+`tools/autobackup.py`, `tools/autobackup_media.py`, `bin/restore_media.sh` et
+les scripts d'envoi hors site ne calculent pas où sont les fichiers : ils le
+demandent à GVV, qui répond selon `application/config/paths.php` (fichiers
+dans le code, ou sortis de la racine web) :
+
+    php index.php paths backups     # répertoire des sauvegardes
+    php index.php paths uploads     # fichiers déposés
+
+Les variables `BACKUP_DIR` et `UPLOADS_DIR` restent prioritaires. La commande
+démarre GVV, base comprise : si le `php` d'une tâche cron ne convient pas,
+la variable `GVV_PHP` en désigne un autre (par exemple `/usr/bin/php8.4`).
+
+Une tâche cron ne doit plus écrire elle-même dans `backups/` du code (par
+exemple `>> /…/gvv/backups/media_backup_cron.log`) : une fois les fichiers
+sortis de la racine web, ce répertoire ne doit plus contenir que sa
+protection. Rediriger la sortie vers un journal hors du code, ou la
+supprimer : les scripts tiennent leur propre journal (`logfile.txt`).
+
+Les archives de fichiers contiennent le répertoire des fichiers déposés sans
+son chemin : une archive faite avant le déplacement se restaure après, et
+inversement.
+
 
 ## Problèmes liés à la sauvegarde
 

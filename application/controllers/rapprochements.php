@@ -155,9 +155,10 @@ class Rapprochements extends MY_Controller {
     public function import_releve() {
 
         // Répertoire de travail des restaurations, non servi par le web
-        $upload_path = gvv_upload_path('restore/');
+        $this->load->library('restore_workdir');
+        $upload_path = Restore_workdir::chemin();
 
-        // delete all files in the uploads/restore directory
+        // delete all files in the restore work directory
         // these files are temporary, there is no need to keep them
         // I only keep the last one for debugging
         $files = glob($upload_path . '*'); // get all file names

@@ -32,6 +32,8 @@ echo '<div id="body" class="body container-fluid">';
 
 echo heading("migration_title", 3);
 
+$this->load->view('operations/bs_alerte', array('operations_a_faire' => isset($operations_a_faire) ? $operations_a_faire : array()));
+
 if (isset($popup)) echo checkalert($this->session, $popup);
 
 echo br(2);

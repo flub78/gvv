@@ -63,7 +63,7 @@
     - name:  setup config/database.php
       lineinfile:
          dest:  '{{installation_path}}/application/config/database.php'
-         regexp: 'lfoyfgbj'
+         regexp: "^\\$db\\['default'\\]\\['password'\\]"
          line: "$db['default']['password'] = '{{db_password}}';"
 
     # setup database in application/config/database

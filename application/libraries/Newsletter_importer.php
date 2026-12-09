@@ -331,10 +331,17 @@ class Newsletter_importer {
             $created = TRUE;
         }
 
-        $path = $this->files->save_version($nl['id'], $meta['version'], $res['markdown'], $res['images']);
+        // Un dossier de version présent sans version connue est un reste
+        // (édition supprimée en base, base restaurée) : save_version() refuse
+        // de l'écraser, l'erreur le dit au lieu d'évoquer un problème d'écriture.
+        $orphan = is_dir($this->files->version_dir($nl['id'], $meta['version']));
+        $path = $orphan ? FALSE
+            : $this->files->save_version($nl['id'], $meta['version'], $res['markdown'], $res['images']);
         if ($path === FALSE) {
             if ($created) $this->CI->newsletter_model->delete($nl['id']);
-            $result['errors'][] = $this->msg('nl_import_storage_error', $this->files->base_path());
+            $result['errors'][] = $orphan
+                ? $this->msg('nl_import_orphan_dir', $this->files->version_dir($nl['id'], $meta['version']))
+                : $this->msg('nl_import_storage_error', $this->files->base_path());
             return $result;
         }
 

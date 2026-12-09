@@ -7,14 +7,15 @@ Run before starting the authorization refactoring migration
 import mysql.connector
 import csv
 import json
+import os
 from datetime import datetime
 
-# Database connection
+# Database connection: the password comes from the environment, never from this file
 db_config = {
-    'host': 'localhost',
-    'user': 'gvv_user',
-    'password': 'lfoyfgbj',
-    'database': 'gvv2'
+    'host': os.environ.get('MYSQL_HOST', 'localhost'),
+    'user': os.environ.get('MYSQL_USER', 'gvv_user'),
+    'password': os.environ['MYSQL_PASSWORD'],
+    'database': os.environ.get('MYSQL_DATABASE', 'gvv2')
 }
 
 def export_types_roles():

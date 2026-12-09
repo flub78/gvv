@@ -72,6 +72,19 @@ export default defineConfig({
     },
 
     /**
+     * Rapprochements bancaires : un seul worker. GVV garde le relevé importé
+     * dans un répertoire de travail unique, que chaque import vide : deux
+     * fichiers de tests en parallèle se retirent mutuellement leur relevé.
+     * S'exécute en même temps que les autres projets.
+     */
+    {
+      name: 'rapprochements',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: ['**/rapprochements-*.spec.js'],
+      workers: 1,
+    },
+
+    /**
      * Tous les autres tests : exécutés en parallèle.
      * Utiliser "npm test" ou "npm run test:all" pour exécuter sequential en premier.
      * Pour le développement quotidien : npx playwright test --project=chromium
@@ -83,6 +96,7 @@ export default defineConfig({
         '**/migration-test.spec.js',
         '**/categorie-seance-test.spec.js',
         '**/sections_menu_flags.spec.js',
+        '**/rapprochements-*.spec.js',
       ],
     },
   ],

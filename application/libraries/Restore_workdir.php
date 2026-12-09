@@ -27,15 +27,17 @@
  *   sans rien écrire, pour qu'elle soit refusée avant que les fichiers en
  *   place ne soient supprimés.
  *
- * Le répertoire reste uploads/restore/ dans ce lot (plan multi-clubs §3.6,
- * étape 7) ; il passe dans le type « tmp » au déplacement physique.
+ * Le répertoire est tmp/restore/ du club quand ses fichiers sont dans une
+ * racine de données (paths.php), uploads/restore/ sinon (plan multi-clubs
+ * §4.4, étape 3). Les imports de relevés bancaires et d'OpenFlyers y
+ * déposent aussi leur fichier.
  */
 if (!defined('BASEPATH'))
     exit('No direct script access allowed');
 
 class Restore_workdir {
 
-    /** Nom du répertoire de travail sous la racine des fichiers déposés */
+    /** Nom du répertoire de travail sous la racine de son type */
     const NOM = 'restore';
 
     /** Fichiers de protection du répertoire (accès web refusé), jamais supprimés */
@@ -56,12 +58,23 @@ class Restore_workdir {
     }
 
     /**
+     * Répertoire de travail des restaurations et des imports, créé s'il manque.
+     *
+     * @return string chemin absolu, terminé par « / »
+     */
+    public static function chemin() {
+        return Gvv_storage::mode_racine_de_donnees()
+            ? gvv_tmp_path(self::NOM . '/')
+            : gvv_upload_path(self::NOM . '/');
+    }
+
+    /**
      * Prépare un répertoire de travail vide.
      *
      * @return string chemin absolu, terminé par « / »
      */
     public function ouvrir() {
-        $this->dir = $this->dir_impose !== null ? $this->dir_impose : gvv_upload_path(self::NOM . '/');
+        $this->dir = $this->dir_impose !== null ? $this->dir_impose : self::chemin();
         $this->vider();
         register_shutdown_function(array($this, 'vider'));
         return $this->dir;

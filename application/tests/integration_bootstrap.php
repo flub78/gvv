@@ -1201,13 +1201,9 @@ require_once APPPATH . 'helpers/gvv_paths_helper.php';
 // Add log_message function for log_helper
 if (!function_exists('log_message')) {
     function log_message($level, $message, $php_error = FALSE) {
-        // Write to actual log file like CodeIgniter does
-        $log_path = APPPATH . 'logs/';
-
-        // Create logs directory if it doesn't exist
-        if (!is_dir($log_path)) {
-            mkdir($log_path, 0755, true);
-        }
+        // Write to actual log file like CodeIgniter does, in the club's log
+        // directory (created if missing)
+        $log_path = gvv_log_path();
 
         $filepath = $log_path . 'log-' . date('Y-m-d') . '.php';
 

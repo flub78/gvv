@@ -14,6 +14,7 @@ const mysql = require('mysql2/promise');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { clubPath, refPath } = require('./helpers/gvvPaths');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
 
@@ -376,7 +377,7 @@ async function fillBriefingPage(page, vdId) {
 test('UC1: a signed paper briefing is filed on its flight', async ({ page, browser }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     const scanPath = path.join(os.tmpdir(), `briefing-papier-${Date.now()}.png`);
-    const uploadDir = path.resolve(__dirname, `../../uploads/reponses/${BRIEFING_FORM_ID}`);
+    const uploadDir = clubPath('uploads', 'reponses', String(BRIEFING_FORM_ID));
     const uploadDirExisted = fs.existsSync(uploadDir);
     const benef = `PW BRIEFING PAPIER ${Date.now()}`;
     let vdId;
@@ -481,7 +482,7 @@ test('UC1: a signed paper briefing is filed on its flight', async ({ page, brows
 test('UC1: an invalid paper briefing deposit is reported and files nothing', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     const badPath = path.join(os.tmpdir(), `briefing-papier-${Date.now()}.txt`);
-    const uploadDir = path.resolve(__dirname, `../../uploads/reponses/${BRIEFING_FORM_ID}`);
+    const uploadDir = clubPath('uploads', 'reponses', String(BRIEFING_FORM_ID));
     const uploadDirExisted = fs.existsSync(uploadDir);
     let vdId;
 
@@ -536,7 +537,7 @@ test('UC1: an invalid paper briefing deposit is reported and files nothing', asy
 test('UC1: a selected scan is deposited even with the save button', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     const scanPath = path.join(os.tmpdir(), `briefing-papier-enregistrer-${Date.now()}.png`);
-    const uploadDir = path.resolve(__dirname, `../../uploads/reponses/${BRIEFING_FORM_ID}`);
+    const uploadDir = clubPath('uploads', 'reponses', String(BRIEFING_FORM_ID));
     const uploadDirExisted = fs.existsSync(uploadDir);
     let vdId;
 
@@ -846,7 +847,7 @@ test('briefing opened without VLD after a VLD briefing: blank form, saved, not a
         for (const row of subs) {
             const [files] = await connection.execute('SELECT storage_path FROM form_submission_files WHERE submission_id = ?', [row.id]);
             for (const f of files) {
-                const p = path.resolve(__dirname, '../..', String(f.storage_path).replace(/^\/+/, ''));
+                const p = refPath('uploads', f.storage_path);
                 if (fs.existsSync(p)) fs.unlinkSync(p);
             }
             await connection.execute('DELETE FROM form_submission_files WHERE submission_id = ?', [row.id]);

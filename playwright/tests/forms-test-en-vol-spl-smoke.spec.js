@@ -27,12 +27,7 @@ const SLUG = 'test-en-vol-spl';
 const PILOT_LOGIN = 'gpruvost';
 const INSTRUCTOR_LOGIN = 'fduvollet';
 
-const DB_CONFIG = {
-    host: 'localhost',
-    user: 'gvv_user',
-    password: 'lfoyfgbj',
-    database: 'gvv2',
-};
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 async function checkRadio(page, name, value) {
     await page.locator(`input[name="${name}"][value="${value}"]`).check();

@@ -243,6 +243,7 @@ $lang['nl_import_already_validated']       = 'De editie "%s" voor deze periode i
 $lang['nl_import_version_exists']          = 'Versie %d is al geïmporteerd in de editie "%s" (laatste versie: v%d). Laat de agent een hogere versie maken.';
 $lang['nl_import_db_error']                = 'De editie kon niet in de database worden aangemaakt.';
 $lang['nl_import_storage_error']           = 'Het concept kon niet worden opgeslagen in %s.';
+$lang['nl_import_orphan_dir']              = 'De map %s bestaat al zonder overeenkomstige versie in de database: het is een overblijfsel van een verwijderde editie of een teruggezette database. Laat de map op de server verwijderen of verplaatsen en importeer daarna opnieuw.';
 $lang['nl_import_status_unchanged']        = 'De nieuwe versie is geïmporteerd, maar de editie kon niet terug naar conceptstatus.';
 
 $lang['nl_pdf_period']                     = 'Periode %s';

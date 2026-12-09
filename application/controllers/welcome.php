@@ -242,6 +242,11 @@ class Welcome extends Gvv_Controller {
         // Avertit les administrateurs d'une clé de chiffrement publiée (installation ancienne)
         $data['public_encryption_key'] = $data['is_admin']
             && MY_Security::is_public_encryption_key($this->config->item('encryption_key'));
+        // Opérations serveur à faire (conception multi-clubs §14, EF41)
+        if ($data['is_admin']) {
+            $this->load->library('operations_serveur');
+        }
+        $data['operations_a_faire'] = $data['is_admin'] ? $this->operations_serveur->a_faire_sur_ce_serveur() : array();
         // Formation visibility: CA anywhere grants cross-section read access to formations.
         // In a specific section, instructeur and rp also qualify.
         $data['can_view_formation'] = $this->gvv_authorization->has_any_role(
