@@ -89,7 +89,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **EF12** : Une modification de configuration faite par un club ne concerne que ce club.
 * **EF13** : La restauration d'une sauvegarde par un club ne peut modifier que les données de ce club, même si la sauvegarde restaurée provient d'un autre serveur ou contient des instructions visant d'autres données.
 * **EF14** : Ni la restauration d'une sauvegarde, ni une modification faite par l'administrateur d'un club ne peut changer ce qui définit le club sur la plateforme : ses adresses, son accès à sa base, son statut de club hébergé, ses droits.
-* **EF15** : Les identifiants et secrets propres à un club (paiement en ligne, agenda, envoi d'emails et de SMS) ne sont ni visibles ni utilisables par un autre club. Les identifiants propres à la plateforme ne figurent dans aucune donnée d'un club, ni dans ses sauvegardes.
+* **EF15** : Les identifiants et secrets propres à un club (paiement en ligne, agenda, envoi d'emails et de SMS) ne sont ni visibles ni utilisables par un autre club. Les identifiants propres à la plateforme ne figurent dans aucune donnée d'un club, ni dans ses sauvegardes. Chaque club hébergé utilise ces services avec ses propres identifiants : le paiement en ligne, en particulier, y fonctionne comme dans une instance indépendante, les paiements revenant à l'adresse du club.
 * **EF16** : Les fonctions qui agissent sur le serveur lui-même (génération de bases de test, commandes système, informations sur le serveur) sont absentes des clubs hébergés. Elles ne sont accessibles que depuis la console de l'opérateur.
 
 ### 6.4 Console de l'opérateur
