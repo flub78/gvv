@@ -214,6 +214,37 @@ class NewsletterImporterTest extends TestCase
         $this->assertSame(array(1), array_column($this->files->list_versions($r1['newsletter_id']), 'version'));
     }
 
+    /**
+     * @feature Newsletter
+     * Scénario: Un reste de brouillon sur le disque est signalé comme tel
+     *   Étant donné le dossier d'un brouillon resté sur le disque après la suppression de son édition
+     *   Et ce dossier porte le numéro que recevra la prochaine édition
+     *   Quand l'administrateur importe un nouveau brouillon
+     *   Alors l'import est refusé sans créer d'édition
+     *   Et le message désigne ce dossier comme un reste à supprimer ou déplacer
+     *   Et le reste n'est pas modifié
+     */
+    public function test_import_reports_orphan_version_folder(): void
+    {
+        // Une édition importée puis supprimée en base laisse ses fichiers ;
+        // la prochaine édition reçoit le numéro suivant, où l'on place le reste.
+        $r1 = $this->importer->import('v1.md', $this->draft(1));
+        $this->assertTrue($r1['ok'], implode(' ', $r1['errors']));
+        $this->CI->newsletter_model->delete($r1['newsletter_id']);
+        $orphan = $this->files->version_dir($r1['newsletter_id'] + 1, 1);
+        mkdir($orphan, 0775, true);
+        file_put_contents($orphan . Newsletter_files::DRAFT_FILE, 'reste');
+        $before = $this->countNewsletters();
+
+        $r2 = $this->importer->import('v1.md', $this->draft(1));
+
+        $this->assertFalse($r2['ok']);
+        $this->assertSame($before, $this->countNewsletters());
+        $this->assertCount(1, $r2['errors']);
+        $this->assertSame(vsprintf($this->CI->lang->line('nl_import_orphan_dir'), array($orphan)), $r2['errors'][0]);
+        $this->assertSame('reste', file_get_contents($orphan . Newsletter_files::DRAFT_FILE));
+    }
+
     public function test_import_rejects_invalid_input_without_side_effects(): void
     {
         $before = $this->countNewsletters();

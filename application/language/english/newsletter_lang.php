@@ -243,6 +243,7 @@ $lang['nl_import_already_validated']       = 'The edition "%s" for this period i
 $lang['nl_import_version_exists']          = 'Version %d is already imported into the edition "%s" (latest version: v%d). Have the agent produce a higher version.';
 $lang['nl_import_db_error']                = 'The edition could not be created in the database.';
 $lang['nl_import_storage_error']           = 'The draft could not be stored in %s.';
+$lang['nl_import_orphan_dir']              = 'The folder %s already exists with no matching version in the database: it is left over from a deleted edition or a restored database. Have it removed or moved on the server, then import again.';
 $lang['nl_import_status_unchanged']        = 'The new version is imported, but the edition could not return to draft status.';
 
 $lang['nl_pdf_period']                     = 'Period %s';
