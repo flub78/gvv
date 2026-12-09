@@ -317,10 +317,10 @@ base et des médias, sur les journaux et sur un `.sql`.
 
 ## 10. Checklist
 
-- [ ] Contenu de `backups/` et `uploads/restore/` déplacé hors de la racine web
+- [x] Contenu de `backups/` et `uploads/restore/` déplacé hors de la racine web — installation de référence, 2026-12-09 (opération serveur 001, §12)
 - [x] Blocage `uploads/documents/`, `uploads/restore/` **et** `backups/` (nginx `^~` ou Apache `Require all denied`) — installation de référence, vérifié le 2026-12-01
-- [ ] Listing de répertoire désactivé
-- [ ] Vérification : accès direct à un fichier (document **et** sauvegarde) → `403` ; `preview()` via PHP → OK
+- [x] Listing de répertoire désactivé — installation de référence, 2026-12-09 : `/uploads/` répond `403`
+- [x] Vérification : accès direct à un fichier (document **et** sauvegarde) → `403` ; `preview()` via PHP → OK — installation de référence, 2026-12-09 : contrôle en ligne du script (404) et documents ouverts dans GVV
 - [ ] `.htaccess` de protection versionnés dans le dépôt (+ règles `.gitignore`)
 - [x] Journaux d'accès examinés ; décision de notification CNIL prise si nécessaire — installation de référence, 2026-12-01 : aucun téléchargement réussi sur `/backups/` dans les journaux conservés (un mois)
 - [x] Suivi : vignettes servies via contrôleur (`archived_documents`, `forms_admin`)
@@ -405,6 +405,21 @@ la même commande ; `--rollback` remet les fichiers à leur emplacement d'origin
 - Les scripts de sauvegarde, de restauration des médias et de sauvegarde hors site
   trouvent les fichiers par `php index.php paths <type>`.
 - Les règles des §6.2 à §6.5 peuvent rester en place, en défense en profondeur.
+
+**Pièges constatés sur un hébergement avec panneau de contrôle** (HestiaCP ou équivalent) :
+
+- le PHP du site a souvent un `open_basedir` propre, défini dans son pool PHP-FPM, que le
+  script ne voit pas en ligne de commande. Choisir une racine déjà autorisée et non servie,
+  par exemple le répertoire `private` du domaine, plutôt que `/var/lib/gvv` ; et donner la
+  racine au groupe sous lequel tourne ce PHP, qui n'est pas toujours celui du serveur web ;
+- le PHP de la ligne de commande peut ne pas être celui du site : lancer le script et
+  `index.php` avec la bonne version (`php8.4`), et mettre `GVV_PHP=php8.4` en tête de la
+  crontab pour les scripts de sauvegarde ;
+- la crontab et les scripts locaux non suivis par git (`autobackup.sh`) peuvent écrire en
+  dur l'ancien chemin `backups/` : sauvegardes, motifs des envois hors site, journaux et
+  redirections de sortie. Il faut les retirer. Un motif ou un journal sans dossier est
+  cherché dans le répertoire des sauvegardes du club. Un fichier recréé dans `uploads/`
+  ou `backups/` fait de nouveau signaler l'opération comme non faite.
 
 Les cases du §10 sur le déplacement se cochent installation par installation, une fois
 l'opération faite et le contrôle en ligne réussi.
