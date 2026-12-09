@@ -527,10 +527,10 @@ Le lot 3 rend l'hébergement commun possible : une seule installation sert plusi
 
 | Sujet | Options | Proposition |
 |---|---|---|
-| Environnement de test de l'hébergement commun | (a) passer gvv.net en hébergement commun : club `gvvnet` à `gvv.net`, second club d'essai à une seconde adresse locale ; (b) garder gvv.net en instance et monter un second vhost : impossible sans copie du code, `paths.php` étant dans le dépôt monté | (a), en fin de lot (étape 8). Le mode instance reste couvert par les tests sur arborescence temporaire, et la production reste une instance |
-| Déclaration des clubs avant la console | fichiers écrits à la main, ou première commande d'ajout | à la main, selon un modèle documenté (`club_plateforme.example.php`) ; les tests créent leurs clubs dans une arborescence temporaire |
-| Club désactivé (EF17) | page d'indisponibilité, ou même réponse qu'une adresse inconnue | page d'indisponibilité, sans donnée du club |
-| Variables d'environnement de `helloasso.php` (`HELLOASSO_*`, `APP_URL`) | ignorées en hébergement commun, comme `GVV_HELLOASSO_CRYPTO_KEY` | ignorées : une variable d'environnement est commune à tous les clubs du serveur (conception §5) |
+| Environnement de test de l'hébergement commun | (a) passer gvv.net en hébergement commun : club `gvvnet` à `gvv.net`, second club d'essai à une seconde adresse locale ; (b) garder gvv.net en instance et monter un second vhost : impossible sans copie du code, `paths.php` étant dans le dépôt monté | **décidé (2026-12-09)** : (a), en fin de lot (étape 8). Le mode instance reste couvert par les tests sur arborescence temporaire, et la production reste une instance |
+| Déclaration des clubs avant la console | fichiers écrits à la main, ou première commande d'ajout | **décidé** : à la main, selon un modèle documenté (`club_plateforme.example.php`) ; les tests créent leurs clubs dans une arborescence temporaire |
+| Club désactivé (EF17) | page d'indisponibilité, ou même réponse qu'une adresse inconnue | **décidé** : page d'indisponibilité, sans donnée du club |
+| Paiement en ligne HelloAsso des clubs hébergés | réglages par variables d'environnement, ou par club | **décidé** : par club, sans variable d'environnement. L'intégration (`paiements_en_ligne`) n'en lit déjà aucune : identifiants et secret du webhook en base, par section, chiffrés ; adresses de retour et de webhook construites sur `base_url`, donc l'adresse principale du club. Seule la clé de chiffrement vient d'un fichier : `helloasso_crypto.php` lu dans le répertoire de configuration du club, `GVV_HELLOASSO_CRYPTO_KEY` ignorée. Les variables `HELLOASSO_*` et `APP_URL` de `helloasso.php` ne servent qu'à l'essai d'intégration `payments.php`, fonction système absente des clubs hébergés (EF16) |
 
 ### 5.3 État des lieux
 
@@ -542,7 +542,8 @@ Le lot 3 rend l'hébergement commun possible : une seule installation sert plusi
 | Sessions | en base (`sess_use_database`), cookie `ci_session` limité à l'adresse exacte (`cookie_domain` vide) ; autres cookies : connexion automatique DX_Auth, jeton CSRF, mémorisation du login et de la section (`auth.php`) |
 | Configuration propre au club | chargée par CodeIgniter depuis `application/config/` (chargement automatique de `club`, `program`, `dx_auth`, `facturation`, `gvv_config`) |
 | Accès directs aux fichiers de configuration | lecture : `Secret_box` (`agenda_google.php`), `paiements_en_ligne_model` (`helloasso_crypto.php`), `Newsletter_mailer` (`newsletter.php`) ; écriture : `Parametres_store` (paramètres stockés dans des fichiers), `GoogleCal` (`google.php`), `admin::ajax_toggle_locked` (`program.php`) |
-| Variables d'environnement | `GVV_HELLOASSO_CRYPTO_KEY` (`paiements_en_ligne_model`) ; `HELLOASSO_*` et `APP_URL` dans `helloasso.php`, suivi par git |
+| Variables d'environnement | `GVV_HELLOASSO_CRYPTO_KEY` (`paiements_en_ligne_model`), prioritaire sur `helloasso_crypto.php` ; `HELLOASSO_*` et `APP_URL` dans `helloasso.php`, suivi par git, lus seulement par l'essai d'intégration `payments.php` (réservé à `dev_users`) |
+| Paiement en ligne | identifiants HelloAsso et secret du webhook en base, par section, secrets chiffrés par la clé HelloAsso ; adresses de retour construites par `site_url()` |
 | Adresses hors `base_url` | repli sur `HTTP_HOST` dans `compta.php` ; `DX_website_name` écrit en dur dans `dx_auth.php`, repris dans les emails de création et d'activation de compte ; `curPageURL()` (`SERVER_NAME`) ne sert qu'à un journal de débogage |
 | Fonctions système | réservées aux logins de `dev_users` (`program.php`), contrôle recopié dans une dizaine de fichiers (contrôleurs, menu, helper `views_helper`) ; cinq autres contrôles comparent le login à une valeur écrite en dur (quatre dans `admin.php`, un dans `comptes.php`) |
 | Installeur web | `install/` sans passer par `index.php`, bloqué par un fichier verrou, écrit dans `application/config/` |
@@ -578,7 +579,7 @@ Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectur
 
 - Fichiers de configuration du club lus dans `clubs/<club>/config/` en priorité, puis dans `application/config/` (conception §5), pour le chargement de CodeIgniter comme pour les accès directs, par un point unique.
 - Écritures (paramètres stockés dans des fichiers, `google.php`, `program.php`) dans le répertoire du club (EF12).
-- Variables d'environnement propres à un club ignorées en hébergement commun (`GVV_HELLOASSO_CRYPTO_KEY`, `HELLOASSO_*`, `APP_URL`).
+- Paiement en ligne : clé de chiffrement HelloAsso lue dans `clubs/<club>/config/helloasso_crypto.php`, `GVV_HELLOASSO_CRYPTO_KEY` ignorée en hébergement commun ; identifiants et adresses déjà propres au club (base, `base_url`). L'essai `payments.php` et ses variables `HELLOASSO_*` / `APP_URL` restent réservés aux instances (étape 6).
 - Instance : aucun changement, `application/config/` reste le répertoire de configuration.
 
 #### Étape 5 — Adresses produites par GVV (0,5 j)
@@ -613,6 +614,7 @@ Suite complète en instance (arborescence temporaire) et en hébergement commun 
 | Fichiers | un fichier d'un club n'est pas accessible depuis l'autre, ni par une route de GVV ni par une référence forgée |
 | Sessions | une session d'un club n'ouvre rien sur l'autre, cookie copié compris |
 | Configuration | une modification de configuration sur un club ne change rien sur l'autre ; un secret d'un club n'est pas lisible par l'autre |
+| Paiement en ligne | un paiement HelloAsso (bac à sable) lancé sur chaque club utilise les identifiants de ce club, revient à son adresse, et son webhook ne met à jour que ce club ; la clé de chiffrement d'un club ne déchiffre pas les secrets de l'autre |
 | Restauration | une sauvegarde restaurée sur un club, même provenant de l'autre, ne modifie que ce club |
 | Fonctions système | absentes d'un club hébergé même si son `dev_users` les accorde ; présentes en instance |
 | Instance | sans `paths.php` et avec `paths.php` à club unique : comportement identique à aujourd'hui |
