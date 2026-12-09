@@ -325,7 +325,7 @@ base et des médias, sur les journaux et sur un `.sql`.
 - [x] Journaux d'accès examinés ; décision de notification CNIL prise si nécessaire — installation de référence, 2026-12-01 : aucun téléchargement réussi sur `/backups/` dans les journaux conservés (un mois)
 - [x] Suivi : vignettes servies via contrôleur (`archived_documents`, `forms_admin`)
 - [x] Suivi : `html|htm` retiré de `allowed_types` ; tous les fichiers envoyés par l'application (lot 1 multi-clubs)
-- [ ] Suivi : `backups/` et `uploads/` hors racine web (`paths.php` et déplacement, lot 2 multi-clubs)
+- [x] Suivi : `backups/` et `uploads/` hors racine web (`paths.php` et déplacement, lot 2 multi-clubs) — code livré ; l'opération serveur reste à lancer sur chaque installation (§12)
 - [x] `uploads/reponses/` protégé (2026-09-11)
 - [ ] Autres sous-répertoires `uploads/` sensibles passés en revue (`email_lists/`, `forms_submissions/`, `configuration/`)
 
@@ -355,5 +355,57 @@ code à l'accès direct, sans encore déplacer les fichiers :
 - **Fichiers temporaires** : dans le répertoire temporaire du système, jamais servis.
 
 Les règles de blocage des §6.2 à §6.5 restent nécessaires tant que les répertoires sont
-sous la racine web : le déplacement physique est le lot 2.
+sous la racine web : le déplacement physique est le lot 2 (§12).
+
+---
+
+## 12. État après le lot 2 multi-clubs : déplacement des fichiers
+
+Le lot 2 fournit le déplacement des fichiers hors de la racine web. C'est une
+**opération serveur facultative** : GVV la propose sans l'imposer, et une installation
+qui ne la fait pas continue de fonctionner comme avant, protégée par les règles des §6.2
+à §6.5.
+
+**Signalement.** Tant que l'opération n'est pas faite, GVV la signale :
+
+- une alerte rouge, refermable pour la session, sur le tableau de bord des
+  administrateurs et sur la page des migrations, avec la commande exacte à lancer ;
+- `php index.php operations` liste les opérations à faire et rend un code de retour non
+  nul s'il reste une opération de sécurité, pour une supervision ou un script de
+  déploiement.
+
+L'état est constaté sur le serveur à chaque consultation : une restauration de base ne le
+fausse pas.
+
+**Déroulement.** Sur le serveur, avec un utilisateur du groupe du serveur web :
+
+1. Créer la racine des données hors de la racine web, par exemple
+   `sudo install -d -o $USER -g www-data -m 2770 /var/lib/gvv`.
+2. Suspendre les tâches planifiées de l'instance (sauvegardes, envois).
+3. Supprimer les journaux anciens devenus inutiles, qui sinon seraient copiés eux aussi.
+4. Lancer la commande donnée par l'alerte avec `--dry-run` : elle annonce le nombre et la
+   taille des fichiers, et le nombre de références en base qui ne pointent déjà sur aucun
+   fichier.
+5. Lancer la même commande sans `--dry-run`, avec `--url=<adresse de l'instance>` pour le
+   contrôle final, et `--web-root=<racine servie>` si le serveur web ne sert pas
+   directement le répertoire du code.
+
+Le script met l'instance en maintenance, fait une sauvegarde complète, copie les
+fichiers en vérifiant chaque copie, vérifie que les références en base retrouvent leurs
+fichiers, puis écrit `application/config/paths.php`. Les fichiers d'origine ne sont
+supprimés qu'après cette bascule, et seulement s'ils n'ont pas changé. Toute erreur avant
+la bascule arrête l'opération sans les toucher. Il vérifie enfin en ligne qu'un fichier
+demandé directement répond 404 (ou 403). Une exécution interrompue se reprend en relançant
+la même commande ; `--rollback` remet les fichiers à leur emplacement d'origine.
+
+**Après l'opération.**
+
+- `uploads/` et `backups/` ne contiennent plus que leurs `.htaccess` de protection ; les
+  fichiers ne sont plus servis que par GVV, après contrôle des droits.
+- Les scripts de sauvegarde, de restauration des médias et de sauvegarde hors site
+  trouvent les fichiers par `php index.php paths <type>`.
+- Les règles des §6.2 à §6.5 peuvent rester en place, en défense en profondeur.
+
+Les cases du §10 sur le déplacement se cochent installation par installation, une fois
+l'opération faite et le contrôle en ligne réussi.
 
