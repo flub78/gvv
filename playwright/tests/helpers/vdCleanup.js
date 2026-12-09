@@ -9,9 +9,9 @@
 
 const mysql = require('mysql2/promise');
 const fs = require('fs');
-const path = require('path');
 
 const { DB_CONFIG } = require('./gvv-config');
+const { refPath } = require('./gvvPaths');
 
 /**
  * @param {string[]} prefixes préfixes de bénéficiaire propres au test (incluant un horodatage)
@@ -39,7 +39,7 @@ async function deleteTestVds(prefixes) {
                     await connection.query('DELETE FROM achats WHERE id = ?', [id]);
                 }
                 if (vd.pdf_path) {
-                    const file = path.resolve(__dirname, '../../..', vd.pdf_path);
+                    const file = refPath('uploads', vd.pdf_path);
                     if (fs.existsSync(file)) fs.unlinkSync(file);
                 }
                 await connection.query('DELETE FROM vols_decouverte WHERE id = ?', [vd.id]);
