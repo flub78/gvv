@@ -13,6 +13,8 @@ import os
 import os.path
 import glob
 import calendar
+import subprocess
+import tempfile
 import MySQLdb    # apt-get install python-mysqldb
 
 from gvv_paths import gvv_path
@@ -58,14 +60,26 @@ def log(logmsg):
     
 # sauvegarde la base
 
-cmd = "mysqldump --host=" + host
-cmd += " --user=" + user
-cmd += " --password=" + password
-cmd += " --default-character-set=utf8  --no-tablespaces " + database
-cmd += " > "  + backup_script
+# Le mot de passe passe par un fichier d'options lisible par le seul
+# utilisateur courant : il n'apparaît ni dans la liste des processus (ps) ni
+# dans la sortie du script (journal de cron)
+def mysql_options_file():
+    fd, path = tempfile.mkstemp(prefix='gvv_mysqldump_', suffix='.cnf')
+    with os.fdopen(fd, 'w') as file:
+        file.write('[client]\n')
+        file.write('password="' + password.replace('\\', '\\\\').replace('"', '\\"') + '"\n')
+    return path
 
-print(cmd)
-os.system(cmd)
+options_file = mysql_options_file()
+cmd = ["mysqldump", "--defaults-extra-file=" + options_file,
+       "--host=" + host, "--user=" + user,
+       "--default-character-set=utf8", "--no-tablespaces", database]
+print(" ".join(c for c in cmd if not c.startswith("--defaults-extra-file=")) + " > " + backup_script)
+try:
+    with open(backup_script, 'w') as out:
+        subprocess.run(cmd, stdout=out)
+finally:
+    os.remove(options_file)
 
 # Change to backup directory and zip only the filename (not the full path)
 original_dir = os.getcwd()
