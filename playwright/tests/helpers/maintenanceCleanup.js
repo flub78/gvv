@@ -11,6 +11,7 @@
  * y compris quand le test a échoué en cours de route.
  */
 const fs = require('fs');
+const path = require('path');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./gvv-config');
 const { clubPath } = require('./gvvPaths');
@@ -62,10 +63,14 @@ async function removeDocuments(connection, documentIds) {
     if (rows[0].file_path) {
       // Référence relative aux fichiers déposés, ou forme historique « uploads/… »
       const file = clubPath('uploads', rows[0].file_path.replace(/^\.?\/?uploads\//, ''));
-      try {
-        fs.unlinkSync(file);
-      } catch (e) {
-        if (e.code !== 'ENOENT') console.warn(`[maintenanceCleanup] ${file} non supprimé : ${e.message}`);
+      // Vignette générée à côté d'un PDF déposé
+      const thumb = path.join(path.dirname(file), 'thumb_' + path.basename(file, path.extname(file)) + '.jpg');
+      for (const f of [file, thumb]) {
+        try {
+          fs.unlinkSync(f);
+        } catch (e) {
+          if (e.code !== 'ENOENT') console.warn(`[maintenanceCleanup] ${f} non supprimé : ${e.message}`);
+        }
       }
     }
   }
@@ -121,4 +126,22 @@ async function removeEquipements(names) {
   }
 }
 
-module.exports = { removeProgrammes, removeEquipements };
+/**
+ * Supprime des bulletins de service déposés par un test, désignés par leur
+ * description, avec leur statut et leur fichier.
+ * @param {string[]} descriptions
+ */
+async function removeBulletins(descriptions) {
+  if (!descriptions.length) return;
+  const connection = await mysql.createConnection(DB_CONFIG);
+  try {
+    const documentIds = await ids(connection,
+      `SELECT d.id FROM archived_documents d JOIN document_types t ON t.id = d.document_type_id
+       WHERE t.code = 'maintenance_bulletin' AND d.description IN (${marks(descriptions)})`, descriptions);
+    await removeDocuments(connection, documentIds);
+  } finally {
+    await connection.end();
+  }
+}
+
+module.exports = { removeProgrammes, removeEquipements, removeBulletins };
