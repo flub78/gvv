@@ -415,6 +415,39 @@ class Paiements_en_ligne extends MY_Controller {
     }
 
     /**
+     * Section d'un compte que le pilote veut approvisionner hors de la section
+     * active : celle d'une section où il n'est plus actif (il ne peut pas y être
+     * en session). Autorisée s'il y a un compte et qu'il y est actif ou
+     * débiteur, même règle que la carte du tableau de bord
+     * (dashboard_comptes_helper). En cas d'échec, retour au tableau de bord avec
+     * un message.
+     *
+     * @param int $section_id
+     * @return array|null La section, ou null après redirection
+     */
+    private function _require_section_du_compte($section_id) {
+        $section = $section_id > 0 ? $this->sections_model->get_by_id('id', $section_id) : null;
+        $mlogin = $this->dx_auth->get_username();
+        $compte_pilote = $section ? $this->comptes_model->compte_pilote($mlogin, $section) : null;
+        if (!$compte_pilote || !$this->comptes_model->has_compte_in_section($mlogin, $section_id)) {
+            $this->session->set_flashdata('error', $this->lang->line('gvv_bar_error_no_pilot_account'));
+            redirect('welcome/section/user');
+            return null;
+        }
+
+        $this->load->helper('dashboard_comptes');
+        $actif = in_array($section_id,
+            $this->gvv_authorization->sections_with_user_role($this->dx_auth->get_user_id()), TRUE);
+        $solde = $this->ecritures_model->solde_compte($compte_pilote['id']);
+        if (!dashboard_carte_approvisionnement_visible($solde, $actif)) {
+            $this->session->set_flashdata('error', $this->lang->line('gvv_provision_error_section_inactive'));
+            redirect('welcome/section/user');
+            return null;
+        }
+        return $section;
+    }
+
+    /**
      * Provisionnement du compte pilote 411 par carte bancaire via HelloAsso (EF1).
      *
      * GET  : formulaire montant (entre montant_min et montant_max configurés)
@@ -422,24 +455,37 @@ class Paiements_en_ligne extends MY_Controller {
      *        appel create_checkout(), redirection HelloAsso
      *
      * Retour webhook → handler étape 7 → type=provisionnement → crédit 411, débit 467
+     * (compte de la section enregistrée dans la transaction, pas de la session).
      *
-     * Accès : pilote authentifié, section active, HelloAsso activé
+     * Accès : pilote authentifié, HelloAsso activé ; section active, ou section
+     * donnée en paramètre pour un ancien membre débiteur de cette section.
+     *
+     * @param int|null $section_id Section du compte ; null = section active
      */
-    function demande() {
-        $section = $this->_require_active_section();
+    function demande($section_id = null) {
+        if ($section_id !== null) {
+            $section_id = (int) $section_id;
+            $section = $this->_require_section_du_compte($section_id);
+            $page = 'paiements_en_ligne/demande/' . $section_id;
+            $retour = 'welcome/section/user';
+        } else {
+            $section = $this->_require_active_section();
+            $page = 'paiements_en_ligne/demande';
+            $retour = 'compta/mon_compte';
+        }
         if (!$section) return;
 
         $club_id = (int) $section['id'];
 
         if (empty($section['has_approvisio_par_cb'])) {
             $this->session->set_flashdata('error', $this->lang->line('gvv_provision_error_cb_disabled'));
-            redirect('compta/mon_compte');
+            redirect($retour);
             return;
         }
         $enabled = $this->paiements_en_ligne_model->get_config('helloasso', 'enabled', $club_id);
         if ($enabled !== '1') {
             $this->session->set_flashdata('error', $this->lang->line('gvv_bar_carte_error_disabled'));
-            redirect('compta/mon_compte');
+            redirect($retour);
             return;
         }
 
@@ -447,7 +493,7 @@ class Paiements_en_ligne extends MY_Controller {
         $compte_pilote = $this->comptes_model->compte_pilote($mlogin, $section);
         if (!$compte_pilote) {
             $this->session->set_flashdata('error', $this->lang->line('gvv_bar_error_no_pilot_account'));
-            redirect('compta/mon_compte');
+            redirect($retour);
             return;
         }
 
@@ -455,12 +501,13 @@ class Paiements_en_ligne extends MY_Controller {
         $montant_max = (float) ($this->paiements_en_ligne_model->get_config('helloasso', 'montant_max', $club_id) ?: 500);
 
         if ($this->input->post('button') === 'valider') {
-            $this->_process_demande($section, $club_id, $compte_pilote, $montant_min, $montant_max);
+            $this->_process_demande($section, $club_id, $compte_pilote, $montant_min, $montant_max, $page);
             return;
         }
 
         $this->lang->load('tableaux_de_bord');
         $data = array(
+            'form_action'    => $page,
             'section'        => $section,
             'montant'        => '',
             'montant_min'    => $montant_min,
@@ -481,7 +528,7 @@ class Paiements_en_ligne extends MY_Controller {
      * validation montant, limite 5 transactions pending/jour,
      * création transaction, appel HelloAsso, redirection.
      */
-    private function _process_demande($section, $club_id, $compte_pilote, $montant_min, $montant_max) {
+    private function _process_demande($section, $club_id, $compte_pilote, $montant_min, $montant_max, $page = 'paiements_en_ligne/demande') {
         $montant = (float) $this->input->post('montant');
         $motif   = trim((string) $this->input->post('motif'));
 
@@ -501,6 +548,7 @@ class Paiements_en_ligne extends MY_Controller {
 
         if (!empty($errors)) {
             $data = array(
+                'form_action' => $page,
                 'section'     => $section,
                 'montant'     => $montant,
                 'motif'       => $motif,
@@ -541,7 +589,7 @@ class Paiements_en_ligne extends MY_Controller {
 
         if (!$tx_id) {
             $this->session->set_flashdata('error', $this->lang->line('gvv_bar_error_creation'));
-            redirect('paiements_en_ligne/demande');
+            redirect($page);
             return;
         }
 
@@ -570,7 +618,7 @@ class Paiements_en_ligne extends MY_Controller {
         if (!$checkout['success']) {
             $this->paiements_en_ligne_model->update_transaction_status($txid, 'failed');
             $this->session->set_flashdata('error', $this->lang->line('gvv_bar_carte_error_checkout'));
-            redirect('paiements_en_ligne/demande');
+            redirect($page);
             return;
         }
 

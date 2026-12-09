@@ -177,6 +177,33 @@ class AuthorizationIntegrationTest extends TestCase
     }
 
     /**
+     * @feature Authentification et autorisations
+     * Scénario: Un membre ne peut être dans une section que s'il y est membre actif
+     *   Étant donné un membre qui est planchiste dans une section, sans y être membre
+     *   Quand on cherche les sections où il peut être connecté
+     *   Alors cette section n'en fait pas partie
+     *   Quand il devient membre de cette section
+     *   Alors elle en fait partie
+     *   Quand son rôle de membre lui est retiré
+     *   Alors elle n'en fait plus partie
+     */
+    public function testSectionsWithUserRole()
+    {
+        $user_role = Gvv_Authorization::ROLE_USER_ID;
+        $this->auth->grant_role($this->test_user_id, 5, $this->test_section_id, $this->test_admin_id);
+        $this->assertNotContains((int) $this->test_section_id,
+            $this->auth->sections_with_user_role($this->test_user_id));
+
+        $this->auth->grant_role($this->test_user_id, $user_role, $this->test_section_id, $this->test_admin_id);
+        $this->assertContains((int) $this->test_section_id,
+            $this->auth->sections_with_user_role($this->test_user_id));
+
+        $this->auth->revoke_role($this->test_user_id, $user_role, $this->test_section_id, $this->test_admin_id);
+        $this->assertNotContains((int) $this->test_section_id,
+            $this->auth->sections_with_user_role($this->test_user_id));
+    }
+
+    /**
      * Test getting user roles with global vs section scope
      */
     public function testGetUserRolesWithScope()

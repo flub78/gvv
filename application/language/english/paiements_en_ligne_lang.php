@@ -32,6 +32,7 @@ $lang['gvv_bar_carte_error_section']     = "No active section found in your sess
 $lang['gvv_bar_carte_error_disabled']    = "Online payments are not enabled for this section. Contact the administrator.";
 $lang['gvv_decouverte_error_cb_disabled']  = "Discovery flight payment by card is not enabled for this section. Contact the administrator.";
 $lang['gvv_provision_error_cb_disabled']   = "Account top-up by card is not enabled for this section. Contact the administrator.";
+$lang['gvv_provision_error_section_inactive'] = "You are no longer active in this section: online top-up is only possible there to settle a negative balance.";
 $lang['gvv_bar_carte_error_checkout']    = "Unable to initiate HelloAsso payment. Please try again or contact the administrator.";
 
 // Index / pilot transactions (EF6)
