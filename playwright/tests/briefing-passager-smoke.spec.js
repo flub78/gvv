@@ -14,7 +14,7 @@ const mysql = require('mysql2/promise');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { clubPath } = require('./helpers/gvvPaths');
+const { clubPath, refPath } = require('./helpers/gvvPaths');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
 
@@ -847,7 +847,7 @@ test('briefing opened without VLD after a VLD briefing: blank form, saved, not a
         for (const row of subs) {
             const [files] = await connection.execute('SELECT storage_path FROM form_submission_files WHERE submission_id = ?', [row.id]);
             for (const f of files) {
-                const p = path.resolve(__dirname, '../..', String(f.storage_path).replace(/^\/+/, ''));
+                const p = refPath('uploads', f.storage_path);
                 if (fs.existsSync(p)) fs.unlinkSync(p);
             }
             await connection.execute('DELETE FROM form_submission_files WHERE submission_id = ?', [row.id]);
