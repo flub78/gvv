@@ -96,4 +96,32 @@ class OperationsServeurAlerteTest extends TestCase
         $this->assertStringContainsString('--rollback', $texte);
         $this->assertSame(Operations_serveur::contient_securite($a_faire) ? 1 : 0, $code, $texte);
     }
+
+    /**
+     * Scénario: Une opération mal décrite n'empêche pas l'affichage des pages
+     *   Étant donné une opération serveur dont la vérification provoque une erreur
+     *   Quand les opérations à signaler sont recherchées pour l'affichage d'une page
+     *   Alors aucune opération n'est signalée
+     *   Et la page peut s'afficher normalement
+     */
+    public function testAffichage_OperationEnErreurNeBloquePasLaPage()
+    {
+        $repertoire = sys_get_temp_dir() . '/gvv_operations_erreur_' . uniqid('', true);
+        mkdir($repertoire, 0700);
+        file_put_contents("$repertoire/001_essai_erreur.php", '<?php class Operation_essai_erreur extends Operation_serveur {
+            public function nature() { return self::SECURITE; }
+            public function portee() { return self::INSTANCE; }
+            public function niveau_migration() { return 0; }
+            public function commande(array $c) { return "true"; }
+            public function annulation(array $c) { return "true"; }
+            public function faite(array $c) { return strlen(array()); }
+        }');
+        try {
+            $registre = new Operations_serveur(array('repertoire' => $repertoire, 'contexte' => array()));
+            $this->assertSame(array(), $registre->a_faire_sur_ce_serveur());
+        } finally {
+            unlink("$repertoire/001_essai_erreur.php");
+            rmdir($repertoire);
+        }
+    }
 }

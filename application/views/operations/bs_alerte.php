@@ -39,7 +39,7 @@ $signature = implode('-', array_map(function ($operation) {
         <?php endif; ?>
     </div>
     <?php endforeach; ?>
-    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<?= html_escape($this->lang->line('operations_fermer')) ?>"></button>
 </div>
 <script>
 (function () {

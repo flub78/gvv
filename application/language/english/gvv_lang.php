@@ -103,6 +103,7 @@ $lang['gvv_button_club_admin'] = "Club administrator";
 $lang['gvv_button_accounter'] = "Accounter";
 $lang['gvv_button_admin'] = "Admin";
 $lang['gvv_button_help'] = "Help";
+$lang['gvv_button_close'] = "Close";
 $lang['gvv_button_site'] = "Club site";
 
 $lang['gvv_button_exit'] = "Exit";

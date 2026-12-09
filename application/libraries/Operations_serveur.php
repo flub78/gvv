@@ -98,7 +98,7 @@ class Operations_serveur {
     public function a_faire_sur_ce_serveur() {
         try {
             return $this->a_faire($this->niveau_base());
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             if (function_exists('gvv_error')) {
                 gvv_error('Opérations serveur : ' . $e->getMessage());
             }

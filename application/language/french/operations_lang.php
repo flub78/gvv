@@ -10,6 +10,7 @@ $lang['operations_maintenance'] = "maintenance";
 $lang['operations_commande'] = "Commande";
 $lang['operations_annulation'] = "Annulation";
 $lang['operations_documentation'] = "Documentation";
+$lang['operations_fermer'] = "Fermer";
 $lang['operations_aucune'] = "Aucune opération serveur à faire.";
 $lang['operations_cli_entete'] = "Opérations serveur à faire :";
 

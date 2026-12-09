@@ -258,6 +258,89 @@ class GvvStorageMoveTest extends TestCase
     }
 
     /**
+     * Scénario: Une bascule impossible arrête le déplacement sans rien supprimer
+     *   Étant donné une instance dont les fichiers sont dans la racine web
+     *   Et dont la configuration ne peut pas recevoir l'emplacement des données
+     *   Quand l'administrateur du serveur lance le déplacement
+     *   Alors le déplacement s'arrête
+     *   Et l'instance est exactement dans son état d'origine
+     *   Et la maintenance est levée
+     */
+    public function testDeplacement_ArretSiLaBasculeEchoue()
+    {
+        // Un répertoire à la place du fichier de configuration : il ne peut pas être remplacé
+        mkdir($this->code . '/application/config/paths.php');
+        $avant = $this->etat($this->racine);
+
+        $retour = $this->deplacement()->executer();
+
+        $this->assertSame(Gvv_storage_move::ARRET, $retour, implode("\n", $this->messages));
+        $this->assertStringContainsString('écriture impossible', implode("\n", $this->messages));
+        $this->assertSame($avant, $this->etat($this->racine));
+        $this->assertFalse(is_dir($this->club('uploads')), 'copies supprimées');
+        $this->assertFalse($this->verrou());
+    }
+
+    /**
+     * Scénario: Une erreur de la base pendant la vérification arrête le déplacement
+     *   Étant donné une instance dont les fichiers sont dans la racine web
+     *   Quand la base devient inaccessible après la copie des fichiers
+     *   Alors le déplacement s'arrête sans basculer
+     *   Et l'instance est exactement dans son état d'origine
+     *   Et la maintenance est levée
+     */
+    public function testDeplacement_ArretSurErreurDeLaBase()
+    {
+        $avant = $this->etat($this->racine);
+
+        $retour = $this->deplacement(array(
+            'references' => function ($pointeur) {
+                if ($pointeur !== null) {
+                    throw new RuntimeException('connexion à la base perdue');
+                }
+                return 0;
+            },
+        ))->executer();
+
+        $this->assertSame(Gvv_storage_move::ARRET, $retour);
+        $this->assertStringContainsString('connexion à la base perdue', implode("\n", $this->messages));
+        $this->assertSame($avant, $this->etat($this->racine));
+        $this->assertFalse(is_dir($this->club('uploads')), 'copies supprimées');
+        $this->assertFalse($this->verrou());
+    }
+
+    /**
+     * Scénario: La maintenance qui ne peut pas être levée est signalée
+     *   Étant donné une instance dont les fichiers sont dans la racine web
+     *   Quand la configuration devient non modifiable pendant le déplacement
+     *   Alors le déplacement s'arrête sans rien supprimer
+     *   Et l'administrateur du serveur est averti que la maintenance reste active
+     */
+    public function testMaintenanceNonLevee_EstSignalee()
+    {
+        if (function_exists('posix_getuid') && posix_getuid() === 0) {
+            $this->markTestSkipped('les droits ne limitent pas root');
+        }
+        $config = $this->code . '/application/config';
+        try {
+            $retour = $this->deplacement(array(
+                'sauvegarde' => function () use ($config) {
+                    chmod($config, 0555);
+                    return true;
+                },
+            ))->executer();
+        } finally {
+            chmod($config, 0775);
+        }
+
+        $this->assertSame(Gvv_storage_move::ARRET, $retour, implode("\n", $this->messages));
+        $this->assertStringContainsString('ATTENTION : application/config/program.php n\'a pas pu être modifié',
+            implode("\n", $this->messages));
+        $this->assertTrue($this->verrou(), 'maintenance restée active');
+        $this->assertFileExists($this->code . '/uploads/photos/asterix.jpg');
+    }
+
+    /**
      * Scénario: Un fichier différent déjà présent à destination arrête le déplacement
      *   Étant donné un répertoire de données qui contient déjà un fichier du même nom avec un autre contenu
      *   Quand l'administrateur du serveur lance le déplacement
