@@ -22,10 +22,10 @@ La première étape sort les répertoires de travail de l'arborescence web. Elle
 |---|---|---|---|
 | **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | CD §1.6 phases 1 à 3 | fait (§3), PR #121 |
 | **2** | Déplacement physique et opérations serveur, scripts de production | CD §1.6 phases 4 et 5, §14 | fait (§4), PR #125 |
-| 3 | Résolution du club et isolation | §3 à §5, CD §1.4 | esquissé (§5) |
-| 4 | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | esquissé (§5) |
-| 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§5) |
-| 6 | Conversion d'une instance indépendante | §11 | esquissé (§5) |
+| **3** | Résolution du club et isolation | §3 à §5, CD §1.4 | détaillé (§5) |
+| 4 | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | esquissé (§6) |
+| 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§6) |
+| 6 | Conversion d'une instance indépendante | §11 | esquissé (§6) |
 
 Les lots 1 et 2 sont utiles seuls, aux instances indépendantes. Chaque lot est détaillé au moment où il démarre.
 
@@ -329,7 +329,7 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 - **`doc/design_notes/multitenant_detailed_design.md`** : mise à jour seulement si l'implémentation s'écarte de §1.4.
 - **`doc/features/Backup.md`** : la phrase secrète n'apparaît plus dans la liste des processus.
 - **Documentation utilisateur** : aucun changement visible attendu (mêmes écrans, mêmes vignettes, mêmes téléchargements). À confirmer au smoke test ; si un écran change, mettre à jour le guide concerné.
-- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§6).
+- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§7).
 
 ### 3.9 Critères de succès
 
@@ -500,18 +500,145 @@ Les tests qui écrivent des fichiers créent leur propre racine temporaire et la
 | Crontab de production pointant sur les anciens chemins | commande `paths`, documentation de la nouvelle crontab, rappel dans l'opération |
 | Restauration de base après déplacement | état constaté sur le serveur (EF42), références historiques acceptées |
 
-## 5. Lots suivants (esquisse)
+## 5. Lot 3 — Résolution du club et isolation
+
+### 5.1 Périmètre
+
+Le lot 3 rend l'hébergement commun possible : une seule installation sert plusieurs clubs, chacun reconnu à son adresse, avec sa base, ses fichiers, sa configuration et ses sessions, sans qu'un club puisse atteindre les données d'un autre (conception §2 à §5, CD §1.4 ; PRD EF1, EF2, EF5 à EF16). Les clubs sont déclarés par des fichiers écrits à la main : la console et le registre qui les écrivent sont au lot 4. Une instance indépendante, avec ou sans racine de données, fonctionne comme avant (EF32).
+
+#### Dans le périmètre
+
+- Contexte de club, construit avant CodeIgniter, seule source de l'identifiant, de l'adresse principale, de l'accès à la base, de la clé de session, des chemins et du type de contexte.
+- Résolveur : adresse de la requête (web) ou `GVV_TENANT` (ligne de commande), redirection des adresses secondaires, refus des adresses inconnues et des clubs désactivés.
+- Fichiers de la plateforme lus par le résolveur : `clubs/<club>/club_plateforme.php`, `plateforme/adresses.php`, et la commande qui régénère l'index des adresses.
+- `config.php` et `database.php` alimentés par le contexte ; configuration propre au club lue et écrite dans `clubs/<club>/config/`, y compris par les accès directs.
+- Adresses produites hors de `base_url` remplacées par l'adresse principale.
+- Fonctions système absentes des clubs hébergés (EF16), installeur web bloqué, opérations serveur d'instance non signalées aux clubs hébergés.
+- Tests d'isolation entre deux clubs (ENF4, partie club) et passage de gvv.net en hébergement commun.
+
+#### Hors périmètre
+
+- Console opérateur, contexte plateforme et ses chargements, écriture du registre, provisionnement (lot 4). En lot 3, la seule commande de plateforme est la régénération de l'index des adresses.
+- Orchestrateur, tâches planifiées par club, sauvegardes et envoi hors site par club, `cles_donnees.php`, format 2 des sauvegardes (lot 5). En lot 3, une tâche planifiée se lance club par club avec `GVV_TENANT`.
+- Script de conversion d'une instance indépendante (lot 6) ; la production reste une instance indépendante.
+- Répertoire des captchas de DX_Auth (`./captcha/`, dans le code) : images éphémères sans donnée de club, laissé en place.
+
+### 5.2 Décisions à prendre (étape 0)
+
+| Sujet | Options | Proposition |
+|---|---|---|
+| Environnement de test de l'hébergement commun | (a) passer gvv.net en hébergement commun : club `gvvnet` à `gvv.net`, second club d'essai à une seconde adresse locale ; (b) garder gvv.net en instance et monter un second vhost : impossible sans copie du code, `paths.php` étant dans le dépôt monté | (a), en fin de lot (étape 8). Le mode instance reste couvert par les tests sur arborescence temporaire, et la production reste une instance |
+| Déclaration des clubs avant la console | fichiers écrits à la main, ou première commande d'ajout | à la main, selon un modèle documenté (`club_plateforme.example.php`) ; les tests créent leurs clubs dans une arborescence temporaire |
+| Club désactivé (EF17) | page d'indisponibilité, ou même réponse qu'une adresse inconnue | page d'indisponibilité, sans donnée du club |
+| Variables d'environnement de `helloasso.php` (`HELLOASSO_*`, `APP_URL`) | ignorées en hébergement commun, comme `GVV_HELLOASSO_CRYPTO_KEY` | ignorées : une variable d'environnement est commune à tous les clubs du serveur (conception §5) |
+
+### 5.3 État des lieux
+
+| Élément | Situation |
+|---|---|
+| Point d'entrée | `index.php` démarre CodeIgniter sans étape préalable ; `Gvv_storage` lit `paths.php` à la demande, avec le club écrit dedans |
+| `base_url`, `encryption_key` | dans `config.php`, non suivi par git, propre à chaque instance |
+| Base | `database.php`, non suivi ; lu aussi directement par `admin.php` (génération de bases de test, fonction système) |
+| Sessions | en base (`sess_use_database`), cookie `ci_session` limité à l'adresse exacte (`cookie_domain` vide) ; autres cookies : connexion automatique DX_Auth, jeton CSRF, mémorisation du login et de la section (`auth.php`) |
+| Configuration propre au club | chargée par CodeIgniter depuis `application/config/` (chargement automatique de `club`, `program`, `dx_auth`, `facturation`, `gvv_config`) |
+| Accès directs aux fichiers de configuration | lecture : `Secret_box` (`agenda_google.php`), `paiements_en_ligne_model` (`helloasso_crypto.php`), `Newsletter_mailer` (`newsletter.php`) ; écriture : `Parametres_store` (paramètres stockés dans des fichiers), `GoogleCal` (`google.php`), `admin::ajax_toggle_locked` (`program.php`) |
+| Variables d'environnement | `GVV_HELLOASSO_CRYPTO_KEY` (`paiements_en_ligne_model`) ; `HELLOASSO_*` et `APP_URL` dans `helloasso.php`, suivi par git |
+| Adresses hors `base_url` | repli sur `HTTP_HOST` dans `compta.php` ; `DX_website_name` écrit en dur dans `dx_auth.php`, repris dans les emails de création et d'activation de compte ; `curPageURL()` (`SERVER_NAME`) ne sert qu'à un journal de débogage |
+| Fonctions système | réservées aux logins de `dev_users` (`program.php`), contrôle recopié dans une dizaine de fichiers (contrôleurs, menu, helper `views_helper`) ; cinq autres contrôles comparent le login à une valeur écrite en dur (quatre dans `admin.php`, un dans `comptes.php`) |
+| Installeur web | `install/` sans passer par `index.php`, bloqué par un fichier verrou, écrit dans `application/config/` |
+| Opérations serveur | alerte d'instance affichée aux administrateurs de tout club |
+
+### 5.4 Étapes
+
+#### Étape 0 — Cadrage (0,5 j)
+
+Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectures et écritures de fichiers de configuration, des variables d'environnement et des adresses construites hors de `base_url` ; vérification sur gvv.net de la seconde adresse (alias Apache, `/etc/hosts`) et de la création d'une seconde base et de son utilisateur MySQL.
+
+#### Étape 1 — Contexte de club et résolveur (2 j)
+
+- Contexte immuable construit avant CodeIgniter, avec trois types : instance (sans `paths.php` ou avec un club dans `paths.php`), club hébergé (`paths.php` sans club), plateforme (réservé au lot 4).
+- Web : l'adresse de la requête n'est cherchée que dans l'index des adresses, jamais recopiée (EF8) ; adresse secondaire redirigée par une 301 vers l'adresse principale (EF5) ; adresse inconnue : page d'erreur sans donnée (EF7) ; club désactivé : page d'indisponibilité.
+- Ligne de commande : club donné par `GVV_TENANT`, validé contre les fichiers de la plateforme ; sans lui, en hébergement commun, refus avec un message.
+- `Gvv_storage` prend le club dans le contexte (CD §1.4).
+- En instance, le contexte reproduit exactement le comportement actuel.
+
+#### Étape 2 — Fichiers de la plateforme (1 j)
+
+- `clubs/<club>/club_plateforme.php` : adresses, adresse principale, statut, accès à la base, clé de session ; modèle documenté.
+- `plateforme/adresses.php` : index adresse → club, lu par `include` (ENF1).
+- Commande de régénération de l'index à partir des clubs déclarés, qui refuse une adresse revendiquée par deux clubs ou un identifiant invalide. Le registre du lot 4 la réutilisera.
+
+#### Étape 3 — Base, adresse principale et session (1,5 j)
+
+- Modèles de `config.php` et `database.php` pour l'hébergement commun : `base_url` (adresse principale, web et ligne de commande, EF2), `encryption_key` (clé de session du club) et accès à la base viennent du contexte.
+- Sessions dans la base du club ; `cookie_domain` vide imposé en hébergement commun (EF11).
+- Une session ouverte sur un club n'est pas reconnue sur un autre, y compris avec le cookie copié (clé et base différentes).
+
+#### Étape 4 — Configuration propre au club (2 j)
+
+- Fichiers de configuration du club lus dans `clubs/<club>/config/` en priorité, puis dans `application/config/` (conception §5), pour le chargement de CodeIgniter comme pour les accès directs, par un point unique.
+- Écritures (paramètres stockés dans des fichiers, `google.php`, `program.php`) dans le répertoire du club (EF12).
+- Variables d'environnement propres à un club ignorées en hébergement commun (`GVV_HELLOASSO_CRYPTO_KEY`, `HELLOASSO_*`, `APP_URL`).
+- Instance : aucun changement, `application/config/` reste le répertoire de configuration.
+
+#### Étape 5 — Adresses produites par GVV (0,5 j)
+
+Repli `HTTP_HOST` de `compta.php` et `DX_website_name` remplacés par l'adresse principale du contexte ; autres cas trouvés à l'étape 0.
+
+#### Étape 6 — Fonctions système et installeur (1 j)
+
+- Un seul contrôle du statut de développeur, utilisé partout à la place des contrôles de `dev_users` et des logins écrits en dur ; il répond non pour un club hébergé, quelle que soit sa configuration (EF16).
+- Installeur web refusé dès qu'une racine de données existe.
+- Opérations serveur de portée instance non signalées aux clubs hébergés : leur signalement sera dans la console (lot 4).
+
+#### Étape 7 — Tests d'isolation (2 j)
+
+Deux clubs dans une arborescence temporaire, puis sur gvv.net : bases, fichiers, sessions, configuration, restauration et ligne de commande (§5.5).
+
+#### Étape 8 — Hébergement commun sur gvv.net (1 j)
+
+Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club d'essai avec sa base et son utilisateur MySQL ; `paths.php` sans club ; suites PHPUnit et Playwright dans ce mode ; retour en instance documenté et essayé.
+
+#### Étape 9 — Non-régression, documentation, revue (1 j)
+
+Suite complète en instance (arborescence temporaire) et en hébergement commun ; documentation d'exploitation (déclarer un club à la main, `GVV_TENANT` dans la crontab) ; `/code-review`.
+
+### 5.5 Validation et tests
+
+| Test | Ce qu'il établit |
+|---|---|
+| Résolution | adresse principale servie, adresse secondaire redirigée en 301 vers elle, adresse inconnue refusée sans donnée, club désactivé indisponible, en-tête `Host` jamais recopié dans une URL |
+| Ligne de commande | `GVV_TENANT` choisit le club ; absent ou inconnu en hébergement commun : refus |
+| Base | chaque club ne voit que sa base ; l'utilisateur MySQL d'un club n'a aucun droit sur la base de l'autre |
+| Fichiers | un fichier d'un club n'est pas accessible depuis l'autre, ni par une route de GVV ni par une référence forgée |
+| Sessions | une session d'un club n'ouvre rien sur l'autre, cookie copié compris |
+| Configuration | une modification de configuration sur un club ne change rien sur l'autre ; un secret d'un club n'est pas lisible par l'autre |
+| Restauration | une sauvegarde restaurée sur un club, même provenant de l'autre, ne modifie que ce club |
+| Fonctions système | absentes d'un club hébergé même si son `dev_users` les accorde ; présentes en instance |
+| Instance | sans `paths.php` et avec `paths.php` à club unique : comportement identique à aujourd'hui |
+
+### 5.6 Critères de succès
+
+- gvv.net sert deux clubs à deux adresses, avec des données séparées, et ses suites de tests passent dans ce mode.
+- Les tests d'isolation passent.
+- Une instance indépendante fonctionne sans aucun changement de configuration.
+- Le temps de réponse n'augmente pas de façon mesurable (ENF1).
+
+### 5.7 Risques
+
+| Risque | Mitigation |
+|---|---|
+| Régression des instances indépendantes (EF32) | le contexte d'instance reproduit les valeurs actuelles ; suite complète dans les deux modes |
+| Accès direct à un fichier de configuration oublié, qui lirait ou écrirait la configuration commune | inventaire de l'étape 0 ; test garde-fou interdisant un chemin `APPPATH . 'config/…'` hors du point unique, comme celui du lot 1 pour les fichiers |
+| `config.php` et `database.php` non suivis par git, à remplacer à la main | modèles documentés ; vérification au démarrage d'un contexte complet |
+| Suites de tests qui supposent une seule base et un seul club | passage de gvv.net en fin de lot ; tests d'isolation dans une arborescence temporaire d'abord |
+| Index des adresses absent ou incohérent | refus explicite au démarrage, jamais un repli sur un autre club |
+
+---
+
+## 6. Lots suivants (esquisse)
 
 Contenu tiré de la note de conception. Chaque lot sera détaillé (état des lieux, étapes, tests, critères) au moment où il démarre.
-
-### Lot 3 — Résolution du club et isolation
-
-- Racine de données `plateforme/` et `clubs/<club>/`, `club_plateforme.php`, `adresses.php` (§3, §5).
-- Résolveur de club et contexte de club au point d'entrée ; `GVV_TENANT` en ligne de commande (§4).
-- Indirection par l'identifiant du club dans `Gvv_storage` (CD §1.4) ; base et utilisateur MySQL propres au club ; session et clé de session propres au club.
-- Configuration lue dans le répertoire du contexte, y compris les accès directs (`Secret_box`, clé HelloAsso) ; `GVV_HELLOASSO_CRYPTO_KEY` ignorée en hébergement commun ; `DX_website_name` et repli `HTTP_HOST` de `compta.php` remplacés par l'adresse principale (§4, §5).
-- Fonctions système absentes des contextes club en hébergement commun : statut de développeur forcé à faux par le type de contexte (EF16).
-- Chargements automatiques selon le type de contexte ; installeur web bloqué dès qu'une racine de données existe (§7).
 
 ### Lot 4 — Console opérateur, registre des clubs, provisionnement
 
@@ -536,7 +663,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ---
 
-## 6. Suivi
+## 7. Suivi
 
 ### Lot 1
 
@@ -562,9 +689,21 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 6 — secrets hors du dépôt, garde-fou des specs Playwright : mot de passe retiré des 8 fichiers suivis qui le contenaient (`.mcp.json` sorti du suivi, modèle `.mcp.example.json`) ; `PlaywrightGvvPathsTest` vert, et il signale les 13 specs fautives d'avant l'étape 5. Mot de passe MySQL de gvv.net non changé : machine de développement à un seul utilisateur, derrière un pare-feu (décision du 2026-12-09)
 - [x] Étape 7 — non-régression, documentation, revue : fusion de `main`, PHPUnit vert après déplacement (2 535 tests, 0 échec) ; Playwright : sur 7 échecs de la suite complète, 6 non reproduits en exécution isolée, 1 corrigé (nettoyage de la spec de la veille, qui laissait ses dossiers d'édition) ; nettoyages des specs par `refPath()` (acceptation de documents, briefing passager, vols de découverte, bulletins de maintenance), restes de test supprimés de la racine de données (80 fichiers, 4 dossiers d'édition) ; import de la veille : un dossier de brouillon resté sur le disque est signalé comme tel. Revue de la PR #125 : bascule et mise en maintenance vérifiées, toute erreur avant la bascule arrête sans toucher aux sources, mot de passe de la base hors de la ligne de commande de la sauvegarde, erreurs d'une opération serveur rattrapées. PR #125 fusionnée le 2026-12-09. Advisory mis à jour (`doc/security/exposition_directe_uploads.md` §10, §12). Installation de référence déplacée le 2026-12-09 (racine dans le répertoire `private` du domaine, l'`open_basedir` du site n'autorisant pas `/var/lib/gvv` ; crontab et `autobackup.sh` corrigés) ; les autres installations, installation par installation
 
+### Lot 3
+
+- [ ] Étape 0 — cadrage, décisions (§5.2), inventaire des accès à la configuration et des adresses
+- [ ] Étape 1 — contexte de club et résolveur, `GVV_TENANT`
+- [ ] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses
+- [ ] Étape 3 — base, adresse principale et session par club
+- [ ] Étape 4 — configuration propre au club
+- [ ] Étape 5 — adresses produites par GVV
+- [ ] Étape 6 — fonctions système, installeur, opérations serveur
+- [ ] Étape 7 — tests d'isolation
+- [ ] Étape 8 — hébergement commun sur gvv.net
+- [ ] Étape 9 — non-régression, documentation, revue
+
 ### Lots suivants
 
-- [ ] Lot 3 — résolution du club et isolation
 - [ ] Lot 4 — console opérateur, registre des clubs, provisionnement
 - [ ] Lot 5 — migrations, tâches planifiées et sauvegardes par club
 - [ ] Lot 6 — conversion d'une instance indépendante
