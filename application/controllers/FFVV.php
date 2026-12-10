@@ -54,10 +54,7 @@ class FFVV extends MY_Controller {
         parent::__construct();
 
         $this->load->library('DX_Auth');
-        if (getenv('TEST') != '1') {
-            // Checks to be done only when not controlled by PHPUnit
-            $this->dx_auth->check_login();
-        }
+        $this->dx_auth->check_login();
 
         $this->load->config('club');
         $this->load->helper('wsse');
