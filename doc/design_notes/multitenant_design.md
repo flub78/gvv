@@ -67,7 +67,10 @@ Sur Hestia, la racine de données doit se trouver dans un chemin autorisé par l
 *Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#activité).*
 
 * **Liste blanche.** L'en-tête `Host` n'est utilisé que pour être cherché dans l'index des adresses, et n'est jamais recopié dans une URL (EF8). L'index est un tableau PHP lu par `include`, ce qui n'ajoute aucune requête à la base (ENF1).
-* **Adresse principale.** `base_url` est l'adresse principale du club, calculée dans `config.php` à partir du contexte, y compris en ligne de commande (EF2). Toute adresse secondaire est redirigée par une 301 avant le démarrage de CodeIgniter (EF5).
+* **Adresse principale.** `base_url` est l'adresse principale du club, prise dans le contexte, y compris en ligne de commande (EF2). Toute adresse secondaire est redirigée par une 301 avant le démarrage de CodeIgniter (EF5).
+* **Jamais de repli.** Un index des adresses absent ou en retard sur la déclaration du club est une erreur de configuration : la requête n'est jamais servie pour un autre club.
+* **Club désactivé.** Son adresse affiche une page d'indisponibilité, sans donnée du club. Les commandes restent possibles pour l'opérateur, qui doit pouvoir faire la dernière sauvegarde avant le retrait (§8).
+* **Ligne de commande.** `GVV_TENANT` est validé contre les déclarations de la plateforme. Sur une instance indépendante, il ne peut désigner que le club de l'instance.
 * **Session.** Les cookies sont limités à l'adresse exacte, sans `cookie_domain` partagé. La clé de session est propre au club, et les sessions sont stockées dans la base du club (EF11).
 * **Adresses qui ne viennent pas de `base_url`.** Elles sont à remplacer par l'adresse principale du contexte : la valeur de repli sur `HTTP_HOST` de `compta.php`, et `DX_website_name` de `dx_auth.php`, une adresse écrite en dur reprise dans les emails d'activation de compte.
 

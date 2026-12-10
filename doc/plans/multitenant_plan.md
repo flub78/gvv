@@ -555,6 +555,14 @@ Le lot 3 rend l'hébergement commun possible : une seule installation sert plusi
 
 Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectures et écritures de fichiers de configuration, des variables d'environnement et des adresses construites hors de `base_url` ; vérification sur gvv.net de la seconde adresse (alias Apache, `/etc/hosts`) et de la création d'une seconde base et de son utilisateur MySQL.
 
+**Résultat (2026-12-10).** Décisions du §5.2 validées. Inventaire :
+
+- Chargement par CodeIgniter : `club`, `program`, `dx_auth`, `facturation`, `gvv_config`, `google`, `helloasso`, `helloasso_crypto`, `attachments`, `parametres_registry`, `migration`, `version`. `CI_Config::load()` retient le premier fichier trouvé dans `_config_paths` : une extension `MY_Config` y place le répertoire du club en tête, et fixe `base_url`, `encryption_key` et `cookie_domain` à partir du contexte. `DB()` lit `database.php` : une extension `MY_Loader::database()` fournit l'accès à la base du club, le fichier restant commun.
+- Accès directs : ceux du §5.3, plus `bin/regen_fixtures.php` et `bin/gvv_storage_move.php` (instance seulement), `bin/db_config.sh` et `tools/autobackup.py` (scripts de sauvegarde, par club au lot 5).
+- Variables d'environnement : celles du §5.3 ; `TEST`, lue par une dizaine de contrôleurs pour sauter le contrôle de connexion, commune au serveur comme en instance (hors du lot, à signaler à la revue de sécurité).
+- Adresses : `compta.php` (repli `HTTP_HOST`), `DX_website_name`, `curPageURL()` (journal seulement) ; liens écrits en dur dans des vues de développeur (`bs_menu.php`, `coverage.php`) et dans `bs_menu_accabs.php`, vue inutilisée.
+- gvv.net : Apache, un seul vhost `gvv.net` ; l'utilisateur MySQL de l'application n'a de droits que sur `gvv2`. La seconde adresse (`ServerAlias`, `/etc/hosts`) et la seconde base avec son utilisateur demandent les droits d'administrateur : commandes fournies à l'utilisateur, nécessaires à partir de l'étape 7. Les étapes 1 à 6 se testent sur des arborescences temporaires.
+
 #### Étape 1 — Contexte de club et résolveur (2 j)
 
 - Contexte immuable construit avant CodeIgniter, avec trois types : instance (sans `paths.php` ou avec un club dans `paths.php`), club hébergé (`paths.php` sans club), plateforme (réservé au lot 4).
@@ -563,11 +571,15 @@ Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectur
 - `Gvv_storage` prend le club dans le contexte (CD §1.4).
 - En instance, le contexte reproduit exactement le comportement actuel.
 
+**Résultat (2026-12-10).** `Contexte_club` (immuable, installé une fois ; hors du point d'entrée, résolu à la première demande comme une commande), `Resolveur_club` appelé par `index.php` avant CodeIgniter. Web : adresse normalisée (casse, port par défaut) cherchée dans l'index ; inconnue ou mal formée : 404 ; index absent ou en retard sur la déclaration : 500, jamais de repli ; club désactivé : 503 ; adresse secondaire : 301 vers l'adresse principale suivie du chemin demandé, jamais de l'adresse saisie. Ligne de commande : `GVV_TENANT` obligatoire en hébergement commun et validé contre les déclarations ; accepté pour un club désactivé (dernière sauvegarde avant retrait, conception §8) ; sur une instance, il ne peut désigner que son club. `Gvv_storage` prend le club du contexte quand `paths.php` n'en donne pas. Conception §4 et diagramme de résolution mis à jour. Tests : `ResolveurClubTest` (arborescences temporaires) ; dans `GvvStorageTest`, une racine sans club n'est plus refusée : elle désigne désormais l'hébergement commun.
+
 #### Étape 2 — Fichiers de la plateforme (1 j)
 
 - `clubs/<club>/club_plateforme.php` : adresses, adresse principale, statut, accès à la base, clé de session ; modèle documenté.
 - `plateforme/adresses.php` : index adresse → club, lu par `include` (ENF1).
 - Commande de régénération de l'index à partir des clubs déclarés, qui refuse une adresse revendiquée par deux clubs ou un identifiant invalide. Le registre du lot 4 la réutilisera.
+
+**Résultat (2026-12-10).** `Plateforme_clubs` lit et valide les déclarations (statut, adresse principale complète, adresses secondaires, accès à la base, clé de session d'au moins 32 caractères) et construit l'index. `php bin/gvv_index_adresses.php [--root=<racine>] [--dry-run]` : écriture atomique, rien n'est écrit en cas d'erreur, d'adresse revendiquée deux fois ou d'absence de club ; refus sur une instance indépendante. Modèle `application/config/club_plateforme.example.php` ; `paths.example.php` documente l'hébergement commun.
 
 #### Étape 3 — Base, adresse principale et session (1,5 j)
 
@@ -693,9 +705,9 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 3
 
-- [ ] Étape 0 — cadrage, décisions (§5.2), inventaire des accès à la configuration et des adresses
-- [ ] Étape 1 — contexte de club et résolveur, `GVV_TENANT`
-- [ ] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses
+- [x] Étape 0 — cadrage, décisions (§5.2), inventaire des accès à la configuration et des adresses (2026-12-10)
+- [x] Étape 1 — contexte de club et résolveur, `GVV_TENANT` (2026-12-10)
+- [x] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses (2026-12-10)
 - [ ] Étape 3 — base, adresse principale et session par club
 - [ ] Étape 4 — configuration propre au club
 - [ ] Étape 5 — adresses produites par GVV
