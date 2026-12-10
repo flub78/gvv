@@ -17,17 +17,13 @@ class MultiClubsConfigTest extends TestCase
     /** Racine de données temporaire, propre au test */
     private $racine;
 
-    /** Valeurs de la configuration globale modifiées par le test */
+    /** Configuration globale avant le test, restaurée à l'identique après */
     private $sauvegarde = array();
-
-    const CLES = array('base_url', 'encryption_key', 'cookie_domain', 'sess_use_database', 'DX_website_name');
 
     protected function setUp(): void
     {
         $config =& get_config();
-        foreach (self::CLES as $cle) {
-            $this->sauvegarde[$cle] = array_key_exists($cle, $config) ? array($config[$cle]) : null;
-        }
+        $this->sauvegarde = $config;
 
         $this->racine = sys_get_temp_dir() . '/gvv_multiclubs_config_' . uniqid('', true);
         foreach (array('alpha', 'bravo') as $club) {
@@ -52,13 +48,7 @@ class MultiClubsConfigTest extends TestCase
     protected function tearDown(): void
     {
         $config =& get_config();
-        foreach ($this->sauvegarde as $cle => $valeur) {
-            if ($valeur === null) {
-                unset($config[$cle]);
-            } else {
-                $config[$cle] = $valeur[0];
-            }
-        }
+        $config = $this->sauvegarde;
         Contexte_club::reinitialiser();
         $this->supprimer($this->racine);
     }
@@ -200,6 +190,24 @@ class MultiClubsConfigTest extends TestCase
         $this->assertSame('gvv_alpha', $p['database']);
         $this->assertArrayHasKey('dbdriver', $p);
         $this->assertArrayHasKey('char_set', $p);
+    }
+
+    /**
+     * Scénario: Les fonctions qui agissent sur le serveur sont absentes d'un club hébergé
+     *   Étant donné un club hébergé dont la configuration désigne un utilisateur comme développeur
+     *   Quand cet utilisateur ouvre une page de ce club
+     *   Alors il n'est pas reconnu comme développeur
+     *   Et les fonctions qui agissent sur le serveur ne lui sont pas proposées
+     */
+    public function testHostedClub_HasNoDeveloperFunctions()
+    {
+        require_once APPPATH . 'helpers/views_helper.php';
+        file_put_contents($this->racine . '/clubs/alpha/config/program.php',
+            "<?php \$config['dev_users'] = 'fpeignot,testadmin';");
+        $config = new MY_Config();
+        $config->load('program');
+        $this->assertSame('fpeignot,testadmin', $config->item('dev_users'));
+        $this->assertFalse(is_dev_user());
     }
 
     /**

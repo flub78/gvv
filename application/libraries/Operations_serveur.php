@@ -90,14 +90,34 @@ class Operations_serveur {
     }
 
     /**
+     * Opérations à signaler dans les pages de GVV : celles à faire, sauf pour
+     * un club hébergé sur une installation commune, dont le serveur est
+     * l'affaire de l'opérateur de la plateforme (console, lot 4).
+     *
+     * @param int $niveau_base niveau de migration de la base
+     * @return Operation_serveur[]
+     */
+    public function a_signaler($niveau_base) {
+        return self::club_heberge() ? array() : $this->a_faire($niveau_base);
+    }
+
+    private static function club_heberge() {
+        require_once __DIR__ . '/Contexte_club.php';
+        return Contexte_club::actuel()->est_heberge();
+    }
+
+    /**
      * Opérations à faire sur ce serveur, pour l'affichage : une erreur du
      * registre est journalisée et n'empêche pas la page de s'afficher.
      *
      * @return Operation_serveur[]
      */
     public function a_faire_sur_ce_serveur() {
+        if (self::club_heberge()) {
+            return array();
+        }
         try {
-            return $this->a_faire($this->niveau_base());
+            return $this->a_signaler($this->niveau_base());
         } catch (Throwable $e) {
             if (function_exists('gvv_error')) {
                 gvv_error('Opérations serveur : ' . $e->getMessage());
