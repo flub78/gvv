@@ -10,10 +10,14 @@ require_once dirname(__DIR__) . '/libraries/Contexte_club.php';
  * En hébergement commun, les valeurs propres au club viennent du contexte de
  * club, jamais de config.php commun ni de la requête :
  *  - base_url : adresse principale du club (web et ligne de commande) ;
+ *  - DX_website_name : adresse principale, reprise dans les emails de compte ;
  *  - encryption_key : clé de session du club ;
  *  - cookies limités à l'adresse exacte, sessions dans la base du club ;
  *  - un fichier de configuration du club (clubs/<club>/config/) complète et
  *    remplace, clé par clé, le fichier commun de même nom.
+ *
+ * Les valeurs tirées du contexte sont réimposées après chaque chargement :
+ * un fichier de configuration, commun ou du club, ne les remplace pas (EF14).
  *
  * En instance indépendante, rien ne change.
  */
@@ -25,7 +29,15 @@ class MY_Config extends CI_Config {
         if (!$contexte->est_heberge()) {
             return;
         }
+        $this->imposer_contexte($contexte);
+    }
+
+    /**
+     * Valeurs propres au club servi, tirées de son contexte.
+     */
+    private function imposer_contexte(Contexte_club $contexte) {
         $this->set_item('base_url', $contexte->adresse_principale());
+        $this->set_item('DX_website_name', rtrim($contexte->adresse_principale(), '/'));
         $this->set_item('encryption_key', $contexte->cle_session());
         $this->set_item('cookie_domain', '');
         $this->set_item('sess_use_database', TRUE);
@@ -69,6 +81,7 @@ class MY_Config extends CI_Config {
         if (!$charge && $fail_gracefully !== TRUE) {
             show_error('The configuration file ' . $file . '.php does not exist.');
         }
+        $this->imposer_contexte($contexte);
         return $charge;
     }
 }

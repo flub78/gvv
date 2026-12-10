@@ -3787,7 +3787,8 @@ class Compta extends Gvv_Controller {
         return [
             'version'     => '2.0',
             'exported_at' => date('Y-m-d\\TH:i:s'),
-            'source_host' => $this->config->item('base_url') ?: $_SERVER['HTTP_HOST'],
+            // Adresse principale du club : jamais l'adresse saisie par le visiteur
+            'source_host' => $this->config->item('base_url'),
             'entries'     => $entries,
         ];
     }
