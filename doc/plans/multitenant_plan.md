@@ -624,6 +624,8 @@ Repli `HTTP_HOST` de `compta.php` et `DX_website_name` remplacés par l'adresse 
 
 Deux clubs dans une arborescence temporaire, puis sur gvv.net : bases, fichiers, sessions, configuration, restauration et ligne de commande (§5.5).
 
+**Résultat (2026-12-10).** Arborescence temporaire : `ResolveurClubTest`, `MultiClubsConfigTest` (étapes 1 à 6). Sur gvv.net, entre les clubs `gvvnet` et `essai` : `multi-clubs-isolation.spec.js` (Playwright), ignoré hors d'un hébergement commun à deux clubs. Il établit qu'une adresse inconnue est refusée sans donnée ; que chaque club ne voit que les membres de sa base et que le compte MySQL d'un club n'a aucun droit sur l'autre base ; qu'un cookie de session copié d'un club à l'autre n'ouvre rien ; qu'un réglage modifié par un club ne change ni l'autre club ni les réglages communs ; qu'un club hébergé refuse les outils de développeur et l'onglet Système même si sa liste de développeurs l'inscrit ; qu'une sauvegarde est rangée chez le club qui la fait et que sa restauration ne modifie que ce club ; qu'une image publique d'un club n'est pas servie par l'autre, chemin détourné compris. Le test crée ses témoins et remet fichiers et bases dans leur état. Constat : en hébergement commun, l'onglet Système n'est accessible à personne dans un club, conformément à EF16 ; la liste des développeurs d'un club n'a plus d'effet. Reste de §5.5 : le paiement HelloAsso en bac à sable sur chaque club, qui demande un compte bac à sable par club (étape 10).
+
 #### Étape 9 — Hébergement commun sur gvv.net (1 j)
 
 Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club d'essai avec sa base et son utilisateur MySQL ; `paths.php` sans club ; suites PHPUnit et Playwright dans ce mode, le lanceur des suites PHPUnit refusant de démarrer sans club désigné (des tests interrompus laisseraient leurs données en base) ; retour en instance documenté et essayé.
@@ -730,7 +732,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 5 — adresses produites par GVV (2026-12-10)
 - [x] Étape 6 — fonctions système, installeur, opérations serveur (2026-12-10)
 - [x] Étape 7 — durcissement : mot de passe de la base hors des lignes de commande, contrôle de connexion sans contournement (2026-12-10)
-- [ ] Étape 8 — tests d'isolation
+- [x] Étape 8 — tests d'isolation (2026-12-10 ; paiement en bac à sable reporté à l'étape 10)
 - [ ] Étape 9 — hébergement commun sur gvv.net
 - [ ] Étape 10 — non-régression, documentation, revue
 
