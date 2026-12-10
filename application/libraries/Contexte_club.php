@@ -32,6 +32,8 @@
  *
  * Chargeable avant CodeIgniter.
  */
+require_once __DIR__ . '/Gvv_storage.php';
+
 class Contexte_club {
 
     const INSTANCE = 'instance';
@@ -174,5 +176,68 @@ class Contexte_club {
             return null;
         }
         return $this->data_root . '/clubs/' . $this->club . '/';
+    }
+
+    /**
+     * Fichiers à lire, dans l'ordre, pour un fichier de configuration : le
+     * fichier commun s'il existe, puis, en hébergement commun, celui du club,
+     * qui en complète et en remplace les valeurs clé par clé.
+     *
+     * @param string $nom nom du fichier, sans .php
+     * @return string[] fichiers existants
+     */
+    public function fichiers_configuration($nom) {
+        $fichiers = array();
+        foreach (array(self::fichier_commun($nom), $this->fichier_du_club($nom)) as $f) {
+            if ($f !== null && is_file($f)) {
+                $fichiers[] = $f;
+            }
+        }
+        return $fichiers;
+    }
+
+    /**
+     * Fichier de configuration où écrire : en hébergement commun, celui du
+     * club (son répertoire est créé s'il manque) ; en instance, le fichier de
+     * application/config/.
+     *
+     * @param string $nom nom du fichier, sans .php
+     * @return string
+     */
+    public function fichier_configuration_a_ecrire($nom) {
+        if (!$this->est_heberge()) {
+            return self::fichier_commun($nom);
+        }
+        return Gvv_storage::chemin('config', self::valider_nom($nom) . '.php');
+    }
+
+    /**
+     * Fichier d'une clé propre au club (Secret_box, clé HelloAsso) : en
+     * hébergement commun, toujours celui du club, jamais le fichier commun,
+     * qui donnerait la même clé à tous les clubs.
+     *
+     * @param string $nom nom du fichier, sans .php
+     * @return string
+     */
+    public function fichier_cle($nom) {
+        return $this->fichier_configuration_a_ecrire($nom);
+    }
+
+    private function fichier_du_club($nom) {
+        if (!$this->est_heberge()) {
+            return null;
+        }
+        return $this->repertoire_club() . 'config/' . self::valider_nom($nom) . '.php';
+    }
+
+    private static function fichier_commun($nom) {
+        return Gvv_storage::racine_code() . '/application/config/' . self::valider_nom($nom) . '.php';
+    }
+
+    private static function valider_nom($nom) {
+        if (!is_string($nom) || !preg_match('/^[a-z0-9_]+$/', $nom)) {
+            throw new InvalidArgumentException('Contexte_club: nom de fichier de configuration invalide');
+        }
+        return $nom;
     }
 }

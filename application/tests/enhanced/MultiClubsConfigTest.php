@@ -95,28 +95,72 @@ class MultiClubsConfigTest extends TestCase
     }
 
     /**
-     * Scénario: La configuration d'un club hébergé passe avant la configuration commune
-     *   Étant donné un club hébergé qui a sa propre configuration du club
-     *   Et un réglage que le club n'a pas personnalisé
-     *   Quand une page de ce club est servie
-     *   Alors la configuration propre au club est utilisée
-     *   Et le réglage non personnalisé garde la valeur commune
-     *   Et la configuration de l'autre club n'est jamais lue
+     * Scénario: Les réglages personnalisés par un club hébergé remplacent les réglages communs
+     *   Étant donné un club hébergé qui a personnalisé un réglage de facturation
+     *   Et un autre club qui a personnalisé d'autres réglages
+     *   Quand une page du premier club est servie
+     *   Alors le réglage personnalisé du premier club est utilisé
+     *   Et ses réglages non personnalisés gardent la valeur commune
+     *   Et les réglages de l'autre club ne sont jamais lus
      */
-    public function testHostedClub_ReadsItsOwnConfigurationFirst()
+    public function testHostedClub_OwnSettingsOverrideSharedOnes()
     {
-        file_put_contents($this->racine . '/clubs/alpha/config/club.php',
-            "<?php \$config['nom_club'] = 'Club Alpha';");
-        file_put_contents($this->racine . '/clubs/bravo/config/club.php',
-            "<?php \$config['nom_club'] = 'Club Bravo'; \$config['seulement_bravo'] = 1;");
+        file_put_contents($this->racine . '/clubs/alpha/config/facturation.php',
+            "<?php \$config['gestion_pompes'] = 'alpha';");
+        file_put_contents($this->racine . '/clubs/bravo/config/facturation.php',
+            "<?php \$config['partage'] = 'bravo'; \$config['seulement_bravo'] = 1;");
+
+        $commun = array();
+        $config = array();
+        include APPPATH . 'config/facturation.php';
+        $commun = $config;
 
         $config = new MY_Config();
-        $config->load('club');
-        $this->assertSame('Club Alpha', $config->item('nom_club'));
-        $this->assertFalse($config->item('seulement_bravo'));
-
         $config->load('facturation');
-        $this->assertContains(APPPATH . 'config/facturation.php', $config->is_loaded);
+        $this->assertSame('alpha', $config->item('gestion_pompes'));
+        $this->assertSame($commun['partage'], $config->item('partage'));
+        $this->assertSame($commun['payeur_non_pilote'], $config->item('payeur_non_pilote'));
+        $this->assertFalse($config->item('seulement_bravo'));
+    }
+
+    /**
+     * Scénario: Un réglage modifié par un club hébergé est enregistré chez lui seulement
+     *   Étant donné une installation commune à deux clubs
+     *   Quand le premier club enregistre un réglage
+     *   Alors le réglage est rangé dans la configuration du premier club
+     */
+    public function testHostedClub_WritesItsOwnConfiguration()
+    {
+        Gvv_storage::configurer(array('data_root' => $this->racine));
+        try {
+            $contexte = Contexte_club::actuel();
+            $this->assertSame($this->racine . '/clubs/alpha/config/program.php',
+                $contexte->fichier_configuration_a_ecrire('program'));
+            $this->assertDirectoryExists($this->racine . '/clubs/alpha/config');
+        } finally {
+            Gvv_storage::configurer(false);
+        }
+    }
+
+    /**
+     * Scénario: Une clé de chiffrement d'un club hébergé n'est jamais la clé commune
+     *   Étant donné une installation commune qui a une clé de chiffrement commune
+     *   Et un club hébergé qui n'a pas encore sa propre clé
+     *   Quand une page de ce club a besoin de la clé
+     *   Alors elle cherche la clé du club seulement
+     *   Et n'utilise jamais la clé commune
+     */
+    public function testHostedClub_NeverUsesTheSharedKey()
+    {
+        Gvv_storage::configurer(array('data_root' => $this->racine));
+        try {
+            $contexte = Contexte_club::actuel();
+            foreach (array('helloasso_crypto', 'agenda_google') as $cle) {
+                $this->assertSame($this->racine . "/clubs/alpha/config/$cle.php", $contexte->fichier_cle($cle));
+            }
+        } finally {
+            Gvv_storage::configurer(false);
+        }
     }
 
     /**
@@ -151,6 +195,9 @@ class MultiClubsConfigTest extends TestCase
         $config = new MY_Config();
         $this->assertSame($avant['base_url'], $config->item('base_url'));
         $this->assertSame($avant['encryption_key'], $config->item('encryption_key'));
-        $this->assertNotContains($this->racine . '/clubs/alpha/', $config->_config_paths);
+        $this->assertSame(array(realpath(APPPATH . 'config/facturation.php')),
+            array_map('realpath', Contexte_club::actuel()->fichiers_configuration('facturation')));
+        $this->assertSame(realpath(APPPATH . 'config/program.php'),
+            realpath(Contexte_club::actuel()->fichier_configuration_a_ecrire('program')));
     }
 }

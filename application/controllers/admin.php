@@ -3416,30 +3416,15 @@ SQL;
     public function ajax_toggle_locked() {
         header('Content-Type: application/json');
 
-        $config_file = APPPATH . 'config/program.php';
-        $content = file_get_contents($config_file);
-
-        if ($content === false) {
-            echo json_encode(array('success' => false, 'message' => 'Impossible de lire le fichier de configuration'));
-            return;
-        }
+        // Fichier du club en hébergement commun, application/config/ en instance
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        $config_file = Contexte_club::actuel()->fichier_configuration_a_ecrire('program');
+        $this->load->library('Config_file_writer');
+        $writer = $this->config_file_writer;
 
         $current = $this->config->item('locked');
-        $new_value = $current ? 'FALSE' : 'TRUE';
-
-        $new_content = preg_replace(
-            "/(\\\$config\['locked'\]\s*=\s*)(TRUE|FALSE)(;)/i",
-            '${1}' . $new_value . '${3}',
-            $content
-        );
-
-        if ($new_content === null || $new_content === $content) {
-            echo json_encode(array('success' => false, 'message' => 'Paramètre locked introuvable dans le fichier de configuration'));
-            return;
-        }
-
-        if (file_put_contents($config_file, $new_content) === false) {
-            echo json_encode(array('success' => false, 'message' => 'Impossible d\'écrire dans le fichier de configuration'));
+        if (!$writer->create($config_file) || !$writer->write($config_file, 'locked', !$current)) {
+            echo json_encode(array('success' => false, 'message' => 'Impossible d\'écrire dans le fichier de configuration (' . $writer->error . ')'));
             return;
         }
 
