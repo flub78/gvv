@@ -602,6 +602,8 @@ Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectur
 
 Repli `HTTP_HOST` de `compta.php` et `DX_website_name` remplacés par l'adresse principale du contexte ; autres cas trouvés à l'étape 0.
 
+**Résultat (2026-12-10).** `compta.php` n'a plus de repli sur `HTTP_HOST` (`base_url` est toujours défini). En hébergement commun, `MY_Config` impose `DX_website_name` (adresse principale) avec `base_url`, la clé de session et les réglages de cookies, et les réimpose après chaque chargement : un fichier de configuration ne peut pas les remplacer (EF14). `curPageURL()` ne sert qu'à un journal ; les liens écrits en dur des vues de développeur disparaissent avec les fonctions système (étape 6). Test : `MultiClubsConfigTest::testHostedClub_CannotOverridePlatformValues`.
+
 #### Étape 6 — Fonctions système et installeur (1 j)
 
 - Un seul contrôle du statut de développeur, utilisé partout à la place des contrôles de `dev_users` et des logins écrits en dur ; il répond non pour un club hébergé, quelle que soit sa configuration (EF16).
@@ -714,7 +716,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses (2026-12-10)
 - [x] Étape 3 — base, adresse principale et session par club (2026-12-10)
 - [x] Étape 4 — configuration propre au club (2026-12-10)
-- [ ] Étape 5 — adresses produites par GVV
+- [x] Étape 5 — adresses produites par GVV (2026-12-10)
 - [ ] Étape 6 — fonctions système, installeur, opérations serveur
 - [ ] Étape 7 — tests d'isolation
 - [ ] Étape 8 — hébergement commun sur gvv.net

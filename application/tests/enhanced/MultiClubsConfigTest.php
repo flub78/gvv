@@ -20,7 +20,7 @@ class MultiClubsConfigTest extends TestCase
     /** Valeurs de la configuration globale modifiées par le test */
     private $sauvegarde = array();
 
-    const CLES = array('base_url', 'encryption_key', 'cookie_domain', 'sess_use_database');
+    const CLES = array('base_url', 'encryption_key', 'cookie_domain', 'sess_use_database', 'DX_website_name');
 
     protected function setUp(): void
     {
@@ -161,6 +161,27 @@ class MultiClubsConfigTest extends TestCase
         } finally {
             Gvv_storage::configurer(false);
         }
+    }
+
+    /**
+     * Scénario: Un club hébergé ne peut pas changer ce qui le définit sur la plateforme
+     *   Étant donné un club hébergé dont la configuration tente de changer son adresse, sa clé de session et le nom du site
+     *   Quand une page de ce club est servie
+     *   Alors ses liens et les emails de compte gardent l'adresse principale du club
+     *   Et ses sessions gardent la clé du club
+     */
+    public function testHostedClub_CannotOverridePlatformValues()
+    {
+        file_put_contents($this->racine . '/clubs/alpha/config/dx_auth.php',
+            "<?php \$config['DX_website_name'] = 'https://pirate.example.com';"
+            . " \$config['base_url'] = 'https://pirate.example.com/';"
+            . " \$config['encryption_key'] = 'cle-du-pirate';");
+
+        $config = new MY_Config();
+        $config->load('dx_auth');
+        $this->assertSame('https://alpha.example.org', $config->item('DX_website_name'));
+        $this->assertSame('https://alpha.example.org/', $config->item('base_url'));
+        $this->assertSame(str_repeat('alpha', 10), $config->item('encryption_key'));
     }
 
     /**
