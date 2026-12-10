@@ -46,6 +46,7 @@ Droits : répertoires `2770` et fichiers `0640` ou `0660`, groupe du serveur web
 4. **Index des adresses** : voir §3.
 5. **Schéma de la base** : charger `install/gvv_init.sql` dans la base du club avec son utilisateur. Se connecter ensuite au club comme administrateur et migrer la base au dernier niveau depuis la page Migration. `gvv_init.sql` crée les comptes de test : supprimez-les ou changez leur mot de passe avant d'ouvrir le club.
 6. **Clés du club** (facultatif) : la clé de chiffrement HelloAsso (`helloasso_crypto.php`) et celle de l'agenda Google (`agenda_google.php`) se rangent dans `clubs/<club>/config/`. Elles sont propres au club, et il n'y a pas de repli sur `application/config/`.
+7. **Comptes d'envoi** : l'administrateur du club règle son compte d'envoi d'e-mails (utilisateur et mot de passe SMTP) et de SMS (clé et expéditeur Brevo) dans l'onglet Messagerie de la page Configuration. Ces identifiants ne sont jamais pris dans les fichiers communs : un club qui ne les a pas réglés n'envoie pas. Des clubs d'accord pour partager un compte y saisissent chacun les mêmes identifiants. Le reste des réglages d'envoi (serveur, port…) peut rester commun.
 
 L'assistant d'installation web est désactivé dès que `paths.php` existe.
 
@@ -87,13 +88,15 @@ Les tests PHPUnit aussi : `GVV_TENANT=<club> ./run-all-tests.sh`. Sans club, le 
 
 Les opérations serveur (`application/operations/`) concernent l'installation et non un club : elles ne sont pas signalées aux administrateurs des clubs hébergés.
 
+Pour passer une instance existante en hébergement commun, recopier de même ses clés et ses comptes d'envoi dans `clubs/<club>/config/` avant de retirer `club` de `paths.php`.
+
 ## 6. Retour à une instance à un seul club
 
 Pour qu'une installation commune ne serve plus qu'un club :
 
 1. Ajouter le club à `paths.php` : `'club' => '<club>'`.
 2. `application/config/database.php` doit désigner la base de ce club. Les identifiants de `club_plateforme.php` ne sont plus lus.
-3. Recopier dans `application/config/` les clés propres au club (`helloasso_crypto.php`, `agenda_google.php`) si elles n'y sont pas. Recopier aussi ses réglages personnalisés (`clubs/<club>/config/*.php`), en les fusionnant avec les fichiers communs : en instance, GVV ne lit plus le répertoire `config/` du club.
+3. Recopier dans `application/config/` les clés propres au club (`helloasso_crypto.php`, `agenda_google.php`) et ses comptes d'envoi (`smtp_user`, `smtp_pass` d'`email.php` ; `brevo_sms_api_key`, `brevo_sms_sender` de `program.php`) s'ils n'y sont pas. Recopier aussi ses réglages personnalisés (`clubs/<club>/config/*.php`), en les fusionnant avec les fichiers communs : en instance, GVV ne lit plus le répertoire `config/` du club.
 4. Retirer `GVV_TENANT` de la crontab, ou lui donner la valeur du club.
 
 Les fichiers du club restent où ils sont (`clubs/<club>/uploads`…). Les autres clubs ne sont plus servis : leurs adresses désignent toujours le vhost, mais GVV sert alors le club de l'instance sous ces adresses. Retirez-les du serveur web.

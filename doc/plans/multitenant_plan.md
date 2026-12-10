@@ -633,7 +633,15 @@ Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club 
 
 **Résultat (2026-12-10).** gvv.net est en hébergement commun : `gvvnet` (http://gvv.net/, base `gvv2`) et `essai` (http://essai.gvv.net/, base `gvv_essai`, utilisateur MySQL sans droit sur `gvv2`), base d'essai chargée depuis `gvv_init.sql` puis migrée au niveau 188. Corrections trouvées en chemin : migration 130, qui échouait sur toute installation neuve (`DEFAULT ''` écrit par CodeIgniter 2 pour un `DECIMAL`, refusé en mode strict) ; tests PHPUnit et specs Playwright qui lisaient ou restauraient la configuration dans `application/config/` au lieu du fichier que GVV écrit (helpers `configWriteFile`, `configReadFiles`, `snapshotConfigFile` de `gvvPaths.js`). Un premier lancement des suites sans `GVV_TENANT` a interrompu des tests qui ont laissé leurs données dans `gvv2`, restaurée depuis la production : le lanceur refuse désormais de démarrer sans club. Clés propres à gvvnet (HelloAsso, agenda Google) copiées dans son répertoire de configuration. Suites PHPUnit complètes vertes dans les deux modes ; Playwright complet en hébergement commun : 959 réussis, les échecs restants venant de l'absence de développeur dans un club hébergé, d'où la décision du 2026-12-10 sur les corrections des données du club (étape 6) ; les deux tests de l'onglet Système sont ignorés en hébergement commun, l'ancienne adresse de la liste des paramètres y mène à la configuration. Retour en instance essayé selon `doc/devops/hebergement_multi_clubs.md` §6, puis retour en hébergement commun : specs concernées vertes dans les deux modes, la spec d'isolation ignorée en instance. Constat : en hébergement commun, les clés de configuration non déclarées (onglet Système) ne sont plus gérables par le club.
 
-#### Étape 10 — Non-régression, documentation, revue (1 j)
+#### Étape 10 — Messagerie propre à chaque club (0,5 j)
+
+- Identifiants d'envoi propres au club (compte SMTP, clé et expéditeur SMS) : en hébergement commun, jamais lus dans le fichier commun, pour toutes les lectures, y compris la configuration des bibliothèques de CodeIgniter (`email`), qui ne lisait jusqu'ici que le fichier commun (EF15, conception §5). Un club qui ne les a pas réglés n'envoie pas.
+- Réglages SMS (clé, expéditeur, activation des alertes par SMS) déplacés de l'onglet Système, fermé aux clubs hébergés, vers l'onglet Messagerie, ouvert à l'administrateur du club.
+- Partage d'un compte entre clubs d'accord : mêmes identifiants reportés dans chaque club.
+
+**Résultat (2026-12-10).** `Contexte_club::REGLAGES_PROPRES_AU_CLUB` (`smtp_user`, `smtp_pass` d'`email` ; `brevo_sms_api_key`, `brevo_sms_sender` de `program`) : en hébergement commun, retirés du fichier commun par `MY_Config::load()`, par `MY_Loader::_ci_init_class()` pour la configuration des bibliothèques, et par `Parametres_store`. Défaut corrigé en chemin : la bibliothèque `email` ne lisait que le fichier commun, si bien qu'un compte d'envoi réglé par un club hébergé dans l'onglet Messagerie n'aurait jamais servi. Clé, expéditeur et activation des SMS dans l'onglet Messagerie, ouverts à l'administrateur du club (aussi en instance, comme les réglages SMTP). Comptes d'envoi de `gvvnet` recopiés dans son répertoire de configuration ; guide d'exploitation complété. Tests : `MultiClubsConfigTest` (club sans compte d'envoi, puis avec le sien ; instance inchangée), `multi-clubs-isolation.spec.js` (compte réglé chez l'un, absent chez l'autre, réglages SMS proposés) ; suites PHPUnit complètes vertes dans les deux modes.
+
+#### Étape 11 — Non-régression, documentation, revue (1 j)
 
 Suite complète en instance (arborescence temporaire) et en hébergement commun ; documentation d'exploitation (déclarer un club à la main, `GVV_TENANT` dans la crontab) ; `/code-review`.
 
@@ -737,7 +745,8 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 7 — durcissement : mot de passe de la base hors des lignes de commande, contrôle de connexion sans contournement (2026-12-10)
 - [x] Étape 8 — tests d'isolation (2026-12-10)
 - [x] Étape 9 — hébergement commun sur gvv.net (2026-12-10)
-- [ ] Étape 10 — non-régression, documentation, revue
+- [x] Étape 10 — messagerie propre à chaque club (2026-12-10)
+- [ ] Étape 11 — non-régression, documentation, revue
 
 ### Lots suivants
 

@@ -211,6 +211,60 @@ class MultiClubsConfigTest extends TestCase
     }
 
     /**
+     * Scénario: Un club hébergé n'envoie qu'avec ses propres comptes d'envoi
+     *   Étant donné une installation commune dont les réglages communs contiennent peut-être un compte d'envoi
+     *   Et un club hébergé qui n'a pas réglé sa messagerie
+     *   Quand ce club prépare l'envoi d'un e-mail ou d'un SMS
+     *   Alors il ne dispose d'aucun identifiant d'envoi
+     *   Quand le club règle son propre compte d'envoi
+     *   Alors ce sont ses identifiants qui servent
+     *   Et les réglages communs sans identifiant lui restent acquis
+     */
+    public function testHostedClub_SendsOnlyWithItsOwnAccounts()
+    {
+        $contexte = Contexte_club::actuel();
+        $commun = array();
+        if (is_file(APPPATH . 'config/email.php')) {
+            $config = array();
+            include APPPATH . 'config/email.php';
+            $commun = $config;
+        }
+
+        $email = (array) MY_Loader::configuration_bibliotheque($contexte, 'email');
+        $this->assertArrayNotHasKey('smtp_user', $email);
+        $this->assertArrayNotHasKey('smtp_pass', $email);
+        $mon_config = new MY_Config();
+        $mon_config->load('email', FALSE, TRUE);
+        $this->assertEmpty($mon_config->item('smtp_pass'));
+        $mon_config->load('program', FALSE, TRUE);
+        $this->assertEmpty($mon_config->item('brevo_sms_api_key'));
+
+        file_put_contents($this->racine . '/clubs/alpha/config/email.php',
+            "<?php \$config['smtp_user'] = 'compte_alpha'; \$config['smtp_pass'] = 'secret_alpha';");
+        $email = MY_Loader::configuration_bibliotheque($contexte, 'email');
+        $this->assertSame('compte_alpha', $email['smtp_user']);
+        $this->assertSame('secret_alpha', $email['smtp_pass']);
+        if (isset($commun['smtp_host'])) {
+            $this->assertSame($commun['smtp_host'], $email['smtp_host']);
+        }
+        $mon_config = new MY_Config();
+        $mon_config->load('email', FALSE, TRUE);
+        $this->assertSame('secret_alpha', $mon_config->item('smtp_pass'));
+    }
+
+    /**
+     * Scénario: Une installation indépendante garde ses comptes d'envoi
+     *   Étant donné une installation qui ne sert qu'un club
+     *   Quand elle envoie un e-mail
+     *   Alors elle utilise le compte d'envoi de sa configuration
+     */
+    public function testInstance_KeepsItsSendingAccounts()
+    {
+        $this->assertSame(array(), Contexte_club::pour_instance(null)->reglages_propres_au_club('email'));
+        $this->assertSame(array('smtp_user', 'smtp_pass'), Contexte_club::actuel()->reglages_propres_au_club('email'));
+    }
+
+    /**
      * Scénario: Une installation indépendante garde sa configuration
      *   Étant donné une installation qui ne sert qu'un club
      *   Quand une page est servie

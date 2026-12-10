@@ -12,6 +12,11 @@ require_once dirname(__DIR__) . '/libraries/Contexte_club.php';
  * compte et la base viennent du contexte de club. Les groupes nommés de
  * database.php, communs à tous les clubs, sont refusés.
  *
+ * Configuration des bibliothèques (email…) : CodeIgniter ne lit que le
+ * fichier de application/config/. En hébergement commun, le fichier du club
+ * complète et remplace le fichier commun, qui ne donne jamais les réglages
+ * propres au club (conception §5).
+ *
  * En instance indépendante, rien ne change.
  */
 class MY_Loader extends CI_Loader {
@@ -25,6 +30,46 @@ class MY_Loader extends CI_Loader {
             $params = self::parametres_base_club($contexte);
         }
         return parent::database($params, $return, $active_record);
+    }
+
+    /**
+     * Configuration d'une bibliothèque chargée sans paramètres : en
+     * hébergement commun, celle du club (voir configuration_bibliotheque).
+     */
+    protected function _ci_init_class($class, $prefix = '', $config = FALSE, $object_name = NULL) {
+        $contexte = Contexte_club::actuel();
+        if ($config === NULL && $contexte->est_heberge()) {
+            $config = self::configuration_bibliotheque($contexte, strtolower($class));
+        }
+        return parent::_ci_init_class($class, $prefix, $config, $object_name);
+    }
+
+    /**
+     * Fichier commun de la bibliothèque, sans les réglages propres au club,
+     * puis fichier du club, dont chaque valeur l'emporte.
+     *
+     * @return array|null NULL si aucun fichier
+     */
+    public static function configuration_bibliotheque(Contexte_club $contexte, $nom) {
+        if (!preg_match('/^[a-z0-9_]+$/', $nom)) {
+            return NULL;
+        }
+        $commun = Contexte_club::fichier_configuration_commun($nom);
+        $resultat = NULL;
+        foreach ($contexte->fichiers_configuration($nom) as $fichier) {
+            $config = NULL;
+            include $fichier;
+            if (!is_array($config)) {
+                continue;
+            }
+            if ($fichier === $commun) {
+                foreach ($contexte->reglages_propres_au_club($nom) as $cle) {
+                    unset($config[$cle]);
+                }
+            }
+            $resultat = array_merge((array) $resultat, $config);
+        }
+        return $resultat;
     }
 
     /**

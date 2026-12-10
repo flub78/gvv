@@ -18,7 +18,7 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./helpers/gvv-config');
-const { snapshotConfigFile, configReadFiles } = require('./helpers/gvvPaths');
+const { snapshotConfigFile, configReadFiles, configWriteFile, isHostedClub } = require('./helpers/gvvPaths');
 
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const CA_USER = { username: 'testca', password: 'password' };
@@ -161,9 +161,13 @@ test.describe('Configuration : Club, Modules, Messagerie', () => {
     await expect(status).toBeVisible();
 
     // Mot de passe enregistré, entre guillemets simples ou doubles.
-    // Le réglage du club, s'il existe, l'emporte sur le réglage commun.
+    // Le réglage du club, s'il existe, l'emporte sur le réglage commun ; en
+    // hébergement commun, le mot de passe n'est lu que chez le club.
+    const emailFiles = isHostedClub()
+      ? [configWriteFile('email')].filter((f) => fs.existsSync(f))
+      : configReadFiles('email');
     let smtpPass = '';
-    for (const emailFile of configReadFiles('email')) {
+    for (const emailFile of emailFiles) {
       const content = fs.readFileSync(emailFile, 'utf8');
       const match = content.match(/^\$config\['smtp_pass'\]\s*=\s*(?:'([^']*)'|"([^"]*)")\s*;/m);
       if (match) smtpPass = match[1] !== undefined ? match[1] : match[2];
