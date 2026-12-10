@@ -241,8 +241,16 @@ if (!function_exists('js_str')) {
 if (!function_exists('is_dev_user')) {
     /**
      * TRUE si l'utilisateur connecté figure dans la liste dev_users (program.php).
+     *
+     * Toujours FALSE pour un club hébergé sur une installation commune : les
+     * fonctions qui agissent sur le serveur y sont absentes, quelle que soit
+     * la configuration du club (EF16).
      */
     function is_dev_user() {
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        if (Contexte_club::actuel()->est_heberge()) {
+            return false;
+        }
         $CI = &get_instance();
         if (!$CI->dx_auth->is_logged_in()) {
             return false;

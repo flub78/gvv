@@ -96,8 +96,6 @@ class Briefing_passager extends Gvv_Controller {
             ? $this->form_submissions_model->get_current_for_subject('vols_decouverte', $vld_id, (int) $target_form['id'])
             : null;
 
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-        $current_user   = $this->session->userdata('DX_username');
 
         // Pre-fill aerodrome default when not yet set on the VLD
         if (empty($vld['aerodrome'])) {
@@ -115,7 +113,7 @@ class Briefing_passager extends Gvv_Controller {
         $this->data['vld_id']          = $vld_id;
         $this->data['briefing']        = $existing;
         $this->data['form_submission'] = $form_submission;
-        $this->data['is_dev_user']     = in_array($current_user, $dev_users);
+        $this->data['is_dev_user']     = is_dev_user();
         $this->data['message']         = '';
         $this->_load_upload_selectors();
 
@@ -314,14 +312,12 @@ class Briefing_passager extends Gvv_Controller {
             $vld = $this->vols_decouverte_model->get_by_id('id', $doc['vld_id']);
         }
 
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-        $current_user   = $this->session->userdata('DX_username');
 
         $this->data['title']        = $this->lang->line('briefing_passager_title');
         $this->data['doc']          = $doc;
         $this->data['vld']          = $vld;
         $this->data['message']      = '';
-        $this->data['is_dev_user']  = in_array($current_user, $dev_users);
+        $this->data['is_dev_user']  = is_dev_user();
 
         load_last_view('briefing_passager/viewView', $this->data);
     }
@@ -345,9 +341,8 @@ class Briefing_passager extends Gvv_Controller {
             return;
         }
 
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
         $current_user   = $this->session->userdata('DX_username');
-        if (!in_array($current_user, $dev_users)) {
+        if (!is_dev_user()) {
             show_error('Accès refusé', 403);
             return;
         }
@@ -415,7 +410,6 @@ class Briefing_passager extends Gvv_Controller {
      * Displays the briefing form of a flight, with $this->data['message'] if any.
      */
     private function _render_upload_form($vld, $vld_id) {
-        $dev_users   = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
         $target_form = $this->forms_model->get_by_public_slug(self::BRIEFING_FORM_SLUG);
 
         $this->data['title']           = $this->lang->line('briefing_passager_upload');
@@ -425,7 +419,7 @@ class Briefing_passager extends Gvv_Controller {
         $this->data['form_submission'] = $target_form
             ? $this->form_submissions_model->get_current_for_subject('vols_decouverte', $vld_id, (int) $target_form['id'])
             : null;
-        $this->data['is_dev_user']     = in_array($this->session->userdata('DX_username'), $dev_users);
+        $this->data['is_dev_user']     = is_dev_user();
         $this->_load_upload_selectors();
         load_last_view('briefing_passager/uploadView', $this->data);
     }

@@ -241,12 +241,6 @@ class Reservation_reminder_test extends MY_Controller
      */
     private function _is_dev_authorized()
     {
-        $username = $this->dx_auth->get_username();
-        $config   = $this->config->item('dev_users');
-        if (empty($config) || empty($username)) {
-            return false;
-        }
-        $dev_users = array_map('trim', explode(',', $config));
-        return in_array($username, $dev_users);
+        return is_dev_user();
     }
 }

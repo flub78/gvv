@@ -1101,7 +1101,7 @@ class Admin extends MY_Controller {
      */
     public function anonymize_all_data() {
         // Check if user is authorized (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -1601,7 +1601,7 @@ class Admin extends MY_Controller {
      */
     public function extract_test_data($silent = false) {
         // Security check: only for authorized user (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -1976,7 +1976,7 @@ class Admin extends MY_Controller {
      */
     public function generate_test_database() {
         // Security check: only for authorized user (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -2248,7 +2248,7 @@ class Admin extends MY_Controller {
      */
     public function generate_initial_schema() {
         // Security check: only for authorized user (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }

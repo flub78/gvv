@@ -610,6 +610,8 @@ Repli `HTTP_HOST` de `compta.php` et `DX_website_name` remplacés par l'adresse 
 - Installeur web refusé dès qu'une racine de données existe.
 - Opérations serveur de portée instance non signalées aux clubs hébergés : leur signalement sera dans la console (lot 4).
 
+**Résultat (2026-12-10).** `is_dev_user()` (helper `views_helper`) est le seul contrôle du statut de développeur : il remplace les copies de dix fichiers (contrôleurs, menu) et répond non pour un club hébergé, quel que soit son `dev_users`. Décision de l'utilisateur : les cinq fonctions réservées au login `fpeignot` (anonymisation, extraction de données de test, génération de base de test et du schéma initial, contrôle des comptes) le restent, avec en plus `is_dev_user()` ; aucun accès n'est élargi. L'installeur web (`install/index.php`, `install/reset.php`) répond 403 dès que `paths.php` existe ; gvv.net, sans `installed.lock`, l'exposait jusque-là. `Operations_serveur::a_signaler()` ne signale rien à un club hébergé ; `php index.php operations` les donne toujours. Tests : `MultiClubsConfigTest::testHostedClub_HasNoDeveloperFunctions`, `OperationsServeurTest::testSignalement_AbsentPourUnClubHeberge` ; dans `MembresFusionTest`, l'assertion sur le texte du code (`config->item('dev_users')`) est retirée avec l'accord de l'utilisateur, le refus d'accès restant vérifié par HTTP (`membres-fusion-smoke.spec.js`).
+
 #### Étape 7 — Tests d'isolation (2 j)
 
 Deux clubs dans une arborescence temporaire, puis sur gvv.net : bases, fichiers, sessions, configuration, restauration et ligne de commande (§5.5).
@@ -717,7 +719,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 3 — base, adresse principale et session par club (2026-12-10)
 - [x] Étape 4 — configuration propre au club (2026-12-10)
 - [x] Étape 5 — adresses produites par GVV (2026-12-10)
-- [ ] Étape 6 — fonctions système, installeur, opérations serveur
+- [x] Étape 6 — fonctions système, installeur, opérations serveur (2026-12-10)
 - [ ] Étape 7 — tests d'isolation
 - [ ] Étape 8 — hébergement commun sur gvv.net
 - [ ] Étape 9 — non-régression, documentation, revue

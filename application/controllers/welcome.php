@@ -86,9 +86,7 @@ class Welcome extends Gvv_Controller {
         }
 
         if ($name === 'dev') {
-            $username = $this->dx_auth->get_username();
-            $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-            if (!in_array($username, $dev_users)) {
+            if (!is_dev_user()) {
                 redirect('welcome');
             }
         }
@@ -256,8 +254,7 @@ class Welcome extends Gvv_Controller {
         ));
 
         // Check if user is authorized for development/test features
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-        $data['is_dev_authorized'] = in_array($data['username'], $dev_users);
+        $data['is_dev_authorized'] = is_dev_user();
 
         // Resolve active section first (needed for payment card filtering)
         $active_section_id = (int) $this->session->userdata('section');

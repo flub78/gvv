@@ -1238,8 +1238,7 @@ class Membre extends Gvv_Controller {
      * @return bool
      */
     private function _is_dev_user() {
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-        return in_array($this->dx_auth->get_username(), $dev_users);
+        return is_dev_user();
     }
 
     /**

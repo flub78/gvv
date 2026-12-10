@@ -33,6 +33,9 @@ class OperationsServeurTest extends TestCase
 
     protected function tearDown(): void
     {
+        if (class_exists('Contexte_club', false)) {
+            Contexte_club::reinitialiser();
+        }
         $this->supprimer($this->racine);
     }
 
@@ -199,5 +202,36 @@ class OperationsServeurTest extends TestCase
             public function annulation(array $c) { return "true"; }
             public function faite(array $c) { return false; }
         }';
+    }
+    /**
+     * Scénario: Les opérations serveur ne sont pas signalées aux administrateurs d'un club hébergé
+     *   Étant donné une opération serveur qui reste à faire
+     *   Quand l'administrateur d'une installation indépendante ouvre GVV
+     *   Alors l'opération lui est signalée
+     *   Mais l'administrateur d'un club hébergé sur une installation commune n'en voit aucune
+     */
+    public function testSignalement_AbsentPourUnClubHeberge()
+    {
+        require_once APPPATH . 'libraries/Resolveur_club.php';
+        $registre = new Operations_serveur(array('contexte' => $this->contexte()));
+
+        Contexte_club::reinitialiser();
+        Contexte_club::installer(Contexte_club::pour_instance(null));
+        $this->assertNotEmpty($registre->a_signaler(188));
+
+        $data_root = $this->racine . '/plateforme';
+        mkdir($data_root . '/clubs/alpha', 0700, true);
+        file_put_contents($data_root . '/clubs/alpha/club_plateforme.php', '<?php return ' . var_export(array(
+            'statut' => 'actif',
+            'adresse_principale' => 'https://alpha.example.org/',
+            'base' => array('hostname' => 'localhost', 'username' => 'u', 'password' => 'p', 'database' => 'd'),
+            'cle_session' => str_repeat('k', 40),
+        ), true) . ';');
+        $resolution = Resolveur_club::resoudre_commande('alpha', array('data_root' => $data_root));
+        Contexte_club::reinitialiser();
+        Contexte_club::installer($resolution['contexte']);
+        $this->assertSame(array(), $registre->a_signaler(188));
+        $this->assertSame(array(), $registre->a_faire_sur_ce_serveur());
+        $this->assertNotEmpty($registre->a_faire(188), 'la commande de l\'opérateur les voit toujours');
     }
 }

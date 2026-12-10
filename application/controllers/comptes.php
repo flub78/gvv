@@ -1960,7 +1960,7 @@ class Comptes extends Gvv_Controller {
      */
     function check() {
         // Check if user is authorized (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -2444,8 +2444,7 @@ class Comptes extends Gvv_Controller {
         if (!$this->user_has_role('club-admin')) {
             show_error('Accès réservé aux administrateurs.', 403);
         }
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-        if (!in_array($this->dx_auth->get_username(), $dev_users)) {
+        if (!is_dev_user()) {
             show_error('Accès réservé aux utilisateurs de développement.', 403);
         }
 
