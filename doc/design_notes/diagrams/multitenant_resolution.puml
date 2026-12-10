@@ -1,12 +1,12 @@
 @startuml multitenant_resolution
 skinparam shadowing false
 start
-if (Racine de données configurée ?) then (non)
-  :Contexte « instance indépendante »\n(emplacements historiques);
+if (Hébergement commun ?\n(racine de données sans club)) then (non)
+  :Contexte « instance indépendante »\n(club de paths.php, ou emplacements historiques);
 else (oui)
   if (Ligne de commande ?) then (oui)
     :Club désigné par GVV_TENANT;
-    if (Club connu et actif ?) then (non)
+    if (Club déclaré sur la plateforme ?) then (non)
       :Erreur, code de retour non nul;
       stop
     endif
@@ -18,7 +18,15 @@ else (oui)
       stop
     endif
     if (Adresse dans la liste blanche ?) then (non)
-      :Page « club inconnu » (404);
+      :Page « adresse inconnue » (404);
+      stop
+    endif
+    if (Index cohérent avec la déclaration du club ?) then (non)
+      :Page « erreur de configuration » (500);
+      stop
+    endif
+    if (Club actif ?) then (non)
+      :Page « service indisponible » (503);
       stop
     endif
     if (Adresse principale du club ?) then (non)

@@ -1,0 +1,259 @@
+<?php
+/**
+ *    GVV Gestion vol à voile
+ *    Copyright (C) 2011  Philippe Boissel & Frédéric Peignot
+ *
+ *    This program is free software: you can redistribute it and/or modify
+ *    it under the terms of the GNU General Public License as published by
+ *    the Free Software Foundation, either version 3 of the License, or
+ *    (at your option) any later version.
+ *
+ *    This program is distributed in the hope that it will be useful,
+ *    but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *    GNU General Public License for more details.
+ *
+ *    You should have received a copy of the GNU General Public License
+ *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * Fichiers de la plateforme en hébergement commun (conception multi-clubs §3) :
+ *  - <data_root>/clubs/<club>/club_plateforme.php : déclaration du club
+ *    (adresses, statut, accès à la base, clé de session), écrite par
+ *    l'opérateur, jamais par le club ;
+ *  - <data_root>/plateforme/adresses.php : index adresse → club, régénéré à
+ *    partir des déclarations, lu par include à chaque requête.
+ *
+ * Chargeable avant CodeIgniter. Voir club_plateforme.example.php.
+ */
+require_once __DIR__ . '/Gvv_storage.php';
+
+class Plateforme_clubs {
+
+    const STATUTS = array('actif', 'desactive');
+
+    /** Longueur minimale de la clé de session d'un club */
+    const CLE_SESSION_MIN = 32;
+
+    /**
+     * Forme normalisée d'une adresse (nom d'hôte, port s'il n'est pas le port
+     * par défaut), ou null si elle n'a pas la forme d'un nom d'hôte.
+     *
+     * @param mixed $hote valeur de l'en-tête Host ou d'une déclaration
+     * @return string|null
+     */
+    public static function normaliser_hote($hote) {
+        if (!is_string($hote)) {
+            return null;
+        }
+        $hote = strtolower(trim($hote));
+        if (!preg_match('/^([a-z0-9](?:[a-z0-9-]{0,62})(?:\.[a-z0-9](?:[a-z0-9-]{0,62}))*)\.?(?::([0-9]{1,5}))?$/', $hote, $m)) {
+            return null;
+        }
+        $nom = $m[1];
+        $port = isset($m[2]) ? $m[2] : '';
+        if ($port === '' || $port === '80' || $port === '443') {
+            return $nom;
+        }
+        return $nom . ':' . $port;
+    }
+
+    /**
+     * Fichier de déclaration d'un club.
+     */
+    public static function fichier_declaration($data_root, $club) {
+        return rtrim($data_root, '/') . '/clubs/' . $club . '/club_plateforme.php';
+    }
+
+    /**
+     * Fichier de l'index des adresses.
+     */
+    public static function fichier_index($data_root) {
+        return rtrim($data_root, '/') . '/plateforme/adresses.php';
+    }
+
+    /**
+     * Vrai si un club est déclaré sur la plateforme.
+     */
+    public static function club_declare($data_root, $club) {
+        return is_string($club) && preg_match(Gvv_storage::CLUB_PATTERN, $club)
+            && is_file(self::fichier_declaration($data_root, $club));
+    }
+
+    /**
+     * Lit et valide la déclaration d'un club.
+     *
+     * @return array statut, adresse_principale, adresses (normalisées, principale
+     *         comprise), base, cle_session
+     * @throws RuntimeException déclaration absente ou invalide
+     */
+    public static function lire_declaration($data_root, $club) {
+        if (!is_string($club) || !preg_match(Gvv_storage::CLUB_PATTERN, $club)) {
+            throw new RuntimeException('identifiant de club invalide');
+        }
+        $fichier = self::fichier_declaration($data_root, $club);
+        if (!is_file($fichier)) {
+            throw new RuntimeException("club $club non déclaré ($fichier absent)");
+        }
+        $d = include $fichier;
+        if (!is_array($d)) {
+            throw new RuntimeException("$fichier doit renvoyer un tableau");
+        }
+        $erreurs = self::erreurs_declaration($d);
+        if ($erreurs) {
+            throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
+        }
+        $principale = self::hote_de_l_adresse($d['adresse_principale']);
+        $adresses = array($principale);
+        foreach (isset($d['adresses_secondaires']) ? $d['adresses_secondaires'] : array() as $a) {
+            $n = self::normaliser_hote($a);
+            if (!in_array($n, $adresses, true)) {
+                $adresses[] = $n;
+            }
+        }
+        return array(
+            'statut' => $d['statut'],
+            'adresse_principale' => $d['adresse_principale'],
+            'adresses' => $adresses,
+            'base' => array(
+                'hostname' => $d['base']['hostname'],
+                'username' => $d['base']['username'],
+                'password' => $d['base']['password'],
+                'database' => $d['base']['database'],
+            ),
+            'cle_session' => $d['cle_session'],
+        );
+    }
+
+    /**
+     * Nom d'hôte normalisé de l'adresse principale (URL complète).
+     *
+     * @return string|null
+     */
+    public static function hote_de_l_adresse($url) {
+        $p = is_string($url) ? parse_url($url) : false;
+        if (!$p || empty($p['host'])) {
+            return null;
+        }
+        return self::normaliser_hote($p['host'] . (isset($p['port']) ? ':' . $p['port'] : ''));
+    }
+
+    /**
+     * Erreurs d'une déclaration de club (liste vide si elle est valide).
+     *
+     * @return string[]
+     */
+    public static function erreurs_declaration(array $d) {
+        $e = array();
+        if (!isset($d['statut']) || !in_array($d['statut'], self::STATUTS, true)) {
+            $e[] = 'statut doit valoir ' . implode(' ou ', self::STATUTS);
+        }
+        $url = isset($d['adresse_principale']) ? $d['adresse_principale'] : null;
+        $p = is_string($url) ? parse_url($url) : false;
+        if (!$p || !isset($p['scheme']) || !in_array($p['scheme'], array('http', 'https'), true)
+            || self::hote_de_l_adresse($url) === null
+            || isset($p['query']) || isset($p['fragment']) || isset($p['user'])
+            || substr($url, -1) !== '/') {
+            $e[] = 'adresse_principale doit être une adresse http(s) complète terminée par /';
+        }
+        if (isset($d['adresses_secondaires'])) {
+            if (!is_array($d['adresses_secondaires'])) {
+                $e[] = 'adresses_secondaires doit être une liste de noms d\'hôte';
+            } else {
+                foreach ($d['adresses_secondaires'] as $a) {
+                    if (self::normaliser_hote($a) === null) {
+                        $e[] = 'adresse secondaire invalide : ' . (is_string($a) ? $a : gettype($a));
+                    }
+                }
+            }
+        }
+        if (!isset($d['base']) || !is_array($d['base'])) {
+            $e[] = 'base doit donner hostname, username, password et database';
+        } else {
+            foreach (array('hostname', 'username', 'password', 'database') as $cle) {
+                if (!isset($d['base'][$cle]) || !is_string($d['base'][$cle])
+                    || ($cle !== 'password' && $d['base'][$cle] === '')) {
+                    $e[] = "base.$cle manquant";
+                }
+            }
+        }
+        if (!isset($d['cle_session']) || !is_string($d['cle_session'])
+            || strlen($d['cle_session']) < self::CLE_SESSION_MIN) {
+            $e[] = 'cle_session doit compter au moins ' . self::CLE_SESSION_MIN . ' caractères';
+        }
+        return $e;
+    }
+
+    /**
+     * Lit l'index des adresses.
+     *
+     * @return array adresse normalisée => identifiant du club
+     * @throws RuntimeException index absent ou invalide
+     */
+    public static function lire_index($data_root) {
+        $fichier = self::fichier_index($data_root);
+        if (!is_file($fichier)) {
+            throw new RuntimeException("index des adresses absent ($fichier)");
+        }
+        $index = include $fichier;
+        if (!is_array($index)) {
+            throw new RuntimeException("$fichier doit renvoyer un tableau");
+        }
+        return $index;
+    }
+
+    /**
+     * Construit l'index à partir des clubs déclarés.
+     *
+     * @return array index (adresse => club) et erreurs (liste) ; l'index ne
+     *         doit pas être écrit s'il y a des erreurs
+     */
+    public static function construire_index($data_root) {
+        $index = array();
+        $erreurs = array();
+        $clubs = glob(rtrim($data_root, '/') . '/clubs/*/club_plateforme.php') ?: array();
+        sort($clubs);
+        foreach ($clubs as $fichier) {
+            $club = basename(dirname($fichier));
+            try {
+                $d = self::lire_declaration($data_root, $club);
+            } catch (RuntimeException $ex) {
+                $erreurs[] = "$club : " . $ex->getMessage();
+                continue;
+            }
+            foreach ($d['adresses'] as $adresse) {
+                if (isset($index[$adresse]) && $index[$adresse] !== $club) {
+                    $erreurs[] = "l'adresse $adresse est revendiquée par {$index[$adresse]} et par $club";
+                    continue;
+                }
+                $index[$adresse] = $club;
+            }
+        }
+        ksort($index);
+        return array('index' => $index, 'erreurs' => $erreurs);
+    }
+
+    /**
+     * Écrit l'index de façon atomique et vide l'OPcache du fichier.
+     *
+     * @throws RuntimeException écriture impossible
+     */
+    public static function ecrire_index($data_root, array $index) {
+        $fichier = self::fichier_index($data_root);
+        $dir = dirname($fichier);
+        if (!is_dir($dir) && !@mkdir($dir, 02770, true) && !is_dir($dir)) {
+            throw new RuntimeException("impossible de créer $dir");
+        }
+        $contenu = "<?php\n// Index des adresses des clubs. Fichier généré : ne pas modifier,\n"
+            . "// relancer bin/gvv_index_adresses.php après avoir changé un club_plateforme.php.\n"
+            . 'return ' . var_export($index, true) . ";\n";
+        $tmp = $fichier . '.tmp' . getmypid();
+        if (@file_put_contents($tmp, $contenu) === false || !@rename($tmp, $fichier)) {
+            @unlink($tmp);
+            throw new RuntimeException("impossible d'écrire $fichier");
+        }
+        @chmod($fichier, 0640);
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($fichier, true);
+        }
+    }
+}
