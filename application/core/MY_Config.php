@@ -52,7 +52,19 @@ class MY_Config extends CI_Config {
             return parent::load($file, $use_sections, $fail_gracefully);
         }
         $file = ($file == '') ? 'config' : str_replace('.php', '', $file);
+        $deja_charges = count($this->is_loaded);
         $charge = parent::load($file, $use_sections, TRUE);
+        if (count($this->is_loaded) > $deja_charges) {
+            // Fichier commun lu à l'instant : il ne donne jamais les réglages
+            // propres au club (identifiants d'envoi…), ceux d'un autre club
+            foreach ($contexte->reglages_propres_au_club($file) as $cle) {
+                if ($use_sections === TRUE) {
+                    unset($this->config[$file][$cle]);
+                } else {
+                    unset($this->config[$cle]);
+                }
+            }
+        }
 
         $fichier = $contexte->repertoire_club() . 'config/' . $file . '.php';
         if (preg_match('/^[a-z0-9_]+$/', $file) && is_file($fichier)) {

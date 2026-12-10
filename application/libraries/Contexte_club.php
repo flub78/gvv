@@ -39,6 +39,16 @@ class Contexte_club {
     const INSTANCE = 'instance';
     const CLUB = 'club';
 
+    /**
+     * Réglages propres au club, par fichier de configuration : en hébergement
+     * commun, jamais lus dans le fichier commun, qui les donnerait à tous les
+     * clubs (conception §5, EF15).
+     */
+    const REGLAGES_PROPRES_AU_CLUB = array(
+        'email'   => array('smtp_user', 'smtp_pass'),
+        'program' => array('brevo_sms_api_key', 'brevo_sms_sender'),
+    );
+
     /** @var Contexte_club|null contexte installé */
     private static $actuel = null;
 
@@ -188,7 +198,7 @@ class Contexte_club {
      */
     public function fichiers_configuration($nom) {
         $fichiers = array();
-        foreach (array(self::fichier_commun($nom), $this->fichier_du_club($nom)) as $f) {
+        foreach (array(self::fichier_configuration_commun($nom), $this->fichier_du_club($nom)) as $f) {
             if ($f !== null && is_file($f)) {
                 $fichiers[] = $f;
             }
@@ -206,9 +216,23 @@ class Contexte_club {
      */
     public function fichier_configuration_a_ecrire($nom) {
         if (!$this->est_heberge()) {
-            return self::fichier_commun($nom);
+            return self::fichier_configuration_commun($nom);
         }
         return Gvv_storage::chemin('config', self::valider_nom($nom) . '.php');
+    }
+
+    /**
+     * Réglages d'un fichier de configuration que le fichier commun ne donne
+     * pas au club : ceux de REGLAGES_PROPRES_AU_CLUB en hébergement commun,
+     * aucun en instance.
+     *
+     * @return string[]
+     */
+    public function reglages_propres_au_club($nom) {
+        if (!$this->est_heberge() || !isset(self::REGLAGES_PROPRES_AU_CLUB[$nom])) {
+            return array();
+        }
+        return self::REGLAGES_PROPRES_AU_CLUB[$nom];
     }
 
     /**
@@ -230,7 +254,13 @@ class Contexte_club {
         return $this->repertoire_club() . 'config/' . self::valider_nom($nom) . '.php';
     }
 
-    private static function fichier_commun($nom) {
+    /**
+     * Fichier commun à tous les clubs : application/config/<nom>.php.
+     *
+     * @param string $nom nom du fichier, sans .php
+     * @return string
+     */
+    public static function fichier_configuration_commun($nom) {
         return Gvv_storage::racine_code() . '/application/config/' . self::valider_nom($nom) . '.php';
     }
 

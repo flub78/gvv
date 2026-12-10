@@ -285,6 +285,31 @@ test.describe('Isolation entre deux clubs hébergés', () => {
   });
 
   /**
+   * Scénario: Un club hébergé n'envoie qu'avec son propre compte d'envoi
+   *   Étant donné un club qui a réglé son compte d'envoi d'e-mails
+   *   Et un autre club, sur le même serveur, qui ne l'a pas réglé
+   *   Quand l'administrateur de chaque club ouvre ses réglages de messagerie
+   *   Alors le premier club voit son compte d'envoi réglé
+   *   Mais l'autre club voit qu'il n'en a pas, au lieu de recevoir celui du premier
+   *   Et chacun peut régler lui-même son compte d'envoi de SMS
+   */
+  test("a hosted club only sends with its own sending account", async ({ page }) => {
+    const reglageClub = (club) => fs.existsSync(path.join(club.configDir, 'email.php'))
+      && /smtp_pass/.test(fs.readFileSync(path.join(club.configDir, 'email.php'), 'utf8'));
+    test.skip(!reglageClub(P.a) || reglageClub(P.b),
+      "il faut un premier club avec son compte d'envoi et un second sans");
+
+    for (const [club, regle] of [[P.a, true], [P.b, false]]) {
+      await login(page, club);
+      await page.goto(club.url + '/index.php/parametres/index/messagerie');
+      const statut = page.locator('[data-param="smtp_pass"] .secret-status');
+      await expect(statut).toHaveClass(regle ? /bg-success/ : /bg-secondary/);
+      await expect(page.locator('#f-brevo_sms_api_key')).toBeVisible();
+      await expect(page.locator('#f-brevo_sms_sender')).toBeVisible();
+    }
+  });
+
+  /**
    * Scénario: Une restauration ne modifie que le club qui la fait
    *   Étant donné deux clubs hébergés sur le même serveur
    *   Et une sauvegarde faite par l'un d'eux
