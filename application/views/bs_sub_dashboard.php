@@ -1301,6 +1301,14 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
     </div>
     <?php endif; ?>
 
+    <?php if (!empty($corrections_club)): ?>
+    <!-- Club hébergé : corrections des données du club, sans tableau de bord Développement (EF16) -->
+    <h5 class="mt-4 mb-3" id="corrections-club"><?= $this->lang->line('db_h5_corrections_club') ?></h5>
+    <div class="row g-2">
+        <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('fusion', 'renommer', 'decloture', 'dates_gel'))); ?>
+    </div>
+    <?php endif; ?>
+
     <?php elseif ($dashboard_section === 'admin_sys'): ?>
     <!-- ================================================================
          Section Administration Système
@@ -1648,23 +1656,7 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
             <h6 class="text-muted mb-2"><i class="fas fa-wrench"></i> <?= $this->lang->line('db_sub_dev_tools') ?></h6>
         </div>
 
-        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-            <div class="sub-card text-center border-danger">
-                <i class="fas fa-unlock text-danger"></i>
-                <div class="card-title"><?= $this->lang->line('db_card_decloture') ?></div>
-                <div class="card-text text-muted"><?= $this->lang->line('db_desc_decloture') ?></div>
-                <a href="<?= controller_url('comptes/decloture') ?>" class="btn btn-danger btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
-            </div>
-        </div>
-
-        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-            <div class="sub-card text-center border-danger">
-                <i class="fas fa-calendar-alt text-danger"></i>
-                <div class="card-title"><?= $this->lang->line('db_card_freeze_date_edit') ?></div>
-                <div class="card-text text-muted"><?= $this->lang->line('db_desc_freeze_date_edit') ?></div>
-                <a href="<?= controller_url('dates_gel/page') ?>" class="btn btn-danger btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
-            </div>
-        </div>
+        <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('decloture', 'dates_gel'))); ?>
 
         <div class="col-6 col-md-4 col-lg-3 col-xl-2">
             <div class="sub-card text-center border-success">
@@ -1687,23 +1679,7 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('db_sub_dev_tools')); ?>
         <?php endif; ?>
 
-        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-            <div class="sub-card text-center border-danger">
-                <i class="fas fa-code-branch text-danger"></i>
-                <div class="card-title"><?= $this->lang->line('db_card_fusion_membres') ?></div>
-                <div class="card-text text-muted"><?= $this->lang->line('db_desc_fusion_membres') ?></div>
-                <a href="<?= controller_url('membres_fusion') ?>" class="btn btn-danger btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
-            </div>
-        </div>
-
-        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-            <div class="sub-card text-center border-primary">
-                <i class="fas fa-wrench text-primary"></i>
-                <div class="card-title"><?= $this->lang->line('db_card_rename_member') ?></div>
-                <div class="card-text text-muted"><?= $this->lang->line('db_desc_rename_member') ?></div>
-                <a href="<?= controller_url('membres/renommer') ?>" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
-            </div>
-        </div>
+        <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('fusion', 'renommer'))); ?>
 
         <div class="col-12 mt-3">
             <h6 class="text-muted mb-2"><i class="fas fa-database"></i> <?= $this->lang->line('db_sub_db_consistency') ?></h6>

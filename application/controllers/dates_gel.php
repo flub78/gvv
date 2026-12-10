@@ -26,8 +26,9 @@ class Dates_gel extends Gvv_Controller {
             show_error('Accès réservé aux administrateurs.', 403);
         }
 
-        if (!is_dev_user()) {
-            show_error('Accès réservé aux utilisateurs de développement.', 403);
+        // Correction des données du club (EF16)
+        if (!peut_corriger_donnees_club()) {
+            show_error('Accès réservé aux personnes autorisées à corriger les données du club.', 403);
         }
     }
 

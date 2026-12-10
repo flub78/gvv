@@ -2433,19 +2433,21 @@ class Comptes extends Gvv_Controller {
     }
 
     /**
-     * Décloture de l'exercice courant — réservée aux dev_users + admins.
+     * Décloture de l'exercice courant — réservée aux administrateurs autorisés
+     * à corriger les données du club (développeurs en instance, EF16).
      *
      * Affiche la date de gel courante et les écritures de clôture associées,
      * puis sur confirmation supprime ces écritures et retire l'enregistrement
      * de clôture, ce qui recule effectivement la date de gel d'un an.
      */
     function decloture() {
-        // Accès réservé aux admins qui sont dans dev_users
+        // Accès réservé aux administrateurs
         if (!$this->user_has_role('club-admin')) {
             show_error('Accès réservé aux administrateurs.', 403);
         }
-        if (!is_dev_user()) {
-            show_error('Accès réservé aux utilisateurs de développement.', 403);
+        // Correction des données du club (EF16)
+        if (!peut_corriger_donnees_club()) {
+            show_error('Accès réservé aux personnes autorisées à corriger les données du club.', 403);
         }
 
         $section = $this->gvv_model->section();

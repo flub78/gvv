@@ -45,6 +45,7 @@ $lang['db_sub_organisation']     = "Organisatie";
 $lang['db_sub_doc_management']   = "Documentbeheer";
 $lang['db_sub_tests']            = "Tests";
 $lang['db_sub_dev_tools']        = "Ontwikkeltools";
+$lang['db_h5_corrections_club']   = "Correcties van clubgegevens";
 $lang['db_sub_db_consistency']   = "Databaseconsistentie";
 
 // ─── h5 koppen ────────────────────────────────────────────────────────────────

@@ -255,6 +255,9 @@ class Welcome extends Gvv_Controller {
 
         // Check if user is authorized for development/test features
         $data['is_dev_authorized'] = is_dev_user();
+        // Club hébergé : les corrections des données du club, réservées aux
+        // développeurs en instance, sont présentées à l'administrateur du club (EF16)
+        $data['corrections_club'] = Contexte_club::actuel()->est_heberge() && peut_corriger_donnees_club();
 
         // Resolve active section first (needed for payment card filtering)
         $active_section_id = (int) $this->session->userdata('section');

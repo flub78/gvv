@@ -120,6 +120,35 @@ function isDataRootMode() {
 }
 
 /**
+ * Hébergement commun : index des adresses (adresse → club) de la plateforme,
+ * ou null hors hébergement commun.
+ */
+function platformIndex() {
+  const p = readPointer();
+  return p && p.hosted ? includePhp(path.join(p.data_root, 'plateforme/adresses.php')) : null;
+}
+
+/**
+ * Hébergement commun : chemin absolu dans le répertoire d'un club nommé, pour
+ * les tests qui comparent deux clubs (déclaration, config, fichiers par type).
+ * @param {string} club identifiant du club
+ * @param {...string} parts chemin relatif au répertoire du club
+ */
+function hostedClubPath(club, ...parts) {
+  const p = readPointer();
+  if (!p || !p.hosted) {
+    throw new Error('hostedClubPath: pas d\'hébergement commun');
+  }
+  return path.join(p.data_root, 'clubs', club, ...parts);
+}
+
+/** Vrai si le club testé est servi par un hébergement commun (paths.php sans club) */
+function isHostedClub() {
+  const p = readPointer();
+  return !!(p && p.hosted);
+}
+
+/**
  * Fichier de configuration que GVV écrit (page Configuration…) : celui de
  * application/config, ou celui du club en hébergement commun.
  * @param {string} name nom sans .php (club, email, program…)
@@ -161,5 +190,5 @@ function snapshotConfigFile(name) {
 
 module.exports = {
   GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode,
-  configWriteFile, configReadFiles, snapshotConfigFile,
+  configWriteFile, configReadFiles, snapshotConfigFile, isHostedClub, platformIndex, hostedClubPath, includePhp,
 };
