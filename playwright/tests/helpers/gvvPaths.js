@@ -51,6 +51,7 @@ function readPointer() {
     pointer = fs.existsSync(file) ? includePhp(file) : null;
     if (pointer && !pointer.club) {
       pointer.club = hostedClub(pointer.data_root);
+      pointer.hosted = true;
     }
   }
   return pointer;
@@ -118,4 +119,47 @@ function isDataRootMode() {
   return readPointer() !== null;
 }
 
-module.exports = { GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode };
+/**
+ * Fichier de configuration que GVV écrit (page Configuration…) : celui de
+ * application/config, ou celui du club en hébergement commun.
+ * @param {string} name nom sans .php (club, email, program…)
+ */
+function configWriteFile(name) {
+  const p = readPointer();
+  return p && p.hosted
+    ? path.join(p.data_root, 'clubs', p.club, 'config', name + '.php')
+    : path.join(GVV_ROOT, 'application/config', name + '.php');
+}
+
+/**
+ * Fichiers de configuration que GVV lit, dans l'ordre : le fichier commun,
+ * puis celui du club en hébergement commun, dont les valeurs l'emportent.
+ * Seuls les fichiers existants sont rendus.
+ * @param {string} name nom sans .php
+ */
+function configReadFiles(name) {
+  const files = [path.join(GVV_ROOT, 'application/config', name + '.php'), configWriteFile(name)];
+  return [...new Set(files)].filter((f) => fs.existsSync(f));
+}
+
+/**
+ * Mémorise un fichier de configuration écrit par GVV ; la fonction renvoyée
+ * le remet à l'identique, ou le supprime s'il n'existait pas.
+ * @param {string} name nom sans .php
+ */
+function snapshotConfigFile(name) {
+  const file = configWriteFile(name);
+  const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
+  return () => {
+    if (before === null) {
+      fs.rmSync(file, { force: true });
+    } else {
+      fs.writeFileSync(file, before);
+    }
+  };
+}
+
+module.exports = {
+  GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode,
+  configWriteFile, configReadFiles, snapshotConfigFile,
+};

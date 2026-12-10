@@ -14,9 +14,10 @@
 |   php bin/gvv_index_adresses.php
 |
 | En ligne de commande, le club est désigné par la variable GVV_TENANT :
-|   GVV_TENANT=<club> php index.php migrate
+|   GVV_TENANT=<club> php index.php paths backups
 |
-| Voir doc/design_notes/multitenant_design.md §3 et §4.
+| Voir doc/devops/hebergement_multi_clubs.md (exploitation) et
+| doc/design_notes/multitenant_design.md §3 et §4.
 */
 return array(
     // actif, ou desactive : le club est alors indisponible sur le web

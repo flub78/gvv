@@ -17,14 +17,18 @@
 
 const { test, expect } = require('@playwright/test');
 const fs   = require('fs');
-const path = require('path');
+const { configReadFiles } = require('./helpers/gvvPaths');
 
+/** Secret du planificateur, tel que GVV le lit (réglage du club prioritaire) */
 function readSchedulerSecret() {
-  const configPath = path.resolve(__dirname, '../../application/config/program.php');
-  const content = fs.readFileSync(configPath, 'utf8');
-  const match = content.match(/\$config\['reservation_scheduler_secret'\]\s*=\s*'([^']+)'/);
-  if (!match) throw new Error('reservation_scheduler_secret not found in program.php');
-  return match[1];
+  let secret = null;
+  for (const configPath of configReadFiles('program')) {
+    const content = fs.readFileSync(configPath, 'utf8');
+    const match = content.match(/\$config\['reservation_scheduler_secret'\]\s*=\s*'([^']+)'/);
+    if (match) secret = match[1];
+  }
+  if (!secret) throw new Error('reservation_scheduler_secret not found in program.php');
+  return secret;
 }
 
 const SCHEDULER_SECRET = readSchedulerSecret();
