@@ -265,12 +265,19 @@ class Parametres_store {
             return $result;
         }
 
-        $file = $this->_file_path($def['store']);
-        if (!array_key_exists($file, $this->files)) {
-            $this->files[$file] = is_file($file) ? file_get_contents($file) : NULL;
+        // Fichier commun, puis celui du club en hébergement commun : la
+        // dernière valeur trouvée l'emporte.
+        $value = NULL;
+        foreach ($this->_file_paths_read($def['store']) as $file) {
+            if (!array_key_exists($file, $this->files)) {
+                $this->files[$file] = is_file($file) ? file_get_contents($file) : NULL;
+            }
+            $read = ($this->files[$file] === NULL) ? NULL
+                : $this->CI->config_file_writer->read_content($this->files[$file], $key, NULL);
+            if ($read !== NULL) {
+                $value = $read;
+            }
         }
-        $value = ($this->files[$file] === NULL) ? NULL
-            : $this->CI->config_file_writer->read_content($this->files[$file], $key, NULL);
         if ($value !== NULL) {
             $result['value'] = $value;
             $result['is_default'] = FALSE;
@@ -451,7 +458,7 @@ class Parametres_store {
                 return $this->_error('parametres_err_db');
             }
         } else {
-            $file = $this->_file_path($def['store']);
+            $file = $this->_file_path_write($def['store']);
             $writer = $this->CI->config_file_writer;
             if (!$writer->create($file) || !$writer->write($file, $key, $stored)) {
                 return $this->_error('parametres_err_file_' . $writer->error,
@@ -654,9 +661,22 @@ class Parametres_store {
         return trim($value);
     }
 
-    private function _file_path($store) {
-        $name = substr($store, strlen('file:'));
-        return APPPATH . 'config/' . basename($name) . '.php';
+    /**
+     * Fichiers où lire un paramètre stocké dans un fichier, dans l'ordre :
+     * le fichier commun, puis celui du club en hébergement commun.
+     */
+    private function _file_paths_read($store) {
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        return Contexte_club::actuel()->fichiers_configuration(basename(substr($store, strlen('file:'))));
+    }
+
+    /**
+     * Fichier où écrire : celui du club en hébergement commun (EF12), le
+     * fichier de application/config/ en instance.
+     */
+    private function _file_path_write($store) {
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        return Contexte_club::actuel()->fichier_configuration_a_ecrire(basename(substr($store, strlen('file:'))));
     }
 
     private function _db_row($key, $lang) {

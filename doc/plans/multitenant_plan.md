@@ -596,6 +596,8 @@ Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectur
 - Paiement en ligne : clé de chiffrement HelloAsso lue dans `clubs/<club>/config/helloasso_crypto.php`, `GVV_HELLOASSO_CRYPTO_KEY` ignorée en hébergement commun ; identifiants et adresses déjà propres au club (base, `base_url`). L'essai `payments.php` et ses variables `HELLOASSO_*` / `APP_URL` restent réservés aux instances (étape 6).
 - Instance : aucun changement, `application/config/` reste le répertoire de configuration.
 
+**Résultat (2026-12-10).** Au lieu du premier fichier trouvé, le fichier du club complète et remplace clé par clé le fichier commun (`MY_Config::load()`) : une écriture ne crée dans le répertoire du club que les clés modifiées, et une clé ajoutée à un fichier commun suivi par git (`facturation.php`) vaut pour tous les clubs ; conception §5 mise à jour. Le contexte donne les fichiers à lire, le fichier à écrire et le fichier d'une clé (sans repli sur le fichier commun). Branchés : `Parametres_store` (page Configuration), `Newsletter_mailer`, `Secret_box`, clé HelloAsso (`GVV_HELLOASSO_CRYPTO_KEY` lue en instance seulement), jeton de `GoogleCal` et verrou de maintenance (`admin::ajax_toggle_locked`), ces deux derniers par `Config_file_writer`. Tests : `MultiClubsConfigTest` complété, garde-fou `MultiClubsConfigAccessTest` (chemins de `application/config/` écrits en dur, liste fermée d'exceptions : `database.php` commun) ; suites complètes et Playwright (Configuration, paiement en ligne, Agenda, newsletter) en instance.
+
 #### Étape 5 — Adresses produites par GVV (0,5 j)
 
 Repli `HTTP_HOST` de `compta.php` et `DX_website_name` remplacés par l'adresse principale du contexte ; autres cas trouvés à l'étape 0.
@@ -711,7 +713,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 1 — contexte de club et résolveur, `GVV_TENANT` (2026-12-10)
 - [x] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses (2026-12-10)
 - [x] Étape 3 — base, adresse principale et session par club (2026-12-10)
-- [ ] Étape 4 — configuration propre au club
+- [x] Étape 4 — configuration propre au club (2026-12-10)
 - [ ] Étape 5 — adresses produites par GVV
 - [ ] Étape 6 — fonctions système, installeur, opérations serveur
 - [ ] Étape 7 — tests d'isolation
