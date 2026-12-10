@@ -624,7 +624,7 @@ Repli `HTTP_HOST` de `compta.php` et `DX_website_name` remplacés par l'adresse 
 
 Deux clubs dans une arborescence temporaire, puis sur gvv.net : bases, fichiers, sessions, configuration, restauration et ligne de commande (§5.5).
 
-**Résultat (2026-12-10).** Arborescence temporaire : `ResolveurClubTest`, `MultiClubsConfigTest` (étapes 1 à 6). Sur gvv.net, entre les clubs `gvvnet` et `essai` : `multi-clubs-isolation.spec.js` (Playwright), ignoré hors d'un hébergement commun à deux clubs. Il établit qu'une adresse inconnue est refusée sans donnée ; que chaque club ne voit que les membres de sa base et que le compte MySQL d'un club n'a aucun droit sur l'autre base ; qu'un cookie de session copié d'un club à l'autre n'ouvre rien ; qu'un réglage modifié par un club ne change ni l'autre club ni les réglages communs ; qu'un club hébergé refuse les outils de développeur et l'onglet Système même si sa liste de développeurs l'inscrit ; qu'une sauvegarde est rangée chez le club qui la fait et que sa restauration ne modifie que ce club ; qu'une image publique d'un club n'est pas servie par l'autre, chemin détourné compris. Le test crée ses témoins et remet fichiers et bases dans leur état. Constat : en hébergement commun, l'onglet Système n'est accessible à personne dans un club, conformément à EF16 ; la liste des développeurs d'un club n'a plus d'effet. Reste de §5.5 : le paiement HelloAsso en bac à sable sur chaque club, qui demande un compte bac à sable par club (étape 10).
+**Résultat (2026-12-10).** Arborescence temporaire : `ResolveurClubTest`, `MultiClubsConfigTest` (étapes 1 à 6). Sur gvv.net, entre les clubs `gvvnet` et `essai` : `multi-clubs-isolation.spec.js` (Playwright), ignoré hors d'un hébergement commun à deux clubs. Il établit qu'une adresse inconnue est refusée sans donnée ; que chaque club ne voit que les membres de sa base et que le compte MySQL d'un club n'a aucun droit sur l'autre base ; qu'un cookie de session copié d'un club à l'autre n'ouvre rien ; qu'un réglage modifié par un club ne change ni l'autre club ni les réglages communs ; qu'un club hébergé refuse les outils de développeur et l'onglet Système même si sa liste de développeurs l'inscrit ; qu'une sauvegarde est rangée chez le club qui la fait et que sa restauration ne modifie que ce club ; qu'une image publique d'un club n'est pas servie par l'autre, chemin détourné compris. Le test crée ses témoins et remet fichiers et bases dans leur état. Constat : en hébergement commun, l'onglet Système n'est accessible à personne dans un club, conformément à EF16 ; la liste des développeurs d'un club n'a plus d'effet. Le paiement HelloAsso en bac à sable sur chaque club (§5.5) n'est pas joué, par décision du 2026-12-10 : il demanderait un compte bac à sable par club ; l'isolation de ses identifiants et de sa clé reste établie par `MultiClubsConfigTest` et les tests du modèle de paiement.
 
 #### Étape 9 — Hébergement commun sur gvv.net (1 j)
 
@@ -644,7 +644,7 @@ Suite complète en instance (arborescence temporaire) et en hébergement commun 
 | Fichiers | un fichier d'un club n'est pas accessible depuis l'autre, ni par une route de GVV ni par une référence forgée |
 | Sessions | une session d'un club n'ouvre rien sur l'autre, cookie copié compris |
 | Configuration | une modification de configuration sur un club ne change rien sur l'autre ; un secret d'un club n'est pas lisible par l'autre |
-| Paiement en ligne | un paiement HelloAsso (bac à sable) lancé sur chaque club utilise les identifiants de ce club, revient à son adresse, et son webhook ne met à jour que ce club ; la clé de chiffrement d'un club ne déchiffre pas les secrets de l'autre |
+| Paiement en ligne (non joué, décision du 2026-12-10) | un paiement HelloAsso (bac à sable) lancé sur chaque club utilise les identifiants de ce club, revient à son adresse, et son webhook ne met à jour que ce club ; la clé de chiffrement d'un club ne déchiffre pas les secrets de l'autre |
 | Restauration | une sauvegarde restaurée sur un club, même provenant de l'autre, ne modifie que ce club |
 | Fonctions système | absentes d'un club hébergé même si son `dev_users` les accorde ; présentes en instance |
 | Secrets et connexion | le mot de passe d'une base n'apparaît ni dans une ligne de commande lancée par GVV ni dans un journal ; aucune page protégée n'est servie sans connexion |
@@ -732,7 +732,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 5 — adresses produites par GVV (2026-12-10)
 - [x] Étape 6 — fonctions système, installeur, opérations serveur (2026-12-10)
 - [x] Étape 7 — durcissement : mot de passe de la base hors des lignes de commande, contrôle de connexion sans contournement (2026-12-10)
-- [x] Étape 8 — tests d'isolation (2026-12-10 ; paiement en bac à sable reporté à l'étape 10)
+- [x] Étape 8 — tests d'isolation (2026-12-10)
 - [ ] Étape 9 — hébergement commun sur gvv.net
 - [ ] Étape 10 — non-régression, documentation, revue
 
