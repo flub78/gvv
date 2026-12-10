@@ -67,7 +67,10 @@ class ParametresStoreTest extends TransactionalTestCase
         $this->CI->config_file_writer = new Config_file_writer();
         $this->store = new Parametres_store(array('registry' => $this->registry, 'tabs' => $this->tabs));
         $this->store->set_rank(2);
-        $this->tmp_config = APPPATH . 'config/phpunit_parametres.php';
+        // Fichier écrit là où GVV écrit la configuration : application/config
+        // en instance, répertoire du club en hébergement commun
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        $this->tmp_config = Contexte_club::actuel()->fichier_configuration_a_ecrire('phpunit_parametres');
     }
 
     protected function tearDown(): void
