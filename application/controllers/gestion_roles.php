@@ -23,9 +23,7 @@ class Gestion_roles extends MY_Controller {
         $this->lang->load('gvv');
         $this->session->set_userdata('requested_url', current_url());
 
-        if (getenv('TEST') != '1') {
-            $this->dx_auth->check_login();
-        }
+        $this->dx_auth->check_login();
 
         // Load early for the global CA check below
         $this->load->library('Gvv_Authorization');

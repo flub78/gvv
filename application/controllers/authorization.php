@@ -50,9 +50,7 @@ class Authorization extends MY_Controller {
         $this->load->library('DX_Auth');
         $this->lang->load('gvv');
 
-        if (getenv('TEST') != '1') {
-            $this->dx_auth->check_login();
-        }
+        $this->dx_auth->check_login();
 
         $this->require_roles(['club-admin']);
 
