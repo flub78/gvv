@@ -587,6 +587,8 @@ Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectur
 - Sessions dans la base du club ; `cookie_domain` vide imposé en hébergement commun (EF11).
 - Une session ouverte sur un club n'est pas reconnue sur un autre, y compris avec le cookie copié (clé et base différentes).
 
+**Résultat (2026-12-10).** `MY_Config` : en hébergement commun, `base_url` (adresse principale), `encryption_key` (clé de session du club), `cookie_domain` vide et sessions en base viennent du contexte ; le répertoire du club passe en tête des chemins de configuration (lecture, étape 4). `MY_Loader::database()` : serveur, compte et base du club, réglages communs de `database.php` ; un groupe nommé (import OpenFlyers) est refusé. Les sauvegardes et restaurations prennent leurs identifiants dans la connexion ouverte, donc ceux du club. Modèles `config.example.php` et `database.example.php` commentés. En instance, rien ne change (suites complètes, connexion et service des fichiers par Playwright). Tests : `MultiClubsConfigTest` (suite enhanced). La vérification de bout en bout (session d'un club refusée sur l'autre) se fait aux étapes 7 et 8, avec deux bases réelles.
+
 #### Étape 4 — Configuration propre au club (2 j)
 
 - Fichiers de configuration du club lus dans `clubs/<club>/config/` en priorité, puis dans `application/config/` (conception §5), pour le chargement de CodeIgniter comme pour les accès directs, par un point unique.
@@ -708,7 +710,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 0 — cadrage, décisions (§5.2), inventaire des accès à la configuration et des adresses (2026-12-10)
 - [x] Étape 1 — contexte de club et résolveur, `GVV_TENANT` (2026-12-10)
 - [x] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses (2026-12-10)
-- [ ] Étape 3 — base, adresse principale et session par club
+- [x] Étape 3 — base, adresse principale et session par club (2026-12-10)
 - [ ] Étape 4 — configuration propre au club
 - [ ] Étape 5 — adresses produites par GVV
 - [ ] Étape 6 — fonctions système, installeur, opérations serveur
