@@ -626,7 +626,7 @@ Deux clubs dans une arborescence temporaire, puis sur gvv.net : bases, fichiers,
 
 #### Étape 9 — Hébergement commun sur gvv.net (1 j)
 
-Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club d'essai avec sa base et son utilisateur MySQL ; `paths.php` sans club ; suites PHPUnit et Playwright dans ce mode ; retour en instance documenté et essayé.
+Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club d'essai avec sa base et son utilisateur MySQL ; `paths.php` sans club ; suites PHPUnit et Playwright dans ce mode, le lanceur des suites PHPUnit refusant de démarrer sans club désigné (des tests interrompus laisseraient leurs données en base) ; retour en instance documenté et essayé.
 
 #### Étape 10 — Non-régression, documentation, revue (1 j)
 
