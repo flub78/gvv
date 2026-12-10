@@ -4,8 +4,10 @@
  * Page Configuration : onglets Club, Modules et Messagerie, lecture seule pour
  * le conseil d'administration, historique et retour à la valeur précédente.
  *
- * Les tests modifient application/config/club.php : le fichier est sauvegardé
- * avant les tests et restauré à l'identique après, ainsi que l'historique.
+ * Les tests modifient le fichier de configuration club que GVV écrit
+ * (application/config/club.php, ou celui du club en hébergement commun) : il
+ * est sauvegardé avant les tests et restauré à l'identique après, ou supprimé
+ * s'il n'existait pas, ainsi que l'historique.
  *
  * Usage :
  *   cd playwright
@@ -14,13 +16,12 @@
 
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
-const path = require('path');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./helpers/gvv-config');
+const { snapshotConfigFile, configReadFiles } = require('./helpers/gvvPaths');
 
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const CA_USER = { username: 'testca', password: 'password' };
-const CLUB_FILE = path.resolve(__dirname, '../../application/config/club.php');
 
 async function login(page, user) {
   await page.goto('/auth/logout');
@@ -39,11 +40,11 @@ async function checkNoPhpErrors(page) {
 
 test.describe('Configuration : Club, Modules, Messagerie', () => {
   test.describe.configure({ mode: 'serial' });
-  let clubFile = null;
+  let restoreClubFile = null;
   let historyMaxId = 0;
 
   test.beforeAll(async () => {
-    clubFile = fs.readFileSync(CLUB_FILE);
+    restoreClubFile = snapshotConfigFile('club');
     const db = await mysql.createConnection(DB_CONFIG);
     try {
       const [[h]] = await db.execute('SELECT COALESCE(MAX(id), 0) AS max_id FROM parametres_history');
@@ -53,10 +54,10 @@ test.describe('Configuration : Club, Modules, Messagerie', () => {
     }
   });
 
-  // Restaure club.php à l'octet près et retire l'historique créé par les tests.
+  // Restaure le fichier club à l'octet près et retire l'historique créé par les tests.
   test.afterAll(async () => {
-    if (clubFile !== null) {
-      fs.writeFileSync(CLUB_FILE, clubFile);
+    if (restoreClubFile !== null) {
+      restoreClubFile();
     }
     const db = await mysql.createConnection(DB_CONFIG);
     try {
@@ -160,10 +161,13 @@ test.describe('Configuration : Club, Modules, Messagerie', () => {
     await expect(status).toBeVisible();
 
     // Mot de passe enregistré, entre guillemets simples ou doubles.
-    const emailFile = path.resolve(__dirname, '../../application/config/email.php');
-    const content = fs.existsSync(emailFile) ? fs.readFileSync(emailFile, 'utf8') : '';
-    const match = content.match(/^\$config\['smtp_pass'\]\s*=\s*(?:'([^']*)'|"([^"]*)")\s*;/m);
-    const smtpPass = match ? (match[1] !== undefined ? match[1] : match[2]) : '';
+    // Le réglage du club, s'il existe, l'emporte sur le réglage commun.
+    let smtpPass = '';
+    for (const emailFile of configReadFiles('email')) {
+      const content = fs.readFileSync(emailFile, 'utf8');
+      const match = content.match(/^\$config\['smtp_pass'\]\s*=\s*(?:'([^']*)'|"([^"]*)")\s*;/m);
+      if (match) smtpPass = match[1] !== undefined ? match[1] : match[2];
+    }
     if (smtpPass) {
       await expect(status).toHaveClass(/bg-success/);
       expect(await page.content()).not.toContain(smtpPass);

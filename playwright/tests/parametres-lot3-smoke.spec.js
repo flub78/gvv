@@ -14,15 +14,13 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const fs = require('fs');
-const path = require('path');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./helpers/gvv-config');
+const { snapshotConfigFile } = require('./helpers/gvvPaths');
 
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const CA_USER = { username: 'testca', password: 'password' };
 const DEV_USER = { username: 'testplanchiste', password: 'password' };
-const PROGRAM_FILE = path.resolve(__dirname, '../../application/config/program.php');
 
 async function login(page, user) {
   await page.goto('/auth/logout');
@@ -41,12 +39,12 @@ async function checkNoPhpErrors(page) {
 
 test.describe('Configuration : lot 3', () => {
   test.describe.configure({ mode: 'serial' });
-  let programFile = null;
+  let restoreProgramFile = null;
   let vdRows = [];
   let historyMaxId = 0;
 
   test.beforeAll(async () => {
-    programFile = fs.readFileSync(PROGRAM_FILE);
+    restoreProgramFile = snapshotConfigFile('program');
     const db = await mysql.createConnection(DB_CONFIG);
     try {
       const [rows] = await db.execute("SELECT * FROM configuration WHERE cle LIKE 'vd.%'");
@@ -60,8 +58,8 @@ test.describe('Configuration : lot 3', () => {
 
   // Restaure program.php à l'octet près, les clés vd.* et l'historique.
   test.afterAll(async () => {
-    if (programFile !== null) {
-      fs.writeFileSync(PROGRAM_FILE, programFile);
+    if (restoreProgramFile !== null) {
+      restoreProgramFile();
     }
     const db = await mysql.createConnection(DB_CONFIG);
     try {
