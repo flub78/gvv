@@ -260,6 +260,23 @@ if (!function_exists('is_dev_user')) {
     }
 }
 
+if (!function_exists('peut_corriger_donnees_club')) {
+    /**
+     * TRUE si l'utilisateur connecté peut corriger les données du club :
+     * fusion et renommage de membres, réouverture d'exercice, dates de gel,
+     * suppression d'un briefing passager (EF16). Ces fonctions ne touchent
+     * qu'à la base du club : développeurs en instance, administrateur du
+     * club en hébergement commun, où il n'y a pas de développeur.
+     */
+    function peut_corriger_donnees_club() {
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        if (!Contexte_club::actuel()->est_heberge()) {
+            return is_dev_user();
+        }
+        return has_global_role('club-admin');
+    }
+}
+
 if (!function_exists('parametres_accessible')) {
     /**
      * TRUE si l'utilisateur connecté peut voir au moins un onglet de la page Configuration.

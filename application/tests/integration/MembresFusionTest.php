@@ -495,29 +495,6 @@ class MembresFusionTest extends TransactionalTestCase
     }
 
     // -------------------------------------------------------------------------
-    // Test 12b : Dashboard — la carte fusion est présente dans la vue
-    // -------------------------------------------------------------------------
-
-    public function testDashboardContientCarteFusion()
-    {
-        $dashboard_file = APPPATH . 'views/bs_sub_dashboard.php';
-        $this->assertFileExists($dashboard_file, 'La vue sub-dashboard doit exister');
-
-        $source = file_get_contents($dashboard_file);
-
-        $this->assertStringContainsString(
-            'membres_fusion',
-            $source,
-            'Le dashboard doit contenir un lien vers membres_fusion'
-        );
-        $this->assertStringContainsString(
-            'db_card_fusion_membres',
-            $source,
-            'Le dashboard doit utiliser la clé de langue db_card_fusion_membres'
-        );
-    }
-
-    // -------------------------------------------------------------------------
     // Test 13 : Analyse correcte quand aucune référence n'existe
     // -------------------------------------------------------------------------
 

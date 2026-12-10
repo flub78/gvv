@@ -16,39 +16,28 @@ const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const { csrfPost } = require('./helpers/csrf');
+const { GVV_ROOT, isHostedClub, platformIndex, hostedClubPath, includePhp } = require('./helpers/gvvPaths');
 
-const GVV_ROOT = path.resolve(__dirname, '../..');
 const ADMIN = { username: 'testadmin', password: 'password' };
-
-/** Tableau renvoyé par un fichier PHP de configuration */
-function includePhp(file) {
-  return JSON.parse(execFileSync('php', ['-r', 'echo json_encode(include $argv[1]);', file]).toString());
-}
 
 /** Les deux clubs à comparer, ou une raison de ne pas tester */
 function plateforme() {
-  const pathsFile = path.join(GVV_ROOT, 'application/config/paths.php');
-  if (!fs.existsSync(pathsFile)) return { raison: 'pas de paths.php : installation historique' };
-  const paths = includePhp(pathsFile);
-  if (paths.club) return { raison: 'paths.php désigne un club : instance, pas hébergement commun' };
-  const indexFile = path.join(paths.data_root, 'plateforme/adresses.php');
-  if (!fs.existsSync(indexFile)) return { raison: "pas d'index des adresses" };
-  const index = includePhp(indexFile);
+  if (!isHostedClub()) return { raison: "pas d'hébergement commun (installation historique ou instance)" };
+  const index = platformIndex();
   const host = new URL(process.env.BASE_URL || 'http://gvv.net').host.toLowerCase();
   const premier = index[host];
   const second = Object.values(index).find((c) => c !== premier);
   if (!premier || !second) return { raison: 'il faut deux clubs déclarés, dont celui de BASE_URL' };
   const club = (nom) => {
-    const d = includePhp(path.join(paths.data_root, 'clubs', nom, 'club_plateforme.php'));
+    const d = includePhp(hostedClubPath(nom, 'club_plateforme.php'));
     return {
       nom,
       url: d.adresse_principale.replace(/\/$/, ''),
       host: new URL(d.adresse_principale).host,
-      publicDir: path.join(paths.data_root, 'clubs', nom, 'public'),
-      configDir: path.join(paths.data_root, 'clubs', nom, 'config'),
-      backupsDir: path.join(paths.data_root, 'clubs', nom, 'backups'),
+      publicDir: hostedClubPath(nom, 'public'),
+      configDir: hostedClubPath(nom, 'config'),
+      backupsDir: hostedClubPath(nom, 'backups'),
       db: { host: d.base.hostname, user: d.base.username, password: d.base.password, database: d.base.database },
     };
   };
@@ -262,6 +251,36 @@ test.describe('Isolation entre deux clubs hébergés', () => {
       await expect(page.locator('#f-dev_users')).toHaveCount(0);
     } finally {
       restaurer();
+    }
+  });
+
+  /**
+   * Scénario: L'administrateur d'un club hébergé corrige les données de son club
+   *   Étant donné un club hébergé, qui n'a pas de développeur
+   *   Quand son administrateur ouvre le tableau de bord de l'administration du club
+   *   Alors la fusion et le renommage de membres, la réouverture d'exercice et les dates de gel lui sont proposés
+   *   Et il peut les ouvrir
+   *   Mais un membre qui n'administre pas le club se les voit refuser
+   */
+  test("a hosted club's administrator can correct the club data", async ({ page }) => {
+    const corrections = ['membres_fusion', 'membres/renommer', 'comptes/decloture', 'dates_gel/page'];
+    await login(page, P.a);
+    await page.goto(P.a.url + '/index.php/welcome/section/admin_club');
+    for (const adresse of corrections) {
+      await expect(page.locator(`#corrections-club ~ .row a[href*="${adresse}"]`)).toBeVisible();
+      const ouverte = await page.request.get(P.a.url + '/index.php/' + adresse);
+      expect(ouverte.status(), adresse).toBe(200);
+    }
+
+    await page.goto(P.a.url + '/index.php/auth/logout');
+    await page.goto(P.a.url + '/index.php/auth/login');
+    await page.fill('input[name="username"]', 'abraracourcix');
+    await page.fill('input[name="password"]', 'password');
+    await page.click('button[type="submit"], input[type="submit"]');
+    await page.waitForLoadState('networkidle');
+    for (const adresse of corrections) {
+      const refusee = await page.request.get(P.a.url + '/index.php/' + adresse, { maxRedirects: 0 });
+      expect(refusee.status(), adresse).not.toBe(200);
     }
   });
 

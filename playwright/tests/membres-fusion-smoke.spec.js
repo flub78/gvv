@@ -1,5 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
+const { isHostedClub } = require('./helpers/gvvPaths');
 
 /**
  * Smoke tests — Fusion de membres en doublon
@@ -9,6 +10,11 @@ const { test, expect } = require('@playwright/test');
  * - Présence des sélecteurs source et destination
  * - Affichage de la page de prévisualisation après soumission
  * - Refus d'accès pour un utilisateur non dev_user
+ *
+ * Dans un club hébergé, la fusion est ouverte à l'administrateur du club
+ * (EF16) : testadmin, administrateur du club, y accède dans les deux modes.
+ *
+ * @feature Membres
  */
 
 const LOGIN_URL       = '/index.php/auth/login';
@@ -149,8 +155,17 @@ test.describe('Fusion membres — accès dev_user', () => {
         await expect(cancelLink).toBeVisible();
     });
 
+    /**
+     * Scénario: La personne autorisée à corriger les données du club trouve la fusion de membres
+     *   Étant donné un utilisateur autorisé à corriger les données du club
+     *   Quand il ouvre son tableau de bord
+     *   Alors la fusion de membres lui est proposée
+     *   Et dans un club hébergé, elle figure au tableau de bord de l'administration du club
+     */
     test('dashboard view contains fusion membres card', async ({ page }) => {
-        await page.goto('/index.php/welcome');
+        // Club hébergé : pas de menu Développement, les corrections sont dans
+        // l'administration du club ; en instance, dans le menu Dev.
+        await page.goto(isHostedClub() ? '/index.php/welcome/section/admin_club' : '/index.php/welcome');
         await page.waitForLoadState('networkidle');
 
         // Si redirigé (changement de mot de passe requis), passer le test
@@ -159,8 +174,7 @@ test.describe('Fusion membres — accès dev_user', () => {
             return;
         }
 
-        // La carte est dans la section "Développement & Tests" (accordion possiblement réduit).
-        // On vérifie que le lien est présent dans le DOM.
+        // Lien présent dans le DOM (menu ou accordéon possiblement réduit).
         const fusionLink = page.locator('a[href*="membres_fusion"]');
         await expect(fusionLink).toBeAttached();
     });
