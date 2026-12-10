@@ -17,8 +17,10 @@ class Migration_Add_autonomie_en_heures_to_machinesa extends CI_Migration
                 'autonomie_en_heures' => array(
                     'type'       => 'DECIMAL',
                     'constraint' => '4,1',
+                    // NULL par défaut : pas de 'default' => NULL, que le pilote
+                    // MySQL de CodeIgniter 2 écrit DEFAULT '' (refusé pour un
+                    // DECIMAL en mode strict, sur une installation neuve)
                     'null'       => TRUE,
-                    'default'    => NULL,
                     'after'      => 'fabrication'
                 )
             ));

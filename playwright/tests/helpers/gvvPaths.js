@@ -4,7 +4,9 @@
  *
  * Même règle que l'application (Gvv_storage) : sans application/config/paths.php,
  * les fichiers sont à leur emplacement historique dans le code ; avec lui, dans
- * <data_root>/clubs/<club>/<type>/.
+ * <data_root>/clubs/<club>/<type>/. En hébergement commun (paths.php sans club),
+ * le club est GVV_TENANT, sinon celui de l'adresse testée (BASE_URL) dans
+ * l'index des adresses de la plateforme.
  */
 const path = require('path');
 const fs = require('fs');
@@ -23,13 +25,33 @@ const HISTORIQUE = {
 
 let pointer;
 
-/** Contenu de paths.php, ou null en mode historique (lu une fois) */
+/** Tableau renvoyé par un fichier PHP de configuration */
+function includePhp(file) {
+  return JSON.parse(execFileSync('php', ['-r', 'echo json_encode(include $argv[1]);', file]).toString());
+}
+
+/** Club de l'adresse testée, en hébergement commun */
+function hostedClub(dataRoot) {
+  if (process.env.GVV_TENANT) {
+    return process.env.GVV_TENANT;
+  }
+  const url = new URL(process.env.BASE_URL || 'http://gvv.net');
+  const host = url.host.toLowerCase().replace(/:(80|443)$/, '');
+  const index = includePhp(path.join(dataRoot, 'plateforme/adresses.php'));
+  if (!index[host]) {
+    throw new Error(`gvvPaths: aucun club pour ${host} dans l'index des adresses ; définir GVV_TENANT`);
+  }
+  return index[host];
+}
+
+/** Contenu de paths.php, club compris, ou null en mode historique (lu une fois) */
 function readPointer() {
   if (pointer === undefined) {
     const file = path.join(GVV_ROOT, 'application/config/paths.php');
-    pointer = fs.existsSync(file)
-      ? JSON.parse(execFileSync('php', ['-r', 'echo json_encode(include $argv[1]);', file]).toString())
-      : null;
+    pointer = fs.existsSync(file) ? includePhp(file) : null;
+    if (pointer && !pointer.club) {
+      pointer.club = hostedClub(pointer.data_root);
+    }
   }
   return pointer;
 }
