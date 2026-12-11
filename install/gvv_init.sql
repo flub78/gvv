@@ -1,9 +1,5 @@
-/*M!999999\- enable the sandbox mode */
--- MariaDB dump 10.19  Distrib 10.11.14-MariaDB, for debian-linux-gnu (x86_64)
---
--- Host: localhost    Database: gvv2
--- ------------------------------------------------------
--- Server version	10.11.14-MariaDB-0ubuntu0.24.04.1
+-- Schéma initial de GVV, niveau de migration 188.
+-- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -15,27 +11,51 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+DROP TABLE IF EXISTS `acceptance_item_roles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `acceptance_item_roles` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `item_id` int(11) unsigned NOT NULL COMMENT 'FK acceptance_items',
+  `types_roles_id` int(11) NOT NULL COMMENT 'FK types_roles',
+  `section_id` int(11) DEFAULT NULL COMMENT 'FK sections, NULL = toutes sections',
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_item_id` (`item_id`),
+  KEY `idx_types_roles_id` (`types_roles_id`),
+  KEY `idx_section_id` (`section_id`),
+  CONSTRAINT `fk_acceptance_item_roles_item` FOREIGN KEY (`item_id`) REFERENCES `acceptance_items` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_acceptance_item_roles_role` FOREIGN KEY (`types_roles_id`) REFERENCES `types_roles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_acceptance_item_roles_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Ciblage role x section des elements a accepter';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `acceptance_items`
---
-
+LOCK TABLES `acceptance_item_roles` WRITE;
+/*!40000 ALTER TABLE `acceptance_item_roles` DISABLE KEYS */;
+/*!40000 ALTER TABLE `acceptance_item_roles` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `acceptance_items`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `acceptance_items` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(255) NOT NULL COMMENT 'Titre de l element',
+  `description` text DEFAULT NULL COMMENT 'Description complementaire au titre',
   `category` enum('document','formation','controle','briefing','autorisation') NOT NULL COMMENT 'Categorie acceptation',
   `pdf_path` varchar(255) DEFAULT NULL COMMENT 'Chemin fichier PDF',
+  `archived_document_id` bigint(20) unsigned DEFAULT NULL COMMENT 'Document deja archive reference (archived_documents.id)',
   `target_type` enum('internal','external') NOT NULL DEFAULT 'internal' COMMENT 'Interne ou externe',
   `version_date` date DEFAULT NULL COMMENT 'Date de creation/version',
-  `mandatory` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Obligatoire',
+  `mandatory_level` enum('optional','mandatory_soft','mandatory_hard') NOT NULL DEFAULT 'optional' COMMENT 'Niveau d obligation',
   `deadline` date DEFAULT NULL COMMENT 'Date limite acceptation',
   `dual_validation` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Necessite double validation',
   `role_1` varchar(64) DEFAULT NULL COMMENT 'Premier role (ex: instructeur)',
   `role_2` varchar(64) DEFAULT NULL COMMENT 'Second role (ex: eleve)',
   `target_roles` varchar(255) DEFAULT NULL COMMENT 'Roles cibles separes par virgule',
+  `target_user_login` varchar(25) DEFAULT NULL COMMENT 'Membre individuel cible, alternative a target_roles',
   `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Element actif',
   `created_by` varchar(25) NOT NULL COMMENT 'Administrateur createur',
   `created_at` datetime NOT NULL,
@@ -43,14 +63,18 @@ CREATE TABLE `acceptance_items` (
   PRIMARY KEY (`id`),
   KEY `idx_category` (`category`),
   KEY `idx_active` (`active`),
-  KEY `idx_deadline` (`deadline`)
+  KEY `idx_deadline` (`deadline`),
+  KEY `idx_target_user_login` (`target_user_login`),
+  KEY `idx_archived_document_id` (`archived_document_id`),
+  CONSTRAINT `fk_acceptance_items_archived_document` FOREIGN KEY (`archived_document_id`) REFERENCES `archived_documents` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_acceptance_items_target_user` FOREIGN KEY (`target_user_login`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Elements a faire accepter';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `acceptance_records`
---
-
+LOCK TABLES `acceptance_items` WRITE;
+/*!40000 ALTER TABLE `acceptance_items` DISABLE KEYS */;
+/*!40000 ALTER TABLE `acceptance_items` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `acceptance_records`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -85,10 +109,10 @@ CREATE TABLE `acceptance_records` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Enregistrements acceptation/refus';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `acceptance_signatures`
---
-
+LOCK TABLES `acceptance_records` WRITE;
+/*!40000 ALTER TABLE `acceptance_records` DISABLE KEYS */;
+/*!40000 ALTER TABLE `acceptance_records` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `acceptance_signatures`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -114,10 +138,10 @@ CREATE TABLE `acceptance_signatures` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Signatures externes';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `acceptance_tokens`
---
-
+LOCK TABLES `acceptance_signatures` WRITE;
+/*!40000 ALTER TABLE `acceptance_signatures` DISABLE KEYS */;
+/*!40000 ALTER TABLE `acceptance_signatures` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `acceptance_tokens`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -140,10 +164,10 @@ CREATE TABLE `acceptance_tokens` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Liens temporaires pour signatures externes';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `achats`
---
-
+LOCK TABLES `acceptance_tokens` WRITE;
+/*!40000 ALTER TABLE `acceptance_tokens` DISABLE KEYS */;
+/*!40000 ALTER TABLE `acceptance_tokens` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `achats`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -172,13 +196,262 @@ CREATE TABLE `achats` (
   KEY `saisie_par` (`saisie_par`),
   KEY `vol_planeur` (`vol_planeur`),
   KEY `vol_avion` (`vol_avion`)
-) ENGINE=InnoDB AUTO_INCREMENT=26701 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC COMMENT='Lignes de factures';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC COMMENT='Lignes de factures';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `archived_documents`
---
+LOCK TABLES `achats` WRITE;
+/*!40000 ALTER TABLE `achats` DISABLE KEYS */;
+/*!40000 ALTER TABLE `achats` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `agenda_google_bouchon`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `agenda_google_bouchon` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `type` enum('code','jeton','evenement') NOT NULL,
+  `cle` varchar(255) NOT NULL,
+  `compte` varchar(255) DEFAULT NULL,
+  `contenu` mediumtext DEFAULT NULL,
+  `revoque` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_agenda_google_bouchon` (`type`,`cle`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Bouchon Google des plateformes de test';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `agenda_google_bouchon` WRITE;
+/*!40000 ALTER TABLE `agenda_google_bouchon` DISABLE KEYS */;
+/*!40000 ALTER TABLE `agenda_google_bouchon` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `agenda_google_evenements`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `agenda_google_evenements` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `liaison_id` int(11) unsigned NOT NULL,
+  `reservation_id` bigint(20) unsigned NOT NULL,
+  `google_event_id` varchar(255) NOT NULL,
+  `empreinte` char(64) NOT NULL COMMENT 'Empreinte du dernier contenu envoyé',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_agenda_google_evenements` (`liaison_id`,`reservation_id`),
+  KEY `idx_agenda_google_evenements_reservation` (`reservation_id`),
+  CONSTRAINT `fk_agenda_google_evenements_liaison` FOREIGN KEY (`liaison_id`) REFERENCES `agenda_google_liaisons` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Événements Google créés par GVV';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `agenda_google_evenements` WRITE;
+/*!40000 ALTER TABLE `agenda_google_evenements` DISABLE KEYS */;
+/*!40000 ALTER TABLE `agenda_google_evenements` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `agenda_google_file`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `agenda_google_file` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `reservation_id` bigint(20) unsigned NOT NULL,
+  `version` int(11) unsigned NOT NULL DEFAULT 0 COMMENT 'Incrémentée à chaque nouvelle inscription',
+  `tentatives` int(11) NOT NULL DEFAULT 0,
+  `prochain_essai_at` datetime DEFAULT NULL,
+  `derniere_erreur` varchar(255) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_agenda_google_file_reservation` (`reservation_id`),
+  KEY `idx_agenda_google_file_essai` (`prochain_essai_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Réservations à réconcilier avec les agendas Google';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `agenda_google_file` WRITE;
+/*!40000 ALTER TABLE `agenda_google_file` DISABLE KEYS */;
+/*!40000 ALTER TABLE `agenda_google_file` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `agenda_google_liaisons`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `agenda_google_liaisons` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `mlogin` varchar(25) NOT NULL COMMENT 'Membre propriétaire de la liaison',
+  `compte_google` varchar(255) DEFAULT NULL COMMENT 'Adresse du compte Google, pour affichage',
+  `jeton_renouvellement` text DEFAULT NULL COMMENT 'Jeton de renouvellement chiffré ; effacé à l''arrêt',
+  `etat` enum('active','suspendue','arretee') NOT NULL DEFAULT 'active',
+  `cause_suspension` varchar(255) DEFAULT NULL,
+  `echecs_consecutifs` int(11) NOT NULL DEFAULT 0,
+  `derniere_reussite_at` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_agenda_google_liaisons_mlogin` (`mlogin`),
+  KEY `idx_agenda_google_liaisons_etat` (`etat`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Liaisons des membres avec leur agenda Google';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `agenda_google_liaisons` WRITE;
+/*!40000 ALTER TABLE `agenda_google_liaisons` DISABLE KEYS */;
+/*!40000 ALTER TABLE `agenda_google_liaisons` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `alarm_definitions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alarm_definitions` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(64) NOT NULL COMMENT 'Identifiant stable de l''alarme',
+  `label` varchar(128) NOT NULL COMMENT 'Libellé de référence (affichage traduit par le modèle)',
+  `description` text DEFAULT NULL,
+  `source` enum('document','missing_document','computed') NOT NULL,
+  `document_type_id` int(11) unsigned DEFAULT NULL COMMENT 'FK document_types (source document)',
+  `rule` varchar(64) DEFAULT NULL COMMENT 'Règle calculée (source computed)',
+  `section_id` int(11) DEFAULT NULL COMMENT 'FK sections, NULL = toutes sections',
+  `target_role_id` int(11) DEFAULT NULL COMMENT 'Seulement les membres ayant ce rôle (FK types_roles), NULL = tous',
+  `lead_days` int(11) NOT NULL DEFAULT 30 COMMENT 'Délai d''anticipation (jours)',
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_alarm_definitions_code` (`code`),
+  KEY `idx_alarm_definitions_type` (`document_type_id`),
+  KEY `fk_alarm_definitions_section` (`section_id`),
+  KEY `fk_alarm_definitions_target_role` (`target_role_id`),
+  CONSTRAINT `fk_alarm_definitions_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_alarm_definitions_target_role` FOREIGN KEY (`target_role_id`) REFERENCES `types_roles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_alarm_definitions_type` FOREIGN KEY (`document_type_id`) REFERENCES `document_types` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Catalogue des alarmes';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `alarm_definitions` WRITE;
+/*!40000 ALTER TABLE `alarm_definitions` DISABLE KEYS */;
+INSERT INTO `alarm_definitions` VALUES (1,'missing_document','Documents obligatoires manquants',NULL,'missing_document',NULL,NULL,NULL,NULL,0,1,'2026-12-11 10:40:17',NULL,'migration',NULL);
+INSERT INTO `alarm_definitions` VALUES (2,'computed_vols_sans_cotisation','Vols sans cotisation',NULL,'computed',NULL,'vols_sans_cotisation',NULL,NULL,0,1,'2026-12-11 10:40:17',NULL,'migration',NULL);
+INSERT INTO `alarm_definitions` VALUES (3,'computed_vols_sans_licence','Vols sans licence',NULL,'computed',NULL,'vols_sans_licence',NULL,NULL,0,1,'2026-12-11 10:40:17',NULL,'migration',NULL);
+INSERT INTO `alarm_definitions` VALUES (4,'computed_emport_passager','Emport passager',NULL,'computed',NULL,'emport_passager',NULL,NULL,15,1,'2026-12-11 10:40:17',NULL,'migration',NULL);
+INSERT INTO `alarm_definitions` VALUES (5,'computed_inactivite','120 jours sans voler',NULL,'computed',NULL,'inactivite',NULL,NULL,15,1,'2026-12-11 10:40:17',NULL,'migration',NULL);
+INSERT INTO `alarm_definitions` VALUES (6,'computed_remorquages','Remorquage (10 remorqués en 12 mois)',NULL,'computed',NULL,'remorquages',NULL,NULL,15,1,'2026-12-11 10:40:17',NULL,'migration',NULL);
+INSERT INTO `alarm_definitions` VALUES (7,'computed_compte_debiteur','Compte débiteur',NULL,'computed',NULL,'compte_debiteur',NULL,NULL,0,1,'2026-12-11 10:40:17',NULL,'migration',NULL);
+/*!40000 ALTER TABLE `alarm_definitions` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `alarm_dismissals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alarm_dismissals` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `alarm_definition_id` int(11) unsigned NOT NULL,
+  `alarm_key` varchar(191) NOT NULL COMMENT 'Clé de l''occurrence (AlarmItem.key)',
+  `label` varchar(255) DEFAULT NULL COMMENT 'Libellé de l''occurrence à la désactivation',
+  `member_login` varchar(25) DEFAULT NULL COMMENT 'Membre pour qui elle est désactivée, NULL = pour tout le monde',
+  `until_date` date DEFAULT NULL COMMENT 'Désactivée jusqu''à cette date incluse, NULL = définitive',
+  `reason` varchar(255) DEFAULT NULL,
+  `state_snapshot` enum('upcoming','active') NOT NULL,
+  `due_date_snapshot` date DEFAULT NULL,
+  `reactivated_at` datetime DEFAULT NULL COMMENT 'NULL = désactivation en cours',
+  `reactivated_by` varchar(25) DEFAULT NULL COMMENT 'NULL = réactivation automatique',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_alarm_dismissals_key` (`alarm_key`),
+  KEY `idx_alarm_dismissals_current` (`reactivated_at`),
+  KEY `fk_alarm_dismissals_definition` (`alarm_definition_id`),
+  KEY `fk_alarm_dismissals_login` (`member_login`),
+  CONSTRAINT `fk_alarm_dismissals_definition` FOREIGN KEY (`alarm_definition_id`) REFERENCES `alarm_definitions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_alarm_dismissals_login` FOREIGN KEY (`member_login`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Désactivations d''occurrences d''alarmes';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `alarm_dismissals` WRITE;
+/*!40000 ALTER TABLE `alarm_dismissals` DISABLE KEYS */;
+/*!40000 ALTER TABLE `alarm_dismissals` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `alarm_member_settings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alarm_member_settings` (
+  `member_login` varchar(25) NOT NULL,
+  `channel_email` tinyint(1) NOT NULL DEFAULT 0,
+  `channel_motd` tinyint(1) NOT NULL DEFAULT 0,
+  `sms` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Rappel SMS le jour de synthèse',
+  `frequency` enum('immediate','weekly','monthly') NOT NULL DEFAULT 'weekly',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`member_login`),
+  CONSTRAINT `fk_alarm_settings_login` FOREIGN KEY (`member_login`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Réglages des alarmes par membre';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `alarm_member_settings` WRITE;
+/*!40000 ALTER TABLE `alarm_member_settings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `alarm_member_settings` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `alarm_subscription_optouts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alarm_subscription_optouts` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `subscription_id` int(11) unsigned NOT NULL,
+  `member_login` varchar(25) NOT NULL,
+  `section_id` int(11) DEFAULT NULL COMMENT 'Case retirée : section, NULL = Club',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_alarm_optouts` (`subscription_id`,`member_login`),
+  KEY `fk_alarm_optouts_login` (`member_login`),
+  KEY `fk_alarm_optouts_section` (`section_id`),
+  CONSTRAINT `fk_alarm_optouts_login` FOREIGN KEY (`member_login`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_alarm_optouts_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_alarm_optouts_subscription` FOREIGN KEY (`subscription_id`) REFERENCES `alarm_subscriptions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Cases retirées d''un abonnement de catégorie';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `alarm_subscription_optouts` WRITE;
+/*!40000 ALTER TABLE `alarm_subscription_optouts` DISABLE KEYS */;
+/*!40000 ALTER TABLE `alarm_subscription_optouts` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `alarm_subscriptions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `alarm_subscriptions` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `alarm_definition_id` int(11) unsigned NOT NULL,
+  `subscriber_login` varchar(25) DEFAULT NULL COMMENT 'Abonné individuel',
+  `role_id` int(11) DEFAULT NULL COMMENT 'Catégorie : FK types_roles',
+  `section_id` int(11) DEFAULT NULL COMMENT 'Colonne : section ; NULL = Club (individuel), sections du rôle + Club (catégorie)',
+  `mandatory` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Non désabonnable par le membre',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_alarm_subscriptions_def` (`alarm_definition_id`),
+  KEY `idx_alarm_subscriptions_login` (`subscriber_login`),
+  KEY `idx_alarm_subscriptions_role` (`role_id`,`section_id`),
+  KEY `fk_alarm_subscriptions_section` (`section_id`),
+  CONSTRAINT `fk_alarm_subscriptions_def` FOREIGN KEY (`alarm_definition_id`) REFERENCES `alarm_definitions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_alarm_subscriptions_login` FOREIGN KEY (`subscriber_login`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_alarm_subscriptions_role` FOREIGN KEY (`role_id`) REFERENCES `types_roles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_alarm_subscriptions_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Abonnements aux alarmes : un abonné ou une catégorie, par section';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `alarm_subscriptions` WRITE;
+/*!40000 ALTER TABLE `alarm_subscriptions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `alarm_subscriptions` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `archived_documents`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -221,13 +494,13 @@ CREATE TABLE `archived_documents` (
   CONSTRAINT `fk_archived_documents_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_archived_documents_type` FOREIGN KEY (`document_type_id`) REFERENCES `document_types` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `fk_archived_documents_vld` FOREIGN KEY (`vld_id`) REFERENCES `vols_decouverte` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=128 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Documents archives avec expiration';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Documents archives avec expiration';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `associations_ecriture`
---
-
+LOCK TABLES `archived_documents` WRITE;
+/*!40000 ALTER TABLE `archived_documents` DISABLE KEYS */;
+/*!40000 ALTER TABLE `archived_documents` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `associations_ecriture`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -238,13 +511,13 @@ CREATE TABLE `associations_ecriture` (
   PRIMARY KEY (`id`),
   KEY `fk_associations_ecriture_ecritures` (`id_ecriture_gvv`),
   CONSTRAINT `fk_associations_ecriture_ecritures` FOREIGN KEY (`id_ecriture_gvv`) REFERENCES `ecritures` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1886 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `associations_of`
---
-
+LOCK TABLES `associations_ecriture` WRITE;
+/*!40000 ALTER TABLE `associations_ecriture` DISABLE KEYS */;
+/*!40000 ALTER TABLE `associations_ecriture` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `associations_of`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -256,13 +529,13 @@ CREATE TABLE `associations_of` (
   PRIMARY KEY (`id`),
   KEY `fk_associations_of_comptes` (`id_compte_gvv`),
   CONSTRAINT `fk_associations_of_comptes` FOREIGN KEY (`id_compte_gvv`) REFERENCES `comptes` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=146 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `associations_releve`
---
-
+LOCK TABLES `associations_of` WRITE;
+/*!40000 ALTER TABLE `associations_of` DISABLE KEYS */;
+/*!40000 ALTER TABLE `associations_of` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `associations_releve`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -274,13 +547,13 @@ CREATE TABLE `associations_releve` (
   PRIMARY KEY (`id`),
   KEY `fk_associations_releve_comptes` (`id_compte_gvv`),
   CONSTRAINT `fk_associations_releve_comptes` FOREIGN KEY (`id_compte_gvv`) REFERENCES `comptes` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `attachments`
---
-
+LOCK TABLES `associations_releve` WRITE;
+/*!40000 ALTER TABLE `associations_releve` DISABLE KEYS */;
+/*!40000 ALTER TABLE `associations_releve` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `attachments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -299,13 +572,13 @@ CREATE TABLE `attachments` (
   `updated_by` varchar(25) DEFAULT NULL COMMENT 'User who last updated the row',
   `updated_at` datetime DEFAULT NULL COMMENT 'Last update timestamp',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=381 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `authorization_audit_log`
---
-
+LOCK TABLES `attachments` WRITE;
+/*!40000 ALTER TABLE `attachments` DISABLE KEYS */;
+/*!40000 ALTER TABLE `attachments` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `authorization_audit_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -325,13 +598,13 @@ CREATE TABLE `authorization_audit_log` (
   KEY `idx_actor` (`actor_user_id`),
   KEY `idx_target` (`target_user_id`),
   KEY `idx_timestamp` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=150 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `authorization_comparison_log`
---
-
+LOCK TABLES `authorization_audit_log` WRITE;
+/*!40000 ALTER TABLE `authorization_audit_log` DISABLE KEYS */;
+/*!40000 ALTER TABLE `authorization_audit_log` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `authorization_comparison_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -355,10 +628,10 @@ CREATE TABLE `authorization_comparison_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `authorization_migration_status`
---
-
+LOCK TABLES `authorization_comparison_log` WRITE;
+/*!40000 ALTER TABLE `authorization_comparison_log` DISABLE KEYS */;
+/*!40000 ALTER TABLE `authorization_comparison_log` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `authorization_migration_status`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -381,10 +654,10 @@ CREATE TABLE `authorization_migration_status` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `briefing_tokens`
---
-
+LOCK TABLES `authorization_migration_status` WRITE;
+/*!40000 ALTER TABLE `authorization_migration_status` DISABLE KEYS */;
+/*!40000 ALTER TABLE `authorization_migration_status` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `briefing_tokens`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -400,13 +673,13 @@ CREATE TABLE `briefing_tokens` (
   UNIQUE KEY `uk_briefing_tokens_token` (`token`),
   KEY `fk_briefing_tokens_vld` (`vld_id`),
   CONSTRAINT `fk_briefing_tokens_vld` FOREIGN KEY (`vld_id`) REFERENCES `vols_decouverte` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `calendar`
---
-
+LOCK TABLES `briefing_tokens` WRITE;
+/*!40000 ALTER TABLE `briefing_tokens` DISABLE KEYS */;
+/*!40000 ALTER TABLE `briefing_tokens` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `calendar`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -419,6 +692,7 @@ CREATE TABLE `calendar` (
   `mlogin` varchar(64) NOT NULL,
   `role` varchar(64) NOT NULL,
   `commentaire` varchar(256) NOT NULL,
+  `color` varchar(7) DEFAULT NULL,
   `status` enum('confirmed','pending','completed','cancelled') DEFAULT 'confirmed' COMMENT 'Presence status',
   `created_by` varchar(64) DEFAULT NULL COMMENT 'User who created the presence',
   `updated_by` varchar(64) DEFAULT NULL COMMENT 'User who last updated the presence',
@@ -429,13 +703,13 @@ CREATE TABLE `calendar` (
   KEY `idx_mlogin` (`mlogin`),
   KEY `idx_status` (`status`),
   KEY `idx_full_day` (`full_day`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `categorie`
---
-
+LOCK TABLES `calendar` WRITE;
+/*!40000 ALTER TABLE `calendar` DISABLE KEYS */;
+/*!40000 ALTER TABLE `calendar` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `categorie`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -446,13 +720,13 @@ CREATE TABLE `categorie` (
   `parent` int(11) NOT NULL DEFAULT 0 COMMENT 'Catégorie parente',
   `type` int(11) NOT NULL DEFAULT 0 COMMENT 'Type de catégorie',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=latin1 COLLATE=latin1_general_ci ROW_FORMAT=DYNAMIC COMMENT='Catégorie d''écritures pour comptabilité analytique';
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_general_ci ROW_FORMAT=DYNAMIC COMMENT='Catégorie d''écritures pour comptabilité analytique';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `ci_sessions`
---
-
+LOCK TABLES `categorie` WRITE;
+/*!40000 ALTER TABLE `categorie` DISABLE KEYS */;
+/*!40000 ALTER TABLE `categorie` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `ci_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -466,10 +740,10 @@ CREATE TABLE `ci_sessions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `clotures`
---
-
+LOCK TABLES `ci_sessions` WRITE;
+/*!40000 ALTER TABLE `ci_sessions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ci_sessions` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `clotures`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -479,13 +753,13 @@ CREATE TABLE `clotures` (
   `date` date DEFAULT NULL,
   `description` varchar(124) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `comptes`
---
-
+LOCK TABLES `clotures` WRITE;
+/*!40000 ALTER TABLE `clotures` DISABLE KEYS */;
+/*!40000 ALTER TABLE `clotures` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `comptes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -509,35 +783,59 @@ CREATE TABLE `comptes` (
   KEY `codec` (`codec`),
   KEY `pilote` (`pilote`),
   CONSTRAINT `fk_comptes_planc` FOREIGN KEY (`codec`) REFERENCES `planc` (`pcode`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1441 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `configuration`
---
-
+LOCK TABLES `comptes` WRITE;
+/*!40000 ALTER TABLE `comptes` DISABLE KEYS */;
+INSERT INTO `comptes` VALUES (292,'Immobilisations','','Immobilisations','215',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (293,'Fonds associatifs','','Fonds associatifs','102',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (294,'Banque','','Banque','512',1,850.47,152.63,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (295,'Emprunt','','Emprunt','164',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (296,'Atelier de la Somme','','Fournisseur','401',1,350.00,350.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (297,'Frais de bureau','','Frais de bureau','606',1,25.50,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (298,'Essence plus huile','','Essence plus huile','606',1,125.50,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (299,'Entretien','','Entretien','615',1,350.00,350.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (300,'Assurances','','Assurances','616',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (301,'Heures de vol planeur','','Heures de vol planeur','706',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (302,'Heures de vol avion','','Heures de vol avion','706',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (303,'Heures de vol ULM','','Heures de vol ULM','706',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (304,'Subventions','','Subventions','74',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (305,'(411) Test User','testuser','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (306,'(411) Test Admin','testadmin','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (307,'(411) Test CA','testca','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (308,'(411) Test Bureau','testbureau','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+INSERT INTO `comptes` VALUES (309,'Boutique','','Boutique','707',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
+/*!40000 ALTER TABLE `comptes` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `configuration`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `configuration` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `cle` varchar(128) NOT NULL,
-  `valeur` varchar(255) DEFAULT NULL,
+  `valeur` text DEFAULT NULL,
   `lang` varchar(10) DEFAULT NULL,
   `categorie` varchar(64) DEFAULT NULL,
   `club` tinyint(1) DEFAULT NULL,
   `description` varchar(128) DEFAULT NULL,
   `file` varchar(255) DEFAULT NULL COMMENT 'Fichier de configuration',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_cle_lang_club` (`cle`,`lang`,`club`),
   KEY `idx_cle` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `cotisation_produits`
---
-
+LOCK TABLES `configuration` WRITE;
+/*!40000 ALTER TABLE `configuration` DISABLE KEYS */;
+INSERT INTO `configuration` VALUES (17,'relances.seuil_alarme','300',NULL,'relances',NULL,'Seuil alarme (jaune) pour la page Relances en euros',NULL,NULL,NULL,NULL,NULL);
+INSERT INTO `configuration` VALUES (18,'relances.seuil_critique','500',NULL,'relances',NULL,'Seuil critique (rouge) pour la page Relances en euros',NULL,NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `configuration` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `cotisation_produits`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -559,10 +857,41 @@ CREATE TABLE `cotisation_produits` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `data_access_rules`
---
+LOCK TABLES `cotisation_produits` WRITE;
+/*!40000 ALTER TABLE `cotisation_produits` DISABLE KEYS */;
+/*!40000 ALTER TABLE `cotisation_produits` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `dashboard_shortcuts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `dashboard_shortcuts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `dashboard` varchar(50) NOT NULL COMMENT 'valeur welcome.php section(): user/flights/treasurer/formation/maintenance/admin_club/admin_sys/dev',
+  `section` varchar(100) DEFAULT NULL COMMENT 'sous-titre de regroupement dans le dashboard, NULL = non catégorisé',
+  `title_key` varchar(100) DEFAULT NULL,
+  `title` varchar(100) NOT NULL,
+  `description_key` varchar(255) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `url` varchar(255) NOT NULL,
+  `icon` varchar(50) DEFAULT NULL COMMENT 'classe Font Awesome, ex. fa-file-signature',
+  `color` varchar(20) DEFAULT NULL COMMENT 'classe Bootstrap text-*, ex. text-primary',
+  `role_required` varchar(50) DEFAULT NULL COMMENT 'NULL = tous ; sinon types_roles.nom',
+  `sort_order` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `club_id` int(11) DEFAULT NULL COMMENT 'NULL = toutes sections',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_dashboard_shortcuts_lookup` (`dashboard`,`active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `dashboard_shortcuts` WRITE;
+/*!40000 ALTER TABLE `dashboard_shortcuts` DISABLE KEYS */;
+/*!40000 ALTER TABLE `dashboard_shortcuts` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `data_access_rules`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -577,13 +906,13 @@ CREATE TABLE `data_access_rules` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique_rule` (`types_roles_id`,`table_name`,`access_scope`),
   CONSTRAINT `fk_data_access_rules_role` FOREIGN KEY (`types_roles_id`) REFERENCES `types_roles` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `document_types`
---
-
+LOCK TABLES `data_access_rules` WRITE;
+/*!40000 ALTER TABLE `data_access_rules` DISABLE KEYS */;
+/*!40000 ALTER TABLE `data_access_rules` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `document_types`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -592,13 +921,16 @@ CREATE TABLE `document_types` (
   `code` varchar(32) NOT NULL COMMENT 'Code unique (ex: medical, insurance, license)',
   `name` varchar(128) NOT NULL COMMENT 'Libelle affiche',
   `section_id` int(11) DEFAULT NULL COMMENT 'Section specifique (NULL = toutes sections)',
-  `scope` enum('pilot','section','club') NOT NULL DEFAULT 'pilot' COMMENT 'Portee du document',
+  `scope` enum('pilot','section','club','machine') NOT NULL DEFAULT 'pilot' COMMENT 'Portee du document',
   `required` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Document obligatoire',
+  `required_role_id` int(11) DEFAULT NULL COMMENT 'Obligatoire seulement pour le rôle (vide = tous les pilotes)',
   `has_expiration` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Document avec date expiration',
   `storage_by_year` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Stockage organise par annee',
   `alert_days_before` int(11) DEFAULT 30 COMMENT 'Jours avant expiration pour alerte',
+  `alarm_enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Alarmes possibles sur ce type',
   `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Type actif',
   `is_private` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Acces aux fichiers restreint au bureau, admins et proprietaire',
+  `is_admin_only` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'If 1, hidden from pilot my_documents view, visible to admins only',
   `display_order` int(11) NOT NULL DEFAULT 0 COMMENT 'Ordre affichage',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
   `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
@@ -607,14 +939,19 @@ CREATE TABLE `document_types` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_code_section` (`code`,`section_id`),
   KEY `idx_section` (`section_id`),
+  KEY `fk_document_types_required_role` (`required_role_id`),
+  CONSTRAINT `fk_document_types_required_role` FOREIGN KEY (`required_role_id`) REFERENCES `types_roles` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_document_types_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Types de documents et regles associees';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Types de documents et regles associees';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `ecritures`
---
-
+LOCK TABLES `document_types` WRITE;
+/*!40000 ALTER TABLE `document_types` DISABLE KEYS */;
+INSERT INTO `document_types` VALUES (32,'maintenance_programme','Programme entretien',NULL,'machine',0,NULL,0,0,NULL,1,1,0,0,20,NULL,NULL,NULL,NULL);
+INSERT INTO `document_types` VALUES (33,'maintenance_bulletin','Bulletin de service',NULL,'machine',0,NULL,0,0,NULL,1,1,0,0,21,NULL,NULL,NULL,NULL);
+INSERT INTO `document_types` VALUES (34,'maintenance_compte_rendu','Compte rendu de maintenance',NULL,'machine',0,NULL,0,0,NULL,1,1,0,0,22,NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `document_types` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `ecritures`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -626,7 +963,7 @@ CREATE TABLE `ecritures` (
   `compte1` int(11) NOT NULL COMMENT 'Emploi',
   `compte2` int(11) NOT NULL COMMENT 'Ressource',
   `montant` decimal(14,2) NOT NULL COMMENT 'Montant de l''écriture',
-  `description` varchar(80) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL COMMENT 'Libellé',
+  `description` varchar(255) DEFAULT NULL,
   `type` int(11) DEFAULT 0 COMMENT 'Type de paiement',
   `num_cheque` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL COMMENT 'Numéro de piéce comptable',
   `saisie_par` varchar(25) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT 'Opérateur',
@@ -644,13 +981,13 @@ CREATE TABLE `ecritures` (
   KEY `compte1` (`compte1`),
   KEY `saisie_par` (`saisie_par`),
   KEY `compte2` (`compte2`)
-) ENGINE=InnoDB AUTO_INCREMENT=38860 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `email_list_external`
---
-
+LOCK TABLES `ecritures` WRITE;
+/*!40000 ALTER TABLE `ecritures` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ecritures` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `email_list_external`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -664,13 +1001,13 @@ CREATE TABLE `email_list_external` (
   PRIMARY KEY (`id`),
   KEY `idx_email_list_id` (`email_list_id`),
   CONSTRAINT `fk_ele_email_list_id` FOREIGN KEY (`email_list_id`) REFERENCES `email_lists` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=125 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `email_list_members`
---
-
+LOCK TABLES `email_list_external` WRITE;
+/*!40000 ALTER TABLE `email_list_external` DISABLE KEYS */;
+/*!40000 ALTER TABLE `email_list_external` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `email_list_members`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -684,13 +1021,13 @@ CREATE TABLE `email_list_members` (
   KEY `idx_membre_id` (`membre_id`),
   CONSTRAINT `fk_elm_email_list_id` FOREIGN KEY (`email_list_id`) REFERENCES `email_lists` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_elm_membre_id` FOREIGN KEY (`membre_id`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=132 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `email_list_roles`
---
-
+LOCK TABLES `email_list_members` WRITE;
+/*!40000 ALTER TABLE `email_list_members` DISABLE KEYS */;
+/*!40000 ALTER TABLE `email_list_members` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `email_list_roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -710,13 +1047,13 @@ CREATE TABLE `email_list_roles` (
   CONSTRAINT `fk_elr_email_list_id` FOREIGN KEY (`email_list_id`) REFERENCES `email_lists` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_elr_section_id` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`),
   CONSTRAINT `fk_elr_types_roles_id` FOREIGN KEY (`types_roles_id`) REFERENCES `types_roles` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=124 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `email_list_sublists`
---
-
+LOCK TABLES `email_list_roles` WRITE;
+/*!40000 ALTER TABLE `email_list_roles` DISABLE KEYS */;
+/*!40000 ALTER TABLE `email_list_roles` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `email_list_sublists`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -731,13 +1068,13 @@ CREATE TABLE `email_list_sublists` (
   KEY `idx_child` (`child_list_id`),
   CONSTRAINT `fk_email_list_sublists_child` FOREIGN KEY (`child_list_id`) REFERENCES `email_lists` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `fk_email_list_sublists_parent` FOREIGN KEY (`parent_list_id`) REFERENCES `email_lists` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `email_lists`
---
-
+LOCK TABLES `email_list_sublists` WRITE;
+/*!40000 ALTER TABLE `email_list_sublists` DISABLE KEYS */;
+/*!40000 ALTER TABLE `email_list_sublists` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `email_lists`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -751,17 +1088,18 @@ CREATE TABLE `email_lists` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Creation timestamp',
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Last update timestamp',
   `updated_by` int(11) DEFAULT NULL COMMENT 'User ID who last updated the list',
+  `require_cotisation` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_name` (`name`),
   KEY `idx_created_by` (`created_by`),
   CONSTRAINT `fk_email_lists_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `events`
---
-
+LOCK TABLES `email_lists` WRITE;
+/*!40000 ALTER TABLE `email_lists` DISABLE KEYS */;
+/*!40000 ALTER TABLE `email_lists` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `events`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -775,14 +1113,15 @@ CREATE TABLE `events` (
   `ecomment` varchar(128) DEFAULT NULL COMMENT 'Commentaire',
   `year` int(11) DEFAULT NULL COMMENT 'Année',
   `date_expiration` date DEFAULT NULL COMMENT 'date expiration',
+  `signature_path` varchar(255) DEFAULT NULL COMMENT 'Chemin vers la signature image associée à cet événement',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=574 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `events_types`
---
-
+LOCK TABLES `events` WRITE;
+/*!40000 ALTER TABLE `events` DISABLE KEYS */;
+/*!40000 ALTER TABLE `events` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `events_types`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -796,13 +1135,171 @@ CREATE TABLE `events_types` (
   `ordre` tinyint(2) DEFAULT NULL COMMENT 'ordre d_affichage',
   `annual` tinyint(1) DEFAULT NULL COMMENT 'Evénement annuel',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_autorisations_solo`
---
+LOCK TABLES `events_types` WRITE;
+/*!40000 ALTER TABLE `events_types` DISABLE KEYS */;
+INSERT INTO `events_types` VALUES (53,'FI ULM',2,0,0,1,90,0);
+INSERT INTO `events_types` VALUES (54,'FE ULM',2,0,0,1,91,0);
+/*!40000 ALTER TABLE `events_types` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `form_config_params`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `form_config_params` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `club_id` int(11) DEFAULT NULL COMMENT 'NULL = portée globale',
+  `param_key` varchar(100) NOT NULL,
+  `param_value` text DEFAULT NULL,
+  `param_label` varchar(255) NOT NULL,
+  `param_description` text DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_form_config_key` (`club_id`,`param_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `form_config_params` WRITE;
+/*!40000 ALTER TABLE `form_config_params` DISABLE KEYS */;
+INSERT INTO `form_config_params` VALUES (1,NULL,'organisme_formation','','Organisme de formation','Nom et identification de l\'organisme de formation utilisé dans les attestations et certificats.','2026-12-11 11:40:14','2026-12-11 11:40:14',NULL,NULL);
+/*!40000 ALTER TABLE `form_config_params` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `form_pages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `form_pages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` int(11) NOT NULL,
+  `page_number` int(11) NOT NULL,
+  `title` varchar(255) DEFAULT NULL,
+  `content_html` mediumtext DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_form_pages_number` (`form_id`,`page_number`),
+  CONSTRAINT `fk_form_pages_form` FOREIGN KEY (`form_id`) REFERENCES `forms` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `form_pages` WRITE;
+/*!40000 ALTER TABLE `form_pages` DISABLE KEYS */;
+/*!40000 ALTER TABLE `form_pages` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `form_submission_deletions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `form_submission_deletions` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `form_id` int(11) NOT NULL,
+  `submission_id` int(11) NOT NULL,
+  `subject_type` varchar(50) DEFAULT NULL,
+  `subject_id` int(11) DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `protected_until` date NOT NULL,
+  `reason` text NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_form_submission_deletions_subject` (`subject_type`,`subject_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Suppressions de réponses avant la fin de leur conservation';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `form_submission_deletions` WRITE;
+/*!40000 ALTER TABLE `form_submission_deletions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `form_submission_deletions` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `form_submission_files`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `form_submission_files` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `submission_id` int(11) NOT NULL,
+  `widget_name` varchar(100) DEFAULT NULL,
+  `original_name` varchar(255) NOT NULL,
+  `stored_name` varchar(255) NOT NULL,
+  `mime_type` varchar(100) DEFAULT NULL,
+  `size_bytes` int(11) DEFAULT NULL,
+  `storage_path` varchar(500) NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_form_submission_files_submission` (`submission_id`),
+  CONSTRAINT `fk_form_submission_files_submission` FOREIGN KEY (`submission_id`) REFERENCES `form_submissions` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `form_submission_files` WRITE;
+/*!40000 ALTER TABLE `form_submission_files` DISABLE KEYS */;
+/*!40000 ALTER TABLE `form_submission_files` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `form_submission_values`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `form_submission_values` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `submission_id` int(11) NOT NULL,
+  `field_name` varchar(100) NOT NULL,
+  `value_text` mediumtext DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_form_submission_value` (`submission_id`,`field_name`),
+  CONSTRAINT `fk_form_submission_values_submission` FOREIGN KEY (`submission_id`) REFERENCES `form_submissions` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `form_submission_values` WRITE;
+/*!40000 ALTER TABLE `form_submission_values` DISABLE KEYS */;
+/*!40000 ALTER TABLE `form_submission_values` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `form_submissions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `form_submissions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` int(11) NOT NULL,
+  `submission_uuid` varchar(64) NOT NULL,
+  `status` enum('started','submitted','archived') NOT NULL DEFAULT 'submitted',
+  `submitter_email` varchar(255) DEFAULT NULL,
+  `submitter_name` varchar(255) DEFAULT NULL,
+  `source_ip` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(255) DEFAULT NULL,
+  `submitted_at` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  `submission_method` enum('online','upload') NOT NULL DEFAULT 'online',
+  `upload_comment` varchar(255) DEFAULT NULL COMMENT 'Commentaire saisi lors du telechargement, utilise comme identification de la reponse',
+  `subject_type` varchar(50) DEFAULT NULL COMMENT 'Type generique du sujet lie (ex: vols_decouverte)',
+  `subject_id` int(11) DEFAULT NULL COMMENT 'Identifiant generique du sujet lie',
+  `link_token` varchar(64) DEFAULT NULL COMMENT 'Jeton de correlation sous-formulaire -> maitre, sans signification metier',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_form_submissions_uuid` (`submission_uuid`),
+  KEY `idx_form_submissions_form` (`form_id`),
+  KEY `idx_form_submissions_status` (`status`),
+  KEY `idx_subject` (`subject_type`,`subject_id`),
+  KEY `idx_link_token` (`link_token`),
+  CONSTRAINT `fk_form_submissions_form` FOREIGN KEY (`form_id`) REFERENCES `forms` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `form_submissions` WRITE;
+/*!40000 ALTER TABLE `form_submissions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `form_submissions` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_autorisations_solo`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -831,13 +1328,13 @@ CREATE TABLE `formation_autorisations_solo` (
   CONSTRAINT `fk_autosolo_inscription` FOREIGN KEY (`inscription_id`) REFERENCES `formation_inscriptions` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_autosolo_instructeur` FOREIGN KEY (`instructeur_id`) REFERENCES `membres` (`mlogin`) ON UPDATE CASCADE,
   CONSTRAINT `fk_autosolo_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Solo flight authorizations for students';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Solo flight authorizations for students';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_chapitres`
---
-
+LOCK TABLES `formation_autorisations_solo` WRITE;
+/*!40000 ALTER TABLE `formation_autorisations_solo` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_autorisations_solo` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_chapitres`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -853,10 +1350,10 @@ CREATE TABLE `formation_chapitres` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_evaluations`
---
-
+LOCK TABLES `formation_chapitres` WRITE;
+/*!40000 ALTER TABLE `formation_chapitres` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_chapitres` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_evaluations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -877,13 +1374,13 @@ CREATE TABLE `formation_evaluations` (
   KEY `idx_niveau` (`niveau`),
   CONSTRAINT `fk_form_eval_seance` FOREIGN KEY (`seance_id`) REFERENCES `formation_seances` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_form_eval_sujet` FOREIGN KEY (`sujet_id`) REFERENCES `formation_sujets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=306 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Topic evaluations within training sessions';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Topic evaluations within training sessions';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_inscriptions`
---
-
+LOCK TABLES `formation_evaluations` WRITE;
+/*!40000 ALTER TABLE `formation_evaluations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_evaluations` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_inscriptions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -912,13 +1409,13 @@ CREATE TABLE `formation_inscriptions` (
   CONSTRAINT `fk_form_inscr_inst` FOREIGN KEY (`instructeur_referent_id`) REFERENCES `membres` (`mlogin`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_form_inscr_pilote` FOREIGN KEY (`pilote_id`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_form_inscr_prog` FOREIGN KEY (`programme_id`) REFERENCES `formation_programmes` (`id`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Student enrollments in training programs';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Student enrollments in training programs';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_item`
---
-
+LOCK TABLES `formation_inscriptions` WRITE;
+/*!40000 ALTER TABLE `formation_inscriptions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_inscriptions` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_item`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -934,13 +1431,13 @@ CREATE TABLE `formation_item` (
   PRIMARY KEY (`id`),
   KEY `to_phase` (`phase`),
   CONSTRAINT `belongs_to` FOREIGN KEY (`phase`) REFERENCES `formation_chapitres` (`name`)
-) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_lecons`
---
-
+LOCK TABLES `formation_item` WRITE;
+/*!40000 ALTER TABLE `formation_item` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_item` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_lecons`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -959,13 +1456,13 @@ CREATE TABLE `formation_lecons` (
   KEY `idx_programme` (`programme_id`),
   KEY `idx_ordre` (`programme_id`,`ordre`),
   CONSTRAINT `fk_form_lecon_prog` FOREIGN KEY (`programme_id`) REFERENCES `formation_programmes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=75 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Lessons within training programs';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Lessons within training programs';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_programmes`
---
-
+LOCK TABLES `formation_lecons` WRITE;
+/*!40000 ALTER TABLE `formation_lecons` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_lecons` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_programmes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -990,13 +1487,13 @@ CREATE TABLE `formation_programmes` (
   KEY `idx_section` (`section_id`),
   KEY `idx_statut` (`statut`),
   CONSTRAINT `fk_form_prog_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Training programs for glider pilots';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Training programs for glider pilots';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_progres`
---
-
+LOCK TABLES `formation_programmes` WRITE;
+/*!40000 ALTER TABLE `formation_programmes` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_programmes` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_progres`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1019,10 +1516,10 @@ CREATE TABLE `formation_progres` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_seances`
---
-
+LOCK TABLES `formation_progres` WRITE;
+/*!40000 ALTER TABLE `formation_progres` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_progres` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_seances`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1033,8 +1530,9 @@ CREATE TABLE `formation_seances` (
   `pilote_id` varchar(25) DEFAULT NULL COMMENT 'NULL pour séances théoriques (participants dans table dédiée)',
   `programme_id` int(11) DEFAULT NULL,
   `categorie_seance` varchar(100) DEFAULT NULL COMMENT 'Session category (Formation, Remise en vol, Réentrainement, Contrôle pilote VLD)',
+  `seance_theorique` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Séance uniquement théorique : aéronef/durée/atterrissages non requis',
   `date_seance` date NOT NULL COMMENT 'Session date',
-  `instructeur_id` varchar(25) NOT NULL COMMENT 'Instructor login',
+  `instructeur_id` varchar(25) DEFAULT NULL COMMENT 'NULL autorisé pour séances théoriques sans instructeur désigné',
   `machine_id` varchar(10) DEFAULT NULL COMMENT 'NULL pour séances théoriques',
   `duree` time DEFAULT NULL COMMENT 'NULL si non renseigné',
   `nb_atterrissages` int(11) DEFAULT NULL COMMENT 'NULL pour séances théoriques',
@@ -1060,13 +1558,13 @@ CREATE TABLE `formation_seances` (
   CONSTRAINT `fk_form_seance_pilote` FOREIGN KEY (`pilote_id`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_form_seance_prog` FOREIGN KEY (`programme_id`) REFERENCES `formation_programmes` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `fk_seance_type` FOREIGN KEY (`type_seance_id`) REFERENCES `formation_types_seance` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Training sessions (with or without enrollment)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Training sessions (with or without enrollment)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_seances_participants`
---
-
+LOCK TABLES `formation_seances` WRITE;
+/*!40000 ALTER TABLE `formation_seances` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_seances` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_seances_participants`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1083,13 +1581,13 @@ CREATE TABLE `formation_seances_participants` (
   KEY `fk_part_pilote` (`pilote_id`),
   CONSTRAINT `fk_part_pilote` FOREIGN KEY (`pilote_id`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_part_seance` FOREIGN KEY (`seance_id`) REFERENCES `formation_seances` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_sujets`
---
-
+LOCK TABLES `formation_seances_participants` WRITE;
+/*!40000 ALTER TABLE `formation_seances_participants` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_seances_participants` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_sujets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1109,13 +1607,13 @@ CREATE TABLE `formation_sujets` (
   KEY `idx_lecon` (`lecon_id`),
   KEY `idx_ordre` (`lecon_id`,`ordre`),
   CONSTRAINT `fk_form_sujet_lecon` FOREIGN KEY (`lecon_id`) REFERENCES `formation_lecons` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=246 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Topics within training lessons';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Topics within training lessons';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `formation_types_seance`
---
-
+LOCK TABLES `formation_sujets` WRITE;
+/*!40000 ALTER TABLE `formation_sujets` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_sujets` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `formation_types_seance`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1133,13 +1631,47 @@ CREATE TABLE `formation_types_seance` (
   PRIMARY KEY (`id`),
   KEY `idx_nature` (`nature`),
   KEY `idx_actif` (`actif`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Types de séances de formation (vol ou sol)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Types de séances de formation (vol ou sol)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `historique`
---
+LOCK TABLES `formation_types_seance` WRITE;
+/*!40000 ALTER TABLE `formation_types_seance` DISABLE KEYS */;
+/*!40000 ALTER TABLE `formation_types_seance` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `forms`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forms` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `club` int(11) DEFAULT NULL,
+  `code` varchar(50) NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `status` enum('draft','published','archived') NOT NULL DEFAULT 'draft',
+  `public_slug` varchar(100) NOT NULL,
+  `css_scope` varchar(100) DEFAULT NULL,
+  `global_css` mediumtext DEFAULT NULL,
+  `required_params` enum('none','pilot','instructor','machine','pilot+instructor','pilot+machine','instructor+machine','pilot+instructor+machine') NOT NULL DEFAULT 'none',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  `allow_upload_response` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Autorise le telechargement d une reponse scannee a la place du remplissage en ligne',
+  `handler_class` varchar(100) DEFAULT NULL COMMENT 'Classe PHP du handler post-soumission, NULL = aucun',
+  `target_url` varchar(255) DEFAULT NULL COMMENT 'URL du formulaire de creation GVV a prereplir depuis une reponse, NULL = pas de bouton export',
+  `target_label` varchar(100) DEFAULT NULL COMMENT 'Libelle du bouton export, affiche sur la liste des reponses',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_forms_code` (`code`),
+  UNIQUE KEY `uq_forms_public_slug` (`public_slug`),
+  KEY `idx_forms_club` (`club`),
+  KEY `idx_forms_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `forms` WRITE;
+/*!40000 ALTER TABLE `forms` DISABLE KEYS */;
+/*!40000 ALTER TABLE `forms` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `historique`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1149,13 +1681,13 @@ CREATE TABLE `historique` (
   `annee` int(4) NOT NULL COMMENT 'Année',
   `heures` int(4) NOT NULL COMMENT 'Heures',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=79 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Historique des heures de vol';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Historique des heures de vol';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `licences`
---
-
+LOCK TABLES `historique` WRITE;
+/*!40000 ALTER TABLE `historique` DISABLE KEYS */;
+/*!40000 ALTER TABLE `historique` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `licences`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1171,13 +1703,13 @@ CREATE TABLE `licences` (
   `updated_by` varchar(25) DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=430 DEFAULT CHARSET=latin1 COLLATE=latin1_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `login_attempts`
---
-
+LOCK TABLES `licences` WRITE;
+/*!40000 ALTER TABLE `licences` DISABLE KEYS */;
+/*!40000 ALTER TABLE `licences` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `login_attempts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1186,13 +1718,13 @@ CREATE TABLE `login_attempts` (
   `ip_address` varchar(40) NOT NULL,
   `time` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=1893 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `machinesa`
---
-
+LOCK TABLES `login_attempts` WRITE;
+/*!40000 ALTER TABLE `login_attempts` DISABLE KEYS */;
+/*!40000 ALTER TABLE `login_attempts` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `machinesa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1200,6 +1732,7 @@ CREATE TABLE `machinesa` (
   `macconstruc` varchar(64) NOT NULL,
   `macmodele` varchar(24) NOT NULL,
   `macimmat` varchar(10) NOT NULL DEFAULT 'F-B' COMMENT 'Immatriculation',
+  `numero_identification` varchar(20) DEFAULT NULL COMMENT 'Numéro d''identification',
   `macnbhdv` decimal(8,2) NOT NULL DEFAULT 0.00 COMMENT 'Heures hors système',
   `macplaces` tinyint(1) DEFAULT 2 COMMENT 'Nombre de places',
   `macrem` tinyint(1) DEFAULT NULL COMMENT 'Avion remorqueur',
@@ -1210,20 +1743,24 @@ CREATE TABLE `machinesa` (
   `maprix` varchar(32) NOT NULL COMMENT 'prix de l''heure',
   `maprixdc` varchar(32) DEFAULT NULL COMMENT 'Prix double commande',
   `maprixproprio` varchar(32) DEFAULT NULL COMMENT 'Prix de l''heure propriétaire',
+  `proprio` varchar(25) DEFAULT NULL,
   `horametre_mode` int(11) DEFAULT 0 COMMENT 'Format horamètre (0=1/100h, 1=heures/minutes, 2=1/10h)',
   `fabrication` int(11) DEFAULT NULL COMMENT 'Année de mise en service',
   `created_by` varchar(25) DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
   `updated_by` varchar(25) DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
+  `autonomie_en_heures` decimal(4,1) DEFAULT NULL,
   PRIMARY KEY (`macimmat`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `machinesp`
---
-
+LOCK TABLES `machinesa` WRITE;
+/*!40000 ALTER TABLE `machinesa` DISABLE KEYS */;
+INSERT INTO `machinesa` VALUES ('Robin','DR400','F-GUFB',NULL,0.00,4,1,0,1,1,'','gratuit','gratuit',NULL,NULL,0,0,NULL,NULL,NULL,NULL,NULL);
+INSERT INTO `machinesa` VALUES ('Aeropol','Dynamic','F-JUFA',NULL,0.00,2,1,0,1,1,'','hdv-ULM','hdv-ULM',NULL,NULL,0,0,NULL,NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `machinesa` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `machinesp`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1256,36 +1793,229 @@ CREATE TABLE `machinesp` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `mails`
---
-
-DROP TABLE IF EXISTS `mails`;
+LOCK TABLES `machinesp` WRITE;
+/*!40000 ALTER TABLE `machinesp` DISABLE KEYS */;
+INSERT INTO `machinesp` VALUES ('Alexander Schleicher','Ask21','F-CGAA','',0.00,'2',0,0,0,1,'hdv-planeur','hdv-planeur-forfait','gratuit',180,1,'',0,0,0,'',NULL,NULL,NULL,NULL);
+INSERT INTO `machinesp` VALUES ('Centrair','Pégase','F-CGAB','EG',0.00,'1',0,0,0,1,'hdv-planeur','hdv-planeur-forfait','gratuit',180,1,'',0,0,0,'',NULL,NULL,NULL,NULL);
+INSERT INTO `machinesp` VALUES ('DG','DG800','F-CGAC','AC',0.00,'1',0,0,0,1,'gratuit','gratuit','gratuit',180,1,'',0,0,0,'',NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `machinesp` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_bulletin_statuts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `mails` (
-  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Identifiant',
-  `titre` varchar(128) NOT NULL COMMENT 'Titre',
-  `destinataires` varchar(2048) NOT NULL,
-  `copie_a` varchar(128) DEFAULT NULL COMMENT 'Copie à',
-  `selection` tinyint(4) NOT NULL COMMENT 'Selection',
-  `individuel` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'Individuel',
-  `date_envoie` datetime DEFAULT NULL COMMENT 'Date d''envoie',
-  `texte` varchar(4096) NOT NULL,
-  `debut_facturation` date DEFAULT NULL COMMENT 'Date de début de facturation',
-  `fin_facturation` date DEFAULT NULL COMMENT 'Date de fin de facturation',
-  `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
-  `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
-  `updated_by` varchar(25) DEFAULT NULL COMMENT 'User who last updated the row',
-  `updated_at` datetime DEFAULT NULL COMMENT 'Last update timestamp',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Courriels';
+CREATE TABLE `maintenance_bulletin_statuts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `archived_document_id` bigint(20) unsigned NOT NULL COMMENT 'Bulletin de service concerne',
+  `statut` enum('a_traiter','traite','non_applicable') NOT NULL DEFAULT 'a_traiter',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_maintenance_bulletin_statuts_document` (`archived_document_id`),
+  CONSTRAINT `fk_maint_bulletin_document` FOREIGN KEY (`archived_document_id`) REFERENCES `archived_documents` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Statut applicatif des bulletins de service';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `membres`
---
+LOCK TABLES `maintenance_bulletin_statuts` WRITE;
+/*!40000 ALTER TABLE `maintenance_bulletin_statuts` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_bulletin_statuts` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_dossiers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `maintenance_dossiers` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `entite_type` enum('aeronef','equipement') NOT NULL COMMENT 'Type de l entite maintenable',
+  `entite_id` varchar(10) NOT NULL COMMENT 'macimmat si aeronef, maintenance_equipements.id si equipement',
+  `programme_id` int(11) NOT NULL COMMENT 'Programme d entretien suivi',
+  `mecano_referent_id` varchar(25) DEFAULT NULL COMMENT 'Mecano referent (membres.mlogin)',
+  `statut` enum('ouvert','suspendu','cloture','abandonne') NOT NULL DEFAULT 'ouvert',
+  `date_ouverture` date NOT NULL,
+  `date_suspension` date DEFAULT NULL,
+  `date_cloture` date DEFAULT NULL,
+  `echeance_courante` date DEFAULT NULL COMMENT 'Calculee, mise a jour a chaque operation',
+  `heures_restantes_courant` decimal(8,2) DEFAULT NULL COMMENT 'Calculee, mise a jour a chaque operation',
+  `commentaire` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_dossiers_entite` (`entite_type`,`entite_id`),
+  KEY `idx_maintenance_dossiers_programme` (`programme_id`),
+  KEY `idx_maintenance_dossiers_statut` (`statut`),
+  KEY `idx_maintenance_dossiers_mecano` (`mecano_referent_id`),
+  CONSTRAINT `fk_maint_dossier_mecano` FOREIGN KEY (`mecano_referent_id`) REFERENCES `membres` (`mlogin`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_maint_dossier_prog` FOREIGN KEY (`programme_id`) REFERENCES `maintenance_programmes` (`id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Dossiers d entretien (miroir de formation_inscriptions)';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `maintenance_dossiers` WRITE;
+/*!40000 ALTER TABLE `maintenance_dossiers` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_dossiers` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_equipements`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `maintenance_equipements` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `aeronef_id` varchar(10) NOT NULL COMMENT 'Immatriculation aeronef de rattachement (machinesa.macimmat, FK logique)',
+  `nom` varchar(100) NOT NULL COMMENT 'Nom de l equipement (ex: Moteur, Helice, Parachute)',
+  `description` varchar(255) DEFAULT NULL,
+  `actif` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Desactivation logique',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_equipements_aeronef` (`aeronef_id`),
+  KEY `idx_maintenance_equipements_actif` (`actif`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Equipements maintenables rattaches a un aeronef';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `maintenance_equipements` WRITE;
+/*!40000 ALTER TABLE `maintenance_equipements` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_equipements` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_operations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `maintenance_operations` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `dossier_id` int(11) NOT NULL COMMENT 'Dossier d entretien concerne',
+  `date_operation` date NOT NULL,
+  `mecano_id` varchar(25) NOT NULL COMMENT 'Mecano ayant enregistre l operation (membres.mlogin)',
+  `mode_saisie` enum('directe','compte_rendu') NOT NULL,
+  `document_id` bigint(20) unsigned DEFAULT NULL COMMENT 'Compte rendu joint (archived_documents) si mode_saisie = compte_rendu',
+  `horametre_releve` decimal(8,2) DEFAULT NULL,
+  `nouvelle_echeance` date DEFAULT NULL,
+  `commentaire` varchar(500) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_operations_dossier` (`dossier_id`),
+  KEY `idx_maintenance_operations_date` (`date_operation`),
+  KEY `idx_maintenance_operations_mecano` (`mecano_id`),
+  KEY `idx_maintenance_operations_document` (`document_id`),
+  CONSTRAINT `fk_maint_op_document` FOREIGN KEY (`document_id`) REFERENCES `archived_documents` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_maint_op_dossier` FOREIGN KEY (`dossier_id`) REFERENCES `maintenance_dossiers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_maint_op_mecano` FOREIGN KEY (`mecano_id`) REFERENCES `membres` (`mlogin`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Operations de maintenance (miroir de formation_seances)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `maintenance_operations` WRITE;
+/*!40000 ALTER TABLE `maintenance_operations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_operations` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_programme_sections`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `maintenance_programme_sections` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `programme_id` int(11) NOT NULL COMMENT 'Programme parent',
+  `ordre` int(11) NOT NULL COMMENT 'Ordre d affichage',
+  `titre` varchar(255) NOT NULL,
+  `actif` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Desactivation logique (version obsolete encore referencee)',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_programme_sections_programme` (`programme_id`),
+  KEY `idx_maintenance_programme_sections_ordre` (`programme_id`,`ordre`),
+  CONSTRAINT `fk_maint_progsec_prog` FOREIGN KEY (`programme_id`) REFERENCES `maintenance_programmes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Sections d un programme d entretien (miroir de formation_lecons, sans rapport avec la table sections)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `maintenance_programme_sections` WRITE;
+/*!40000 ALTER TABLE `maintenance_programme_sections` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_programme_sections` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_programmes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `maintenance_programmes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `code` varchar(50) NOT NULL COMMENT 'Code du programme (ex: VISITE100H)',
+  `titre` varchar(255) NOT NULL COMMENT 'Titre du programme',
+  `section_id` int(11) DEFAULT NULL COMMENT 'Section de rattachement (NULL = toutes sections)',
+  `document_id` bigint(20) unsigned DEFAULT NULL COMMENT 'Document markdown source (archived_documents), version courante',
+  `regle_butee_date` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Butee calendaire active',
+  `regle_butee_heures` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Butee horaire active',
+  `seuil_heures` decimal(8,2) DEFAULT NULL COMMENT 'Seuil heures de vol si regle_butee_heures = 1',
+  `periodicite_mois` int(11) DEFAULT NULL COMMENT 'Periodicite calendaire en mois si regle_butee_date = 1',
+  `statut` enum('actif','inactif') NOT NULL DEFAULT 'actif',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_maintenance_programmes_code` (`code`),
+  KEY `idx_maintenance_programmes_section` (`section_id`),
+  KEY `idx_maintenance_programmes_statut` (`statut`),
+  KEY `idx_maintenance_programmes_document` (`document_id`),
+  CONSTRAINT `fk_maint_prog_document` FOREIGN KEY (`document_id`) REFERENCES `archived_documents` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_maint_prog_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Programmes d entretien (miroir de formation_programmes)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `maintenance_programmes` WRITE;
+/*!40000 ALTER TABLE `maintenance_programmes` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_programmes` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_realisations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `maintenance_realisations` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `operation_id` int(11) NOT NULL COMMENT 'Operation parente',
+  `tache_id` int(11) NOT NULL COMMENT 'Tache evaluee',
+  `statut` enum('fait','non_fait','non_applicable') NOT NULL DEFAULT 'non_fait',
+  `commentaire` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_maintenance_realisations_op_tache` (`operation_id`,`tache_id`),
+  KEY `idx_maintenance_realisations_operation` (`operation_id`),
+  KEY `idx_maintenance_realisations_tache` (`tache_id`),
+  KEY `idx_maintenance_realisations_statut` (`statut`),
+  CONSTRAINT `fk_maint_real_op` FOREIGN KEY (`operation_id`) REFERENCES `maintenance_operations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_maint_real_tache` FOREIGN KEY (`tache_id`) REFERENCES `maintenance_taches` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Realisations de taches lors d une operation (miroir de formation_evaluations)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `maintenance_realisations` WRITE;
+/*!40000 ALTER TABLE `maintenance_realisations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_realisations` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `maintenance_taches`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `maintenance_taches` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `programme_section_id` int(11) NOT NULL COMMENT 'Section parente',
+  `ordre` int(11) NOT NULL COMMENT 'Ordre d affichage',
+  `titre` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `actif` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Desactivation logique (version obsolete encore referencee)',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_taches_section` (`programme_section_id`),
+  KEY `idx_maintenance_taches_ordre` (`programme_section_id`,`ordre`),
+  CONSTRAINT `fk_maint_tache_progsec` FOREIGN KEY (`programme_section_id`) REFERENCES `maintenance_programme_sections` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Taches d un programme d entretien (miroir de formation_sujets)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `maintenance_taches` WRITE;
+/*!40000 ALTER TABLE `maintenance_taches` DISABLE KEYS */;
+/*!40000 ALTER TABLE `maintenance_taches` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `membres`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1295,7 +2025,7 @@ CREATE TABLE `membres` (
   `mprenom` varchar(80) NOT NULL COMMENT 'Prénom du membre',
   `memail` varchar(50) DEFAULT NULL COMMENT 'Email',
   `memailparent` varchar(50) DEFAULT NULL COMMENT 'Email des parents',
-  `madresse` varchar(80) NOT NULL COMMENT 'Adresse',
+  `madresse` varchar(80) DEFAULT NULL COMMENT 'Adresse',
   `cp` int(5) DEFAULT NULL COMMENT 'Code postal',
   `ville` varchar(64) DEFAULT NULL,
   `pays` varchar(64) DEFAULT NULL COMMENT 'Pays',
@@ -1305,9 +2035,6 @@ CREATE TABLE `membres` (
   `m25ans` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Moins de 25 ans',
   `mlieun` varchar(25) DEFAULT NULL COMMENT 'Lieu de naissance',
   `msexe` char(1) NOT NULL DEFAULT 'M',
-  `mniveaux` double NOT NULL COMMENT 'Qualifications du membre',
-  `macces` int(11) DEFAULT 0 COMMENT 'Droits d''accés',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
   `ext` tinyint(4) NOT NULL DEFAULT 0 COMMENT 'Pilote exterieur',
   `actif` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'Pilote actif',
   `username` varchar(25) DEFAULT NULL COMMENT 'Utilisateur autorisé à accéder au compte',
@@ -1328,16 +2055,71 @@ CREATE TABLE `membres` (
   `created_at` datetime DEFAULT NULL,
   `updated_by` varchar(25) DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
+  `mnumero` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Numéro de membre pour impression carte',
+  `exemption_solde` tinyint(1) NOT NULL DEFAULT 0,
+  `signature_path` varchar(255) DEFAULT '',
+  `reminder_channel` enum('email','sms','email+sms','none') NOT NULL DEFAULT 'email',
+  `reminder_period_hours` smallint(5) unsigned NOT NULL DEFAULT 24,
   PRIMARY KEY (`mlogin`),
+  UNIQUE KEY `uk_membres_mnumero` (`mnumero`),
+  UNIQUE KEY `idx_membres_memail` (`memail`),
   KEY `idx_membre_payeur` (`membre_payeur`),
   CONSTRAINT `fk_membres_membre_payeur` FOREIGN KEY (`membre_payeur`) REFERENCES `membres` (`mlogin`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `migrations`
---
+LOCK TABLES `membres` WRITE;
+/*!40000 ALTER TABLE `membres` DISABLE KEYS */;
+INSERT INTO `membres` VALUES ('abraracourcix','Le Gaulois','Abraracourcix','abraracourcix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'abraracourcix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,0,'','email',24);
+INSERT INTO `membres` VALUES ('asterix','Le Gaulois','Asterix','asterix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'asterix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,2,0,'','email',24);
+INSERT INTO `membres` VALUES ('goudurix','Le Gaulois','Goudurix','goudurix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'goudurix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,3,0,'','email',24);
+INSERT INTO `membres` VALUES ('panoramix','Le Gaulois','Panoramix','panoramix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'panoramix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,4,0,'','email',24);
+/*!40000 ALTER TABLE `membres` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `migration_187_references`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `migration_187_references` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `table_name` varchar(64) NOT NULL,
+  `column_name` varchar(64) NOT NULL,
+  `row_key` varchar(64) NOT NULL,
+  `original_value` varchar(1024) NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_migration_187_references` (`table_name`,`column_name`,`row_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Valeurs d''origine des références de fichiers (descente de la migration 187)';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `migration_187_references` WRITE;
+/*!40000 ALTER TABLE `migration_187_references` DISABLE KEYS */;
+/*!40000 ALTER TABLE `migration_187_references` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `migration_188_references`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `migration_188_references` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `table_name` varchar(64) NOT NULL,
+  `column_name` varchar(64) NOT NULL,
+  `row_key` varchar(64) NOT NULL,
+  `original_value` varchar(1024) NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_migration_188_references` (`table_name`,`column_name`,`row_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Valeurs d''origine des références de fichiers (descente de la migration 188)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `migration_188_references` WRITE;
+/*!40000 ALTER TABLE `migration_188_references` DISABLE KEYS */;
+/*!40000 ALTER TABLE `migration_188_references` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `migrations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1346,10 +2128,310 @@ CREATE TABLE `migrations` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `paiements_en_ligne`
---
+LOCK TABLES `migrations` WRITE;
+/*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
+INSERT INTO `migrations` VALUES (188);
+/*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `motd_media`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `motd_media` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` int(11) unsigned DEFAULT NULL COMMENT 'Message associe (motd_messages.id)',
+  `filename` varchar(255) NOT NULL COMMENT 'Nom de stockage non predictible',
+  `original_filename` varchar(255) NOT NULL COMMENT 'Nom de fichier d origine',
+  `mime_type` varchar(100) NOT NULL COMMENT 'Type MIME reel detecte',
+  `size_bytes` int(11) unsigned NOT NULL COMMENT 'Taille en octets',
+  `sha256` char(64) NOT NULL COMMENT 'Empreinte SHA-256 du fichier',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  PRIMARY KEY (`id`),
+  KEY `idx_motd_media_message` (`message_id`),
+  CONSTRAINT `fk_motd_media_message` FOREIGN KEY (`message_id`) REFERENCES `motd_messages` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Images televersees pour les messages du jour';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `motd_media` WRITE;
+/*!40000 ALTER TABLE `motd_media` DISABLE KEYS */;
+/*!40000 ALTER TABLE `motd_media` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `motd_messages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `motd_messages` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) DEFAULT NULL COMMENT 'Titre optionnel',
+  `content` text NOT NULL COMMENT 'Contenu Markdown',
+  `level` enum('urgent','important','info','alerte') DEFAULT NULL COMMENT 'Niveau optionnel',
+  `start_date` datetime NOT NULL COMMENT 'Debut de periode d affichage',
+  `end_date` datetime NOT NULL COMMENT 'Fin de periode d affichage',
+  `target_type` enum('all','list','user') NOT NULL DEFAULT 'all' COMMENT 'Type de cible',
+  `target_list_id` int(11) DEFAULT NULL COMMENT 'Liste de diffusion ciblee (email_lists.id)',
+  `target_user_login` varchar(25) DEFAULT NULL COMMENT 'Utilisateur unique cible (membres.mlogin)',
+  `origin` enum('admin','system') NOT NULL DEFAULT 'admin' COMMENT 'Origine du message',
+  `dismissible` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Masquable par l utilisateur cible',
+  `source_type` varchar(50) DEFAULT NULL COMMENT 'Tag libre pour messages generes (ex: alarm_medical)',
+  `source_ref` varchar(100) DEFAULT NULL COMMENT 'Reference libre vers l entite source',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  PRIMARY KEY (`id`),
+  KEY `idx_motd_messages_period` (`start_date`,`end_date`),
+  KEY `idx_motd_messages_target_type` (`target_type`),
+  KEY `idx_motd_messages_target_list` (`target_list_id`),
+  KEY `idx_motd_messages_target_user` (`target_user_login`),
+  CONSTRAINT `fk_motd_messages_target_list` FOREIGN KEY (`target_list_id`) REFERENCES `email_lists` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_motd_messages_target_user` FOREIGN KEY (`target_user_login`) REFERENCES `membres` (`mlogin`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Messages du jour';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `motd_messages` WRITE;
+/*!40000 ALTER TABLE `motd_messages` DISABLE KEYS */;
+/*!40000 ALTER TABLE `motd_messages` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `motd_replies`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `motd_replies` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` int(11) unsigned NOT NULL COMMENT 'Message associe (motd_messages.id)',
+  `parent_reply_id` int(11) unsigned DEFAULT NULL COMMENT 'Reponse parente (reponse d un admin a une reponse)',
+  `author_login` varchar(25) NOT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `content` text NOT NULL COMMENT 'Contenu Markdown',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  PRIMARY KEY (`id`),
+  KEY `idx_motd_replies_message` (`message_id`),
+  KEY `idx_motd_replies_parent` (`parent_reply_id`),
+  CONSTRAINT `fk_motd_replies_message` FOREIGN KEY (`message_id`) REFERENCES `motd_messages` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_motd_replies_parent` FOREIGN KEY (`parent_reply_id`) REFERENCES `motd_replies` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Reponses aux messages du jour';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `motd_replies` WRITE;
+/*!40000 ALTER TABLE `motd_replies` DISABLE KEYS */;
+/*!40000 ALTER TABLE `motd_replies` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `motd_user_message_state`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `motd_user_message_state` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` int(11) unsigned NOT NULL COMMENT 'Message associe (motd_messages.id)',
+  `user_login` varchar(25) NOT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `hidden` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Message masque par l utilisateur',
+  `acknowledged` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Pris connaissance',
+  `acknowledged_at` datetime DEFAULT NULL COMMENT 'Date de prise de connaissance',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_motd_user_message_state` (`message_id`,`user_login`),
+  KEY `idx_motd_user_message_state_user` (`user_login`),
+  CONSTRAINT `fk_motd_ums_message` FOREIGN KEY (`message_id`) REFERENCES `motd_messages` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Etat utilisateur par message (masque, pris connaissance)';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `motd_user_message_state` WRITE;
+/*!40000 ALTER TABLE `motd_user_message_state` DISABLE KEYS */;
+/*!40000 ALTER TABLE `motd_user_message_state` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `motd_user_prefs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `motd_user_prefs` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_login` varchar(25) NOT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `section_collapsed` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Section repliee par defaut',
+  `sort_by` enum('priority','date') NOT NULL DEFAULT 'priority' COMMENT 'Critere de tri',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Acteur (pas de FK, cf. commentaire de migration)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_motd_user_prefs_user` (`user_login`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Preferences d affichage des messages du jour par utilisateur';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `motd_user_prefs` WRITE;
+/*!40000 ALTER TABLE `motd_user_prefs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `motd_user_prefs` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `newsletter_annotations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `newsletter_annotations` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `newsletter_id` int(11) unsigned NOT NULL,
+  `version` int(11) unsigned NOT NULL,
+  `block_index` int(11) unsigned NOT NULL,
+  `anchor_text` varchar(255) DEFAULT NULL COMMENT 'Début du bloc annoté',
+  `label` varchar(100) NOT NULL,
+  `content` text NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_newsletter_annotations_version` (`newsletter_id`,`version`),
+  CONSTRAINT `fk_newsletter_annotations_newsletter` FOREIGN KEY (`newsletter_id`) REFERENCES `newsletters` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Commentaires de l''administrateur sur un brouillon de veille';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `newsletter_annotations` WRITE;
+/*!40000 ALTER TABLE `newsletter_annotations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `newsletter_annotations` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `newsletter_reviews`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `newsletter_reviews` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `newsletter_id` int(11) unsigned DEFAULT NULL,
+  `iteration` int(11) unsigned NOT NULL DEFAULT 0,
+  `submitted_via` enum('email','gvv') NOT NULL DEFAULT 'gvv',
+  `message_id` varchar(255) DEFAULT NULL,
+  `reviewer_email` varchar(255) NOT NULL,
+  `reviewer_name` varchar(255) DEFAULT NULL,
+  `content` text NOT NULL,
+  `decision` enum('en_attente','acceptee','modifiee','rejetee','reportee') NOT NULL DEFAULT 'en_attente',
+  `admin_text` text DEFAULT NULL,
+  `decided_by` varchar(25) DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `has_attachments` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_newsletter_reviews_message_id` (`message_id`),
+  KEY `idx_newsletter_reviews_newsletter` (`newsletter_id`),
+  KEY `idx_newsletter_reviews_decision` (`decision`),
+  CONSTRAINT `fk_newsletter_reviews_newsletter` FOREIGN KEY (`newsletter_id`) REFERENCES `newsletters` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Retours des relecteurs et validateurs';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `newsletter_reviews` WRITE;
+/*!40000 ALTER TABLE `newsletter_reviews` DISABLE KEYS */;
+/*!40000 ALTER TABLE `newsletter_reviews` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `newsletter_sendings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `newsletter_sendings` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `newsletter_id` int(11) unsigned NOT NULL,
+  `subscriber_id` int(11) unsigned NOT NULL,
+  `sent_at` datetime NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_newsletter_sendings` (`newsletter_id`,`subscriber_id`),
+  KEY `fk_newsletter_sendings_subscriber` (`subscriber_id`),
+  CONSTRAINT `fk_newsletter_sendings_newsletter` FOREIGN KEY (`newsletter_id`) REFERENCES `newsletters` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_newsletter_sendings_subscriber` FOREIGN KEY (`subscriber_id`) REFERENCES `newsletter_subscribers` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Journal des envois aux abonnés';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `newsletter_sendings` WRITE;
+/*!40000 ALTER TABLE `newsletter_sendings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `newsletter_sendings` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `newsletter_subscribers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `newsletter_subscribers` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `email` varchar(255) NOT NULL,
+  `first_name` varchar(100) NOT NULL,
+  `last_name` varchar(100) NOT NULL,
+  `confirmed` tinyint(1) NOT NULL DEFAULT 0,
+  `confirmation_token` varchar(64) DEFAULT NULL,
+  `unsubscribe_token` varchar(64) NOT NULL,
+  `confirmed_at` datetime DEFAULT NULL,
+  `unsubscribed_at` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_newsletter_subscribers_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Abonnés externes à la newsletter';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `newsletter_subscribers` WRITE;
+/*!40000 ALTER TABLE `newsletter_subscribers` DISABLE KEYS */;
+/*!40000 ALTER TABLE `newsletter_subscribers` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `newsletters`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `newsletters` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `period_start` date NOT NULL,
+  `period_end` date NOT NULL,
+  `status` enum('draft','reviewing','validating','approved','published') NOT NULL DEFAULT 'draft',
+  `review_iteration` int(11) unsigned NOT NULL DEFAULT 0,
+  `draft_path` varchar(500) DEFAULT NULL COMMENT 'Chemin du fichier Markdown de travail',
+  `pdf_path` varchar(500) DEFAULT NULL COMMENT 'Chemin du PDF publié',
+  `review_sent_at` datetime DEFAULT NULL COMMENT 'Dernière transmission aux relecteurs',
+  `review_deadline` date DEFAULT NULL COMMENT 'Date limite de réponse des relecteurs',
+  `approved_by` varchar(25) DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `published_at` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_newsletters_status` (`status`),
+  KEY `idx_newsletters_period` (`period_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Éditions de la newsletter de veille';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `newsletters` WRITE;
+/*!40000 ALTER TABLE `newsletters` DISABLE KEYS */;
+/*!40000 ALTER TABLE `newsletters` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `notification_history`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `notification_history` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `recipient_login` varchar(25) NOT NULL,
+  `alarm_definition_id` int(11) unsigned DEFAULT NULL,
+  `occurrence_key` varchar(191) DEFAULT NULL,
+  `occurrence_state` enum('upcoming','active') DEFAULT NULL,
+  `channel` enum('email','motd','sms') NOT NULL,
+  `kind` enum('trigger','digest') NOT NULL,
+  `period_key` varchar(32) DEFAULT NULL COMMENT 'Ex. 2026-W43, 2026-11',
+  `status` enum('sent','failed') NOT NULL,
+  `error` text DEFAULT NULL,
+  `sent_at` datetime NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_notification_history_period` (`recipient_login`,`channel`,`kind`,`period_key`),
+  KEY `idx_notification_history_occurrence` (`recipient_login`,`occurrence_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Historique des notifications d''alarmes';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `notification_history` WRITE;
+/*!40000 ALTER TABLE `notification_history` DISABLE KEYS */;
+/*!40000 ALTER TABLE `notification_history` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `paiements_en_ligne`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1378,13 +2460,13 @@ CREATE TABLE `paiements_en_ligne` (
   KEY `idx_club` (`club`),
   KEY `fk_pel_ecriture` (`ecriture_id`),
   CONSTRAINT `fk_pel_ecriture` FOREIGN KEY (`ecriture_id`) REFERENCES `ecritures` (`id`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `paiements_en_ligne_config`
---
-
+LOCK TABLES `paiements_en_ligne` WRITE;
+/*!40000 ALTER TABLE `paiements_en_ligne` DISABLE KEYS */;
+/*!40000 ALTER TABLE `paiements_en_ligne` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `paiements_en_ligne_config`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1401,13 +2483,40 @@ CREATE TABLE `paiements_en_ligne_config` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_config_key` (`plateforme`,`param_key`,`club`),
   KEY `idx_config_club` (`club`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `permissions`
---
+LOCK TABLES `paiements_en_ligne_config` WRITE;
+/*!40000 ALTER TABLE `paiements_en_ligne_config` DISABLE KEYS */;
+/*!40000 ALTER TABLE `paiements_en_ligne_config` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `parametres_history`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `parametres_history` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `cle` varchar(100) NOT NULL,
+  `onglet` varchar(50) NOT NULL,
+  `section` int(11) DEFAULT NULL,
+  `lang` varchar(20) DEFAULT NULL,
+  `ancienne_valeur` mediumtext DEFAULT NULL,
+  `nouvelle_valeur` mediumtext DEFAULT NULL,
+  `secret` tinyint(1) NOT NULL DEFAULT 0,
+  `action` varchar(20) NOT NULL DEFAULT 'modification',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_parametres_history_onglet` (`onglet`,`created_at`),
+  KEY `idx_parametres_history_cle` (`cle`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Historique des modifications de la page Configuration';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `parametres_history` WRITE;
+/*!40000 ALTER TABLE `parametres_history` DISABLE KEYS */;
+/*!40000 ALTER TABLE `parametres_history` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1416,13 +2525,19 @@ CREATE TABLE `permissions` (
   `role_id` int(11) NOT NULL,
   `data` text DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `planc`
---
-
+LOCK TABLES `permissions` WRITE;
+/*!40000 ALTER TABLE `permissions` DISABLE KEYS */;
+INSERT INTO `permissions` VALUES (1,1,'a:1:{s:3:\"uri\";a:22:{i:0;s:8:\"/membre/\";i:1;s:14:\"/planeur/page/\";i:2;s:12:\"/avion/page/\";i:3;s:12:\"/vols_avion/\";i:4;s:14:\"/vols_planeur/\";i:5;s:19:\"/rapports/licences/\";i:6;s:19:\"/compta/mon_compte/\";i:7;s:23:\"/compta/journal_compte/\";i:8;s:25:\"/compta/filterValidation/\";i:9;s:12:\"/compta/pdf/\";i:10;s:15:\"/compta/export/\";i:11;s:17:\"/compta/new_year/\";i:12;s:18:\"/comptes/new_year/\";i:13;s:17:\"/achats/new_year/\";i:14;s:14:\"/tickets/page/\";i:15;s:13:\"/event/stats/\";i:16;s:12:\"/event/page/\";i:17;s:17:\"/event/formation/\";i:18;s:11:\"/event/fai/\";i:19;s:11:\"/presences/\";i:20;s:10:\"/licences/\";i:21;s:9:\"/welcome/\";}}');
+INSERT INTO `permissions` VALUES (2,7,'a:1:{s:3:\"uri\";a:3:{i:0;s:12:\"/vols_avion/\";i:1;s:14:\"/vols_planeur/\";i:2;s:0:\"\";}}');
+INSERT INTO `permissions` VALUES (3,9,'a:1:{s:3:\"uri\";a:8:{i:0;s:10:\"/factures/\";i:1;s:8:\"/compta/\";i:2;s:9:\"/comptes/\";i:3;s:10:\"/remorque/\";i:4;s:16:\"/plan_comptable/\";i:5;s:11:\"/categorie/\";i:6;s:8:\"/tarifs/\";i:7;s:0:\"\";}}');
+INSERT INTO `permissions` VALUES (4,8,'a:1:{s:3:\"uri\";a:20:{i:0;s:8:\"/membre/\";i:1;s:9:\"/planeur/\";i:2;s:7:\"/avion/\";i:3;s:12:\"/vols_avion/\";i:4;s:14:\"/vols_planeur/\";i:5;s:10:\"/factures/\";i:6;s:8:\"/compta/\";i:7;s:8:\"/compta/\";i:8;s:8:\"/compta/\";i:9;s:9:\"/comptes/\";i:10;s:9:\"/tickets/\";i:11;s:7:\"/event/\";i:12;s:10:\"/rapports/\";i:13;s:10:\"/licences/\";i:14;s:8:\"/achats/\";i:15;s:10:\"/terrains/\";i:16;s:7:\"/admin/\";i:17;s:9:\"/reports/\";i:18;s:7:\"/mails/\";i:19;s:12:\"/historique/\";}}');
+INSERT INTO `permissions` VALUES (5,3,'a:1:{s:3:\"uri\";a:2:{i:0;s:23:\"/compta/journal_compte/\";i:1;s:13:\"/compta/view/\";}}');
+INSERT INTO `permissions` VALUES (6,2,'a:1:{s:3:\"uri\";a:32:{i:0;s:8:\"/membre/\";i:1;s:9:\"/planeur/\";i:2;s:7:\"/avion/\";i:3;s:17:\"/vols_avion/page/\";i:4;s:29:\"/vols_avion/filterValidation/\";i:5;s:16:\"/vols_avion/pdf/\";i:6;s:23:\"/vols_avion/statistics/\";i:7;s:21:\"/vols_avion/new_year/\";i:8;s:19:\"/vols_planeur/page/\";i:9;s:24:\"/vols_planeur/statistic/\";i:10;s:31:\"/vols_planeur/filterValidation/\";i:11;s:18:\"/vols_planeur/pdf/\";i:12;s:24:\"/vols_planeur/pdf_month/\";i:13;s:26:\"/vols_planeur/pdf_machine/\";i:14;s:25:\"/vols_planeur/export_per/\";i:15;s:21:\"/vols_planeur/export/\";i:16;s:23:\"/vols_planeur/new_year/\";i:17;s:19:\"/factures/en_cours/\";i:18;s:15:\"/factures/page/\";i:19;s:15:\"/factures/view/\";i:20;s:21:\"/factures/ma_facture/\";i:21;s:19:\"/compta/mon_compte/\";i:22;s:23:\"/compta/journal_compte/\";i:23;s:25:\"/compta/filterValidation/\";i:24;s:12:\"/compta/pdf/\";i:25;s:17:\"/compta/new_year/\";i:26;s:18:\"/comptes/new_year/\";i:27;s:14:\"/tickets/page/\";i:28;s:13:\"/event/stats/\";i:29;s:12:\"/event/page/\";i:30;s:17:\"/event/formation/\";i:31;s:11:\"/event/fai/\";}}');
+/*!40000 ALTER TABLE `permissions` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `planc`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1437,10 +2552,79 @@ CREATE TABLE `planc` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `pompes`
---
-
+LOCK TABLES `planc` WRITE;
+/*!40000 ALTER TABLE `planc` DISABLE KEYS */;
+INSERT INTO `planc` VALUES ('102','Fonds associatif (sans droit de reprise)',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('110','Report à nouveau (solde créditeur)',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('119','Report à nouveau (solde débiteur)',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('120','Résultat de l\'exercice (excédent)',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('129','Résultat de l\'exercice (déficit)',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('164','Emprunts auprès des établissements de crédit',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('215','Matériel',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('218','Mobilier.',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('281','Amortissement des immobilisations corporelles',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('371','Marchandises',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('401','Fournisseurs',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('409','Fournisseurs débiteurs. Accomptes',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('411','Clients',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('441','Etat - Subventions',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('46','Débiteurs divers et créditeur divers',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('487','Produits constatés d\'avance',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('512','Banque',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('531','Caisse',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('60','Achats',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('601','Achats stockés - Matières premières et fournitures',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('602','Achats stockés - Autres approvisionements',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('604','Achats d\'études et prestations de services',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('605','Achat autres.',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('606','Achats non stockés de matières et fournitures',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('607','Achats de marchandises',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('61','Services extérieurs',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('611','Sous-traitance générale',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('612','Redevances de crédit-bail',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('613','Locations',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('615','Entretien et réparations',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('616','Assurances',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('62','Autres services extérieurs',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('621','Personels extérieur à l\'association',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('622','Rémunérations et Honoraires.',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('623','Publicité, Publications, Relations publiques',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('624','Transport de bien et transport collectif du person',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('625','Déplacement, missions et reception',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('626','Frais postaux et télécommunications',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('628','Divers, cotisations',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('629','Rabais, ristournes, remises sur services extérieur',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('63','Impôts et Taxes',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('631','Impots sur rémunération',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('635','Autres impôts et Taxes.',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('64','Charges de Personnel',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('65','Autres Charges de gestion courante',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('651','Redevance pour concessions, brevets',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('654','Pertes sur créances irrécouvrables',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('657','Subventions versées par l\'association',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('66','Charges financières',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('67','Chages Exceptionnelles',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('674','Autres.',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('678','Autres charges exceptionnelles',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('68','Dotation aux Amortissements',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('70','Ventes',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('701','Ventes de produits finis',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('706','Prestations de services',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('707','Ventes de marchandises',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('708','Produit des activités annexes',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('74','Subventions d\'exploitation',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('75','Autres produits de gestion courante',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('753','Assurances licences FFVV.',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('754','Retour des Fédérations (bourses).',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('756','Cotisations',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('76','Produits financiers',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('774','Autres produits exceptionnels',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('775','Produits des cessions d\'éléments d\'actif',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('778','Autres produits exceptionnels',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('78','Reprise sur amortissements',NULL,NULL,NULL,NULL);
+INSERT INTO `planc` VALUES ('781','Reprises sur amortissements et provisions',NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `planc` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `pompes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1465,10 +2649,10 @@ CREATE TABLE `pompes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `preparation_cards`
---
-
+LOCK TABLES `pompes` WRITE;
+/*!40000 ALTER TABLE `pompes` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pompes` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `preparation_cards`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1491,10 +2675,10 @@ CREATE TABLE `preparation_cards` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Cartes de preparation des vols';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `procedures`
---
-
+LOCK TABLES `preparation_cards` WRITE;
+/*!40000 ALTER TABLE `preparation_cards` DISABLE KEYS */;
+/*!40000 ALTER TABLE `preparation_cards` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `procedures`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1517,13 +2701,39 @@ CREATE TABLE `procedures` (
   KEY `idx_status` (`status`),
   KEY `idx_created_by` (`created_by`),
   CONSTRAINT `fk_procedures_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Gestion des procédures du club';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Gestion des procédures du club';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `public_rate_limit`
---
+LOCK TABLES `procedures` WRITE;
+/*!40000 ALTER TABLE `procedures` DISABLE KEYS */;
+/*!40000 ALTER TABLE `procedures` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `produits`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `produits` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `reference` varchar(32) NOT NULL COMMENT 'Référence du produit',
+  `description` varchar(80) DEFAULT NULL COMMENT 'Description',
+  `compte` int(11) NOT NULL DEFAULT 0 COMMENT 'Numéro de compte associé',
+  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `is_cotisation` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Produit de cotisation',
+  `nb_personnes_max` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `public` tinyint(4) DEFAULT 1 COMMENT 'Permet le filtrage sur l''impression',
+  `type_ticket` int(11) DEFAULT NULL COMMENT 'Type de ticket à créditer',
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
+  `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'User who last updated the row',
+  `updated_at` datetime DEFAULT NULL COMMENT 'Last update timestamp',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reference_club` (`reference`,`club`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `produits` WRITE;
+/*!40000 ALTER TABLE `produits` DISABLE KEYS */;
+/*!40000 ALTER TABLE `produits` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `public_rate_limit`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1536,10 +2746,10 @@ CREATE TABLE `public_rate_limit` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `reports`
---
-
+LOCK TABLES `public_rate_limit` WRITE;
+/*!40000 ALTER TABLE `public_rate_limit` DISABLE KEYS */;
+/*!40000 ALTER TABLE `public_rate_limit` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `reports`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1555,10 +2765,43 @@ CREATE TABLE `reports` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC COMMENT='Rapports définis par l''utilisateur';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `reservations`
---
+LOCK TABLES `reports` WRITE;
+/*!40000 ALTER TABLE `reports` DISABLE KEYS */;
+/*!40000 ALTER TABLE `reports` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `reservation_reminder_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `reservation_reminder_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `idempotency_key` varchar(255) NOT NULL,
+  `reservation_id` bigint(20) unsigned NOT NULL,
+  `trigger_source` enum('event_create','event_update','event_cancel','cron','public_url') NOT NULL,
+  `action_type` enum('scheduled_reminder','event_notification') NOT NULL,
+  `notification_type` varchar(50) DEFAULT NULL,
+  `recipients` text DEFAULT NULL,
+  `channel` enum('email','sms','email+sms') DEFAULT NULL,
+  `provider` varchar(50) DEFAULT NULL,
+  `sent_at` datetime DEFAULT NULL,
+  `status` enum('success','failure','skipped') NOT NULL DEFAULT 'skipped',
+  `message_body` text DEFAULT NULL,
+  `error_message` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(255) DEFAULT NULL,
+  `updated_by` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_idempotency_key` (`idempotency_key`),
+  KEY `idx_reservation_id` (`reservation_id`),
+  KEY `idx_status` (`status`),
+  KEY `idx_sent_at` (`sent_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `reservation_reminder_log` WRITE;
+/*!40000 ALTER TABLE `reservation_reminder_log` DISABLE KEYS */;
+/*!40000 ALTER TABLE `reservation_reminder_log` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `reservations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1570,7 +2813,7 @@ CREATE TABLE `reservations` (
   `pilot_member_id` varchar(25) DEFAULT NULL COMMENT 'Pilot member login, optional for maintenance/unavailable (mlogin from membres table)',
   `instructor_member_id` varchar(25) DEFAULT NULL COMMENT 'Instructor member login, optional (mlogin from membres table)',
   `purpose` varchar(255) DEFAULT NULL COMMENT 'Purpose of reservation (e.g., training, cross-country)',
-  `status` enum('reservation','maintenance','unavailable') DEFAULT 'reservation' COMMENT 'Reservation status',
+  `status` enum('reservation','maintenance','unavailable','vol_local','navigation','vld','convoyage') NOT NULL DEFAULT 'reservation' COMMENT 'Type de réservation',
   `notes` text DEFAULT NULL COMMENT 'Additional notes about the reservation',
   `section_id` int(11) NOT NULL COMMENT 'Section ID (from sections.id)',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the reservation',
@@ -1584,13 +2827,13 @@ CREATE TABLE `reservations` (
   KEY `idx_pilot` (`pilot_member_id`),
   KEY `idx_instructor` (`instructor_member_id`),
   KEY `idx_section` (`section_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Aircraft reservations for FullCalendar booking system';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci COMMENT='Aircraft reservations for FullCalendar booking system';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `role_permissions`
---
-
+LOCK TABLES `reservations` WRITE;
+/*!40000 ALTER TABLE `reservations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `reservations` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `role_permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1610,13 +2853,13 @@ CREATE TABLE `role_permissions` (
   KEY `fk_role_permissions_section` (`section_id`),
   CONSTRAINT `fk_role_permissions_role` FOREIGN KEY (`types_roles_id`) REFERENCES `types_roles` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_role_permissions_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=117 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `roles`
---
-
+LOCK TABLES `role_permissions` WRITE;
+/*!40000 ALTER TABLE `role_permissions` DISABLE KEYS */;
+/*!40000 ALTER TABLE `role_permissions` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1625,13 +2868,19 @@ CREATE TABLE `roles` (
   `parent_id` int(11) NOT NULL DEFAULT 0,
   `name` varchar(30) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `sections`
---
-
+LOCK TABLES `roles` WRITE;
+/*!40000 ALTER TABLE `roles` DISABLE KEYS */;
+INSERT INTO `roles` VALUES (1,0,'membre');
+INSERT INTO `roles` VALUES (2,9,'admin');
+INSERT INTO `roles` VALUES (3,8,'bureau');
+INSERT INTO `roles` VALUES (7,1,'planchiste');
+INSERT INTO `roles` VALUES (8,7,'ca');
+INSERT INTO `roles` VALUES (9,3,'tresorier');
+/*!40000 ALTER TABLE `roles` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `sections`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1650,45 +2899,41 @@ CREATE TABLE `sections` (
   `bar_account_id` int(11) DEFAULT NULL,
   `has_vd_par_cb` tinyint(1) NOT NULL DEFAULT 0,
   `has_approvisio_par_cb` tinyint(1) NOT NULL DEFAULT 0,
+  `show_on_member_card` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Afficher cette section sur les cartes de membre',
+  `reservation_reminders_enabled` tinyint(1) NOT NULL DEFAULT 0,
+  `licence_type` tinyint(2) DEFAULT NULL COMMENT 'Type de licence (licences.type) exigé pour voler dans la section, NULL = aucune',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `tarifs`
---
-
+LOCK TABLES `sections` WRITE;
+/*!40000 ALTER TABLE `sections` DISABLE KEYS */;
+INSERT INTO `sections` VALUES (1,'Planeur','Section planeur de l\'aéroclub d\'Abbeville',NULL,NULL,NULL,0,0,NULL,1,0,NULL,0,0,0,0,NULL);
+/*!40000 ALTER TABLE `sections` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `tarifs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `tarifs` (
   `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Identifiant',
-  `reference` varchar(32) NOT NULL COMMENT 'Référence du produit',
+  `produit_id` int(11) NOT NULL COMMENT 'Produit (produits.id)',
   `date` date DEFAULT NULL COMMENT 'Date d''application',
-  `date_fin` date DEFAULT '2099-12-31' COMMENT 'Date de fin',
-  `description` varchar(80) DEFAULT NULL COMMENT 'Description',
   `prix` decimal(8,2) NOT NULL DEFAULT 0.00 COMMENT 'Prix unitaire',
-  `nb_personnes_max` tinyint(3) unsigned NOT NULL DEFAULT 1,
-  `compte` int(11) NOT NULL DEFAULT 0 COMMENT 'Numéro de compte associé',
-  `saisie_par` varchar(25) NOT NULL COMMENT 'Opérateur',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
   `nb_tickets` decimal(8,2) NOT NULL DEFAULT 0.00 COMMENT 'Quantité de ticket à créditer',
-  `type_ticket` int(11) DEFAULT NULL COMMENT 'Type de ticket à créditer',
-  `is_cotisation` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Produit de cotisation — présenté au pilote dans UC3',
-  `public` tinyint(4) DEFAULT 1 COMMENT 'Permet le filtrage sur l''impression',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
   `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
   `updated_by` varchar(25) DEFAULT NULL COMMENT 'User who last updated the row',
   `updated_at` datetime DEFAULT NULL COMMENT 'Last update timestamp',
   PRIMARY KEY (`id`),
-  KEY `compte` (`compte`)
-) ENGINE=InnoDB AUTO_INCREMENT=175 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+  KEY `fk_tarifs_produit` (`produit_id`),
+  CONSTRAINT `fk_tarifs_produit` FOREIGN KEY (`produit_id`) REFERENCES `produits` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `terrains`
---
-
+LOCK TABLES `tarifs` WRITE;
+/*!40000 ALTER TABLE `tarifs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `tarifs` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `terrains`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1706,10 +2951,22 @@ CREATE TABLE `terrains` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `tickets`
---
-
+LOCK TABLES `terrains` WRITE;
+/*!40000 ALTER TABLE `terrains` DISABLE KEYS */;
+INSERT INTO `terrains` VALUES ('LFAY','Amiens Glisy',123.400,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFEG','Argenton Sur Creuse',123.500,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFJR','Angers',0.000,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFLV','Vichy',121.400,0.000,'253m',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFNC','montdauphin saint crepin',123.500,123.050,'alt 903 m',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFOI','Abbeville',123.500,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFON','Dreux',123.500,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFQB','Troyes - Barberey',123.725,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFQO','Lille - Marq en Bareuil',0.000,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFRI','la Roche sur Yon',0.000,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFYG','Cambrai',999.999,0.000,'',NULL,NULL,NULL,NULL);
+INSERT INTO `terrains` VALUES ('LFYR','Romorantin',119.070,0.000,'',NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `terrains` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `tickets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1729,13 +2986,13 @@ CREATE TABLE `tickets` (
   `updated_by` varchar(25) DEFAULT NULL COMMENT 'User who last updated the row',
   `updated_at` datetime DEFAULT NULL COMMENT 'Last update timestamp',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=522 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC COMMENT='Tickets de remorqué ou treuillé';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC COMMENT='Tickets de remorqué ou treuillé';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `type_ticket`
---
-
+LOCK TABLES `tickets` WRITE;
+/*!40000 ALTER TABLE `tickets` DISABLE KEYS */;
+/*!40000 ALTER TABLE `tickets` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `type_ticket`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1746,10 +3003,12 @@ CREATE TABLE `type_ticket` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC COMMENT='Type de tickets';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `types_roles`
---
-
+LOCK TABLES `type_ticket` WRITE;
+/*!40000 ALTER TABLE `type_ticket` DISABLE KEYS */;
+INSERT INTO `type_ticket` VALUES (0,'Remorqué');
+INSERT INTO `type_ticket` VALUES (1,'treuillé');
+/*!40000 ALTER TABLE `type_ticket` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `types_roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1762,13 +3021,24 @@ CREATE TABLE `types_roles` (
   `display_order` int(11) NOT NULL DEFAULT 100,
   `translation_key` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Type de rôle pour les section';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Type de rôle pour les section';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `use_new_authorization`
---
-
+LOCK TABLES `types_roles` WRITE;
+/*!40000 ALTER TABLE `types_roles` DISABLE KEYS */;
+INSERT INTO `types_roles` VALUES (1,'user','Capacity to login and see user data','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (2,'auto_planchiste','Capacity to create, modify and delete the user own data','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (5,'planchiste','Authorization to create, modify and delete flight data','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (6,'ca','capacity to see all data for a section including global financial data','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (7,'bureau','capacity to see all data for a section including personnal financial data','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (8,'tresorier','Capacity to edit financial data for one section','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (9,'super-tresorier','Capacity to see an edit financial data for all sections','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (10,'club-admin','capacity to access all data and change everything','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (18,'treuillard','Opérateur de treuil','section',1,98,'role_treuillard');
+INSERT INTO `types_roles` VALUES (19,'eleve','Élève (formation en cours)','section',1,99,'role_eleve');
+INSERT INTO `types_roles` VALUES (20,'emport_passager','Emport de passagers','section',1,98,'role_emport_passager');
+/*!40000 ALTER TABLE `types_roles` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `use_new_authorization`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1779,13 +3049,18 @@ CREATE TABLE `use_new_authorization` (
   `notes` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `username` (`username`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `user_autologin`
---
-
+LOCK TABLES `use_new_authorization` WRITE;
+/*!40000 ALTER TABLE `use_new_authorization` DISABLE KEYS */;
+INSERT INTO `use_new_authorization` VALUES (19,'asterix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
+INSERT INTO `use_new_authorization` VALUES (20,'obelix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
+INSERT INTO `use_new_authorization` VALUES (21,'abraracourcix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
+INSERT INTO `use_new_authorization` VALUES (22,'goudurix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
+INSERT INTO `use_new_authorization` VALUES (23,'panoramix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
+/*!40000 ALTER TABLE `use_new_authorization` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_autologin`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1799,10 +3074,10 @@ CREATE TABLE `user_autologin` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `user_profile`
---
-
+LOCK TABLES `user_autologin` WRITE;
+/*!40000 ALTER TABLE `user_autologin` DISABLE KEYS */;
+/*!40000 ALTER TABLE `user_autologin` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_profile`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1812,13 +3087,17 @@ CREATE TABLE `user_profile` (
   `country` varchar(20) DEFAULT NULL,
   `website` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=333 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `user_roles_per_section`
---
-
+LOCK TABLES `user_profile` WRITE;
+/*!40000 ALTER TABLE `user_profile` DISABLE KEYS */;
+INSERT INTO `user_profile` VALUES (120,118,NULL,NULL);
+INSERT INTO `user_profile` VALUES (121,119,NULL,NULL);
+INSERT INTO `user_profile` VALUES (122,120,NULL,NULL);
+INSERT INTO `user_profile` VALUES (123,121,NULL,NULL);
+/*!40000 ALTER TABLE `user_profile` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_roles_per_section`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1841,13 +3120,23 @@ CREATE TABLE `user_roles_per_section` (
   CONSTRAINT `section_id` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `types_roles_id` FOREIGN KEY (`types_roles_id`) REFERENCES `types_roles` (`id`),
   CONSTRAINT `user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=978 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `user_temp`
---
-
+LOCK TABLES `user_roles_per_section` WRITE;
+/*!40000 ALTER TABLE `user_roles_per_section` DISABLE KEYS */;
+INSERT INTO `user_roles_per_section` VALUES (1,15,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (2,16,10,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (3,58,5,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (4,59,6,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (5,60,7,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (6,61,8,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (7,118,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (8,119,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (9,120,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+INSERT INTO `user_roles_per_section` VALUES (10,121,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
+/*!40000 ALTER TABLE `user_roles_per_section` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_temp`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1860,13 +3149,13 @@ CREATE TABLE `user_temp` (
   `last_ip` varchar(40) NOT NULL,
   `created` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `users`
---
-
+LOCK TABLES `user_temp` WRITE;
+/*!40000 ALTER TABLE `user_temp` DISABLE KEYS */;
+/*!40000 ALTER TABLE `user_temp` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1887,13 +3176,23 @@ CREATE TABLE `users` (
   `modified` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_username` (`username`)
-) ENGINE=InnoDB AUTO_INCREMENT=331 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `vols_decouverte`
---
-
+LOCK TABLES `users` WRITE;
+/*!40000 ALTER TABLE `users` DISABLE KEYS */;
+INSERT INTO `users` VALUES (15,1,'testuser','$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0','testuser@free.fr',0,NULL,NULL,NULL,NULL,'::1','2023-06-17 06:34:23','2011-04-21 15:21:13','2023-06-17 02:34:23');
+INSERT INTO `users` VALUES (16,2,'testadmin','$1$uM1.f95.$AnUHH1W/xLS9fxDbt8RPo0','frederic.peignot@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','2025-02-19 16:21:28','2011-04-21 15:21:40','2025-02-19 14:21:28');
+INSERT INTO `users` VALUES (58,7,'testplanchiste','$1$DT0.QJ1.$yXqRz6gf/jWC4MzY2D05Y.','testplanchiste@free.fr',0,NULL,NULL,NULL,NULL,'::1','2023-06-17 06:30:44','2012-01-25 21:00:23','2023-06-17 02:30:44');
+INSERT INTO `users` VALUES (59,8,'testca','$1$9h..cY3.$NzkeKkCoSa2oxL7bQCq4v1','testca@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','0000-00-00 00:00:00','2012-01-25 21:00:58','2014-12-23 19:38:30');
+INSERT INTO `users` VALUES (60,3,'testbureau','$1$NC0.SN5.$qwnSUxiPbyh6v2JrhA1fH1','testbureau@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','2012-01-25 21:03:01','2012-01-25 21:01:36','2014-12-23 19:39:00');
+INSERT INTO `users` VALUES (61,9,'testtresorier','$1$KiPMl0ho$/E3NBaprpM5Xcv.z40zjK0','testresorier@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','0000-00-00 00:00:00','2012-01-25 21:02:36','2012-01-25 19:02:36');
+INSERT INTO `users` VALUES (118,1,'asterix','$1$178.XGif$uv3FdWy4uSb4hURObhQaU1','asterix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:07','2023-06-17 02:32:07');
+INSERT INTO `users` VALUES (119,1,'goudurix','$1$TgWj4h2S$O.t2stMILkVwqeV5xC/Ky.','goudurix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:11','2023-06-17 02:32:11');
+INSERT INTO `users` VALUES (120,1,'panoramix','$1$Ih02twmD$BnsuIlxHH62qF41/puKs30','panoramix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:16','2023-06-17 02:32:16');
+INSERT INTO `users` VALUES (121,1,'abraracourcix','$1$B0U6TBCD$Mcx76FTA.ulT.TO.sX2HZ1','abraracourcix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:20','2023-06-17 02:32:20');
+/*!40000 ALTER TABLE `users` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `vols_decouverte`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1901,6 +3200,7 @@ CREATE TABLE `vols_decouverte` (
   `id` int(20) NOT NULL AUTO_INCREMENT,
   `date_vente` date NOT NULL,
   `date_validite` date DEFAULT NULL,
+  `pdf_path` varchar(255) DEFAULT NULL COMMENT 'Chemin du PDF stocké, généré à la vente/modification',
   `club` tinyint(1) NOT NULL,
   `product` varchar(64) NOT NULL,
   `saisie_par` varchar(32) NOT NULL,
@@ -1927,15 +3227,62 @@ CREATE TABLE `vols_decouverte` (
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
   `updated_by` varchar(25) DEFAULT NULL COMMENT 'User who last updated the row',
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_vd_no_double_submit` (`club`,`date_vente`,`beneficiaire`,`product`),
   KEY `fk_vd_aerodrome` (`aerodrome`),
   CONSTRAINT `fk_vd_aerodrome` FOREIGN KEY (`aerodrome`) REFERENCES `terrains` (`oaci`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=260025 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `volsa`
---
+LOCK TABLES `vols_decouverte` WRITE;
+/*!40000 ALTER TABLE `vols_decouverte` DISABLE KEYS */;
+/*!40000 ALTER TABLE `vols_decouverte` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `vols_decouverte_look_sections`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `vols_decouverte_look_sections` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `section_id` int(11) NOT NULL COMMENT 'Section associée (sections.id)',
+  `look_id` int(11) unsigned NOT NULL COMMENT 'Look associé (vols_decouverte_looks.id)',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'Acteur ayant créé l''association',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Acteur ayant modifié l''association',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_vols_decouverte_look_sections_section` (`section_id`),
+  KEY `idx_vols_decouverte_look_sections_look` (`look_id`),
+  CONSTRAINT `fk_vd_look_sections_look` FOREIGN KEY (`look_id`) REFERENCES `vols_decouverte_looks` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_vd_look_sections_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Association section -> look de bon de vol de découverte';
+/*!40101 SET character_set_client = @saved_cs_client */;
 
+LOCK TABLES `vols_decouverte_look_sections` WRITE;
+/*!40000 ALTER TABLE `vols_decouverte_look_sections` DISABLE KEYS */;
+/*!40000 ALTER TABLE `vols_decouverte_look_sections` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `vols_decouverte_looks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `vols_decouverte_looks` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `nom` varchar(64) NOT NULL COMMENT 'Nom du look',
+  `layout_json` longtext NOT NULL COMMENT 'Mise en page recto/verso (JSON)',
+  `fond_recto_path` varchar(255) DEFAULT NULL COMMENT 'Image de fond recto (uploads/configuration/vd/)',
+  `fond_verso_path` varchar(255) DEFAULT NULL COMMENT 'Image de fond verso (uploads/configuration/vd/)',
+  `is_default` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Look par défaut pour les sections non associées',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL COMMENT 'Acteur ayant créé le look',
+  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Acteur ayant modifié le look',
+  PRIMARY KEY (`id`),
+  KEY `idx_vols_decouverte_looks_default` (`is_default`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Configurations de mise en page des bons de vol de découverte';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `vols_decouverte_looks` WRITE;
+/*!40000 ALTER TABLE `vols_decouverte_looks` DISABLE KEYS */;
+/*!40000 ALTER TABLE `vols_decouverte_looks` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `volsa`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1951,7 +3298,7 @@ CREATE TABLE `volsa` (
   `vadc` tinyint(1) NOT NULL COMMENT 'Double commande',
   `vacategorie` tinyint(1) NOT NULL COMMENT 'Catégorie',
   `varem` tinyint(4) DEFAULT NULL COMMENT 'Remorqué',
-  `vanumvi` varchar(20) DEFAULT NULL COMMENT 'Numéro du vol d''initiation',
+  `vanumvi` varchar(64) DEFAULT NULL COMMENT 'Numéro du vol d''initiation',
   `vanbpax` varchar(1) DEFAULT NULL COMMENT 'Nombre de passagers',
   `vaprixvol` decimal(6,2) DEFAULT NULL COMMENT 'Prix du vol',
   `vainst` varchar(25) DEFAULT NULL COMMENT 'Instructeur',
@@ -1967,7 +3314,7 @@ CREATE TABLE `volsa` (
   `local` tinyint(4) DEFAULT 0 COMMENT 'Eloignement',
   `nuit` tinyint(4) DEFAULT 0 COMMENT 'Vol de nuit',
   `reappro` tinyint(4) DEFAULT 0 COMMENT 'Ravitaillement',
-  `essence` int(11) DEFAULT 0 COMMENT 'Quantité d''essence',
+  `essence` decimal(8,2) DEFAULT 0.00,
   `vahdeb` decimal(4,2) NOT NULL COMMENT 'Heure de décollage',
   `vahfin` decimal(4,2) NOT NULL COMMENT 'Heure d''atterrissage',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
@@ -1978,13 +3325,13 @@ CREATE TABLE `volsa` (
   KEY `vapilid` (`vapilid`),
   KEY `vamacid` (`vamacid`),
   KEY `saisie_par` (`saisie_par`)
-) ENGINE=InnoDB AUTO_INCREMENT=2523 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `volsp`
---
-
+LOCK TABLES `volsa` WRITE;
+/*!40000 ALTER TABLE `volsa` DISABLE KEYS */;
+/*!40000 ALTER TABLE `volsa` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `volsp`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -2025,8 +3372,13 @@ CREATE TABLE `volsp` (
   KEY `saisie_par` (`saisie_par`),
   KEY `pilote_remorqueur` (`pilote_remorqueur`),
   KEY `remorqueur` (`remorqueur`)
-) ENGINE=InnoDB AUTO_INCREMENT=9133 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `volsp` WRITE;
+/*!40000 ALTER TABLE `volsp` DISABLE KEYS */;
+/*!40000 ALTER TABLE `volsp` ENABLE KEYS */;
+UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -2037,215 +3389,3 @@ CREATE TABLE `volsp` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-04-29 10:40:54
--- ========================================
--- Données de test minimales
--- ========================================
-
--- Migration version
-INSERT INTO `migrations` (`version`) VALUES (103);
-
--- Membres de test (utilisateurs Gaulois)
-INSERT INTO `membres` (`mlogin`, `mnom`, `mprenom`, `memail`, `memailparent`, `madresse`, `cp`, `ville`, `pays`, `mtelf`, `mtelm`, `mdaten`, `m25ans`, `mlieun`, `msexe`, `mniveaux`, `macces`, `club`, `ext`, `actif`, `username`, `photo`, `compte`, `comment`, `trigramme`, `categorie`, `profession`, `inst_glider`, `inst_airplane`, `licfed`) VALUES
-('abraracourcix', 'Le Gaulois', 'Abraracourcix', 'abraracourcix@flub78.net', '', '1 rue des menhirs', 0, '', '', '', '', NULL, 0, '0', 'M', 8192, 0, 0, 0, 1, '0', '', 0, 'abraracourcix', '', '0', '', '', '', 0),
-('asterix', 'Le Gaulois', 'Asterix', 'asterix@flub78.net', '', '1 rue des menhirs', 0, '', '', '', '', NULL, 0, '0', 'M', 524288, 0, 0, 0, 1, '0', '', 0, 'asterix', '', '0', '', '', '', 0),
-('goudurix', 'Le Gaulois', 'Goudurix', 'goudurix@flub78.net', '', '1 rue des menhirs', 0, '', '', '', '', NULL, 0, '0', 'M', 0, 0, 0, 0, 1, '0', '', 0, 'goudurix', '', '0', '', '', '', 0),
-('panoramix', 'Le Gaulois', 'Panoramix', 'panoramix@flub78.net', '', '1 rue des menhirs', 0, '', '', '', '', NULL, 0, '0', 'M', 491520, 0, 0, 0, 1, '0', '', 0, 'panoramix', '', '0', '', '', '', 0);
-
--- Permissions
-INSERT INTO `permissions` (`id`, `role_id`, `data`) VALUES
-(1, 1, 'a:1:{s:3:"uri";a:22:{i:0;s:8:"/membre/";i:1;s:14:"/planeur/page/";i:2;s:12:"/avion/page/";i:3;s:12:"/vols_avion/";i:4;s:14:"/vols_planeur/";i:5;s:19:"/rapports/licences/";i:6;s:19:"/compta/mon_compte/";i:7;s:23:"/compta/journal_compte/";i:8;s:25:"/compta/filterValidation/";i:9;s:12:"/compta/pdf/";i:10;s:15:"/compta/export/";i:11;s:17:"/compta/new_year/";i:12;s:18:"/comptes/new_year/";i:13;s:17:"/achats/new_year/";i:14;s:14:"/tickets/page/";i:15;s:13:"/event/stats/";i:16;s:12:"/event/page/";i:17;s:17:"/event/formation/";i:18;s:11:"/event/fai/";i:19;s:11:"/presences/";i:20;s:10:"/licences/";i:21;s:9:"/welcome/";}}'),
-(2, 7, 'a:1:{s:3:"uri";a:3:{i:0;s:12:"/vols_avion/";i:1;s:14:"/vols_planeur/";i:2;s:0:"";}}'),
-(3, 9, 'a:1:{s:3:"uri";a:8:{i:0;s:10:"/factures/";i:1;s:8:"/compta/";i:2;s:9:"/comptes/";i:3;s:10:"/remorque/";i:4;s:16:"/plan_comptable/";i:5;s:11:"/categorie/";i:6;s:8:"/tarifs/";i:7;s:0:"";}}'),
-(4, 8, 'a:1:{s:3:"uri";a:20:{i:0;s:8:"/membre/";i:1;s:9:"/planeur/";i:2;s:7:"/avion/";i:3;s:12:"/vols_avion/";i:4;s:14:"/vols_planeur/";i:5;s:10:"/factures/";i:6;s:8:"/compta/";i:7;s:8:"/compta/";i:8;s:8:"/compta/";i:9;s:9:"/comptes/";i:10;s:9:"/tickets/";i:11;s:7:"/event/";i:12;s:10:"/rapports/";i:13;s:10:"/licences/";i:14;s:8:"/achats/";i:15;s:10:"/terrains/";i:16;s:7:"/admin/";i:17;s:9:"/reports/";i:18;s:7:"/mails/";i:19;s:12:"/historique/";}}'),
-(5, 3, 'a:1:{s:3:"uri";a:2:{i:0;s:23:"/compta/journal_compte/";i:1;s:13:"/compta/view/";}}'),
-(6, 2, 'a:1:{s:3:"uri";a:32:{i:0;s:8:"/membre/";i:1;s:9:"/planeur/";i:2;s:7:"/avion/";i:3;s:17:"/vols_avion/page/";i:4;s:29:"/vols_avion/filterValidation/";i:5;s:16:"/vols_avion/pdf/";i:6;s:23:"/vols_avion/statistics/";i:7;s:21:"/vols_avion/new_year/";i:8;s:19:"/vols_planeur/page/";i:9;s:24:"/vols_planeur/statistic/";i:10;s:31:"/vols_planeur/filterValidation/";i:11;s:18:"/vols_planeur/pdf/";i:12;s:24:"/vols_planeur/pdf_month/";i:13;s:26:"/vols_planeur/pdf_machine/";i:14;s:25:"/vols_planeur/export_per/";i:15;s:21:"/vols_planeur/export/";i:16;s:23:"/vols_planeur/new_year/";i:17;s:19:"/factures/en_cours/";i:18;s:15:"/factures/page/";i:19;s:15:"/factures/view/";i:20;s:21:"/factures/ma_facture/";i:21;s:19:"/compta/mon_compte/";i:22;s:23:"/compta/journal_compte/";i:23;s:25:"/compta/filterValidation/";i:24;s:12:"/compta/pdf/";i:25;s:17:"/compta/new_year/";i:26;s:18:"/comptes/new_year/";i:27;s:14:"/tickets/page/";i:28;s:13:"/event/stats/";i:29;s:12:"/event/page/";i:30;s:17:"/event/formation/";i:31;s:11:"/event/fai/";}}');
-
--- Roles
-INSERT INTO `roles` (`id`, `parent_id`, `name`) VALUES
-(1, 0, 'membre'),
-(2, 9, 'admin'),
-(3, 8, 'bureau'),
-(7, 1, 'planchiste'),
-(8, 7, 'ca'),
-(9, 3, 'tresorier');
-
--- Sections
-INSERT INTO `sections` (`id`, `nom`, `description`) VALUES
-(1, 'Planeur', 'Section planeur de l\'aéroclub d\'Abbeville');
-
--- Types de rôles
-INSERT INTO `types_roles` (`id`, `nom`, `description`) VALUES
-(1, 'user', 'Capacity to login and see user data'),
-(2, 'auto_planchiste', 'Capacity to create, modify and delete the user own data'),
-(5, 'planchiste', 'Authorization to create, modify and delete flight data'),
-(6, 'ca', 'capacity to see all data for a section including global financial data'),
-(7, 'bureau', 'capacity to see all data for a section including personnal financial data'),
-(8, 'tresorier', 'Capacity to edit financial data for one section'),
-(9, 'super-tresorier', 'Capacity to see an edit financial data for all sections'),
-(10, 'club-admin', 'capacity to access all data and change everything');
-
--- Type de tickets
-INSERT INTO `type_ticket` (`id`, `nom`) VALUES
-(0, 'Remorqué'),
-(1, 'treuillé');
-
--- Utilisateurs de test (login=username, password=username)
-INSERT INTO `users` (`id`, `role_id`, `username`, `password`, `email`, `banned`, `ban_reason`, `newpass`, `newpass_key`, `newpass_time`, `last_ip`, `last_login`, `created`, `modified`) VALUES
-(15, 1, 'testuser', '$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0', 'testuser@free.fr', 0, NULL, NULL, NULL, NULL, '::1', '2023-06-17 06:34:23', '2011-04-21 15:21:13', '2023-06-17 04:34:23'),
-(16, 2, 'testadmin', '$1$uM1.f95.$AnUHH1W/xLS9fxDbt8RPo0', 'frederic.peignot@free.fr', 0, NULL, NULL, NULL, NULL, '127.0.0.1', '2025-02-19 16:21:28', '2011-04-21 15:21:40', '2025-02-19 15:21:28'),
-(58, 7, 'testplanchiste', '$1$DT0.QJ1.$yXqRz6gf/jWC4MzY2D05Y.', 'testplanchiste@free.fr', 0, NULL, NULL, NULL, NULL, '::1', '2023-06-17 06:30:44', '2012-01-25 21:00:23', '2023-06-17 04:30:44'),
-(59, 8, 'testca', '$1$9h..cY3.$NzkeKkCoSa2oxL7bQCq4v1', 'testca@free.fr', 0, NULL, NULL, NULL, NULL, '127.0.0.1', '0000-00-00 00:00:00', '2012-01-25 21:00:58', '2014-12-23 20:38:30'),
-(60, 3, 'testbureau', '$1$NC0.SN5.$qwnSUxiPbyh6v2JrhA1fH1', 'testbureau@free.fr', 0, NULL, NULL, NULL, NULL, '127.0.0.1', '2012-01-25 21:03:01', '2012-01-25 21:01:36', '2014-12-23 20:39:00'),
-(61, 9, 'testtresorier', '$1$KiPMl0ho$/E3NBaprpM5Xcv.z40zjK0', 'testresorier@free.fr', 0, NULL, NULL, NULL, NULL, '127.0.0.1', '0000-00-00 00:00:00', '2012-01-25 21:02:36', '2012-01-25 20:02:36'),
-(118, 1, 'asterix', '$1$178.XGif$uv3FdWy4uSb4hURObhQaU1', 'asterix@flub78.net', 0, NULL, NULL, NULL, NULL, '::1', '1900-01-01 00:00:00', '2023-06-17 06:32:07', '2023-06-17 04:32:07'),
-(119, 1, 'goudurix', '$1$TgWj4h2S$O.t2stMILkVwqeV5xC/Ky.', 'goudurix@flub78.net', 0, NULL, NULL, NULL, NULL, '::1', '1900-01-01 00:00:00', '2023-06-17 06:32:11', '2023-06-17 04:32:11'),
-(120, 1, 'panoramix', '$1$Ih02twmD$BnsuIlxHH62qF41/puKs30', 'panoramix@flub78.net', 0, NULL, NULL, NULL, NULL, '::1', '1900-01-01 00:00:00', '2023-06-17 06:32:16', '2023-06-17 04:32:16'),
-(121, 1, 'abraracourcix', '$1$B0U6TBCD$Mcx76FTA.ulT.TO.sX2HZ1', 'abraracourcix@flub78.net', 0, NULL, NULL, NULL, NULL, '::1', '1900-01-01 00:00:00', '2023-06-17 06:32:20', '2023-06-17 04:32:20');
-
--- Profils utilisateurs
-INSERT INTO `user_profile` (`id`, `user_id`, `country`, `website`) VALUES
-(120, 118, NULL, NULL),
-(121, 119, NULL, NULL),
-(122, 120, NULL, NULL),
-(123, 121, NULL, NULL);
-
--- Rôles par section
-INSERT INTO `user_roles_per_section` (`id`, `user_id`, `types_roles_id`, `section_id`) VALUES
-(1, 15, 1, 1),
-(2, 16, 10, 1),
-(3, 58, 5, 1),
-(4, 59, 6, 1),
-(5, 60, 7, 1),
-(6, 61, 8, 1),
-(7, 118, 1, 1),
-(8, 119, 1, 1),
-(9, 120, 1, 1),
-(10, 121, 1, 1);
-
--- Plan comptable de base
-INSERT INTO `planc` (`pcode`, `pdesc`) VALUES
-('102', 'Fonds associatif (sans droit de reprise)'),
-('110', 'Report à nouveau (solde créditeur)'),
-('119', 'Report à nouveau (solde débiteur)'),
-('120', 'Résultat de l\'exercice (excédent)'),
-('129', 'Résultat de l\'exercice (déficit)'),
-('164', 'Emprunts auprès des établissements de crédit'),
-('215', 'Matériel'),
-('218', 'Mobilier.'),
-('281', 'Amortissement des immobilisations corporelles'),
-('371', 'Marchandises'),
-('401', 'Fournisseurs'),
-('409', 'Fournisseurs débiteurs. Accomptes'),
-('411', 'Clients'),
-('441', 'Etat - Subventions'),
-('46', 'Débiteurs divers et créditeur divers'),
-('487', 'Produits constatés d\'avance'),
-('512', 'Banque'),
-('531', 'Caisse'),
-('60', 'Achats'),
-('601', 'Achats stockés - Matières premières et fournitures'),
-('602', 'Achats stockés - Autres approvisionements'),
-('604', 'Achats d\'études et prestations de services'),
-('605', 'Achat autres.'),
-('606', 'Achats non stockés de matières et fournitures'),
-('607', 'Achats de marchandises'),
-('61', 'Services extérieurs'),
-('611', 'Sous-traitance générale'),
-('612', 'Redevances de crédit-bail'),
-('613', 'Locations'),
-('615', 'Entretien et réparations'),
-('616', 'Assurances'),
-('62', 'Autres services extérieurs'),
-('621', 'Personels extérieur à l\'association'),
-('622', 'Rémunérations et Honoraires.'),
-('623', 'Publicité, Publications, Relations publiques'),
-('624', 'Transport de bien et transport collectif du person'),
-('625', 'Déplacement, missions et reception'),
-('626', 'Frais postaux et télécommunications'),
-('628', 'Divers, cotisations'),
-('629', 'Rabais, ristournes, remises sur services extérieur'),
-('63', 'Impôts et Taxes'),
-('631', 'Impots sur rémunération'),
-('635', 'Autres impôts et Taxes.'),
-('64', 'Charges de Personnel'),
-('65', 'Autres Charges de gestion courante'),
-('651', 'Redevance pour concessions, brevets'),
-('654', 'Pertes sur créances irrécouvrables'),
-('657', 'Subventions versées par l\'association'),
-('66', 'Charges financières'),
-('67', 'Chages Exceptionnelles'),
-('674', 'Autres.'),
-('678', 'Autres charges exceptionnelles'),
-('68', 'Dotation aux Amortissements'),
-('70', 'Ventes'),
-('701', 'Ventes de produits finis'),
-('706', 'Prestations de services'),
-('707', 'Ventes de marchandises'),
-('708', 'Produit des activités annexes'),
-('74', 'Subventions d\'exploitation'),
-('75', 'Autres produits de gestion courante'),
-('753', 'Assurances licences FFVV.'),
-('754', 'Retour des Fédérations (bourses).'),
-('756', 'Cotisations'),
-('76', 'Produits financiers'),
-('774', 'Autres produits exceptionnels'),
-('775', 'Produits des cessions d\'éléments d\'actif'),
-('778', 'Autres produits exceptionnels'),
-('78', 'Reprise sur amortissements'),
-('781', 'Reprises sur amortissements et provisions');
-
--- Comptes de test
-INSERT INTO `comptes` (`id`, `nom`, `pilote`, `desc`, `codec`, `actif`, `debit`, `credit`, `saisie_par`, `club`) VALUES
-(292, 'Immobilisations', '', 'Immobilisations', '215', 1, 0.00, 0.00, 'testadmin', 1),
-(293, 'Fonds associatifs', '', 'Fonds associatifs', '102', 1, 0.00, 0.00, 'testadmin', 1),
-(294, 'Banque', '', 'Banque', '512', 1, 850.47, 152.63, 'testadmin', 1),
-(295, 'Emprunt', '', 'Emprunt', '164', 1, 0.00, 0.00, 'testadmin', 1),
-(296, 'Atelier de la Somme', '', 'Fournisseur', '401', 1, 350.00, 350.00, 'testadmin', 1),
-(297, 'Frais de bureau', '', 'Frais de bureau', '606', 1, 25.50, 0.00, 'testadmin', 1),
-(298, 'Essence plus huile', '', 'Essence plus huile', '606', 1, 125.50, 0.00, 'testadmin', 1),
-(299, 'Entretien', '', 'Entretien', '615', 1, 350.00, 350.00, 'testadmin', 1),
-(300, 'Assurances', '', 'Assurances', '616', 1, 0.00, 0.00, 'testadmin', 1),
-(301, 'Heures de vol planeur', '', 'Heures de vol planeur', '706', 1, 0.00, 0.00, 'testadmin', 1),
-(302, 'Heures de vol avion', '', 'Heures de vol avion', '706', 1, 0.00, 0.00, 'testadmin', 1),
-(303, 'Heures de vol ULM', '', 'Heures de vol ULM', '706', 1, 0.00, 0.00, 'testadmin', 1),
-(304, 'Subventions', '', 'Subventions', '74', 1, 0.00, 0.00, 'testadmin', 1),
-(305, '(411) Test User', 'testuser', '', '411', 1, 0.00, 0.00, 'testadmin', 1),
-(306, '(411) Test Admin', 'testadmin', '', '411', 1, 0.00, 0.00, 'testadmin', 1),
-(307, '(411) Test CA', 'testca', '', '411', 1, 0.00, 0.00, 'testadmin', 1),
-(308, '(411) Test Bureau', 'testbureau', '', '411', 1, 0.00, 0.00, 'testadmin', 1),
-(309, 'Boutique', '', 'Boutique', '707', 1, 0.00, 0.00, 'testadmin', 1);
-
--- Planeurs de test
-INSERT INTO `machinesp` (`mpconstruc`, `mpmodele`, `mpimmat`, `mpnumc`, `mpnbhdv`, `mpbiplace`, `mpautonome`, `mptreuil`, `mpprive`, `club`, `mprix`, `mprix_forfait`, `mprix_moteur`, `mmax_facturation`, `actif`, `comment`, `horametre_en_minutes`, `fabrication`, `banalise`, `proprio`) VALUES
-('Alexander Schleicher', 'Ask21', 'F-CGAA', '', 0.00, '2', 0, 0, 0, 1, 'hdv-planeur', 'hdv-planeur-forfait', 'gratuit', 180, 1, '', 0, 0, 0, ''),
-('Centrair', 'Pégase', 'F-CGAB', 'EG', 0.00, '1', 0, 0, 0, 1, 'hdv-planeur', 'hdv-planeur-forfait', 'gratuit', 180, 1, '', 0, 0, 0, ''),
-('DG', 'DG800', 'F-CGAC', 'AC', 0.00, '1', 0, 0, 0, 1, 'gratuit', 'gratuit', 'gratuit', 180, 1, '', 0, 0, 0, '');
-
--- Avions remorqueurs de test
-INSERT INTO `machinesa` (`macconstruc`, `macmodele`, `macimmat`, `macnbhdv`, `macplaces`, `macrem`, `maprive`, `club`, `actif`, `comment`, `maprix`, `maprixdc`, `horametre_mode`, `fabrication`) VALUES
-('Robin', 'DR400', 'F-GUFB', 0.00, 4, 1, 0, 1, 1, '', 'gratuit', 'gratuit', 0, 0),
-('Aeropol', 'Dynamic', 'F-JUFA', 0.00, 2, 1, 0, 1, 1, '', 'hdv-ULM', 'hdv-ULM', 0, 0);
-
--- Terrains
-INSERT INTO `terrains` (`oaci`, `nom`, `freq1`, `freq2`, `comment`) VALUES
-('LFAY', 'Amiens Glisy', 123.400, 0.000, ''),
-('LFEG', 'Argenton Sur Creuse', 123.500, 0.000, ''),
-('LFJR', 'Angers', 0.000, 0.000, ''),
-('LFLV', 'Vichy', 121.400, 0.000, '253m'),
-('LFNC', 'montdauphin saint crepin', 123.500, 123.050, 'alt 903 m'),
-('LFOI', 'Abbeville', 123.500, 0.000, ''),
-('LFON', 'Dreux', 123.500, 0.000, ''),
-('LFQB', 'Troyes - Barberey', 123.725, 0.000, ''),
-('LFQO', 'Lille - Marq en Bareuil', 0.000, 0.000, ''),
-('LFRI', 'la Roche sur Yon', 0.000, 0.000, ''),
-('LFYG', 'Cambrai', 999.999, 0.000, ''),
-('LFYR', 'Romorantin', 119.070, 0.000, '');
-
--- Use new authorization for Gaulois test users only
-INSERT INTO `use_new_authorization` (`username`, `created_at`, `notes`) VALUES
-('asterix', NOW(), 'Gaulois test user - created by initial schema'),
-('obelix', NOW(), 'Gaulois test user - created by initial schema'),
-('abraracourcix', NOW(), 'Gaulois test user - created by initial schema'),
-('goudurix', NOW(), 'Gaulois test user - created by initial schema'),
-('panoramix', NOW(), 'Gaulois test user - created by initial schema');
