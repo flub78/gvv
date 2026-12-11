@@ -247,6 +247,25 @@ class Contexte_club {
         return $this->fichier_configuration_a_ecrire($nom);
     }
 
+    /**
+     * Réglages à ignorer dans un fichier de configuration lu : en hébergement
+     * commun, les réglages propres au club quand ce fichier est le fichier
+     * commun, qui les donnerait à tous les clubs ; aucun sinon. Seule règle
+     * appliquée par chaque lecteur de configuration (conception §5, EF15).
+     *
+     * @param string $nom nom du fichier, sans .php
+     * @param string $fichier chemin du fichier lu
+     * @return string[]
+     */
+    public function reglages_ignores($nom, $fichier) {
+        $cles = $this->reglages_propres_au_club($nom);
+        if (!$cles) {
+            return array();
+        }
+        $commun = realpath(self::fichier_configuration_commun($nom));
+        return ($commun !== false && realpath($fichier) === $commun) ? $cles : array();
+    }
+
     private function fichier_du_club($nom) {
         if (!$this->est_heberge()) {
             return null;

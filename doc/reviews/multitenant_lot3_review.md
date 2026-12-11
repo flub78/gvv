@@ -84,9 +84,9 @@ Le test ne peut pas créer lui-même ce fichier commun sans toucher à un fichie
 
 | # | Gravité | Problème | État |
 |---|---|---|---|
-| 1 | Moyenne (antérieur) | Mot de passe en ligne de commande dans 4 fonctions de développement d'`admin.php` | à décider |
-| 2 | Faible | Règle « réglages propres au club » appliquée en 3 endroits | à décider |
-| 3 | Faible | Lecture d'une clé de club qui crée le répertoire du club | à décider |
-| 4 | Faible | Variable `is_dev_user` des vues de briefing mal nommée | à décider |
-| 5 | Détail | Double test dans `a_faire_sur_ce_serveur()` sans commentaire | à décider |
-| 6 | Détail | Assertion conditionnelle dans le test des comptes d'envoi | à décider |
+| 1 | Moyenne (antérieur) | Mot de passe en ligne de commande dans 4 fonctions de développement d'`admin.php` | corrigé : fichier d'options temporaire de `Database`, test `DatabaseBackupPasswordTest` |
+| 2 | Faible | Règle « réglages propres au club » appliquée en 3 endroits | corrigé : une seule règle, `Contexte_club::reglages_ignores()`, appelée par les trois lecteurs |
+| 3 | Faible | Lecture d'une clé de club qui crée le répertoire du club | non retenu (décision du 2026-12-11) |
+| 4 | Faible | Variable `is_dev_user` des vues de briefing mal nommée | corrigé : `peut_corriger` |
+| 5 | Détail | Double test dans `a_faire_sur_ce_serveur()` sans commentaire | corrigé : commentaire |
+| 6 | Détail | Assertion conditionnelle dans le test des comptes d'envoi | non retenu (décision du 2026-12-11) |

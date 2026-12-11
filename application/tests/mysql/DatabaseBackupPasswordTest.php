@@ -69,4 +69,34 @@ class DatabaseBackupPasswordTest extends TestCase
         $this->assertGreaterThan(1000, filesize($zip));
         $this->assertSame($avant, $this->fichiers_options(), 'fichier d\'options resté sur le serveur');
     }
+
+    /**
+     * Scénario: Les outils de développement transmettent le mot de passe de la base sans le divulguer
+     *   Étant donné un outil qui exporte ou recharge la base sur le serveur
+     *   Et un mot de passe de base contenant des guillemets et des barres obliques
+     *   Quand l'outil prépare la connexion à la base
+     *   Alors le client de la base retrouve ce mot de passe exactement
+     *   Et il se connecte à la base avec le vrai mot de passe
+     */
+    public function testExplicitPassword_ReadBackExactlyByMysqlClient()
+    {
+        if (!is_executable('/usr/bin/mysql')) {
+            $this->markTestSkipped('client mysql absent');
+        }
+        $special = 'a"b\\c\'d e';
+        $options = $this->CI->database->fichier_options_mysql($special);
+        $this->crees[] = $options;
+        $this->assertSame(0600, fileperms($options) & 0777);
+        $lu = shell_exec('/usr/bin/mysql --defaults-extra-file=' . escapeshellarg($options) . ' --print-defaults 2>&1');
+        $this->assertStringContainsString('--password=' . $special, (string) $lu);
+        unlink($options);
+
+        $options = $this->CI->database->fichier_options_mysql((string) $this->CI->db->password);
+        $this->crees[] = $options;
+        exec('/usr/bin/mysql --defaults-extra-file=' . escapeshellarg($options)
+            . ' -h' . escapeshellarg($this->CI->db->hostname)
+            . ' -u' . escapeshellarg($this->CI->db->username)
+            . ' -e ' . escapeshellarg('SELECT 1') . ' 2>&1', $sortie, $code);
+        $this->assertSame(0, $code, implode("\n", $sortie));
+    }
 }

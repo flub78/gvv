@@ -57,7 +57,7 @@ class MY_Config extends CI_Config {
         if (count($this->is_loaded) > $deja_charges) {
             // Fichier commun lu à l'instant : il ne donne jamais les réglages
             // propres au club (identifiants d'envoi…), ceux d'un autre club
-            foreach ($contexte->reglages_propres_au_club($file) as $cle) {
+            foreach ($contexte->reglages_ignores($file, Contexte_club::fichier_configuration_commun($file)) as $cle) {
                 if ($use_sections === TRUE) {
                     unset($this->config[$file][$cle]);
                 } else {
