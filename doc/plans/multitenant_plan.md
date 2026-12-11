@@ -645,6 +645,14 @@ Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club 
 
 Suite complète en instance (arborescence temporaire) et en hébergement commun ; documentation d'exploitation (déclarer un club à la main, `GVV_TENANT` dans la crontab) ; `/code-review`.
 
+**Résultat (2026-12-11).**
+- PHPUnit : 2 561 tests, 0 échec, en hébergement commun comme en instance.
+- Playwright, suite complète :
+  - instance : 966 réussis, 44 ignorés, 0 échec ;
+  - hébergement commun : 967 réussis, 36 ignorés, 6 échecs. Ces 6 tests (réservations, contrôles d'accès, droits sur les vols de découverte) passent quand on relance seuls leurs fichiers (32/32) : ce sont des instabilités sous charge parallèle, pas des régressions.
+- Guide d'exploitation complet : déclarer un club, index des adresses, `GVV_TENANT` dans la crontab, retour en instance.
+- Revue : `doc/reviews/multitenant_lot3_review.md`. Aucun défaut bloquant. 6 points relevés, dont un antérieur à la branche : quatre fonctions de développement d'`admin.php` passent encore le mot de passe de la base en ligne de commande. Elles sont fermées en hébergement commun, mais le défaut reste en instance. Les suites à donner aux 6 points sont à décider.
+
 ### 5.5 Validation et tests
 
 | Test | Ce qu'il établit |
