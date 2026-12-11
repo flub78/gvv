@@ -749,7 +749,7 @@ Le lot 4 permet à l'opérateur d'ajouter, de modifier, de désactiver et de ret
 
 Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparation sur gvv.net de `console.gvv.net`.
 
-**Résultat (2026-12-11).** Décisions du §6.2 validées. Conception §8 et diagramme de l'ajout d'un club ajustés : configuration propre au club seulement, base chargée depuis `gvv_init.sql` au niveau du code, sans migration. `console.gvv.net` : alias du site des clubs (`ServerAlias`, `/etc/hosts`), reconnu par le résolveur ; pas de site web distinct, la restriction par le serveur web reste facultative (décision du 2026-12-11, après examen d'une console servie dans un club désigné, écartée : son accès aurait dépendu de la base de ce club, qu'une restauration remplace, contrairement à EF18 ; conception §7 et §12 ajustées). Le compte MySQL de provisionnement passe à l'étape 4 : son secret va dans `plateforme.php`, dont le format n'existe qu'à l'étape 1, et le script qui le crée sert aussi aux serveurs sans panneau.
+**Résultat (2026-12-11).** Décisions du §6.2 validées. Conception §8 et diagramme de l'ajout d'un club ajustés : configuration propre au club seulement, base chargée depuis `gvv_init.sql` au niveau du code, sans migration. `console.gvv.net` : alias du site des clubs (`ServerAlias`, `/etc/hosts`), reconnu par le résolveur ; pas de site web distinct, la restriction par le serveur web reste facultative (décision du 2026-12-11, après examen d'une console servie dans un club désigné, écartée : son accès aurait dépendu de la base de ce club, qu'une restauration remplace, contrairement à EF18 ; conception §7 et §12 ajustées). Alias en place : `console.gvv.net` répond, avec le refus des adresses inconnues tant que le résolveur ne la connaît pas ; gvv.net et essai.gvv.net inchangés. Le compte MySQL de provisionnement passe à l'étape 4 : son secret va dans `plateforme.php`, dont le format n'existe qu'à l'étape 1, et le script qui le crée sert aussi aux serveurs sans panneau.
 
 #### Étape 1 — Contexte plateforme (1 j)
 
@@ -899,7 +899,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 4
 
-- [ ] Étape 0 — cadrage, décisions (§6.2) et conception §8 (2026-12-11) ; console.gvv.net
+- [x] Étape 0 — cadrage, décisions (§6.2), conception §7, §8 et §12 ; console.gvv.net en alias du site (2026-12-11)
 - [ ] Étape 1 — contexte plateforme
 - [ ] Étape 2 — accès à la console
 - [ ] Étape 3 — registre des clubs
