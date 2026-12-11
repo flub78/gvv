@@ -1,7 +1,7 @@
 # Plan — Schéma initial de la base construit à partir des migrations
 
 Date : 10 décembre 2026
-Statut : à réaliser, sur une branche dédiée après le lot 3 multi-clubs
+Statut : réalisé (2026-12-11), branche `feature/schema-initial-base`
 
 ---
 
@@ -131,6 +131,17 @@ Problèmes constatés :
   - ignoré si la base de travail n'est pas préparée.
 - Suites PHPUnit complètes et tests Playwright du tableau de bord d'administration.
 
+**Résultat (2026-12-11).**
+- `installation-neuve.spec.js` :
+  - copie des fichiers suivis par git dans un répertoire temporaire, servie par `bin/php8 -S` sur un port libre ;
+  - déroulé des 9 étapes de l'assistant, chacune vérifiée ; réinitialisation forcée si la base de travail contient déjà des tables ;
+  - vérifie la base au niveau de `migration_version`, la connexion de l'administrateur créé et l'accès à l'administration du club depuis le tableau de bord ;
+  - environ 10 s ; ni copie ni serveur ne restent après le test.
+- Correction en chemin : la création de `application/logs` dans la copie, signalée par le garde-fou des chemins Playwright, était inutile. Une vraie installation crée ce répertoire à l'étape 10 de l'assistant, et l'application fonctionne sans lui.
+- Non-régression :
+  - PHPUnit : 2 570 tests, 0 échec, en hébergement commun ; en instance, le seul échec était ce même signalement, corrigé depuis ;
+  - Playwright, dans les deux modes : installation neuve, carte retirée et 4 specs des tableaux de bord, soit 18 tests réussis.
+
 ## Hors périmètre
 
 - `install/dusk_tests.sql`, base de test proposée par l'assistant d'installation : même problème de retard, à traiter séparément si besoin.
@@ -143,4 +154,4 @@ Problèmes constatés :
 - [x] Étape 2 — rattrapage du niveau 103 au niveau 188 (2026-12-11)
 - [x] Étape 3 — garde-fou et consignes (2026-12-11)
 - [x] Étape 4 — suppression de la carte (2026-12-11)
-- [ ] Étape 5 — test d'une installation neuve et non-régression
+- [x] Étape 5 — test d'une installation neuve et non-régression (2026-12-11)
