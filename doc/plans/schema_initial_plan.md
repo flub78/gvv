@@ -91,7 +91,7 @@ Problèmes constatés :
   - les 9 étapes de l'assistant passent sans erreur ; la base est au niveau 188 avec 121 tables ;
   - l'administrateur créé se connecte, et le tableau de bord s'affiche avec ses rubriques d'administration ;
   - aucune erreur au journal.
-- Cette vérification n'est pas gardée comme test automatique : voir l'étape 5.
+- Cette vérification devient un test automatique à l'étape 5 (décision du 2026-12-11).
 
 ### Étape 3 — Garde-fou et consignes (0,25 j)
 
@@ -105,9 +105,15 @@ Problèmes constatés :
 - Ancienne copie suivie `install/gvv_init.sql.backup_20251224_105514`.
 - Test HTTP : l'ancienne adresse de la carte n'est plus servie.
 
-### Étape 5 — Non-régression (0,25 j)
+### Étape 5 — Test d'une installation neuve et non-régression (0,75 j)
 
-- Suites PHPUnit complètes et tests Playwright de l'assistant d'installation et du tableau de bord d'administration.
+- Test Playwright d'une installation neuve, qui refait automatiquement la vérification de l'étape 2 :
+  - copie propre du code (fichiers suivis par git, avec le `gvv_init.sql` du poste), servie par le serveur intégré de PHP sur un port local ;
+  - base de travail comme base vide ;
+  - déroulé de l'assistant, connexion de l'administrateur créé, tableau de bord affiché ;
+  - serveur arrêté et copie supprimée, y compris en cas d'échec ;
+  - ignoré si la base de travail n'est pas préparée.
+- Suites PHPUnit complètes et tests Playwright du tableau de bord d'administration.
 
 ## Hors périmètre
 
@@ -121,4 +127,4 @@ Problèmes constatés :
 - [x] Étape 2 — rattrapage du niveau 103 au niveau 188 (2026-12-11)
 - [ ] Étape 3 — garde-fou et consignes
 - [ ] Étape 4 — suppression de la carte
-- [ ] Étape 5 — non-régression
+- [ ] Étape 5 — test d'une installation neuve et non-régression
