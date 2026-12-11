@@ -727,7 +727,7 @@ Le lot 4 permet à l'opérateur d'ajouter, de modifier, de désactiver et de ret
 | Console : socle | (a) contrôleurs CodeIgniter dans le contexte plateforme, chargements automatiques selon le contexte ; (b) PHP sans CodeIgniter, comme `install/` | **décidé (2026-12-11)** : (a) ; un seul chemin de code (conception §1, principe 1), réutilisation des vues Bootstrap et des fichiers de langue |
 | Session de la console | (a) sessions PHP natives rangées dans `plateforme/sessions/` ; (b) bibliothèque de session de CodeIgniter | **décidé (2026-12-11)** : (a) ; la session de CodeIgniter vit en base de club ou dans un cookie signé par la clé du club ; aucune des deux n'existe dans le contexte plateforme |
 | Désignation de la plateforme en ligne de commande | (a) commande `php index.php plateforme …`, reconnue par le résolveur quand `GVV_TENANT` est absent ; (b) valeur réservée `GVV_TENANT=plateforme` | **décidé (2026-12-11)** : (a) ; c'est la forme de la conception §7 ; l'identifiant de club `plateforme` est alors interdit pour éviter toute confusion |
-| Adresse de la console sur gvv.net | `console.gvv.net` (alias Apache, `/etc/hosts`), ou autre | **décidé (2026-12-11)** : `console.gvv.net`, préparée par l'administrateur du poste, comme `essai.gvv.net` au lot 3 |
+| Adresse de la console sur gvv.net | `console.gvv.net` (alias Apache, `/etc/hosts`), ou autre | **décidé (2026-12-11)** : `console.gvv.net`, alias du site des clubs préparé par l'administrateur du poste, comme `essai.gvv.net` au lot 3 ; pas de site web distinct |
 
 ### 6.3 État des lieux
 
@@ -749,7 +749,7 @@ Le lot 4 permet à l'opérateur d'ajouter, de modifier, de désactiver et de ret
 
 Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparation sur gvv.net de `console.gvv.net`.
 
-**Résultat (2026-12-11).** Décisions du §6.2 validées. Conception §8 et diagramme de l'ajout d'un club ajustés : configuration propre au club seulement, base chargée depuis `gvv_init.sql` au niveau du code, sans migration. `console.gvv.net` : bloc `VirtualHost` distinct de celui des clubs, même code, accès limité au poste (`Require local`), ce qui exerce dès gvv.net la barrière du serveur web (conception §7). Le compte MySQL de provisionnement passe à l'étape 4 : son secret va dans `plateforme.php`, dont le format n'existe qu'à l'étape 1, et le script qui le crée sert aussi aux serveurs sans panneau.
+**Résultat (2026-12-11).** Décisions du §6.2 validées. Conception §8 et diagramme de l'ajout d'un club ajustés : configuration propre au club seulement, base chargée depuis `gvv_init.sql` au niveau du code, sans migration. `console.gvv.net` : alias du site des clubs (`ServerAlias`, `/etc/hosts`), reconnu par le résolveur ; pas de site web distinct, la restriction par le serveur web reste facultative (décision du 2026-12-11, après examen d'une console servie dans un club désigné, écartée : son accès aurait dépendu de la base de ce club, qu'une restauration remplace, contrairement à EF18 ; conception §7 et §12 ajustées). Le compte MySQL de provisionnement passe à l'étape 4 : son secret va dans `plateforme.php`, dont le format n'existe qu'à l'étape 1, et le script qui le crée sert aussi aux serveurs sans panneau.
 
 #### Étape 1 — Contexte plateforme (1 j)
 
@@ -797,7 +797,7 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 
 #### Étape 8 — Déploiement et documentation (0,5 j)
 
-- `console.gvv.net` ; guide d'exploitation (`doc/devops/hebergement_multi_clubs.md`) : console, mot de passe, restriction par le serveur web (Apache, nginx, modèle Hestia), alias et certificats, provisionneurs.
+- Guide d'exploitation (`doc/devops/hebergement_multi_clubs.md`) : adresse de la console comme alias du site, mot de passe, restriction facultative par le serveur web (Apache, nginx, modèle Hestia), alias et certificats, provisionneurs.
 
 #### Étape 9 — Tests (1,5 j)
 
