@@ -142,6 +142,17 @@ function hostedClubPath(club, ...parts) {
   return path.join(p.data_root, 'clubs', club, ...parts);
 }
 
+/**
+ * Hébergement commun : réglages de la plateforme (plateforme/plateforme.php),
+ * ou null hors hébergement commun ou sans console configurée.
+ */
+function platformSettings() {
+  const p = readPointer();
+  if (!p || !p.hosted) return null;
+  const file = path.join(p.data_root, 'plateforme/plateforme.php');
+  return fs.existsSync(file) ? includePhp(file) : null;
+}
+
 /** Vrai si le club testé est servi par un hébergement commun (paths.php sans club) */
 function isHostedClub() {
   const p = readPointer();
@@ -190,5 +201,5 @@ function snapshotConfigFile(name) {
 
 module.exports = {
   GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode,
-  configWriteFile, configReadFiles, snapshotConfigFile, isHostedClub, platformIndex, hostedClubPath, includePhp,
+  configWriteFile, configReadFiles, snapshotConfigFile, isHostedClub, platformIndex, platformSettings, hostedClubPath, includePhp,
 };
