@@ -720,14 +720,14 @@ Le lot 4 permet à l'opérateur d'ajouter, de modifier, de désactiver et de ret
 
 | Sujet | Options | Proposition |
 |---|---|---|
-| Retrait avant les sauvegardes par club | (a) retrait au lot 4, avec ce qui existe : dernière sauvegarde locale de la base et des fichiers, configuration et clés de données, niveaux de version ; sauvegardes hors site et clé de sauvegarde ajoutées au lot 5 ; (b) retrait reporté au lot 5 | (a) : l'ajout seul laisserait des clubs d'essai impossibles à retirer proprement, et les tests de bout en bout en ont besoin |
-| Provisionneurs du lot 4 | (a) MySQL et manuel, Hestia quand une plateforme Hestia existera ; (b) les trois | (a) : gvv.net n'a pas Hestia, un provisionneur Hestia ne serait pas testé. L'interface est prévue pour l'ajouter sans toucher au reste |
-| Configuration d'un nouveau club | (a) copie de tous les modèles `*.example.php`, comme l'écrit la conception §8 ; (b) seulement ce qui est propre au club : identité (`club.php` : sigle, nom), clés de données (`helloasso_crypto.php`, `agenda_google.php`), le reste hérité des fichiers communs | (b) : depuis le lot 3, le répertoire du club ne contient que ce qui remplace ou complète la configuration commune ; des copies complètes figeraient chaque club sur les valeurs du jour. Conception §8 à ajuster |
-| Niveau de la base d'un nouveau club | (a) migrations appliquées après le chargement de `gvv_init.sql`, comme l'écrit la conception §8 ; (b) création refusée si `gvv_init.sql` n'est pas au niveau du code | (b) : depuis la PR #127, `gvv_init.sql` est tenu au niveau du code par un test ; l'orchestrateur n'arrive qu'au lot 5. Conception §8 à ajuster |
-| Console : socle | (a) contrôleurs CodeIgniter dans le contexte plateforme, chargements automatiques selon le contexte ; (b) PHP sans CodeIgniter, comme `install/` | (a) : un seul chemin de code (conception §1, principe 1), réutilisation des vues Bootstrap et des fichiers de langue |
-| Session de la console | (a) sessions PHP natives rangées dans `plateforme/sessions/` ; (b) bibliothèque de session de CodeIgniter | (a) : la session de CodeIgniter vit en base de club ou dans un cookie signé par la clé du club ; aucune des deux n'existe dans le contexte plateforme |
-| Désignation de la plateforme en ligne de commande | (a) commande `php index.php plateforme …`, reconnue par le résolveur quand `GVV_TENANT` est absent ; (b) valeur réservée `GVV_TENANT=plateforme` | (a) : c'est la forme de la conception §7 ; l'identifiant de club `plateforme` est alors interdit pour éviter toute confusion |
-| Adresse de la console sur gvv.net | `console.gvv.net` (alias Apache, `/etc/hosts`), ou autre | `console.gvv.net`, préparée par l'administrateur du poste, comme `essai.gvv.net` au lot 3 |
+| Retrait avant les sauvegardes par club | (a) retrait au lot 4, avec ce qui existe : dernière sauvegarde locale de la base et des fichiers, configuration et clés de données, niveaux de version ; sauvegardes hors site et clé de sauvegarde ajoutées au lot 5 ; (b) retrait reporté au lot 5 | **décidé (2026-12-11)** : (a) ; l'ajout seul laisserait des clubs d'essai impossibles à retirer proprement, et les tests de bout en bout en ont besoin |
+| Provisionneurs du lot 4 | (a) MySQL et manuel, Hestia quand une plateforme Hestia existera ; (b) les trois | **décidé (2026-12-11)** : (a) ; gvv.net n'a pas Hestia, un provisionneur Hestia ne serait pas testé. L'interface est prévue pour l'ajouter sans toucher au reste |
+| Configuration d'un nouveau club | (a) copie de tous les modèles `*.example.php`, comme l'écrit la conception §8 ; (b) seulement ce qui est propre au club : identité (`club.php` : sigle, nom), clés de données (`helloasso_crypto.php`, `agenda_google.php`), le reste hérité des fichiers communs | **décidé (2026-12-11)** : (b) ; depuis le lot 3, le répertoire du club ne contient que ce qui remplace ou complète la configuration commune ; des copies complètes figeraient chaque club sur les valeurs du jour. conception §8 ajustée |
+| Niveau de la base d'un nouveau club | (a) migrations appliquées après le chargement de `gvv_init.sql`, comme l'écrit la conception §8 ; (b) création refusée si `gvv_init.sql` n'est pas au niveau du code | **décidé (2026-12-11)** : (b) ; depuis la PR #127, `gvv_init.sql` est tenu au niveau du code par un test ; l'orchestrateur n'arrive qu'au lot 5. conception §8 ajustée |
+| Console : socle | (a) contrôleurs CodeIgniter dans le contexte plateforme, chargements automatiques selon le contexte ; (b) PHP sans CodeIgniter, comme `install/` | **décidé (2026-12-11)** : (a) ; un seul chemin de code (conception §1, principe 1), réutilisation des vues Bootstrap et des fichiers de langue |
+| Session de la console | (a) sessions PHP natives rangées dans `plateforme/sessions/` ; (b) bibliothèque de session de CodeIgniter | **décidé (2026-12-11)** : (a) ; la session de CodeIgniter vit en base de club ou dans un cookie signé par la clé du club ; aucune des deux n'existe dans le contexte plateforme |
+| Désignation de la plateforme en ligne de commande | (a) commande `php index.php plateforme …`, reconnue par le résolveur quand `GVV_TENANT` est absent ; (b) valeur réservée `GVV_TENANT=plateforme` | **décidé (2026-12-11)** : (a) ; c'est la forme de la conception §7 ; l'identifiant de club `plateforme` est alors interdit pour éviter toute confusion |
+| Adresse de la console sur gvv.net | `console.gvv.net` (alias Apache, `/etc/hosts`), ou autre | **décidé (2026-12-11)** : `console.gvv.net`, préparée par l'administrateur du poste, comme `essai.gvv.net` au lot 3 |
 
 ### 6.3 État des lieux
 
@@ -747,7 +747,9 @@ Le lot 4 permet à l'opérateur d'ajouter, de modifier, de désactiver et de ret
 
 #### Étape 0 — Cadrage (0,5 j)
 
-Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparation sur gvv.net de `console.gvv.net` et d'un compte MySQL de provisionnement (une fois, par root, comme la base de travail du schéma initial).
+Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparation sur gvv.net de `console.gvv.net`.
+
+**Résultat (2026-12-11).** Décisions du §6.2 validées. Conception §8 et diagramme de l'ajout d'un club ajustés : configuration propre au club seulement, base chargée depuis `gvv_init.sql` au niveau du code, sans migration. `console.gvv.net` : bloc `VirtualHost` distinct de celui des clubs, même code, accès limité au poste (`Require local`), ce qui exerce dès gvv.net la barrière du serveur web (conception §7). Le compte MySQL de provisionnement passe à l'étape 4 : son secret va dans `plateforme.php`, dont le format n'existe qu'à l'étape 1, et le script qui le crée sert aussi aux serveurs sans panneau.
 
 #### Étape 1 — Contexte plateforme (1 j)
 
@@ -771,7 +773,7 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 #### Étape 4 — Provisionneurs (1 j)
 
 - Interface : créer et supprimer une base et son utilisateur, vérifier un accès.
-- MySQL : compte de provisionnement ; base et utilisateur au nom du club, mot de passe tiré au hasard, droits sur la seule base du club.
+- MySQL : compte de provisionnement, créé une fois par root avec un script (`bin/preparer_compte_provisionnement.sh`, comme `bin/preparer_base_schema.sh`), qui écrit son secret dans `plateforme.php` ; droits limités aux bases et utilisateurs portant le préfixe des clubs ; base et utilisateur au nom du club, mot de passe tiré au hasard, droits sur la seule base du club ; compte préparé sur gvv.net.
 - Manuel : l'opérateur saisit les identifiants d'une base créée dans son panneau ; refus si la base n'est pas vide ou si son utilisateur voit une autre base (même règle que la base de travail du schéma initial).
 
 #### Étape 5 — Ajout d'un club (1,5 j)
@@ -897,7 +899,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 4
 
-- [ ] Étape 0 — cadrage, décisions (§6.2), console.gvv.net et compte de provisionnement
+- [ ] Étape 0 — cadrage, décisions (§6.2) et conception §8 (2026-12-11) ; console.gvv.net
 - [ ] Étape 1 — contexte plateforme
 - [ ] Étape 2 — accès à la console
 - [ ] Étape 3 — registre des clubs

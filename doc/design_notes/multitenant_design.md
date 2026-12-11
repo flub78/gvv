@@ -143,9 +143,9 @@ Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe 
 
 *Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#séquence).*
 
-* **Base initiale.** Comme l'installeur, la création charge le schéma initial (`install/gvv_init.sql`), puis l'orchestrateur applique les migrations jusqu'au niveau courant.
+* **Base initiale.** Comme l'installeur, la création charge le schéma initial (`install/gvv_init.sql`), tenu au niveau des migrations du code par un test. Si son niveau n'est pas celui que le code attend, la création est refusée : un club ne démarre jamais sur une base à migrer.
 * **Premier administrateur.** Comme dans l'installeur, l'opérateur saisit son identifiant, son email et son mot de passe, et les lui transmet. Aucun compte n'est attribué à la première personne qui se connecte : entre l'ouverture de l'adresse et cette connexion, n'importe qui pourrait prendre le club.
-* **Configuration et clés.** Les fichiers de configuration du club sont créés à partir des modèles `*.example.php`, et ses clés sont générées (§5). La clé de sauvegarde est affichée une fois à l'opérateur (§10).
+* **Configuration et clés.** Le répertoire de configuration du club ne reçoit que ce qui lui est propre : son identité (sigle, nom) et ses clés, générées (§5). Le reste vient des fichiers communs, comme pour tout club hébergé : une copie complète des modèles figerait chaque club sur les valeurs du jour de sa création. La clé de sauvegarde est affichée une fois à l'opérateur (§10).
 
 **Retrait d'un club (EF20, EF31).**
 
