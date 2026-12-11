@@ -807,6 +807,25 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 - Changement d'adresses, désactivation, réactivation.
 - Commandes : `php index.php plateforme clubs` (liste), `… club <id> desactiver|activer|adresses …`.
 
+**Résultat (2026-12-11).**
+- Bibliothèque `Registre_clubs` : liste des clubs (une déclaration illisible y figure avec son erreur), lecture, écriture d'une déclaration, désactivation, réactivation, changement d'adresses, régénération de l'index.
+- Chaque écriture se fait sous le verrou du registre (`plateforme/registre.lock`) :
+  - l'index est calculé avec la nouvelle déclaration avant toute écriture (`Plateforme_clubs::construire_index` accepte une déclaration pas encore écrite) ;
+  - la déclaration puis l'index sont remplacés de façon atomique, en 0640 ;
+  - si l'index ne peut pas être écrit, la déclaration reprend son état précédent.
+- Refus sans rien écrire : identifiant invalide ou réservé, club non déclaré, déclaration invalide, adresse déjà prise par un autre club ou par la console, autre déclaration illisible.
+- Un club désactivé garde ses adresses dans l'index : elles répondent 503. Une adresse principale donnée comme simple nom d'hôte garde le protocole actuel.
+- Commandes, journalisées dans `plateforme/logs/console.log` :
+  - `php index.php plateforme clubs` ;
+  - `… club <id>` : détail, sans secret ;
+  - `… club <id> desactiver|activer|adresses <principale> [<secondaire> …]`.
+  Les adresses sont lues telles que saisies, sans passer par le découpage en segments du routeur.
+- `bin/gvv_index_adresses.php` écrit l'index sous le même verrou. Guide d'exploitation §3 et §4 mis à jour.
+- Tests :
+  - 8 tests PHPUnit (`RegistreClubsTest`), sur une racine temporaire ;
+  - spec `multi-clubs-registre`, 2 tests sur le second club de gvv.net : désactivé, il répond 503 et le premier reste servi, puis il revient après réactivation ; l'adresse du premier club lui est refusée. Les déclarations et l'index sont rétablis à l'identique.
+- Suites PHPUnit complètes vertes : 2 593 tests, en hébergement commun. Playwright : console, registre, isolation et connexion, 22 réussis.
+
 #### Étape 4 — Provisionneurs (1 j)
 
 - Interface : créer et supprimer une base et son utilisateur, vérifier un accès.
@@ -939,7 +958,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 0 — cadrage, décisions (§6.2), conception §7, §8 et §12 ; console.gvv.net en alias du site (2026-12-11)
 - [x] Étape 1 — contexte plateforme (2026-12-11)
 - [x] Étape 2 — accès à la console (2026-12-11)
-- [ ] Étape 3 — registre des clubs
+- [x] Étape 3 — registre des clubs (2026-12-11)
 - [ ] Étape 4 — provisionneurs
 - [ ] Étape 5 — ajout d'un club
 - [ ] Étape 6 — retrait d'un club

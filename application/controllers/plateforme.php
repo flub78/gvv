@@ -28,6 +28,7 @@ if (!defined('BASEPATH'))
  * En ligne de commande, l'accès au serveur tient lieu d'identification.
  */
 require_once APPPATH . 'libraries/Console_acces.php';
+require_once APPPATH . 'libraries/Registre_clubs.php';
 
 class Plateforme extends CI_Controller {
 
@@ -168,6 +169,116 @@ class Plateforme extends CI_Controller {
         }
         $this->acces->journaliser('cli', 'mot_de_passe', 'defini');
         echo $this->lang->line('plateforme_cli_mdp_defini') . "\n";
+    }
+
+    /**
+     * Commande : liste des clubs déclarés, avec leur statut et leurs adresses.
+     */
+    public function clubs() {
+        if (!$this->input->is_cli_request()) {
+            show_404();
+        }
+        $clubs = $this->registre()->clubs();
+        if (!$clubs) {
+            echo $this->lang->line('plateforme_cli_aucun_club') . "\n";
+            return;
+        }
+        foreach ($clubs as $c) {
+            if ($c['erreur'] !== null) {
+                printf("%-20s %s\n", $c['club'], sprintf($this->lang->line('plateforme_cli_club_invalide'), $c['erreur']));
+                continue;
+            }
+            $secondaires = array_slice($c['adresses'], 1);
+            printf("%-20s %s %s%s\n", $c['club'], mb_str_pad($this->statut($c['statut']), 14), $c['adresse_principale'],
+                $secondaires ? ' (' . implode(', ', $secondaires) . ')' : '');
+        }
+    }
+
+    /**
+     * Commande : affiche un club, ou le modifie.
+     *   club <id>
+     *   club <id> desactiver | activer
+     *   club <id> adresses <adresse principale> [<adresse secondaire> …]
+     * Chaque modification régénère l'index des adresses et est inscrite au
+     * journal.
+     */
+    public function club($club = '', $action = '') {
+        if (!$this->input->is_cli_request()) {
+            show_404();
+        }
+        if ($club === '') {
+            $this->echec_commande($this->lang->line('plateforme_cli_club_usage'));
+        }
+        $registre = $this->registre();
+        try {
+            switch ($action) {
+                case '':
+                    $this->afficher_club($club, $registre->lire($club));
+                    return;
+                case 'desactiver':
+                    $change = $registre->desactiver($club);
+                    $message = $change ? 'plateforme_cli_club_desactive' : 'plateforme_cli_club_deja_desactive';
+                    break;
+                case 'activer':
+                    $change = $registre->activer($club);
+                    $message = $change ? 'plateforme_cli_club_active' : 'plateforme_cli_club_deja_actif';
+                    break;
+                case 'adresses':
+                    $adresses = $this->arguments_action('adresses');
+                    if (!$adresses) {
+                        $this->echec_commande($this->lang->line('plateforme_cli_club_usage'));
+                    }
+                    $registre->changer_adresses($club, array_shift($adresses), $adresses);
+                    $change = true;
+                    $message = 'plateforme_cli_club_adresses';
+                    break;
+                default:
+                    $this->echec_commande($this->lang->line('plateforme_cli_club_usage'));
+                    return;
+            }
+        } catch (RuntimeException $e) {
+            if ($action !== '') {
+                $this->acces->journaliser('cli', 'club_' . $action, 'refusee', $club);
+            }
+            $this->echec_commande(sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage()));
+            return;
+        }
+        if ($change) {
+            $this->acces->journaliser('cli', 'club_' . $action, 'reussie', $club);
+        }
+        echo sprintf($this->lang->line($message), $club) . "\n";
+    }
+
+    private function afficher_club($club, array $d) {
+        $secondaires = array_slice($d['adresses'], 1);
+        printf("%s\n  %-22s %s\n  %-22s %s\n  %-22s %s\n  %-22s %s@%s/%s\n", $club,
+            $this->lang->line('plateforme_club_statut'), $this->statut($d['statut']),
+            $this->lang->line('plateforme_club_adresse_principale'), $d['adresse_principale'],
+            $this->lang->line('plateforme_club_adresses_secondaires'), $secondaires ? implode(', ', $secondaires) : '-',
+            $this->lang->line('plateforme_club_base'), $d['base']['username'], $d['base']['hostname'], $d['base']['database']);
+    }
+
+    private function statut($statut) {
+        return $this->lang->line('plateforme_statut_' . $statut);
+    }
+
+    private function registre() {
+        return new Registre_clubs(Contexte_club::actuel()->data_root());
+    }
+
+    /**
+     * Arguments qui suivent « php index.php plateforme club <id> <action> »,
+     * tels que saisis : une adresse complète (https://…/) n'est pas découpée
+     * en segments comme le fait le routeur.
+     *
+     * @return string[] vide si la commande n'a pas cette forme
+     */
+    private function arguments_action($action) {
+        $argv = isset($_SERVER['argv']) ? $_SERVER['argv'] : array();
+        if (count($argv) < 5 || $argv[2] !== 'club' || $argv[4] !== $action) {
+            return array();
+        }
+        return array_values(array_slice($argv, 5));
     }
 
     /**

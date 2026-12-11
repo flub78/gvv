@@ -52,7 +52,7 @@ L'assistant d'installation web est désactivé dès que `paths.php` existe.
 
 ## 3. Index des adresses
 
-GVV ne lit pas les déclarations à chaque requête : il consulte l'index `plateforme/adresses.php`. Régénérez-le après toute création ou modification d'une déclaration (adresse, adresses secondaires) :
+GVV ne lit pas les déclarations à chaque requête : il consulte l'index `plateforme/adresses.php`. Les commandes de la plateforme (§4) le régénèrent d'elles-mêmes. Après une déclaration créée ou modifiée à la main, régénérez-le :
 
 ```bash
 php bin/gvv_index_adresses.php --root=/var/lib/gvv --dry-run   # vérifier
@@ -63,9 +63,21 @@ La commande refuse d'écrire si une adresse est déclarée par deux clubs ou si 
 
 Un index absent ou en retard sur les déclarations produit une erreur 500 sur toutes les adresses. Une adresse absente de l'index reçoit un 404 sans donnée.
 
-## 4. Désactiver un club
+## 4. Désactiver un club, changer ses adresses
 
-Mettre `'statut' => 'desactive'` dans sa déclaration. Ses adresses répondent alors 503, sans donnée. Il reste accessible en ligne de commande, pour faire une dernière sauvegarde.
+Les commandes de la plateforme modifient la déclaration d'un club et régénèrent l'index dans la même opération, sous un verrou. Elles se lancent sans `GVV_TENANT`, une fois `plateforme/plateforme.php` créé :
+
+```bash
+php index.php plateforme clubs                        # liste, statut et adresses
+php index.php plateforme club monclub                 # détail, sans secret
+php index.php plateforme club monclub desactiver
+php index.php plateforme club monclub activer
+php index.php plateforme club monclub adresses https://gestion.monclub.fr/ www.monclub.fr
+```
+
+Un club désactivé garde ses adresses, qui répondent 503, sans donnée. Il reste accessible en ligne de commande, pour faire une dernière sauvegarde. Une adresse déjà prise par un autre club, ou celle de la console, est refusée sans rien écrire. Pour une adresse principale donnée comme simple nom d'hôte, le protocole actuel est gardé. Chaque changement est inscrit dans `plateforme/logs/console.log`.
+
+Le serveur web peut voir le changement avec un léger retard, le temps que son cache PHP relise le fichier (2 secondes par défaut).
 
 ## 5. Ligne de commande et tâches planifiées
 
