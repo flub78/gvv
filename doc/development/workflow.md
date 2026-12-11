@@ -18,6 +18,22 @@ Methods: Classes must define up() and down() methods.
 
 Incrémenter application/config/migration.php
 
+### Schéma initial d'une installation neuve
+
+Une installation neuve part de `install/gvv_init.sql`, qui doit rester au niveau du code. Après l'ajout d'une migration :
+
+    php bin/gvv_schema_initial.php                    # instance
+    GVV_TENANT=<club> php bin/gvv_schema_initial.php  # hébergement commun
+
+La commande charge le `gvv_init.sql` en vigueur dans une base de travail, y applique les nouvelles migrations et réécrit le fichier (structure et données de départ). Committer `install/gvv_init.sql` avec la migration. Si une migration échoue, elle échouerait aussi à l'installation d'un club : la corriger ; le fichier n'est alors pas modifié. Un test PHPUnit échoue tant que `gvv_init.sql` n'est pas au niveau du code.
+
+La base de travail se prépare une fois par poste, avec un compte d'administration MySQL :
+
+    bin/preparer_base_schema.sh                       # mot de passe root de MySQL demandé
+    MYSQL_ADMIN="sudo mysql" bin/preparer_base_schema.sh
+
+Le script crée la base `gvv_schema` et un utilisateur qui n'a de droits que sur elle, et écrit leurs paramètres dans `application/config/schema_db.php` (non suivi par git ; modèle : `schema_db.example.php`). Cette base est vidée à chaque génération : ce n'est jamais la base de développement.
+
 ## Génération du modèle
 
 Dans application/models. Attention select_page doit retourner également la colonne de la clé primaire même si elle n'est jamais affichée.

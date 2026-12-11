@@ -22,7 +22,7 @@ Tests PHPUnit et playwright automatisés sur Jenkins avec base de données anony
 
 
 ## Workflow
-1. Générer une base de données de test /admin/generate_initial_schema. La base est anonymisée et chiffrée avec Openssl.
+1. Générer une base de données de test /admin/generate_test_database. La base est anonymisée et chiffrée avec Openssl.
 2. Commiter cette sauvegarde dans Git
 3. Commiter des tests ou des modification de GVV
 3. Job Jenkins : déchiffrer → restaurer → exécuter tests PHPUnit et playwright

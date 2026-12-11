@@ -160,6 +160,7 @@ Following `doc/development/workflow.md`:
    - Define table in phpMyAdmin and export schema
    - Create migration in `application/migrations/` (numbered, e.g., `042_feature_name.php`)
    - Update `application/config/migration.php` to latest version number
+   - Rebuild the initial schema of a fresh installation: `php bin/gvv_schema_initial.php` (with `GVV_TENANT=<club>` in shared hosting), then commit `install/gvv_init.sql` together with the migration. If a migration fails there, it would also fail on a fresh installation: fix the migration. The work database is prepared once per workstation with `bin/preparer_base_schema.sh`; if it is missing, ask the user to run it.
 
 2. **Model Creation**:
    - Create in `application/models/`
@@ -204,7 +205,7 @@ Following `doc/development/workflow.md`:
 4. **Code Reuse**: Check existing code before creating new implementations
 5. **Bootstrap UI**: Use Bootstrap 5 classes for all UI components
 6. **Testing**: Write PHPUnit tests, aim for 75% coverage
-7. **Migrations**: Always update `config/migration.php` after creating migration
+7. **Migrations**: Always update `config/migration.php` after creating migration, then run `php bin/gvv_schema_initial.php` and commit `install/gvv_init.sql` with the migration (a PHPUnit test fails while the initial schema lags behind the code)
 8. **Audit fields**: Every new database table MUST include `created_at`, `updated_at` (timestamps) and `created_by`, `updated_by` (user references) columns. These fields are mandatory for all tables.
 9. **Multi-language**: Support French, English, Dutch in language files
 10. **Permissions**: Web-writable directories need `chmod +wx` (logs, uploads, assets/images)
@@ -393,7 +394,7 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 2. **Don't modify `system/`** - It's CodeIgniter core
 3. **Don't create new patterns** - Follow established CodeIgniter 2.x conventions
 4. **Don't skip metadata** - Tables/forms won't render correctly without it
-5. **Don't forget migration version** - Update `config/migration.php` after creating migration
+5. **Don't forget migration version** - Update `config/migration.php` after creating migration, and rebuild `install/gvv_init.sql` with `php bin/gvv_schema_initial.php`
 6. **Don't duplicate code** - Extensive codebase likely has what you need
 7. **Don't use Composer** - Project uses manual dependency management
 8. **Only build what explicitly asked for** - Never assume, add or change features, infra or logic without a clear request in the PRD or plan to do so.
