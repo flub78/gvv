@@ -110,6 +110,17 @@ Problèmes constatés :
 - Ancienne copie suivie `install/gvv_init.sql.backup_20251224_105514`.
 - Test HTTP : l'ancienne adresse de la carte n'est plus servie.
 
+**Résultat (2026-12-11).**
+- Retirés :
+  - l'action `admin/generate_initial_schema` et les données minimales écrites en dur (`_generate_minimal_test_data`), soit 315 lignes d'`admin.php` ;
+  - la vue `admin/bs_initial_schema_generation.php` ;
+  - la carte du tableau de bord et celle d'`admin/bs_admin.php` ;
+  - les libellés `db_card_gen_schema` et `db_desc_for_install`, qui ne servaient qu'à elle, dans les trois langues ;
+  - `install/gvv_init.sql.backup_20251224_105514`.
+- `doc/devops/ci_cd_plan.md` renvoie maintenant à `admin/generate_test_database`, la fonction qui produit réellement la base de test chiffrée.
+- Test : `schema-initial-carte-retiree.spec.js`. Aucune carte ne propose plus l'ancienne fonction, et son adresse répond 404 ; avant la suppression, elle répondait 403.
+- Suites PHPUnit complètes et specs Playwright des tableaux de bord vertes.
+
 ### Étape 5 — Test d'une installation neuve et non-régression (0,75 j)
 
 - Test Playwright d'une installation neuve, qui refait automatiquement la vérification de l'étape 2 :
@@ -131,5 +142,5 @@ Problèmes constatés :
 - [x] Étape 1 — commande de génération (2026-12-11)
 - [x] Étape 2 — rattrapage du niveau 103 au niveau 188 (2026-12-11)
 - [x] Étape 3 — garde-fou et consignes (2026-12-11)
-- [ ] Étape 4 — suppression de la carte
+- [x] Étape 4 — suppression de la carte (2026-12-11)
 - [ ] Étape 5 — test d'une installation neuve et non-régression
