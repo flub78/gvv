@@ -1668,14 +1668,6 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
             </div>
         </div>
 
-        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-            <div class="sub-card text-center border-primary">
-                <i class="fas fa-file-code text-primary"></i>
-                <div class="card-title"><?= $this->lang->line('db_card_gen_schema') ?></div>
-                <div class="card-text text-muted"><?= $this->lang->line('db_desc_for_install') ?></div>
-                <a href="<?= controller_url('admin/generate_initial_schema') ?>" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_generer') ?></a>
-            </div>
-        </div>
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('db_sub_dev_tools')); ?>
         <?php endif; ?>
 
