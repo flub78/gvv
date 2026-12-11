@@ -757,6 +757,22 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 - Résolveur : l'adresse de la console donne le contexte plateforme ; en ligne de commande, `php index.php plateforme …` aussi ; identifiant de club `plateforme` interdit.
 - Chargements automatiques selon le type de contexte : dans le contexte plateforme, ni base, ni session, ni `DX_Auth`, ni modèle des membres, ni configuration de club ; contrôleurs de club inaccessibles.
 
+**Résultat (2026-12-11).**
+- Contexte plateforme dans `Contexte_club`. Le résolveur l'ouvre dans deux cas :
+  - à l'adresse de la console : `plateforme.php` n'est lu que pour une adresse absente de l'index, donc jamais pour un club ;
+  - par `php index.php plateforme …` sans `GVV_TENANT` ; la commande est refusée avec `GVV_TENANT`, en instance, et tant que `plateforme.php` manque.
+- `plateforme.php` est lu et validé par `Plateforme_clubs` : adresse de la console, empreinte du mot de passe, type de provisionneur. Modèle : `plateforme.example.php`.
+- Aucun club ne peut s'appeler `plateforme` ni prendre l'adresse de la console : l'index des adresses n'est alors pas construit.
+- Chargements réduits dans le contexte plateforme (`MY_Loader::initialize`) : les helpers des pages, sans base (refusée), session, `DX_Auth`, configuration ni modèle de club.
+- `MY_Router` n'accepte que le contrôleur `plateforme` dans le contexte plateforme, et le refuse ailleurs (404).
+- Journaux et fichiers temporaires dans `plateforme/` ; tout autre type de fichiers y est refusé.
+- Page d'accueil provisoire de la console, sans donnée, dans les trois langues.
+- Sur gvv.net : `plateforme.php` installé, console à http://console.gvv.net/.
+- Tests :
+  - 7 tests PHPUnit (`ContextePlateformeTest`) ;
+  - spec `multi-clubs-console` : console à son adresse, pages de club introuvables sur la console, console introuvable à l'adresse d'un club.
+- Suites PHPUnit complètes vertes dans les deux modes : 2 579 tests, 0 échec. En instance, la console n'existe pas : son adresse sert le club de l'instance, et la commande est refusée. Playwright en hébergement commun : connexion, isolation, console et tableaux de bord, 26 réussis.
+
 #### Étape 2 — Accès à la console (1,5 j)
 
 - `php index.php plateforme mot_de_passe` : définit ou remplace l'empreinte, sans écho.
@@ -900,7 +916,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 ### Lot 4
 
 - [x] Étape 0 — cadrage, décisions (§6.2), conception §7, §8 et §12 ; console.gvv.net en alias du site (2026-12-11)
-- [ ] Étape 1 — contexte plateforme
+- [x] Étape 1 — contexte plateforme (2026-12-11)
 - [ ] Étape 2 — accès à la console
 - [ ] Étape 3 — registre des clubs
 - [ ] Étape 4 — provisionneurs

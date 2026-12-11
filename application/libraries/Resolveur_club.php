@@ -25,10 +25,11 @@
  *  - Hébergement commun (paths.php sans club) :
  *      web : l'adresse de la requête est cherchée dans l'index des adresses,
  *            jamais recopiée ; adresse secondaire redirigée vers l'adresse
- *            principale ; adresse inconnue refusée ; club désactivé
- *            indisponible ;
+ *            principale ; adresse de la console : contexte plateforme ;
+ *            autre adresse inconnue refusée ; club désactivé indisponible ;
  *      ligne de commande : club donné par GVV_TENANT, validé contre les
- *            déclarations de la plateforme.
+ *            déclarations de la plateforme ; « php index.php plateforme … »,
+ *            sans GVV_TENANT : contexte plateforme.
  *
  * Chargeable avant CodeIgniter.
  */
@@ -50,7 +51,8 @@ class Resolveur_club {
      */
     public static function demarrer() {
         if (PHP_SAPI === 'cli' || defined('STDIN')) {
-            $r = self::resoudre_commande(getenv('GVV_TENANT'));
+            $r = self::resoudre_commande(getenv('GVV_TENANT'), false,
+                isset($_SERVER['argv'][1]) ? $_SERVER['argv'][1] : null);
             if ($r['statut'] !== self::OK) {
                 fwrite(STDERR, 'GVV : ' . $r['message'] . "\n");
                 exit(1);
@@ -99,7 +101,7 @@ class Resolveur_club {
             return self::erreur($e->getMessage());
         }
         if (!isset($index[$adresse]) || !is_string($index[$adresse])) {
-            return array('statut' => self::INCONNU, 'message' => 'adresse inconnue');
+            return self::console($data_root, $adresse);
         }
         $club = $index[$adresse];
         try {
@@ -125,13 +127,30 @@ class Resolveur_club {
     }
 
     /**
+     * Adresse absente de l'index : celle de la console, ou inconnue.
+     * plateforme.php n'est lu que dans ce cas, jamais pour un club.
+     */
+    private static function console($data_root, $adresse) {
+        try {
+            $plateforme = Plateforme_clubs::lire_plateforme($data_root);
+        } catch (RuntimeException $e) {
+            return self::erreur($e->getMessage());
+        }
+        if ($plateforme === null || Plateforme_clubs::hote_de_l_adresse($plateforme['adresse_console']) !== $adresse) {
+            return array('statut' => self::INCONNU, 'message' => 'adresse inconnue');
+        }
+        return self::ok(Contexte_club::pour_plateforme($data_root, $plateforme));
+    }
+
+    /**
      * Résout une commande.
      *
      * @param string|false $tenant valeur de GVV_TENANT (false ou '' si absente)
      * @param array|null|false $paths contenu de paths.php ; false : le lire
+     * @param string|null $commande premier argument de index.php (contrôleur)
      * @return array statut, et contexte ou message
      */
-    public static function resoudre_commande($tenant, $paths = false) {
+    public static function resoudre_commande($tenant, $paths = false, $commande = null) {
         $tenant = ($tenant === false || $tenant === null) ? '' : (string) $tenant;
         if ($paths === false) {
             try {
@@ -140,7 +159,14 @@ class Resolveur_club {
                 return self::erreur('paths.php invalide : ' . $e->getMessage());
             }
         }
+        // Premier segment de la commande : « plateforme », « plateforme/index »…
+        $segments = explode('/', strtolower(trim((string) $commande, '/')));
+        $plateforme = $segments[0] === Contexte_club::PLATEFORME;
         if ($paths === null || isset($paths['club'])) {
+            if ($plateforme) {
+                return array('statut' => self::REFUS, 'message' =>
+                    'les commandes de la plateforme n\'existent que sur une installation commune à plusieurs clubs');
+            }
             $club = $paths === null ? '' : $paths['club'];
             if ($tenant !== '' && $tenant !== $club) {
                 return array('statut' => self::REFUS, 'message' => $club === ''
@@ -151,6 +177,22 @@ class Resolveur_club {
         }
 
         $data_root = $paths['data_root'];
+        if ($plateforme) {
+            if ($tenant !== '') {
+                return array('statut' => self::REFUS, 'message' =>
+                    'les commandes de la plateforme ne s\'exécutent dans aucun club : retirez GVV_TENANT');
+            }
+            try {
+                $reglages = Plateforme_clubs::lire_plateforme($data_root);
+            } catch (RuntimeException $e) {
+                return self::erreur($e->getMessage());
+            }
+            if ($reglages === null) {
+                return array('statut' => self::REFUS, 'message' => 'plateforme non configurée : créez '
+                    . Plateforme_clubs::fichier_plateforme($data_root) . ' d\'après application/config/plateforme.example.php');
+            }
+            return self::ok(Contexte_club::pour_plateforme($data_root, $reglages));
+        }
         if ($tenant === '') {
             return array('statut' => self::REFUS, 'message' =>
                 'installation commune à plusieurs clubs : désignez le club par GVV_TENANT=<club>');

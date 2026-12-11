@@ -21,7 +21,11 @@
  *    (adresses, statut, accès à la base, clé de session), écrite par
  *    l'opérateur, jamais par le club ;
  *  - <data_root>/plateforme/adresses.php : index adresse → club, régénéré à
- *    partir des déclarations, lu par include à chaque requête.
+ *    partir des déclarations, lu par include à chaque requête ;
+ *  - <data_root>/plateforme/plateforme.php : réglages de la plateforme
+ *    (adresse de la console, empreinte du mot de passe de l'opérateur,
+ *    provisionneur), lus quand une adresse n'est celle d'aucun club et par
+ *    les commandes de la plateforme.
  *
  * Chargeable avant CodeIgniter. Voir club_plateforme.example.php.
  */
@@ -33,6 +37,24 @@ class Plateforme_clubs {
 
     /** Longueur minimale de la clé de session d'un club */
     const CLE_SESSION_MIN = 32;
+
+    /**
+     * Identifiants interdits aux clubs : « plateforme » désigne la console et
+     * ses commandes (php index.php plateforme …).
+     */
+    const CLUBS_RESERVES = array('plateforme');
+
+    /** Provisionneurs connus (conception §8) */
+    const PROVISIONNEURS = array('mysql', 'manuel');
+
+    /**
+     * Vrai si un identifiant peut désigner un club : format de Gvv_storage,
+     * hors des identifiants réservés.
+     */
+    public static function identifiant_valide($club) {
+        return is_string($club) && preg_match(Gvv_storage::CLUB_PATTERN, $club)
+            && !in_array($club, self::CLUBS_RESERVES, true);
+    }
 
     /**
      * Forme normalisée d'une adresse (nom d'hôte, port s'il n'est pas le port
@@ -75,7 +97,7 @@ class Plateforme_clubs {
      * Vrai si un club est déclaré sur la plateforme.
      */
     public static function club_declare($data_root, $club) {
-        return is_string($club) && preg_match(Gvv_storage::CLUB_PATTERN, $club)
+        return self::identifiant_valide($club)
             && is_file(self::fichier_declaration($data_root, $club));
     }
 
@@ -87,8 +109,8 @@ class Plateforme_clubs {
      * @throws RuntimeException déclaration absente ou invalide
      */
     public static function lire_declaration($data_root, $club) {
-        if (!is_string($club) || !preg_match(Gvv_storage::CLUB_PATTERN, $club)) {
-            throw new RuntimeException('identifiant de club invalide');
+        if (!self::identifiant_valide($club)) {
+            throw new RuntimeException('identifiant de club invalide ou réservé');
         }
         $fichier = self::fichier_declaration($data_root, $club);
         if (!is_file($fichier)) {
@@ -147,12 +169,7 @@ class Plateforme_clubs {
         if (!isset($d['statut']) || !in_array($d['statut'], self::STATUTS, true)) {
             $e[] = 'statut doit valoir ' . implode(' ou ', self::STATUTS);
         }
-        $url = isset($d['adresse_principale']) ? $d['adresse_principale'] : null;
-        $p = is_string($url) ? parse_url($url) : false;
-        if (!$p || !isset($p['scheme']) || !in_array($p['scheme'], array('http', 'https'), true)
-            || self::hote_de_l_adresse($url) === null
-            || isset($p['query']) || isset($p['fragment']) || isset($p['user'])
-            || substr($url, -1) !== '/') {
+        if (!self::adresse_complete_valide(isset($d['adresse_principale']) ? $d['adresse_principale'] : null)) {
             $e[] = 'adresse_principale doit être une adresse http(s) complète terminée par /';
         }
         if (isset($d['adresses_secondaires'])) {
@@ -184,6 +201,78 @@ class Plateforme_clubs {
     }
 
     /**
+     * Fichier des réglages de la plateforme.
+     */
+    public static function fichier_plateforme($data_root) {
+        return rtrim($data_root, '/') . '/plateforme/plateforme.php';
+    }
+
+    /**
+     * Lit et valide les réglages de la plateforme.
+     *
+     * @return array|null adresse_console, mot_de_passe (empreinte, '' si non
+     *         défini), provisionneur (tableau, vide si non défini) ; null si
+     *         le fichier est absent : pas de console sur cette installation
+     * @throws RuntimeException fichier invalide
+     */
+    public static function lire_plateforme($data_root) {
+        $fichier = self::fichier_plateforme($data_root);
+        if (!is_file($fichier)) {
+            return null;
+        }
+        $p = include $fichier;
+        if (!is_array($p)) {
+            throw new RuntimeException("$fichier doit renvoyer un tableau");
+        }
+        $erreurs = self::erreurs_plateforme($p);
+        if ($erreurs) {
+            throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
+        }
+        return array(
+            'adresse_console' => $p['adresse_console'],
+            'mot_de_passe' => isset($p['mot_de_passe']) ? $p['mot_de_passe'] : '',
+            'provisionneur' => isset($p['provisionneur']) ? $p['provisionneur'] : array(),
+        );
+    }
+
+    /**
+     * Erreurs des réglages de la plateforme (liste vide s'ils sont valides).
+     *
+     * @return string[]
+     */
+    public static function erreurs_plateforme(array $p) {
+        $e = array();
+        if (!self::adresse_complete_valide(isset($p['adresse_console']) ? $p['adresse_console'] : null)) {
+            $e[] = 'adresse_console doit être une adresse http(s) complète terminée par /';
+        }
+        if (isset($p['mot_de_passe']) && (!is_string($p['mot_de_passe'])
+            || ($p['mot_de_passe'] !== '' && password_get_info($p['mot_de_passe'])['algo'] === null))) {
+            $e[] = 'mot_de_passe doit être une empreinte produite par php index.php plateforme mot_de_passe';
+        }
+        if (isset($p['provisionneur'])) {
+            if (!is_array($p['provisionneur'])) {
+                $e[] = 'provisionneur doit être un tableau';
+            } elseif ($p['provisionneur'] && (!isset($p['provisionneur']['type'])
+                || !in_array($p['provisionneur']['type'], self::PROVISIONNEURS, true))) {
+                $e[] = 'provisionneur.type doit valoir ' . implode(' ou ', self::PROVISIONNEURS);
+            }
+        }
+        return $e;
+    }
+
+    /**
+     * Vrai pour une adresse http(s) complète, sans requête ni identifiants,
+     * terminée par /.
+     */
+    private static function adresse_complete_valide($url) {
+        $p = is_string($url) ? parse_url($url) : false;
+        return $p && isset($p['scheme']) && in_array($p['scheme'], array('http', 'https'), true)
+            && self::hote_de_l_adresse($url) !== null
+            && !isset($p['query']) && !isset($p['fragment']) && !isset($p['user'])
+            && substr($url, -1) === '/';
+    }
+
+    /**
      * Lit l'index des adresses.
      *
      * @return array adresse normalisée => identifiant du club
@@ -210,6 +299,13 @@ class Plateforme_clubs {
     public static function construire_index($data_root) {
         $index = array();
         $erreurs = array();
+        $console = null;
+        try {
+            $plateforme = self::lire_plateforme($data_root);
+            $console = $plateforme === null ? null : self::hote_de_l_adresse($plateforme['adresse_console']);
+        } catch (RuntimeException $ex) {
+            $erreurs[] = 'plateforme : ' . $ex->getMessage();
+        }
         $clubs = glob(rtrim($data_root, '/') . '/clubs/*/club_plateforme.php') ?: array();
         sort($clubs);
         foreach ($clubs as $fichier) {
@@ -221,6 +317,10 @@ class Plateforme_clubs {
                 continue;
             }
             foreach ($d['adresses'] as $adresse) {
+                if ($adresse === $console) {
+                    $erreurs[] = "l'adresse $adresse est celle de la console : le club $club ne peut pas la prendre";
+                    continue;
+                }
                 if (isset($index[$adresse]) && $index[$adresse] !== $club) {
                     $erreurs[] = "l'adresse $adresse est revendiquée par {$index[$adresse]} et par $club";
                     continue;

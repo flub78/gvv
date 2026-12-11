@@ -28,7 +28,9 @@
  *  - racine de données, avec paths.php : <data_root>/clubs/<club>/<type>/.
  *    Le club est celui de paths.php (instance) ; en hébergement commun,
  *    paths.php ne donne que data_root et le club vient du contexte
- *    (Contexte_club), jamais de la requête.
+ *    (Contexte_club), jamais de la requête. Dans le contexte plateforme,
+ *    seuls les journaux et les fichiers temporaires existent, sous
+ *    <data_root>/plateforme/<type>/ : la plateforme n'a aucun fichier de club.
  *
  * Le code applicatif passe par les helpers de gvv_paths_helper.php.
  */
@@ -50,6 +52,9 @@ class Gvv_storage {
         'logs'    => 'application/logs',
         'config'  => 'application/config',
     );
+
+    /** Types de fichiers du contexte plateforme */
+    const TYPES_PLATEFORME = array('logs', 'tmp');
 
     /** Pointeur lu ou imposé ; false = pas encore lu */
     private static $pointeur = false;
@@ -89,7 +94,13 @@ class Gvv_storage {
         $pointeur = self::$pointeur;
         if ($pointeur !== null && !isset($pointeur['club'])) {
             require_once __DIR__ . '/Contexte_club.php';
-            $pointeur['club'] = Contexte_club::actuel()->club();
+            $contexte = Contexte_club::actuel();
+            if ($contexte->est_plateforme()) {
+                $pointeur['club'] = null;
+                $pointeur['plateforme'] = true;
+                return $pointeur;
+            }
+            $pointeur['club'] = $contexte->club();
             self::valider_pointeur($pointeur);
         }
         return $pointeur;
@@ -162,6 +173,12 @@ class Gvv_storage {
                 return rtrim(realpath($tmp) ?: $tmp, '/');
             }
             return self::racine_code() . '/' . self::$historique[$type];
+        }
+        if (!empty($pointeur['plateforme'])) {
+            if (!in_array($type, self::TYPES_PLATEFORME, true)) {
+                throw new LogicException("Gvv_storage: pas de fichiers « $type » dans le contexte plateforme");
+            }
+            return rtrim($pointeur['data_root'], '/') . '/plateforme/' . $type;
         }
         return rtrim($pointeur['data_root'], '/') . '/clubs/' . $pointeur['club'] . '/' . $type;
     }
