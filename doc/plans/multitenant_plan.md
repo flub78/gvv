@@ -22,10 +22,10 @@ La première étape sort les répertoires de travail de l'arborescence web. Elle
 |---|---|---|---|
 | **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | CD §1.6 phases 1 à 3 | fait (§3), PR #121 |
 | **2** | Déplacement physique et opérations serveur, scripts de production | CD §1.6 phases 4 et 5, §14 | fait (§4), PR #125 |
-| **3** | Résolution du club et isolation | §3 à §5, CD §1.4 | détaillé (§5) |
-| 4 | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | esquissé (§6) |
-| 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§6) |
-| 6 | Conversion d'une instance indépendante | §11 | esquissé (§6) |
+| **3** | Résolution du club et isolation | §3 à §5, CD §1.4 | fait (§5), PR #126 |
+| **4** | Console opérateur, registre des clubs, provisionnement | §7, §8, §12 | détaillé (§6) |
+| 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§7) |
+| 6 | Conversion d'une instance indépendante | §11 | esquissé (§7) |
 
 Les lots 1 et 2 sont utiles seuls, aux instances indépendantes. Chaque lot est détaillé au moment où il démarre.
 
@@ -329,7 +329,7 @@ En cas d'échec : activer le mode développement dans `index.php`, reproduire, c
 - **`doc/design_notes/multitenant_detailed_design.md`** : mise à jour seulement si l'implémentation s'écarte de §1.4.
 - **`doc/features/Backup.md`** : la phrase secrète n'apparaît plus dans la liste des processus.
 - **Documentation utilisateur** : aucun changement visible attendu (mêmes écrans, mêmes vignettes, mêmes téléchargements). À confirmer au smoke test ; si un écran change, mettre à jour le guide concerné.
-- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§7).
+- **Pas de nouveau document de suivi** : l'avancement est tenu dans ce fichier (§8).
 
 ### 3.9 Critères de succès
 
@@ -692,18 +692,153 @@ Suite complète en instance (arborescence temporaire) et en hébergement commun 
 
 ---
 
-## 6. Lots suivants (esquisse)
+## 6. Lot 4 — Console opérateur, registre des clubs, provisionnement
+
+### 6.1 Périmètre
+
+Le lot 4 permet à l'opérateur d'ajouter, de modifier, de désactiver et de retirer un club, depuis une console web ou en ligne de commande, sans écrire de fichier à la main ni avoir les droits d'administration du serveur (conception §7, §8, §12 ; PRD EF17 à EF20, EF31, ENF4 partie console). En lot 3, les clubs sont déclarés à la main ; ici, le registre écrit ces déclarations, et le provisionneur crée la base et l'utilisateur MySQL de chaque club.
+
+#### Dans le périmètre
+
+- Contexte plateforme : adresse dédiée de la console, fichier `plateforme/plateforme.php`, chargements automatiques réduits (ni base de club, ni session de club, ni DX_Auth).
+- Accès à la console (EF18) : mot de passe de l'opérateur défini par une commande sur le serveur, session propre, blocage temporaire après des échecs répétés, jeton contre les requêtes forgées, confirmation des actions irréversibles, journal des connexions et des actions.
+- Registre des clubs : liste, lecture, écriture des déclarations `club_plateforme.php`, régénération de l'index des adresses, désactivation et réactivation, changement d'adresses.
+- Provisionneur : création et suppression de la base et de l'utilisateur MySQL d'un club.
+- Ajout d'un club (EF19) : provisionnement, base chargée depuis `install/gvv_init.sql`, répertoires, configuration et clés propres au club, premier administrateur saisi par l'opérateur.
+- Retrait d'un club (EF20, EF31) : désactivation, sauvegarde complète, remise au club de ce qui existe sur le serveur, suppression sur confirmation.
+- Mêmes opérations en ligne de commande (EF17).
+- Déploiement : adresse de la console sur gvv.net, restriction par le serveur web, documentation Hestia et serveur sans panneau (§12).
+- Tests : accès à la console impossible avec une session ou un compte de club (ENF4) ; ajout et retrait d'un club de bout en bout ; tests de restauration des fichiers sur un club créé pour le test (revue du lot 1, R10 et R11).
+
+#### Hors périmètre
+
+- Carte des migrations, orchestrateur et mise à jour des bases depuis la console (EF21 à EF26) : lot 5.
+- Clé de sauvegarde, chiffrement des sauvegardes, envoi hors site par club (EF35 à EF37) : lot 5. Au lot 4, la remise d'un club retiré ne comprend donc ni ses sauvegardes hors site ni de clé de sauvegarde ; le lot 5 les y ajoutera.
+- Auto-inscription, comptes d'opérateur nommés, second facteur (conception §13).
+
+### 6.2 Décisions à prendre (étape 0)
+
+| Sujet | Options | Proposition |
+|---|---|---|
+| Retrait avant les sauvegardes par club | (a) retrait au lot 4, avec ce qui existe : dernière sauvegarde locale de la base et des fichiers, configuration et clés de données, niveaux de version ; sauvegardes hors site et clé de sauvegarde ajoutées au lot 5 ; (b) retrait reporté au lot 5 | (a) : l'ajout seul laisserait des clubs d'essai impossibles à retirer proprement, et les tests de bout en bout en ont besoin |
+| Provisionneurs du lot 4 | (a) MySQL et manuel, Hestia quand une plateforme Hestia existera ; (b) les trois | (a) : gvv.net n'a pas Hestia, un provisionneur Hestia ne serait pas testé. L'interface est prévue pour l'ajouter sans toucher au reste |
+| Configuration d'un nouveau club | (a) copie de tous les modèles `*.example.php`, comme l'écrit la conception §8 ; (b) seulement ce qui est propre au club : identité (`club.php` : sigle, nom), clés de données (`helloasso_crypto.php`, `agenda_google.php`), le reste hérité des fichiers communs | (b) : depuis le lot 3, le répertoire du club ne contient que ce qui remplace ou complète la configuration commune ; des copies complètes figeraient chaque club sur les valeurs du jour. Conception §8 à ajuster |
+| Niveau de la base d'un nouveau club | (a) migrations appliquées après le chargement de `gvv_init.sql`, comme l'écrit la conception §8 ; (b) création refusée si `gvv_init.sql` n'est pas au niveau du code | (b) : depuis la PR #127, `gvv_init.sql` est tenu au niveau du code par un test ; l'orchestrateur n'arrive qu'au lot 5. Conception §8 à ajuster |
+| Console : socle | (a) contrôleurs CodeIgniter dans le contexte plateforme, chargements automatiques selon le contexte ; (b) PHP sans CodeIgniter, comme `install/` | (a) : un seul chemin de code (conception §1, principe 1), réutilisation des vues Bootstrap et des fichiers de langue |
+| Session de la console | (a) sessions PHP natives rangées dans `plateforme/sessions/` ; (b) bibliothèque de session de CodeIgniter | (a) : la session de CodeIgniter vit en base de club ou dans un cookie signé par la clé du club ; aucune des deux n'existe dans le contexte plateforme |
+| Désignation de la plateforme en ligne de commande | (a) commande `php index.php plateforme …`, reconnue par le résolveur quand `GVV_TENANT` est absent ; (b) valeur réservée `GVV_TENANT=plateforme` | (a) : c'est la forme de la conception §7 ; l'identifiant de club `plateforme` est alors interdit pour éviter toute confusion |
+| Adresse de la console sur gvv.net | `console.gvv.net` (alias Apache, `/etc/hosts`), ou autre | `console.gvv.net`, préparée par l'administrateur du poste, comme `essai.gvv.net` au lot 3 |
+
+### 6.3 État des lieux
+
+| Élément | Situation après le lot 3 |
+|---|---|
+| Contexte | types `instance` et `club` ; le type plateforme est annoncé, non implémenté |
+| Résolveur | toute adresse absente de l'index est refusée ; en ligne de commande en hébergement commun, `GVV_TENANT` est obligatoire |
+| Déclarations des clubs | écrites à la main d'après `club_plateforme.example.php` ; `Plateforme_clubs` les lit et les valide, construit et écrit l'index ; `bin/gvv_index_adresses.php` le régénère |
+| `plateforme/` | ne contient que `adresses.php` ; ni `plateforme.php`, ni sessions, ni compteurs, ni journal |
+| Chargements automatiques | fixes (`autoload.php`) : base, session, `DX_Auth`, modèle des membres, configuration `club`, `program`, `dx_auth`… ; tous supposent un club |
+| Création d'une base de club | à la main par root (lot 3 : script SQL du club `essai`) |
+| Schéma initial | `install/gvv_init.sql` au niveau du code, garanti par un test (PR #127) ; chargé par l'assistant d'installation, qui crée aussi le premier administrateur |
+| Sauvegardes d'un club | `Database::backup_to_server()` et sauvegarde des fichiers dans le contexte du club, rangées dans `clubs/<club>/backups/` ; envoi hors site par instance (lot 5 pour l'hébergement commun) |
+| Tests | isolation entre deux clubs déclarés à la main (`multi-clubs-isolation.spec.js`) ; aucune création de club automatisée |
+
+### 6.4 Étapes
+
+#### Étape 0 — Cadrage (0,5 j)
+
+Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparation sur gvv.net de `console.gvv.net` et d'un compte MySQL de provisionnement (une fois, par root, comme la base de travail du schéma initial).
+
+#### Étape 1 — Contexte plateforme (1 j)
+
+- Type plateforme dans le contexte ; `plateforme/plateforme.php` lu et validé (adresse de la console, empreinte du mot de passe, provisionneur et son secret), avec un modèle documenté.
+- Résolveur : l'adresse de la console donne le contexte plateforme ; en ligne de commande, `php index.php plateforme …` aussi ; identifiant de club `plateforme` interdit.
+- Chargements automatiques selon le type de contexte : dans le contexte plateforme, ni base, ni session, ni `DX_Auth`, ni modèle des membres, ni configuration de club ; contrôleurs de club inaccessibles.
+
+#### Étape 2 — Accès à la console (1,5 j)
+
+- `php index.php plateforme mot_de_passe` : définit ou remplace l'empreinte, sans écho.
+- Connexion, déconnexion ; session PHP native dans `plateforme/sessions/`, cookie au nom distinct, sans `Domain`, `Secure`, `HttpOnly`, `SameSite=Strict`, identifiant régénéré, expiration après inactivité et durée maximale.
+- Échecs comptés par adresse dans `plateforme/securite/`, blocage temporaire à délai croissant, annoncé à l'écran.
+- Jeton de formulaire lié à la session pour toute action, POST obligatoire ; journal des connexions, échecs et actions dans `plateforme/logs/`.
+
+#### Étape 3 — Registre des clubs (1 j)
+
+- Bibliothèque du registre : liste et lecture des clubs, écriture atomique d'une déclaration sous verrou, régénération de l'index dans la même opération, refus d'une adresse déjà prise ou d'un identifiant invalide ou réservé.
+- Changement d'adresses, désactivation, réactivation.
+- Commandes : `php index.php plateforme clubs` (liste), `… club <id> desactiver|activer|adresses …`.
+
+#### Étape 4 — Provisionneurs (1 j)
+
+- Interface : créer et supprimer une base et son utilisateur, vérifier un accès.
+- MySQL : compte de provisionnement ; base et utilisateur au nom du club, mot de passe tiré au hasard, droits sur la seule base du club.
+- Manuel : l'opérateur saisit les identifiants d'une base créée dans son panneau ; refus si la base n'est pas vide ou si son utilisateur voit une autre base (même règle que la base de travail du schéma initial).
+
+#### Étape 5 — Ajout d'un club (1,5 j)
+
+- Séquence : identifiant et adresses contrôlés, provisionnement, `gvv_init.sql` chargé (refus s'il n'est pas au niveau du code), comptes de test retirés, répertoires du club, configuration propre et clés générées (clé de session, clés de données), premier administrateur, déclaration active, index.
+- Création du premier administrateur commune avec l'assistant d'installation, sortie dans une bibliothèque partagée.
+- Échec à une étape : tout ce qui a été créé est défait (base, utilisateur, répertoire), et rien n'est déclaré.
+- Console et `php index.php plateforme club <id> ajouter …`.
+
+#### Étape 6 — Retrait d'un club (1 j)
+
+- Désactivation, sauvegarde complète de la base et des fichiers dans le contexte du club.
+- Archive de remise : sauvegardes du club, sa configuration et ses clés de données, version de GVV et niveau de sa base, procédure de déchiffrement des secrets en base avec `openssl`.
+- Suppression de la base, de l'utilisateur et des fichiers, seulement après confirmation explicite (saisie de l'identifiant du club) et une fois l'archive remise.
+- Console et ligne de commande.
+
+#### Étape 7 — Écrans de la console (1 j)
+
+- Liste des clubs : statut, adresses, niveau de la base ; formulaires d'ajout, de modification, de désactivation et de retrait ; journal consultable.
+- Bootstrap 5, libellés dans les trois langues, résultat de chaque action annoncé.
+
+#### Étape 8 — Déploiement et documentation (0,5 j)
+
+- `console.gvv.net` ; guide d'exploitation (`doc/devops/hebergement_multi_clubs.md`) : console, mot de passe, restriction par le serveur web (Apache, nginx, modèle Hestia), alias et certificats, provisionneurs.
+
+#### Étape 9 — Tests (1,5 j)
+
+- Console (ENF4) : une session ou un compte de club n'ouvre pas la console ; une base de club restaurée n'y donne aucun accès ; blocage après échecs ; action refusée sans jeton.
+- Registre et provisionneurs sur une arborescence temporaire ; ajout et retrait de bout en bout sur gvv.net, avec un club créé pour le test et retiré à la fin.
+- Restauration des fichiers sur un club créé pour le test (R10, R11) : remplacement réussi, copie de sécurité impossible, `uploads/` n'appartenant pas au serveur web.
+
+#### Étape 10 — Non-régression, documentation, revue (0,5 j)
+
+Suites complètes dans les deux modes ; PRD, conception et guide d'exploitation à jour ; `/code-review`.
+
+### 6.5 Validation et tests
+
+| Test | Ce qu'il établit |
+|---|---|
+| Accès à la console | aucune session, aucun compte ni aucune restauration de club n'y donne accès ; mot de passe défini seulement en ligne de commande ; blocage temporaire visible après des échecs ; action refusée sans jeton ou par GET |
+| Registre | écriture atomique, index toujours cohérent avec les déclarations ; adresse déjà prise refusée |
+| Ajout | club joignable à son adresse, base au niveau du code, premier administrateur connecté, isolé des autres clubs ; échec en cours d'ajout sans reste |
+| Retrait | adresse désactivée d'abord ; archive de remise complète ; rien n'est supprimé sans confirmation |
+| Ligne de commande | mêmes opérations, mêmes refus |
+| Instance | une instance indépendante n'a ni console ni registre, et fonctionne comme avant |
+
+### 6.6 Critères de succès
+
+- Sur gvv.net, l'opérateur ajoute un club depuis la console, l'administrateur du club s'y connecte, puis l'opérateur le retire, sans écrire de fichier à la main ni utiliser root.
+- Les tests d'accès à la console et d'isolation passent.
+- Une instance indépendante fonctionne sans changement.
+
+### 6.7 Risques
+
+| Risque | Mitigation |
+|---|---|
+| Accès à la console obtenu par un club (EF18) | aucun chargement de club dans le contexte plateforme ; session hors de toute base ; tests ENF4 |
+| Ajout interrompu laissant une base ou une déclaration orpheline | séquence défaite à rebours en cas d'échec ; déclaration écrite en dernier |
+| Retrait qui supprimerait avant la remise | suppression séparée, confirmée, après l'archive |
+| Compte de provisionnement trop puissant | droits limités à la création de bases et d'utilisateurs ; secret dans `plateforme.php`, lisible par le seul utilisateur du service (limite §1 de la conception) |
+| Écritures concurrentes du registre | verrou de fichier, écriture atomique |
+
+---
+
+## 7. Lots suivants (esquisse)
 
 Contenu tiré de la note de conception. Chaque lot sera détaillé (état des lieux, étapes, tests, critères) au moment où il démarre.
-
-### Lot 4 — Console opérateur, registre des clubs, provisionnement
-
-- Contexte plateforme, authentification et session propres, protection contre les essais répétés, journal des actions (§7, EF18).
-- Registre des clubs : ajout (schéma initial, migrations, configuration issue des modèles, clés, premier administrateur saisi par l'opérateur), modification, retrait avec remise des sauvegardes, y compris hors site, et de la clé, puis suppression sur confirmation (§8, EF19, EF20, EF31).
-- Procédure de déchiffrement remise au club : sauvegardes, puis secrets chiffrés en base (§8, EF31).
-- Provisionneurs Hestia, MySQL et manuel (§8).
-- Déploiement : alias, certificats, restriction de l'adresse de la console (§12).
-- Tests automatiques de la restauration des fichiers sur un club créé pour le test (revue du lot 1, R10 et R11) : remplacement réussi, copie de sécurité impossible, `uploads/` n'appartenant pas au serveur web. Vérifiées à la main au lot 1, ces situations demandent aujourd'hui de basculer tout le serveur sur une racine de données temporaire ; elles deviennent testables dès qu'un club peut être créé et supprimé facilement.
 
 ### Lot 5 — Migrations, tâches planifiées et sauvegardes par club
 
@@ -719,7 +854,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ---
 
-## 7. Suivi
+## 8. Suivi
 
 ### Lot 1
 
@@ -760,8 +895,21 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 10 — messagerie propre à chaque club (2026-12-10)
 - [x] Étape 11 — non-régression, documentation, revue (2026-12-11)
 
+### Lot 4
+
+- [ ] Étape 0 — cadrage, décisions (§6.2), console.gvv.net et compte de provisionnement
+- [ ] Étape 1 — contexte plateforme
+- [ ] Étape 2 — accès à la console
+- [ ] Étape 3 — registre des clubs
+- [ ] Étape 4 — provisionneurs
+- [ ] Étape 5 — ajout d'un club
+- [ ] Étape 6 — retrait d'un club
+- [ ] Étape 7 — écrans de la console
+- [ ] Étape 8 — déploiement et documentation
+- [ ] Étape 9 — tests
+- [ ] Étape 10 — non-régression, documentation, revue
+
 ### Lots suivants
 
-- [ ] Lot 4 — console opérateur, registre des clubs, provisionnement
 - [ ] Lot 5 — migrations, tâches planifiées et sauvegardes par club
 - [ ] Lot 6 — conversion d'une instance indépendante
