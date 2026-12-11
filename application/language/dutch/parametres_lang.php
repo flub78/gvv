@@ -114,7 +114,7 @@ $lang['parametres_module_incomplete'] = 'De module "%s" is actief maar verplicht
 
 // Lot 2 : onglet Messagerie
 $lang['parametres_tab_messagerie'] = 'E-mail';
-$lang['parametres_tab_messagerie_help'] = 'Server voor het verzenden van e-mails en omleiding van berichten tijdens tests.';
+$lang['parametres_tab_messagerie_help'] = 'Server voor het verzenden van e-mails, account voor het verzenden van sms en omleiding van berichten tijdens tests.';
 $lang['parametres_protocol'] = 'Verzendmethode';
 $lang['parametres_protocol_help'] = '"mail (PHP)" bij gedeelde hosting; "SMTP" om een verzendserver te gebruiken (Brevo…).';
 $lang['parametres_smtp_host'] = 'SMTP-server';
@@ -225,7 +225,7 @@ $lang['parametres_link_maintenance_help'] = '';
 $lang['parametres_tab_newsletter'] = 'Nieuwsbrief';
 $lang['parametres_tab_newsletter_help'] = 'Instellingen van de nieuwsbrief: verzamelbox voor antwoorden, verzending, nalezing en AI. De tests gebruiken de opgeslagen instellingen.';
 $lang['parametres_tab_systeme'] = 'Systeem';
-$lang['parametres_tab_systeme_help'] = 'Technische instellingen voorbehouden aan ontwikkelaars en beheerders: toegang, sms, planners, Google. Infrastructuurinstellingen worden alleen-lezen getoond.';
+$lang['parametres_tab_systeme_help'] = 'Technische instellingen voorbehouden aan ontwikkelaars en beheerders: toegang, planners, Google. Infrastructuurinstellingen worden alleen-lezen getoond.';
 $lang['parametres_link_nl_test_email'] = 'Nieuwsbrief: verzendtest';
 $lang['parametres_link_nl_test_email_help'] = 'Gebruikt de opgeslagen instellingen.';
 $lang['parametres_link_nl_test_imap'] = 'Nieuwsbrief: IMAP-test';

@@ -1268,15 +1268,24 @@ class Paiements_en_ligne_model extends CI_Model {
     }
 
     private function _get_crypto_key() {
-        $env_key = getenv('GVV_HELLOASSO_CRYPTO_KEY');
-        if (!empty($env_key)) {
-            return hash('sha256', $env_key, true);
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        $contexte = Contexte_club::actuel();
+
+        // Une variable d'environnement est commune à tous les clubs du
+        // serveur : elle n'est lue que par une instance indépendante.
+        if (!$contexte->est_heberge()) {
+            $env_key = getenv('GVV_HELLOASSO_CRYPTO_KEY');
+            if (!empty($env_key)) {
+                return hash('sha256', $env_key, true);
+            }
         }
 
-        $config_file = APPPATH . 'config/helloasso_crypto.php';
+        // Clé propre au club : en hébergement commun, jamais le fichier commun
+        $config_file = $contexte->fichier_cle('helloasso_crypto');
         if (file_exists($config_file)) {
-            $this->load->config('helloasso_crypto');
-            $cfg_key = $this->config->item('helloasso_crypto_key');
+            $config = array();
+            include $config_file;
+            $cfg_key = isset($config['helloasso_crypto_key']) ? $config['helloasso_crypto_key'] : '';
             if (!empty($cfg_key)) {
                 return hash('sha256', $cfg_key, true);
             }

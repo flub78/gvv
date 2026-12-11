@@ -118,7 +118,7 @@ $lang['parametres_module_incomplete'] = 'Le module « %s » est actif mais des p
 
 // Lot 2 : onglet Messagerie
 $lang['parametres_tab_messagerie'] = 'Messagerie';
-$lang['parametres_tab_messagerie_help'] = 'Serveur d\'envoi des e-mails et redirection des envois pendant les essais.';
+$lang['parametres_tab_messagerie_help'] = 'Serveur d\'envoi des e-mails, compte d\'envoi des SMS et redirection des envois pendant les essais.';
 $lang['parametres_protocol'] = 'Mode d\'envoi';
 $lang['parametres_protocol_help'] = '« mail (PHP) » sur un hébergement mutualisé ; « SMTP » pour passer par un serveur d\'envoi (Brevo…).';
 $lang['parametres_smtp_host'] = 'Serveur SMTP';
@@ -229,7 +229,7 @@ $lang['parametres_link_maintenance_help'] = '';
 $lang['parametres_tab_newsletter'] = 'Newsletter';
 $lang['parametres_tab_newsletter_help'] = 'Réglages de la newsletter de veille : boîte de collecte des réponses, envoi, relecture et IA. Les tests utilisent les réglages enregistrés.';
 $lang['parametres_tab_systeme'] = 'Système';
-$lang['parametres_tab_systeme_help'] = 'Réglages techniques réservés aux développeurs et mainteneurs : accès, SMS, ordonnanceurs, Google. Les réglages d\'infrastructure sont affichés en lecture seule.';
+$lang['parametres_tab_systeme_help'] = 'Réglages techniques réservés aux développeurs et mainteneurs : accès, ordonnanceurs, Google. Les réglages d\'infrastructure sont affichés en lecture seule.';
 $lang['parametres_link_nl_test_email'] = 'Newsletter : test d\'envoi';
 $lang['parametres_link_nl_test_email_help'] = 'Utilise les réglages enregistrés.';
 $lang['parametres_link_nl_test_imap'] = 'Newsletter : test IMAP';

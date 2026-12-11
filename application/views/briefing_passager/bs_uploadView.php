@@ -82,7 +82,7 @@ $this->lang->load('vols_decouverte');
             <?= $briefing['uploaded_at'] ? '— ' . date('d/m/Y H:i', strtotime($briefing['uploaded_at'])) : '' ?>
         </div>
     </div>
-    <?php if ($is_dev_user): ?>
+    <?php if ($peut_corriger): ?>
     <div>
         <button type="submit" form="form-delete-briefing" class="btn btn-sm btn-danger"
                 onclick="return confirm(<?= js_str($this->lang->line('briefing_passager_confirm_delete')) ?>)">
@@ -188,7 +188,7 @@ $this->lang->load('vols_decouverte');
 })();
 </script>
 
-<?php if (isset($briefing) && $briefing && $is_dev_user): ?>
+<?php if (isset($briefing) && $briefing && $peut_corriger): ?>
 <form id="form-delete-briefing" method="post"
       action="<?= site_url('briefing_passager/delete/' . $briefing['id']) ?>"></form>
 <?php endif; ?>

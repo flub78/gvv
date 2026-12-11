@@ -35,27 +35,29 @@ class Newsletter_mailer {
     }
 
     /**
-     * Lit application/config/newsletter.php.
+     * Lit newsletter.php : le fichier commun, complété et remplacé clé par
+     * clé, en hébergement commun, par celui du club.
      *
      * @return array  clé => valeur
      */
     public function load_config() {
-        $file = APPPATH . 'config/newsletter.php';
-        if (!file_exists($file)) return array();
-        // Utiliser file_get_contents + regex pour éviter que OPcache serve
-        // une version compilée obsolète après une écriture file_put_contents.
-        $content = file_get_contents($file);
-        if (!$content) return array();
+        require_once APPPATH . 'libraries/Contexte_club.php';
         $result = array();
-        // Extrait les paires $config['clé'] = 'valeur';
-        if (preg_match_all(
-            '/\$config\[\'([^\']+)\'\]\s*=\s*\'((?:[^\'\\\\]|\\\\.)*)\'\s*;/',
-            $content, $m, PREG_SET_ORDER
-        )) {
-            foreach ($m as $match) {
-                // Décodage d'une chaîne PHP entre guillemets simples : \' et \\
-                // (la page Configuration écrit les deux).
-                $result[$match[1]] = strtr($match[2], array("\\'" => "'", "\\\\" => "\\"));
+        foreach (Contexte_club::actuel()->fichiers_configuration('newsletter') as $file) {
+            // Utiliser file_get_contents + regex pour éviter que OPcache serve
+            // une version compilée obsolète après une écriture file_put_contents.
+            $content = file_get_contents($file);
+            if (!$content) continue;
+            // Extrait les paires $config['clé'] = 'valeur';
+            if (preg_match_all(
+                '/\$config\[\'([^\']+)\'\]\s*=\s*\'((?:[^\'\\\\]|\\\\.)*)\'\s*;/',
+                $content, $m, PREG_SET_ORDER
+            )) {
+                foreach ($m as $match) {
+                    // Décodage d'une chaîne PHP entre guillemets simples : \' et \\
+                    // (la page Configuration écrit les deux).
+                    $result[$match[1]] = strtr($match[2], array("\\'" => "'", "\\\\" => "\\"));
+                }
             }
         }
         return $result;

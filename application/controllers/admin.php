@@ -1101,7 +1101,7 @@ class Admin extends MY_Controller {
      */
     public function anonymize_all_data() {
         // Check if user is authorized (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -1601,7 +1601,7 @@ class Admin extends MY_Controller {
      */
     public function extract_test_data($silent = false) {
         // Security check: only for authorized user (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -1976,7 +1976,7 @@ class Admin extends MY_Controller {
      */
     public function generate_test_database() {
         // Security check: only for authorized user (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -1995,16 +1995,10 @@ class Admin extends MY_Controller {
             $backup_file = gvv_tmp_path('gvv_pre_anon_' . uniqid('', true) . '.sql');
             $temp_files[] = $backup_file;
 
-            $cmd = sprintf(
-                'mysqldump --single-transaction --skip-lock-tables -h%s -u%s -p%s %s > %s 2>&1',
-                escapeshellarg($db_config['hostname']),
-                escapeshellarg($db_config['username']),
-                escapeshellarg($db_config['password']),
-                escapeshellarg($db_config['database']),
-                escapeshellarg($backup_file)
-            );
-
-            exec($cmd, $output, $return_code);
+            $this->_executer_client_mysql('mysqldump', $db_config,
+                '--single-transaction --skip-lock-tables ' . escapeshellarg($db_config['database'])
+                . ' > ' . escapeshellarg($backup_file) . ' 2>&1',
+                $output, $return_code);
             if ($return_code !== 0) {
                 throw new Exception("Échec de la sauvegarde pré-anonymisation: " . implode("\n", $output));
             }
@@ -2124,16 +2118,10 @@ class Admin extends MY_Controller {
             chdir($install_dir);
 
             // Create SQL dump in install directory
-            $cmd = sprintf(
-                'mysqldump --single-transaction --skip-lock-tables -h%s -u%s -p%s %s > %s 2>&1',
-                escapeshellarg($db_config['hostname']),
-                escapeshellarg($db_config['username']),
-                escapeshellarg($db_config['password']),
-                escapeshellarg($database),
-                escapeshellarg($sql_filename)
-            );
-
-            exec($cmd, $output, $return_code);
+            $this->_executer_client_mysql('mysqldump', $db_config,
+                '--single-transaction --skip-lock-tables ' . escapeshellarg($database)
+                . ' > ' . escapeshellarg($sql_filename) . ' 2>&1',
+                $output, $return_code);
             if ($return_code !== 0) {
                 chdir($original_dir);
                 throw new Exception("Échec du dump anonymisé: " . implode("\n", $output));
@@ -2197,16 +2185,9 @@ class Admin extends MY_Controller {
 
             if (!$keep_anonymized) {
                 log_message('info', 'Step 8: Restoring original database');
-                $cmd = sprintf(
-                    'mysql -h%s -u%s -p%s %s < %s 2>&1',
-                    escapeshellarg($db_config['hostname']),
-                    escapeshellarg($db_config['username']),
-                    escapeshellarg($db_config['password']),
-                    escapeshellarg($db_config['database']),
-                    escapeshellarg($backup_file)
-                );
-
-                exec($cmd, $output, $return_code);
+                $this->_executer_client_mysql('mysql', $db_config,
+                    escapeshellarg($db_config['database']) . ' < ' . escapeshellarg($backup_file) . ' 2>&1',
+                    $output, $return_code);
                 if ($return_code !== 0) {
                     throw new Exception("CRITIQUE: Échec de la restauration. Base en état anonymisé! Erreur: " . implode("\n", $output));
                 }
@@ -2246,9 +2227,34 @@ class Admin extends MY_Controller {
      * Generate initial database schema (install/gvv_init.sql)
      * Creates schema + minimal test data for fresh GVV installation
      */
+    /**
+     * Lance un client MySQL (mysql, mysqldump) sans mettre le mot de passe de
+     * la base sur la ligne de commande, où tout utilisateur du serveur le
+     * lirait : il passe par le fichier d'options temporaire de la
+     * bibliothèque Database, supprimé ensuite.
+     *
+     * @param string $client exécutable
+     * @param array $db_config hostname, username, password
+     * @param string $arguments suite de la commande, déjà protégée pour le shell
+     */
+    private function _executer_client_mysql($client, array $db_config, $arguments, &$output, &$return_code) {
+        $options = $this->database->fichier_options_mysql($db_config['password']);
+        try {
+            // --defaults-extra-file doit être la première option
+            $cmd = escapeshellarg($client)
+                . ' --defaults-extra-file=' . escapeshellarg($options)
+                . ' -h' . escapeshellarg($db_config['hostname'])
+                . ' -u' . escapeshellarg($db_config['username'])
+                . ' ' . $arguments;
+            exec($cmd, $output, $return_code);
+        } finally {
+            @unlink($options);
+        }
+    }
+
     public function generate_initial_schema() {
         // Security check: only for authorized user (fpeignot only)
-        if ($this->dx_auth->get_username() !== 'fpeignot') {
+        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
             show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
             return;
         }
@@ -2278,15 +2284,9 @@ class Admin extends MY_Controller {
             }
 
             // Generate schema using mysqldump --no-data (use absolute path)
-            $cmd = sprintf(
-                '/usr/bin/mysqldump --no-data --skip-triggers --skip-lock-tables -h%s -u%s -p%s %s',
-                escapeshellarg($db_config['hostname']),
-                escapeshellarg($db_config['username']),
-                escapeshellarg($db_config['password']),
-                escapeshellarg($db_config['database'])
-            );
-
-            exec($cmd . ' 2>&1', $output, $return_code);
+            $this->_executer_client_mysql('/usr/bin/mysqldump', $db_config,
+                '--no-data --skip-triggers --skip-lock-tables ' . escapeshellarg($db_config['database']) . ' 2>&1',
+                $output, $return_code);
 
             if ($return_code !== 0) {
                 throw new Exception("Échec de la génération du schéma: " . implode("\n", $output));
@@ -3416,30 +3416,15 @@ SQL;
     public function ajax_toggle_locked() {
         header('Content-Type: application/json');
 
-        $config_file = APPPATH . 'config/program.php';
-        $content = file_get_contents($config_file);
-
-        if ($content === false) {
-            echo json_encode(array('success' => false, 'message' => 'Impossible de lire le fichier de configuration'));
-            return;
-        }
+        // Fichier du club en hébergement commun, application/config/ en instance
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        $config_file = Contexte_club::actuel()->fichier_configuration_a_ecrire('program');
+        $this->load->library('Config_file_writer');
+        $writer = $this->config_file_writer;
 
         $current = $this->config->item('locked');
-        $new_value = $current ? 'FALSE' : 'TRUE';
-
-        $new_content = preg_replace(
-            "/(\\\$config\['locked'\]\s*=\s*)(TRUE|FALSE)(;)/i",
-            '${1}' . $new_value . '${3}',
-            $content
-        );
-
-        if ($new_content === null || $new_content === $content) {
-            echo json_encode(array('success' => false, 'message' => 'Paramètre locked introuvable dans le fichier de configuration'));
-            return;
-        }
-
-        if (file_put_contents($config_file, $new_content) === false) {
-            echo json_encode(array('success' => false, 'message' => 'Impossible d\'écrire dans le fichier de configuration'));
+        if (!$writer->create($config_file) || !$writer->write($config_file, 'locked', !$current)) {
+            echo json_encode(array('success' => false, 'message' => 'Impossible d\'écrire dans le fichier de configuration (' . $writer->error . ')'));
             return;
         }
 

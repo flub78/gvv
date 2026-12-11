@@ -241,14 +241,39 @@ if (!function_exists('js_str')) {
 if (!function_exists('is_dev_user')) {
     /**
      * TRUE si l'utilisateur connecté figure dans la liste dev_users (program.php).
+     *
+     * Toujours FALSE pour un club hébergé sur une installation commune : les
+     * fonctions qui agissent sur le serveur y sont absentes, quelle que soit
+     * la configuration du club (EF16).
      */
     function is_dev_user() {
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        if (Contexte_club::actuel()->est_heberge()) {
+            return false;
+        }
         $CI = &get_instance();
         if (!$CI->dx_auth->is_logged_in()) {
             return false;
         }
         $dev_users = array_filter(array_map('trim', explode(',', (string) $CI->config->item('dev_users'))));
         return in_array($CI->dx_auth->get_username(), $dev_users, true);
+    }
+}
+
+if (!function_exists('peut_corriger_donnees_club')) {
+    /**
+     * TRUE si l'utilisateur connecté peut corriger les données du club :
+     * fusion et renommage de membres, réouverture d'exercice, dates de gel,
+     * suppression d'un briefing passager (EF16). Ces fonctions ne touchent
+     * qu'à la base du club : développeurs en instance, administrateur du
+     * club en hébergement commun, où il n'y a pas de développeur.
+     */
+    function peut_corriger_donnees_club() {
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        if (!Contexte_club::actuel()->est_heberge()) {
+            return is_dev_user();
+        }
+        return has_global_role('club-admin');
     }
 }
 

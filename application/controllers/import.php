@@ -25,9 +25,13 @@ class Import extends CI_Controller {
         parent::__construct();
         // Check if user is logged in or not
         $this->load->library('DX_Auth');
-        // if (!getenv('TEST') && !$this->dx_auth->is_logged_in()) {
-        // redirect("auth/login");
-        // }
+        // Outil de développeur : réservé aux développeurs connectés
+        if (!$this->dx_auth->is_logged_in()) {
+            redirect("auth/login");
+        }
+        if (!is_dev_user()) {
+            show_error('Accès réservé aux utilisateurs de développement.', 403);
+        }
         $this->load->library('unit_test');
     }
     function index() {

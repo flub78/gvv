@@ -16,6 +16,11 @@
 |
 | Ne créez pas paths.php sur une instance existante sans avoir déplacé les
 | fichiers : GVV ne les trouverait plus.
+|
+| Hébergement commun à plusieurs clubs : omettre 'club'. Le club est alors
+| déterminé par l'adresse de la requête (index <data_root>/plateforme/adresses.php)
+| ou, en ligne de commande, par GVV_TENANT. Chaque club est déclaré dans
+| <data_root>/clubs/<club>/club_plateforme.php (modèle club_plateforme.example.php).
 */
 return array(
     // Chemin absolu, hors de la racine web

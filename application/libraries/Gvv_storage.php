@@ -26,6 +26,9 @@
  *  - historique, sans application/config/paths.php : chaque type résout vers
  *    son emplacement actuel sous la racine du code ;
  *  - racine de données, avec paths.php : <data_root>/clubs/<club>/<type>/.
+ *    Le club est celui de paths.php (instance) ; en hébergement commun,
+ *    paths.php ne donne que data_root et le club vient du contexte
+ *    (Contexte_club), jamais de la requête.
  *
  * Le code applicatif passe par les helpers de gvv_paths_helper.php.
  */
@@ -63,12 +66,13 @@ class Gvv_storage {
     /**
      * Impose le pointeur (tests) ou revient à la lecture de paths.php (null).
      *
-     * @param array|null|false $pointeur tableau data_root + club, null pour le
-     *        mode historique, false pour relire paths.php
+     * @param array|null|false $pointeur tableau data_root + club (sans club :
+     *        hébergement commun, club du contexte), null pour le mode
+     *        historique, false pour relire paths.php
      */
     public static function configurer($pointeur = false) {
         if (is_array($pointeur)) {
-            self::valider_pointeur($pointeur);
+            self::valider_pointeur($pointeur, false);
         }
         self::$pointeur = $pointeur;
     }
@@ -80,19 +84,35 @@ class Gvv_storage {
      */
     public static function pointeur() {
         if (self::$pointeur === false) {
-            $fichier = self::racine_code() . '/application/config/paths.php';
-            $pointeur = null;
-            if (is_file($fichier)) {
-                $lu = include $fichier;
-                if (!is_array($lu)) {
-                    throw new RuntimeException("Gvv_storage: $fichier doit renvoyer un tableau");
-                }
-                self::valider_pointeur($lu);
-                $pointeur = $lu;
-            }
-            self::$pointeur = $pointeur;
+            self::$pointeur = self::lire_paths();
         }
-        return self::$pointeur;
+        $pointeur = self::$pointeur;
+        if ($pointeur !== null && !isset($pointeur['club'])) {
+            require_once __DIR__ . '/Contexte_club.php';
+            $pointeur['club'] = Contexte_club::actuel()->club();
+            self::valider_pointeur($pointeur);
+        }
+        return $pointeur;
+    }
+
+    /**
+     * Contenu validé de paths.php, sans le contexte : data_root, et club en
+     * instance ; null sans paths.php.
+     *
+     * @return array|null
+     * @throws RuntimeException|InvalidArgumentException fichier invalide
+     */
+    public static function lire_paths() {
+        $fichier = self::racine_code() . '/application/config/paths.php';
+        if (!is_file($fichier)) {
+            return null;
+        }
+        $lu = include $fichier;
+        if (!is_array($lu)) {
+            throw new RuntimeException("Gvv_storage: $fichier doit renvoyer un tableau");
+        }
+        self::valider_pointeur($lu, false);
+        return $lu;
     }
 
     /**
@@ -252,10 +272,13 @@ class Gvv_storage {
         }
     }
 
-    private static function valider_pointeur(array $pointeur) {
+    private static function valider_pointeur(array $pointeur, $club_requis = true) {
         if (empty($pointeur['data_root']) || !is_string($pointeur['data_root'])
             || $pointeur['data_root'][0] !== '/') {
             throw new InvalidArgumentException('Gvv_storage: data_root doit être un chemin absolu');
+        }
+        if (!$club_requis && !array_key_exists('club', $pointeur)) {
+            return;
         }
         if (!isset($pointeur['club'])) {
             throw new InvalidArgumentException('Gvv_storage: identifiant de club manquant dans paths.php');

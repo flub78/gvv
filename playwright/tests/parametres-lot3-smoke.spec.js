@@ -14,15 +14,13 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const fs = require('fs');
-const path = require('path');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./helpers/gvv-config');
+const { snapshotConfigFile, isHostedClub } = require('./helpers/gvvPaths');
 
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const CA_USER = { username: 'testca', password: 'password' };
 const DEV_USER = { username: 'testplanchiste', password: 'password' };
-const PROGRAM_FILE = path.resolve(__dirname, '../../application/config/program.php');
 
 async function login(page, user) {
   await page.goto('/auth/logout');
@@ -41,12 +39,12 @@ async function checkNoPhpErrors(page) {
 
 test.describe('Configuration : lot 3', () => {
   test.describe.configure({ mode: 'serial' });
-  let programFile = null;
+  let restoreProgramFile = null;
   let vdRows = [];
   let historyMaxId = 0;
 
   test.beforeAll(async () => {
-    programFile = fs.readFileSync(PROGRAM_FILE);
+    restoreProgramFile = snapshotConfigFile('program');
     const db = await mysql.createConnection(DB_CONFIG);
     try {
       const [rows] = await db.execute("SELECT * FROM configuration WHERE cle LIKE 'vd.%'");
@@ -60,8 +58,8 @@ test.describe('Configuration : lot 3', () => {
 
   // Restaure program.php à l'octet près, les clés vd.* et l'historique.
   test.afterAll(async () => {
-    if (programFile !== null) {
-      fs.writeFileSync(PROGRAM_FILE, programFile);
+    if (restoreProgramFile !== null) {
+      restoreProgramFile();
     }
     const db = await mysql.createConnection(DB_CONFIG);
     try {
@@ -111,6 +109,7 @@ test.describe('Configuration : lot 3', () => {
    *   Mais aucune action de gestion des clés, réservée à l'administrateur du club, ne lui est proposée
    */
   test('developer who is not a board member reaches the System tab', async ({ page }) => {
+    test.skip(isHostedClub(), "un club hébergé n'a pas de développeur (EF16) : la liste des développeurs y est sans effet");
     await login(page, ADMIN_USER);
     await page.goto('/parametres/index/systeme');
     const original = await page.inputValue('#f-dev_users');
@@ -150,6 +149,7 @@ test.describe('Configuration : lot 3', () => {
    *   Et il revient sur l'onglet Système
    */
   test('club admin manages undeclared keys from the System tab', async ({ page }) => {
+    test.skip(isHostedClub(), "l'onglet Système est fermé à un club hébergé, qui n'a pas de développeur (EF16)");
     const key = `playwright.cle_${Date.now()}`;
     const db = await mysql.createConnection(DB_CONFIG);
     try {
@@ -183,6 +183,7 @@ test.describe('Configuration : lot 3', () => {
    *   Alors il arrive sur l'onglet Club
    *   Quand il ouvre l'ancienne liste des paramètres
    *   Alors il arrive sur l'onglet Système
+   *   Mais dans un club hébergé, où cet onglet n'existe pas, il arrive sur la configuration
    *   Quand il ouvre l'ancienne configuration de la newsletter
    *   Alors il arrive sur l'onglet Newsletter
    */
@@ -191,7 +192,7 @@ test.describe('Configuration : lot 3', () => {
     await page.goto('/config');
     await expect(page).toHaveURL(/parametres\/index\/club/);
     await page.goto('/configuration');
-    await expect(page).toHaveURL(/parametres\/index\/systeme/);
+    await expect(page).toHaveURL(isHostedClub() ? /\/parametres\/?$/ : /parametres\/index\/systeme/);
     await page.goto('/newsletter_admin/configuration');
     await expect(page).toHaveURL(/parametres\/index\/newsletter/);
     await checkNoPhpErrors(page);

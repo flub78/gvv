@@ -41,6 +41,11 @@
 $active_group = 'default';
 $active_record = TRUE;
 
+// Hébergement commun à plusieurs clubs (paths.php sans club) : hostname,
+// username, password et database sont ceux du club servi, tirés de sa
+// déclaration (club_plateforme.php). Ce fichier ne donne alors que les
+// réglages communs (dbdriver, char_set...) ; les autres groupes sont refusés.
+
 $db['default']['hostname'] = 'localhost';
 $db['default']['username'] = 'gvv_user';
 $db['default']['password'] = '';			// à renseigner dans database.php, jamais dans ce modèle

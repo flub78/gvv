@@ -4,7 +4,9 @@
  *
  * Même règle que l'application (Gvv_storage) : sans application/config/paths.php,
  * les fichiers sont à leur emplacement historique dans le code ; avec lui, dans
- * <data_root>/clubs/<club>/<type>/.
+ * <data_root>/clubs/<club>/<type>/. En hébergement commun (paths.php sans club),
+ * le club est GVV_TENANT, sinon celui de l'adresse testée (BASE_URL) dans
+ * l'index des adresses de la plateforme.
  */
 const path = require('path');
 const fs = require('fs');
@@ -23,13 +25,34 @@ const HISTORIQUE = {
 
 let pointer;
 
-/** Contenu de paths.php, ou null en mode historique (lu une fois) */
+/** Tableau renvoyé par un fichier PHP de configuration */
+function includePhp(file) {
+  return JSON.parse(execFileSync('php', ['-r', 'echo json_encode(include $argv[1]);', file]).toString());
+}
+
+/** Club de l'adresse testée, en hébergement commun */
+function hostedClub(dataRoot) {
+  if (process.env.GVV_TENANT) {
+    return process.env.GVV_TENANT;
+  }
+  const url = new URL(process.env.BASE_URL || 'http://gvv.net');
+  const host = url.host.toLowerCase().replace(/:(80|443)$/, '');
+  const index = includePhp(path.join(dataRoot, 'plateforme/adresses.php'));
+  if (!index[host]) {
+    throw new Error(`gvvPaths: aucun club pour ${host} dans l'index des adresses ; définir GVV_TENANT`);
+  }
+  return index[host];
+}
+
+/** Contenu de paths.php, club compris, ou null en mode historique (lu une fois) */
 function readPointer() {
   if (pointer === undefined) {
     const file = path.join(GVV_ROOT, 'application/config/paths.php');
-    pointer = fs.existsSync(file)
-      ? JSON.parse(execFileSync('php', ['-r', 'echo json_encode(include $argv[1]);', file]).toString())
-      : null;
+    pointer = fs.existsSync(file) ? includePhp(file) : null;
+    if (pointer && !pointer.club) {
+      pointer.club = hostedClub(pointer.data_root);
+      pointer.hosted = true;
+    }
   }
   return pointer;
 }
@@ -96,4 +119,76 @@ function isDataRootMode() {
   return readPointer() !== null;
 }
 
-module.exports = { GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode };
+/**
+ * Hébergement commun : index des adresses (adresse → club) de la plateforme,
+ * ou null hors hébergement commun.
+ */
+function platformIndex() {
+  const p = readPointer();
+  return p && p.hosted ? includePhp(path.join(p.data_root, 'plateforme/adresses.php')) : null;
+}
+
+/**
+ * Hébergement commun : chemin absolu dans le répertoire d'un club nommé, pour
+ * les tests qui comparent deux clubs (déclaration, config, fichiers par type).
+ * @param {string} club identifiant du club
+ * @param {...string} parts chemin relatif au répertoire du club
+ */
+function hostedClubPath(club, ...parts) {
+  const p = readPointer();
+  if (!p || !p.hosted) {
+    throw new Error('hostedClubPath: pas d\'hébergement commun');
+  }
+  return path.join(p.data_root, 'clubs', club, ...parts);
+}
+
+/** Vrai si le club testé est servi par un hébergement commun (paths.php sans club) */
+function isHostedClub() {
+  const p = readPointer();
+  return !!(p && p.hosted);
+}
+
+/**
+ * Fichier de configuration que GVV écrit (page Configuration…) : celui de
+ * application/config, ou celui du club en hébergement commun.
+ * @param {string} name nom sans .php (club, email, program…)
+ */
+function configWriteFile(name) {
+  const p = readPointer();
+  return p && p.hosted
+    ? path.join(p.data_root, 'clubs', p.club, 'config', name + '.php')
+    : path.join(GVV_ROOT, 'application/config', name + '.php');
+}
+
+/**
+ * Fichiers de configuration que GVV lit, dans l'ordre : le fichier commun,
+ * puis celui du club en hébergement commun, dont les valeurs l'emportent.
+ * Seuls les fichiers existants sont rendus.
+ * @param {string} name nom sans .php
+ */
+function configReadFiles(name) {
+  const files = [path.join(GVV_ROOT, 'application/config', name + '.php'), configWriteFile(name)];
+  return [...new Set(files)].filter((f) => fs.existsSync(f));
+}
+
+/**
+ * Mémorise un fichier de configuration écrit par GVV ; la fonction renvoyée
+ * le remet à l'identique, ou le supprime s'il n'existait pas.
+ * @param {string} name nom sans .php
+ */
+function snapshotConfigFile(name) {
+  const file = configWriteFile(name);
+  const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
+  return () => {
+    if (before === null) {
+      fs.rmSync(file, { force: true });
+    } else {
+      fs.writeFileSync(file, before);
+    }
+  };
+}
+
+module.exports = {
+  GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode,
+  configWriteFile, configReadFiles, snapshotConfigFile, isHostedClub, platformIndex, hostedClubPath, includePhp,
+};

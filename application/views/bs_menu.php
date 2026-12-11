@@ -515,11 +515,7 @@ if ($CI->dx_auth->is_logged_in()) {
         }
         ?>
 
-        <?php
-          $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-          $current_username = $this->session->userdata('DX_username');
-        ?>
-        <?php if (in_array($current_username, $dev_users)) : ?>
+        <?php if (is_dev_user()) : ?>
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Dev</a>
             <ul class="dropdown-menu">

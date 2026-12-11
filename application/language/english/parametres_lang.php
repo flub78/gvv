@@ -114,7 +114,7 @@ $lang['parametres_module_incomplete'] = 'The "%s" module is active but required 
 
 // Lot 2 : onglet Messagerie
 $lang['parametres_tab_messagerie'] = 'E-mail';
-$lang['parametres_tab_messagerie_help'] = 'E-mail sending server and redirection of messages during tests.';
+$lang['parametres_tab_messagerie_help'] = 'E-mail sending server, SMS sending account and redirection of messages during tests.';
 $lang['parametres_protocol'] = 'Sending method';
 $lang['parametres_protocol_help'] = '"mail (PHP)" on shared hosting; "SMTP" to use a sending server (Brevo…).';
 $lang['parametres_smtp_host'] = 'SMTP server';
@@ -225,7 +225,7 @@ $lang['parametres_link_maintenance_help'] = '';
 $lang['parametres_tab_newsletter'] = 'Newsletter';
 $lang['parametres_tab_newsletter_help'] = 'Watch newsletter settings: reply collection mailbox, sending, review and AI. Tests use the saved settings.';
 $lang['parametres_tab_systeme'] = 'System';
-$lang['parametres_tab_systeme_help'] = 'Technical settings reserved for developers and maintainers: access, SMS, schedulers, Google. Infrastructure settings are shown read-only.';
+$lang['parametres_tab_systeme_help'] = 'Technical settings reserved for developers and maintainers: access, schedulers, Google. Infrastructure settings are shown read-only.';
 $lang['parametres_link_nl_test_email'] = 'Newsletter: sending test';
 $lang['parametres_link_nl_test_email_help'] = 'Uses the saved settings.';
 $lang['parametres_link_nl_test_imap'] = 'Newsletter: IMAP test';

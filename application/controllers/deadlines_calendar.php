@@ -30,7 +30,7 @@ class Deadlines_calendar extends MY_Controller {
     function __construct() {
         parent::__construct();
 
-        if (!getenv('TEST') && !$this->dx_auth->is_logged_in()) {
+        if (!$this->dx_auth->is_logged_in()) {
             redirect("auth/login");
         }
 

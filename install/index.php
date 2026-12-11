@@ -3,6 +3,20 @@
  * GVV — Assistant d'installation
  * Bootstrap 5, multi-étapes, PHP pur (sans CodeIgniter)
  */
+
+// ── Racine de données : installation en service ─────────────────────────────
+// Avec application/config/paths.php, les données sont hors du code : instance
+// déplacée ou installation commune à plusieurs clubs. L'assistant, qui écrit
+// dans application/config/ et dans la base, n'y a plus sa place (conception
+// multi-clubs §7).
+if (file_exists(dirname(__DIR__) . '/application/config/paths.php')) {
+    http_response_code(403);
+    header('Content-Type: text/html; charset=utf-8');
+    exit('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>GVV — Assistant désactivé</title></head>'
+        . '<body style="font-family:sans-serif;margin:3em"><h1>Assistant désactivé</h1>'
+        . '<p>Cette installation range ses données hors du code : l\'assistant d\'installation '
+        . 'et la réinitialisation de la base sont désactivés.</p></body></html>');
+}
 session_start();
 
 define('ROOT',       realpath(dirname(__DIR__)));

@@ -13,6 +13,10 @@
 | If this is not set then CodeIgniter will guess the protocol, domain and
 | path to your installation.
 |
+| Hébergement commun à plusieurs clubs (paths.php sans club) : base_url,
+| encryption_key et cookie_domain sont ceux du club servi, tirés de sa
+| déclaration (club_plateforme.php) ; les valeurs de ce fichier sont ignorées.
+|
 */
 $config['base_url']	= 'http://localhost/gvv2/';
 
