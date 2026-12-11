@@ -99,6 +99,11 @@ Problèmes constatés :
 - `doc/AI_INSTRUCTIONS.md` (CLAUDE.md) : après l'ajout d'une migration, lancer la commande et committer `gvv_init.sql` avec la migration.
 - `doc/development/workflow.md`, partie migration : même consigne, et préparation de la base de travail.
 
+**Résultat (2026-12-11).**
+- `SchemaInitialNiveauTest` (suite unitaire, sans base de données) compare le niveau inscrit dans `gvv_init.sql` à `migration_version`. Son message d'échec dit quoi faire. Vérifié sur un fichier en retard d'un niveau.
+- `CLAUDE.md` (`doc/AI_INSTRUCTIONS.md`) : consigne dans l'étape « Database Migration » du déroulé, dans la règle 7 et dans le piège 5. En cas d'échec d'une migration, la corriger ; si la base de travail manque, demander de la préparer.
+- `doc/development/workflow.md` : nouvelle partie « Schéma initial d'une installation neuve » (commande, commit avec la migration, préparation de la base de travail).
+
 ### Étape 4 — Suppression de la carte (0,25 j)
 
 - Action `admin/generate_initial_schema` et ses données minimales écrites en dur, vue `admin/bs_initial_schema_generation.php`, carte du tableau de bord et lien de `admin/bs_admin.php`, libellés `db_card_gen_schema` (français, anglais, néerlandais).
@@ -125,6 +130,6 @@ Problèmes constatés :
 - [x] Étape 0 — base de travail (2026-12-11)
 - [x] Étape 1 — commande de génération (2026-12-11)
 - [x] Étape 2 — rattrapage du niveau 103 au niveau 188 (2026-12-11)
-- [ ] Étape 3 — garde-fou et consignes
+- [x] Étape 3 — garde-fou et consignes (2026-12-11)
 - [ ] Étape 4 — suppression de la carte
 - [ ] Étape 5 — test d'une installation neuve et non-régression
