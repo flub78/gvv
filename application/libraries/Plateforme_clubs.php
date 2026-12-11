@@ -236,6 +236,41 @@ class Plateforme_clubs {
     }
 
     /**
+     * Modifie des réglages de la plateforme : le fichier est relu, les
+     * changements appliqués, le résultat validé puis écrit de façon atomique.
+     * Les commentaires du fichier ne sont pas conservés.
+     *
+     * @param array $changements clé => nouvelle valeur
+     * @throws RuntimeException fichier absent, résultat invalide, écriture impossible
+     */
+    public static function modifier_plateforme($data_root, array $changements) {
+        $fichier = self::fichier_plateforme($data_root);
+        if (!is_file($fichier)) {
+            throw new RuntimeException("$fichier absent : créez-le d'après application/config/plateforme.example.php");
+        }
+        $p = include $fichier;
+        if (!is_array($p)) {
+            throw new RuntimeException("$fichier doit renvoyer un tableau");
+        }
+        $p = array_merge($p, $changements);
+        $erreurs = self::erreurs_plateforme($p);
+        if ($erreurs) {
+            throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
+        }
+        $contenu = "<?php\n// Réglages de la plateforme, réécrits par GVV : modèle commenté dans\n"
+            . "// application/config/plateforme.example.php.\n"
+            . 'return ' . var_export($p, true) . ";\n";
+        $tmp = $fichier . '.tmp' . getmypid();
+        if (@file_put_contents($tmp, $contenu) === false || !@chmod($tmp, 0640) || !@rename($tmp, $fichier)) {
+            @unlink($tmp);
+            throw new RuntimeException("impossible d'écrire $fichier");
+        }
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($fichier, true);
+        }
+    }
+
+    /**
      * Erreurs des réglages de la plateforme (liste vide s'ils sont valides).
      *
      * @return string[]

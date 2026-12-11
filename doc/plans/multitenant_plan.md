@@ -780,6 +780,27 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 - Échecs comptés par adresse dans `plateforme/securite/`, blocage temporaire à délai croissant, annoncé à l'écran.
 - Jeton de formulaire lié à la session pour toute action, POST obligatoire ; journal des connexions, échecs et actions dans `plateforme/logs/`.
 
+**Résultat (2026-12-11).**
+- Bibliothèque `Console_acces`, qui range tout dans `plateforme/` : mot de passe, compteurs d'échecs, session, jeton, journal.
+- `php index.php plateforme mot_de_passe` :
+  - saisie double sans écho au terminal, ou lecture sur l'entrée standard, jamais sur la ligne de commande ;
+  - 12 caractères au moins ; empreinte écrite par `Plateforme_clubs::modifier_plateforme`, qui valide le fichier avant de le remplacer ;
+  - inscrite au journal.
+- Connexion par mot de passe seul, sans récupération par email ; message explicite quand aucun mot de passe n'est défini.
+- Session PHP native dans `plateforme/sessions/` :
+  - cookie `gvv_console`, sans `Domain`, `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS ;
+  - identifiant et jeton régénérés à la connexion ;
+  - expiration après 30 minutes d'inactivité et 8 heures au plus.
+- Blocage par adresse IP, compté dans `plateforme/securite/` : à partir de 5 échecs, une minute, doublée à chaque nouvel échec jusqu'à une heure ; échecs oubliés après une connexion réussie ou un jour sans échec ; délai annoncé à l'écran.
+- Actions en POST avec le jeton de la session, en plus du jeton CSRF commun à GVV ; sinon refus en 403, avec un message.
+- En-têtes `no-store` et interdiction de l'affichage dans un cadre.
+- Journal `plateforme/logs/console.log`, une entrée JSON par connexion, échec, blocage, refus ou action.
+- Tests :
+  - 6 tests PHPUnit (`ConsoleAccesTest`) ;
+  - spec `multi-clubs-console`, 7 tests : connexion et déconnexion, session et compte de club sans effet sur la console, action hors formulaire refusée, blocage visible. La spec définit son propre mot de passe tiré au hasard, puis rétablit les réglages et les compteurs.
+- Suites PHPUnit complètes vertes : 2 585 tests.
+- Constat : un fichier de la plateforme réécrit en ligne de commande n'est vu par le serveur web qu'après la revalidation de son cache PHP (2 secondes sur gvv.net). Sur un serveur où `opcache.validate_timestamps` est désactivé, il faudrait recharger PHP-FPM. Cela vaut aussi pour l'index des adresses du lot 3, et sera à documenter à l'étape 8.
+
 #### Étape 3 — Registre des clubs (1 j)
 
 - Bibliothèque du registre : liste et lecture des clubs, écriture atomique d'une déclaration sous verrou, régénération de l'index dans la même opération, refus d'une adresse déjà prise ou d'un identifiant invalide ou réservé.
@@ -917,7 +938,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 - [x] Étape 0 — cadrage, décisions (§6.2), conception §7, §8 et §12 ; console.gvv.net en alias du site (2026-12-11)
 - [x] Étape 1 — contexte plateforme (2026-12-11)
-- [ ] Étape 2 — accès à la console
+- [x] Étape 2 — accès à la console (2026-12-11)
 - [ ] Étape 3 — registre des clubs
 - [ ] Étape 4 — provisionneurs
 - [ ] Étape 5 — ajout d'un club
