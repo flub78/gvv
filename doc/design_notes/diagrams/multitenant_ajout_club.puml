@@ -4,18 +4,15 @@ actor "Opérateur" as op
 participant "Console ou CLI" as console
 participant "Provisionneur" as prov
 participant "Registre des clubs" as reg
-participant "Orchestrateur" as orch
 database "Base du club" as db
 
 op -> console : identifiant, adresses, premier administrateur\n(identifiant, email, mot de passe)
 console -> reg : vérifie identifiant\net adresses libres
 console -> prov : créer base + utilisateur MySQL
 prov --> console : identifiants
-console -> reg : crée clubs/<club>/ (statut « en préparation ») :\nclub_plateforme.php, configuration issue des modèles,\nclés de session, de sauvegarde et de données
+console -> reg : crée clubs/<club>/ (statut « en préparation ») :\nclub_plateforme.php, configuration propre au club\n(identité), clés de session, de sauvegarde et de données
 console -> db : schéma initial
-console -> orch : migrer le club au niveau courant
-orch -> db : migrations
-orch --> console : compte rendu
+console -> db : vérifie le niveau\n(refus s'il n'est pas celui du code)
 console -> db : premier administrateur
 console -> reg : statut « actif »
 console --> op : club accessible ; clé de sauvegarde\naffichée une fois ; reste à faire :\nDNS / certificat si non automatisés
