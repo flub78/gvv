@@ -10,7 +10,10 @@
 |
 | Le fichier contient des secrets : droits 0640, groupe du serveur web.
 |
-| Après l'avoir créé ou modifié, régénérer l'index des adresses :
+| Les commandes de la plateforme modifient ce fichier et régénèrent l'index
+| des adresses dans la même opération :
+|   php index.php plateforme club <club> desactiver | activer | adresses …
+| Après l'avoir créé ou modifié à la main, régénérer l'index des adresses :
 |   php bin/gvv_index_adresses.php
 |
 | En ligne de commande, le club est désigné par la variable GVV_TENANT :

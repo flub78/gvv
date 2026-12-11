@@ -120,9 +120,24 @@ class Plateforme_clubs {
         if (!is_array($d)) {
             throw new RuntimeException("$fichier doit renvoyer un tableau");
         }
+        try {
+            return self::normaliser_declaration($d);
+        } catch (RuntimeException $e) {
+            throw new RuntimeException("$fichier : " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Valide une déclaration et en donne la forme normalisée.
+     *
+     * @return array statut, adresse_principale, adresses (normalisées, principale
+     *         comprise), base, cle_session
+     * @throws RuntimeException déclaration invalide
+     */
+    public static function normaliser_declaration(array $d) {
         $erreurs = self::erreurs_declaration($d);
         if ($erreurs) {
-            throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
+            throw new RuntimeException(implode(' ; ', $erreurs));
         }
         $principale = self::hote_de_l_adresse($d['adresse_principale']);
         $adresses = array($principale);
@@ -257,9 +272,18 @@ class Plateforme_clubs {
         if ($erreurs) {
             throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
         }
-        $contenu = "<?php\n// Réglages de la plateforme, réécrits par GVV : modèle commenté dans\n"
+        self::ecrire_atomique($fichier, "<?php\n// Réglages de la plateforme, réécrits par GVV : modèle commenté dans\n"
             . "// application/config/plateforme.example.php.\n"
-            . 'return ' . var_export($p, true) . ";\n";
+            . 'return ' . var_export($p, true) . ";\n");
+    }
+
+    /**
+     * Remplace un fichier PHP de la plateforme de façon atomique (droits
+     * 0640 : il peut contenir des secrets) et vide son OPcache.
+     *
+     * @throws RuntimeException écriture impossible
+     */
+    public static function ecrire_atomique($fichier, $contenu) {
         $tmp = $fichier . '.tmp' . getmypid();
         if (@file_put_contents($tmp, $contenu) === false || !@chmod($tmp, 0640) || !@rename($tmp, $fichier)) {
             @unlink($tmp);
@@ -328,10 +352,12 @@ class Plateforme_clubs {
     /**
      * Construit l'index à partir des clubs déclarés.
      *
+     * @param array $surcharges club => déclaration qui remplace celle du
+     *        fichier, ou s'y ajoute : index tel qu'il serait après l'écriture
      * @return array index (adresse => club) et erreurs (liste) ; l'index ne
      *         doit pas être écrit s'il y a des erreurs
      */
-    public static function construire_index($data_root) {
+    public static function construire_index($data_root, array $surcharges = array()) {
         $index = array();
         $erreurs = array();
         $console = null;
@@ -341,12 +367,16 @@ class Plateforme_clubs {
         } catch (RuntimeException $ex) {
             $erreurs[] = 'plateforme : ' . $ex->getMessage();
         }
-        $clubs = glob(rtrim($data_root, '/') . '/clubs/*/club_plateforme.php') ?: array();
+        $clubs = array_map(function ($fichier) {
+            return basename(dirname($fichier));
+        }, glob(rtrim($data_root, '/') . '/clubs/*/club_plateforme.php') ?: array());
+        $clubs = array_unique(array_merge($clubs, array_keys($surcharges)));
         sort($clubs);
-        foreach ($clubs as $fichier) {
-            $club = basename(dirname($fichier));
+        foreach ($clubs as $club) {
             try {
-                $d = self::lire_declaration($data_root, $club);
+                $d = isset($surcharges[$club])
+                    ? self::normaliser_declaration($surcharges[$club])
+                    : self::lire_declaration($data_root, $club);
             } catch (RuntimeException $ex) {
                 $erreurs[] = "$club : " . $ex->getMessage();
                 continue;
@@ -378,17 +408,9 @@ class Plateforme_clubs {
         if (!is_dir($dir) && !@mkdir($dir, 02770, true) && !is_dir($dir)) {
             throw new RuntimeException("impossible de créer $dir");
         }
-        $contenu = "<?php\n// Index des adresses des clubs. Fichier généré : ne pas modifier,\n"
-            . "// relancer bin/gvv_index_adresses.php après avoir changé un club_plateforme.php.\n"
-            . 'return ' . var_export($index, true) . ";\n";
-        $tmp = $fichier . '.tmp' . getmypid();
-        if (@file_put_contents($tmp, $contenu) === false || !@rename($tmp, $fichier)) {
-            @unlink($tmp);
-            throw new RuntimeException("impossible d'écrire $fichier");
-        }
-        @chmod($fichier, 0640);
-        if (function_exists('opcache_invalidate')) {
-            @opcache_invalidate($fichier, true);
-        }
+        self::ecrire_atomique($fichier, "<?php\n// Index des adresses des clubs. Fichier généré : ne pas modifier.\n"
+            . "// Régénéré par les commandes php index.php plateforme club …, ou par\n"
+            . "// bin/gvv_index_adresses.php après avoir changé un club_plateforme.php à la main.\n"
+            . 'return ' . var_export($index, true) . ";\n");
     }
 }
