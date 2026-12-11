@@ -106,7 +106,7 @@ Situation actuelle, gains de sécurité, arborescence cible, mécanisme, exemple
 
 ## 7. Console opérateur et contexte plateforme
 
-* La console est servie sur une adresse dédiée déclarée dans `plateforme.php`. Cette adresse n'est celle d'aucun club.
+* La console est servie sur une adresse dédiée déclarée dans `plateforme.php`. Cette adresse n'est celle d'aucun club. Elle s'ajoute au même site web que les clubs, comme une adresse de club : c'est le résolveur, et non un site distinct, qui la reconnaît et donne le contexte plateforme.
 * La liste des chargements automatiques dépend du type de contexte. Dans le contexte plateforme, ceux qui sont propres aux clubs (base, session de club, DX_Auth, modèle des membres) ne sont pas faits. La console a sa propre authentification et sa propre session, stockée dans `plateforme/sessions/`.
 * La console ne dépend donc d'aucune table de club. Si elle reposait sur les sessions ou les utilisateurs d'un club, un administrateur de ce club pourrait s'en ouvrir l'accès en restaurant une base modifiée (EF18).
 * Les fonctions système, réservées aujourd'hui aux `dev_users`, sont absentes des contextes club en hébergement commun (EF16). Elles restent disponibles en instance indépendante. Comme `dev_users` désigne des logins et se trouve dans la configuration du club, c'est le type de contexte qui force le statut de développeur à faux, quelle que soit cette configuration.
@@ -117,7 +117,7 @@ Situation actuelle, gains de sécurité, arborescence cible, mécanisme, exemple
 
 | Barrière | Portée | Mécanisme |
 |---|---|---|
-| Serveur web | facultative, recommandée | Le vhost de l'adresse de la console restreint l'accès : liste d'adresses IP autorisées ou authentification basique (§12). Elle ne dépend pas de PHP. |
+| Serveur web | facultative | Un site web distinct pour l'adresse de la console, seulement s'il est utile au serveur, restreint l'accès : liste d'adresses IP autorisées ou authentification basique (§12). Elle ne dépend pas de PHP. |
 | Console | obligatoire | Mot de passe de l'opérateur, vérifié par GVV. |
 
 * **Compte.** Un seul opérateur. L'empreinte du mot de passe (`password_hash`) est dans `plateforme.php`. Des comptes nommés pourront être ajoutés avec l'auto-inscription, quand plusieurs personnes administreront la plateforme.
@@ -198,7 +198,7 @@ Le club d'origine n'a ensuite aucun statut particulier : c'est un club hébergé
 |---|---|---|
 | Plusieurs adresses vers le même code | Alias du domaine web de la plateforme | `server_name` multiples du vhost |
 | Certificats | Let's Encrypt par adresse, via Hestia | certbot par adresse |
-| Restriction de l'adresse de la console (§7) | Domaine web distinct avec modèle nginx personnalisé (`allow`/`deny` ou `auth_basic`) | Bloc `server` dédié avec `allow`/`deny` ou `auth_basic` |
+| Restriction facultative de l'adresse de la console (§7) | Domaine web distinct avec modèle nginx personnalisé (`allow`/`deny` ou `auth_basic`) | Bloc `server` dédié avec `allow`/`deny` ou `auth_basic` |
 | Création des bases | Provisionneur Hestia ou manuel | Provisionneur MySQL ou manuel |
 | Tâches planifiées | Cron du compte Hestia | Cron de l'utilisateur du service |
 
