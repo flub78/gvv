@@ -122,6 +122,7 @@ class Generateur_schema {
 
         $base = $this->connecter($p);
         try {
+            $this->verifier_base_dediee($base, $p);
             $this->vider($base);
             $this->charger($source, $p);
             $depart = $this->niveau($base);
@@ -129,10 +130,16 @@ class Generateur_schema {
             // Rechargé puis réexporté : le serveur range alors les index dans
             // son ordre, et la génération suivante, sans nouvelle migration,
             // redonne le même fichier.
+            $this->verifier_objets_exportables($base);
             $contenu = $this->exporter($p, $arrivee);
             $tmp = tempnam(gvv_tmp_path(), 'schema_');
+            if ($tmp === false) {
+                throw new Exception('Fichier temporaire impossible à créer dans ' . gvv_tmp_path());
+            }
             try {
-                file_put_contents($tmp, $contenu);
+                if (file_put_contents($tmp, $contenu) === false) {
+                    throw new Exception("Écriture impossible : $tmp");
+                }
                 $this->vider($base);
                 $this->charger($tmp, $p);
                 $contenu = $this->exporter($p, $arrivee);
@@ -174,6 +181,46 @@ class Generateur_schema {
                 . "(serveur {$p['hostname']}, utilisateur {$p['username']}).");
         }
         return $base;
+    }
+
+    /**
+     * La base de travail est vidée à chaque génération : son compte ne doit
+     * voir aucune autre base, comme le garantit bin/preparer_base_schema.sh.
+     * Une base de club désignée par erreur n'est ainsi jamais effacée.
+     */
+    private function verifier_base_dediee($base, array $p) {
+        $res = $base->query('SHOW DATABASES');
+        $autres = array();
+        foreach ($res ? $res->result_array() : array() as $ligne) {
+            $nom = reset($ligne);
+            if ($nom !== $p['database'] && $nom !== 'information_schema') {
+                $autres[] = $nom;
+            }
+        }
+        if (!$res || $autres) {
+            throw new Exception("Le compte {$p['username']} de la base de travail voit d'autres bases ("
+                . implode(', ', $autres) . ") : la génération, qui vide la base de travail, est refusée. "
+                . "Utilisez un compte qui n'a de droits que sur {$p['database']} (bin/preparer_base_schema.sh).");
+        }
+    }
+
+    /**
+     * L'assistant d'installation découpe gvv_init.sql ligne par ligne : il ne
+     * sait pas charger les déclencheurs ni les procédures stockées (blocs
+     * DELIMITER), que l'export laisse donc de côté. Plutôt que de les perdre
+     * sans le dire, la génération s'arrête.
+     */
+    private function verifier_objets_exportables($base) {
+        $res = $base->query("SELECT 'déclencheur' AS sorte, TRIGGER_NAME AS nom FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()"
+            . " UNION ALL SELECT 'procédure', ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE()");
+        $objets = array();
+        foreach ($res ? $res->result_array() : array() as $ligne) {
+            $objets[] = $ligne['sorte'] . ' ' . $ligne['nom'];
+        }
+        if ($objets) {
+            throw new Exception('Les migrations créent des objets que l\'assistant d\'installation ne sait pas charger : '
+                . implode(', ', $objets) . '. Remplacez-les par du code PHP ou adaptez l\'assistant.');
+        }
     }
 
     /**
@@ -255,11 +302,20 @@ class Generateur_schema {
      * Exporte la base de travail, sous forme stable.
      */
     private function exporter(array $p, $niveau) {
-        $sortie = $this->client('mysqldump', $p,
-            '--skip-comments --skip-extended-insert --order-by-primary --no-tablespaces --skip-triggers '
-            . escapeshellarg($p['database']) . ' 2>/dev/null', $code);
-        if ($code !== 0) {
-            throw new Exception("Export de la base de travail impossible (code $code).");
+        $erreurs = tempnam(gvv_tmp_path(), 'schema_err_');
+        if ($erreurs === false) {
+            throw new Exception('Fichier temporaire impossible à créer dans ' . gvv_tmp_path());
+        }
+        try {
+            $sortie = $this->client('mysqldump', $p,
+                '--skip-comments --skip-extended-insert --order-by-primary --no-tablespaces --skip-triggers '
+                . escapeshellarg($p['database']) . ' 2>' . escapeshellarg($erreurs), $code);
+            if ($code !== 0) {
+                throw new Exception("Export de la base de travail impossible (code $code) : "
+                    . trim((string) file_get_contents($erreurs)));
+            }
+        } finally {
+            @unlink($erreurs);
         }
         $lignes = array();
         foreach ($sortie as $ligne) {

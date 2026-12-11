@@ -49,9 +49,13 @@ class Schema_initial extends CI_Controller {
             exit(1);
         }
         echo "Niveau {$r['depart']} → {$r['arrivee']}, {$r['tables']} tables.\n";
-        echo $r['modifie']
-            ? "$destination mis à jour : à committer avec la migration.\n"
-            : "$destination inchangé.\n";
+        if (!$r['modifie']) {
+            echo "$destination inchangé.\n";
+        } elseif (realpath($destination) === realpath($defaut)) {
+            echo "$destination mis à jour : à committer avec la migration.\n";
+        } else {
+            echo "$destination écrit.\n";
+        }
         exit(0);
     }
 }

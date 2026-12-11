@@ -141,6 +141,11 @@ Problèmes constatés :
 - Non-régression :
   - PHPUnit : 2 570 tests, 0 échec, en hébergement commun ; en instance, le seul échec était ce même signalement, corrigé depuis ;
   - Playwright, dans les deux modes : installation neuve, carte retirée et 4 specs des tableaux de bord, soit 18 tests réussis.
+- Revue de code de la PR #127 (`doc/reviews/pr127_schema_initial.md`). Points 1 à 7 corrigés, point 8 non retenu :
+  - la génération est refusée si le compte de la base de travail voit une autre base, si bien qu'une base de club désignée par erreur n'est jamais vidée ;
+  - elle est refusée aussi si les migrations créent un déclencheur ou une procédure, que l'assistant ne sait pas charger ;
+  - les erreurs de l'export sont rapportées ;
+  - le test d'installation tire le mot de passe de l'administrateur à chaque exécution et n'enregistre pas de trace.
 
 ## Hors périmètre
 

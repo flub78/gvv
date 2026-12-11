@@ -17,6 +17,7 @@
 
 const { test, expect } = require('@playwright/test');
 const { execFileSync, spawn } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const net = require('net');
 const os = require('os');
@@ -25,7 +26,12 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
 const PHP = path.join(ROOT, 'bin/php8');
 const PARAMETRES = path.join(ROOT, 'application/config/schema_db.php');
-const ADMIN = { username: 'admin_installation', email: 'admin@example.org', password: 'Essai-Installation-1' };
+// Compte créé le temps du test dans la base de travail : secret tiré à chaque exécution
+const ADMIN = {
+  username: 'admin_installation',
+  email: 'admin@example.org',
+  password: 'Gvv-' + crypto.randomBytes(12).toString('hex'),
+};
 
 function portLibre() {
   return new Promise((resolve, reject) => {
@@ -79,6 +85,9 @@ function niveauDuCode() {
   const code = 'define("BASEPATH", ""); $config = array(); include $argv[1]; echo (int) $config["migration_version"];';
   return parseInt(execFileSync(PHP, ['-r', code, path.join(ROOT, 'application/config/migration.php')]).toString(), 10);
 }
+
+// Pas de trace : elle enregistrerait le mot de passe de la base de travail saisi dans l'assistant
+test.use({ trace: 'off' });
 
 test.describe('Installation neuve', () => {
   test.describe.configure({ mode: 'serial' });
