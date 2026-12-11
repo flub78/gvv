@@ -171,6 +171,75 @@ class Migration_Echec_schema_test extends CI_Migration {
     }
 
     /**
+     * Scénario: Une base de travail dont le compte voit d'autres bases n'est jamais vidée
+     *   Étant donné des paramètres de base de travail dont le compte a aussi accès aux bases des clubs
+     *   Quand le développeur construit le schéma initial
+     *   Alors la construction est refusée avant de toucher à la moindre base
+     *   Et le message dit d'utiliser un compte réservé à la base de travail
+     */
+    public function testWorkAccountSeeingOtherDatabases_IsRefused()
+    {
+        if (!is_executable('/usr/bin/mysql')) {
+            $this->markTestSkipped('client mysql absent');
+        }
+        $db = $this->CI->db;
+        $tables = $db->query('SHOW TABLES')->num_rows();
+        // Compte du club, qui voit sa base : désigné ici comme compte de la base de travail
+        $parametres = $this->fichier_temporaire('<?php return ' . var_export(array(
+            'hostname' => $db->hostname, 'username' => $db->username, 'password' => $db->password,
+            'database' => 'information_schema',
+        ), true) . ';');
+        chmod($parametres, 0600);
+        $destination = $this->fichier_temporaire("contenu précédent\n");
+
+        list($code, $sortie) = $this->generer(array(
+            'parametres' => $parametres, 'destination' => $destination,
+        ));
+
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString("voit d'autres bases", $sortie);
+        $this->assertStringContainsString($db->database, $sortie);
+        $this->assertSame("contenu précédent\n", file_get_contents($destination));
+        $this->assertSame($tables, $db->query('SHOW TABLES')->num_rows());
+    }
+
+    /**
+     * Scénario: Une migration qui crée un objet que l'installation ne sait pas charger est signalée
+     *   Étant donné une nouvelle migration qui crée un déclencheur dans la base
+     *   Quand le développeur construit le schéma initial
+     *   Alors la construction échoue en nommant le déclencheur
+     *   Au lieu de produire un schéma initial qui en serait privé
+     *   Et le schéma initial existant n'est pas modifié
+     */
+    public function testMigrationCreatingTrigger_IsReported()
+    {
+        $this->exiger_base_de_travail();
+        $migrations = sys_get_temp_dir() . '/gvv_schema_migrations_' . uniqid('', true);
+        mkdir($migrations, 0700);
+        $this->crees[] = $migrations;
+        file_put_contents($migrations . '/001_declencheur_schema_test.php', '<?php
+class Migration_Declencheur_schema_test extends CI_Migration {
+    public function up() {
+        $this->db->query("CREATE TABLE essai_declencheur (id INT NOT NULL, maj INT NULL)");
+        $this->db->query("CREATE TRIGGER trg_essai_schema BEFORE INSERT ON essai_declencheur FOR EACH ROW SET NEW.maj = 1");
+    }
+    public function down() {}
+}
+');
+        $source = $this->fichier_temporaire("CREATE TABLE `migrations` (`version` int(3) NOT NULL);\nINSERT INTO `migrations` VALUES (0);\n");
+        $destination = $this->fichier_temporaire("contenu précédent\n");
+
+        list($code, $sortie) = $this->generer(array(
+            'source' => $source, 'destination' => $destination,
+            'migrations' => $migrations, 'niveau' => '1',
+        ));
+
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString('déclencheur trg_essai_schema', $sortie);
+        $this->assertSame("contenu précédent\n", file_get_contents($destination));
+    }
+
+    /**
      * Scénario: Le mot de passe de la base de travail ne passe pas sur la ligne de commande
      *   Étant donné une base de travail protégée par un mot de passe
      *   Quand la construction du schéma lance les outils de la base de données
