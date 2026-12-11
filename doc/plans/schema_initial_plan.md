@@ -79,6 +79,20 @@ Problèmes constatés :
 - Première génération. La correction de la migration 130 (lot 3) en est le préalable.
 - Installation neuve par l'assistant à partir du nouveau fichier : base au niveau 188, connexion de l'administrateur créé, tableau de bord affiché.
 
+**Résultat (2026-12-11).**
+- `install/gvv_init.sql` est régénéré du niveau 103 au niveau 188 : 121 tables. Une deuxième génération le laisse inchangé.
+- Contenu vérifié :
+  - toutes les tables sont créées par une migration ;
+  - aucune table laissée par des tests n'est transmise ;
+  - `mails`, supprimée par la migration 126, disparaît.
+- Installation neuve vérifiée :
+  - sur une copie propre du code (les fichiers suivis par git et le nouveau `gvv_init.sql`), servie par le serveur intégré de PHP, puisque l'assistant est désactivé sur gvv.net en hébergement commun ;
+  - avec la base de travail comme base vide ;
+  - les 9 étapes de l'assistant passent sans erreur ; la base est au niveau 188 avec 121 tables ;
+  - l'administrateur créé se connecte, et le tableau de bord s'affiche avec ses rubriques d'administration ;
+  - aucune erreur au journal.
+- Cette vérification n'est pas gardée comme test automatique : voir l'étape 5.
+
 ### Étape 3 — Garde-fou et consignes (0,25 j)
 
 - Test PHPUnit du niveau de `gvv_init.sql`.
@@ -104,7 +118,7 @@ Problèmes constatés :
 
 - [x] Étape 0 — base de travail (2026-12-11)
 - [x] Étape 1 — commande de génération (2026-12-11)
-- [ ] Étape 2 — rattrapage du niveau 103 au niveau 188
+- [x] Étape 2 — rattrapage du niveau 103 au niveau 188 (2026-12-11)
 - [ ] Étape 3 — garde-fou et consignes
 - [ ] Étape 4 — suppression de la carte
 - [ ] Étape 5 — non-régression
