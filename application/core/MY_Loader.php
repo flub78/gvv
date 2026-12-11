@@ -54,7 +54,6 @@ class MY_Loader extends CI_Loader {
         if (!preg_match('/^[a-z0-9_]+$/', $nom)) {
             return NULL;
         }
-        $commun = Contexte_club::fichier_configuration_commun($nom);
         $resultat = NULL;
         foreach ($contexte->fichiers_configuration($nom) as $fichier) {
             $config = NULL;
@@ -62,10 +61,8 @@ class MY_Loader extends CI_Loader {
             if (!is_array($config)) {
                 continue;
             }
-            if ($fichier === $commun) {
-                foreach ($contexte->reglages_propres_au_club($nom) as $cle) {
-                    unset($config[$cle]);
-                }
+            foreach ($contexte->reglages_ignores($nom, $fichier) as $cle) {
+                unset($config[$cle]);
             }
             $resultat = array_merge((array) $resultat, $config);
         }

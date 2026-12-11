@@ -113,7 +113,7 @@ class Briefing_passager extends Gvv_Controller {
         $this->data['vld_id']          = $vld_id;
         $this->data['briefing']        = $existing;
         $this->data['form_submission'] = $form_submission;
-        $this->data['is_dev_user']     = peut_corriger_donnees_club();
+        $this->data['peut_corriger']     = peut_corriger_donnees_club();
         $this->data['message']         = '';
         $this->_load_upload_selectors();
 
@@ -317,7 +317,7 @@ class Briefing_passager extends Gvv_Controller {
         $this->data['doc']          = $doc;
         $this->data['vld']          = $vld;
         $this->data['message']      = '';
-        $this->data['is_dev_user']  = peut_corriger_donnees_club();
+        $this->data['peut_corriger']  = peut_corriger_donnees_club();
 
         load_last_view('briefing_passager/viewView', $this->data);
     }
@@ -420,7 +420,7 @@ class Briefing_passager extends Gvv_Controller {
         $this->data['form_submission'] = $target_form
             ? $this->form_submissions_model->get_current_for_subject('vols_decouverte', $vld_id, (int) $target_form['id'])
             : null;
-        $this->data['is_dev_user']     = peut_corriger_donnees_club();
+        $this->data['peut_corriger']     = peut_corriger_donnees_club();
         $this->_load_upload_selectors();
         load_last_view('briefing_passager/uploadView', $this->data);
     }

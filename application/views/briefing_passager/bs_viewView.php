@@ -74,7 +74,7 @@ $this->lang->load('briefing_passager');
             <a href="<?= site_url('vols_decouverte') ?>" class="btn btn-outline-secondary">
                 <i class="fas fa-arrow-left"></i> <?= $this->lang->line('gvv_button_back') ?>
             </a>
-            <?php if ($is_dev_user): ?>
+            <?php if ($peut_corriger): ?>
             <form method="post" action="<?= site_url('briefing_passager/delete/' . $doc['id']) ?>"
                   class="ms-auto"
                   onsubmit="return confirm(<?= js_str($this->lang->line('briefing_passager_confirm_delete')) ?>)">

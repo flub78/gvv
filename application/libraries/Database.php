@@ -335,16 +335,20 @@ class Database {
 	 * Fichier d'options temporaire contenant le mot de passe de la base,
 	 * droits 0600, dans le répertoire temporaire du club.
 	 *
+	 * @param string|null $password mot de passe ; null : celui de la base connectée
 	 * @return string chemin du fichier, à supprimer par l'appelant
 	 * @throws Exception si le fichier ne peut pas être écrit
 	 */
-	public function fichier_options_mysql() {
+	public function fichier_options_mysql($password = null) {
 		$fichier = tempnam(gvv_tmp_path(), 'mysql_');
 		if ($fichier === false) {
 			throw new Exception('backup: impossible de créer le fichier d\'options MySQL');
 		}
 		chmod($fichier, 0600);
-		$password = str_replace(array('\\', '"'), array('\\\\', '\\"'), (string) $this->CI->db->password);
+		if ($password === null) {
+			$password = $this->CI->db->password;
+		}
+		$password = str_replace(array('\\', '"'), array('\\\\', '\\"'), (string) $password);
 		if (file_put_contents($fichier, "[client]\npassword=\"" . $password . "\"\n") === false) {
 			@unlink($fichier);
 			throw new Exception('backup: impossible d\'écrire le fichier d\'options MySQL');

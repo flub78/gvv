@@ -113,6 +113,8 @@ class Operations_serveur {
      * @return Operation_serveur[]
      */
     public function a_faire_sur_ce_serveur() {
+        // Testé avant a_signaler() pour ne pas interroger la base d'un club
+        // hébergé, à qui rien n'est signalé
         if (self::club_heberge()) {
             return array();
         }

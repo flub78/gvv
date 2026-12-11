@@ -651,7 +651,11 @@ Suite complète en instance (arborescence temporaire) et en hébergement commun 
   - instance : 966 réussis, 44 ignorés, 0 échec ;
   - hébergement commun : 967 réussis, 36 ignorés, 6 échecs. Ces 6 tests (réservations, contrôles d'accès, droits sur les vols de découverte) passent quand on relance seuls leurs fichiers (32/32) : ce sont des instabilités sous charge parallèle, pas des régressions.
 - Guide d'exploitation complet : déclarer un club, index des adresses, `GVV_TENANT` dans la crontab, retour en instance.
-- Revue : `doc/reviews/multitenant_lot3_review.md`. Aucun défaut bloquant. 6 points relevés, dont un antérieur à la branche : quatre fonctions de développement d'`admin.php` passent encore le mot de passe de la base en ligne de commande. Elles sont fermées en hébergement commun, mais le défaut reste en instance. Les suites à donner aux 6 points sont à décider.
+- Revue : `doc/reviews/multitenant_lot3_review.md`. Aucun défaut bloquant. 6 points relevés, dont un antérieur à la branche : quatre fonctions de développement d'`admin.php` passaient le mot de passe de la base en ligne de commande (fermées en hébergement commun, le défaut restait en instance).
+- Décision du 2026-12-11 : points 1, 2, 4 et 5 corrigés ; points 3 et 6 non retenus.
+  - Les fonctions de développement d'`admin.php` passent désormais le mot de passe par le fichier d'options temporaire de la sauvegarde.
+  - La règle des réglages propres au club est une seule méthode du contexte, appelée par les trois lecteurs de configuration.
+  - Après ces corrections : PHPUnit 2 562 tests, 0 échec, dans les deux modes ; specs Playwright touchées vertes.
 
 ### 5.5 Validation et tests
 
@@ -754,7 +758,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 8 — tests d'isolation (2026-12-10)
 - [x] Étape 9 — hébergement commun sur gvv.net (2026-12-10)
 - [x] Étape 10 — messagerie propre à chaque club (2026-12-10)
-- [ ] Étape 11 — non-régression, documentation, revue
+- [x] Étape 11 — non-régression, documentation, revue (2026-12-11)
 
 ### Lots suivants
 

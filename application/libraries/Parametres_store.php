@@ -270,10 +270,9 @@ class Parametres_store {
         $value = NULL;
         require_once APPPATH . 'libraries/Contexte_club.php';
         $nom = basename(substr($def['store'], strlen('file:')));
-        $propre_au_club = in_array($key, Contexte_club::actuel()->reglages_propres_au_club($nom), TRUE);
         foreach ($this->_file_paths_read($def['store']) as $file) {
             // Réglage propre au club : jamais la valeur du fichier commun
-            if ($propre_au_club && realpath($file) === realpath(Contexte_club::fichier_configuration_commun($nom))) {
+            if (in_array($key, Contexte_club::actuel()->reglages_ignores($nom, $file), TRUE)) {
                 continue;
             }
             if (!array_key_exists($file, $this->files)) {
