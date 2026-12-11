@@ -91,8 +91,24 @@ if [ -z "$PHP_BIN" ] || [ ! -x "$PHP_BIN" ]; then
     exit 1
 fi
 
+# Club des tests : en hébergement commun, GVV_TENANT désigne le club. Sans lui,
+# les tests planteraient en cours de route et laisseraient leurs données en base.
+CLUB_CHECK=$("$PHP_BIN" -r '
+    define("BASEPATH", "system/"); define("APPPATH", "application/");
+    require "application/libraries/Resolveur_club.php";
+    $r = Resolveur_club::resoudre_commande(getenv("GVV_TENANT"));
+    if ($r["statut"] !== Resolveur_club::OK) { echo $r["message"]; exit(1); }
+    echo $r["contexte"]->est_heberge() ? "club " . $r["contexte"]->club() . " (hébergement commun)" : "instance";
+' 2>&1)
+if [ $? -ne 0 ]; then
+    echo -e "${RED}Tests non lancés : ${CLUB_CHECK}${NC}"
+    echo "Exemple : GVV_TENANT=<club> $0"
+    exit 1
+fi
+
 # Display configuration
 echo -e "${YELLOW}Configuration:${NC}"
+echo "  GVV: $CLUB_CHECK"
 echo "  PHP: $("$PHP_BIN" -r 'echo PHP_VERSION;')"
 echo "  Coverage: $([ "$COVERAGE" = true ] && echo 'ENABLED' || echo 'DISABLED')"
 echo "  Test suites: ALL (5 suites, ~130 tests)"

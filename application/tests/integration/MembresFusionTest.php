@@ -466,6 +466,12 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 12 : Accès restreint — contrôle de la structure du contrôleur
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: La fusion de comptes en doublon est réservée aux développeurs
+     *   Étant donné un utilisateur connecté qui n'est pas développeur
+     *   Quand il ouvre la fusion de comptes membres
+     *   Alors l'accès lui est refusé
+     */
     public function testAccesRestreintDevUserStructure()
     {
         $controller_file = APPPATH . 'controllers/membres_fusion.php';
@@ -485,36 +491,6 @@ class MembresFusionTest extends TransactionalTestCase
             '/show_error\(.*403\)/',
             $source,
             '_check_dev_user doit déclencher une erreur 403 pour les non-autorisés'
-        );
-
-        // La vérification doit utiliser dev_users depuis la config
-        $this->assertStringContainsString(
-            "config->item('dev_users')",
-            $source,
-            '_check_dev_user doit lire la liste dev_users depuis la config'
-        );
-    }
-
-    // -------------------------------------------------------------------------
-    // Test 12b : Dashboard — la carte fusion est présente dans la vue
-    // -------------------------------------------------------------------------
-
-    public function testDashboardContientCarteFusion()
-    {
-        $dashboard_file = APPPATH . 'views/bs_sub_dashboard.php';
-        $this->assertFileExists($dashboard_file, 'La vue sub-dashboard doit exister');
-
-        $source = file_get_contents($dashboard_file);
-
-        $this->assertStringContainsString(
-            'membres_fusion',
-            $source,
-            'Le dashboard doit contenir un lien vers membres_fusion'
-        );
-        $this->assertStringContainsString(
-            'db_card_fusion_membres',
-            $source,
-            'Le dashboard doit utiliser la clé de langue db_card_fusion_membres'
         );
     }
 

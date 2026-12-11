@@ -128,8 +128,14 @@ class GoogleCal {
 
         gvv_debug("Google calendar token=" . var_export($token, true));
 
-        $config ['token'] = "'" . $token . "'";
-        update_config("./application/config/google.php", $config);
+        // Fichier du club en hébergement commun, application/config/ en instance
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        $this->CI->load->library('Config_file_writer');
+        $writer = $this->CI->config_file_writer;
+        $file = Contexte_club::actuel()->fichier_configuration_a_ecrire('google');
+        if (!$writer->create($file) || !$writer->write($file, 'token', (string) $token)) {
+            gvv_error("Google calendar: jeton non enregistré dans $file (" . $writer->error . ")");
+        }
     }
 
     /**

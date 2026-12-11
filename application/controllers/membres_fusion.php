@@ -99,8 +99,8 @@ class Membres_fusion extends MY_Controller {
     // -------------------------------------------------------------------------
 
     private function _check_dev_user() {
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-        if (!in_array($this->dx_auth->get_username(), $dev_users)) {
+        // Correction des données du club (EF16)
+        if (!peut_corriger_donnees_club()) {
             show_error($this->lang->line('gvv_fusion_error_access'), 403);
         }
     }

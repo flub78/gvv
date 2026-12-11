@@ -1,0 +1,104 @@
+# Exploitation d'un hébergement commun à plusieurs clubs
+
+Une seule copie du code GVV sert plusieurs clubs. Chaque club a son adresse, sa base de données avec son propre utilisateur MySQL, ses fichiers et sa configuration. GVV reconnaît le club à l'adresse de la requête ou, en ligne de commande, à la variable `GVV_TENANT`.
+
+Conception : [multitenant_design.md](../design_notes/multitenant_design.md) §3 à §5.
+
+Les commandes ci-dessous supposent la racine de données `/var/lib/gvv` et le code dans `/var/www/gvv`. Adaptez-les. En ligne de commande, utilisez le PHP de GVV (8.4).
+
+---
+
+## 1. Arborescence
+
+```
+/var/lib/gvv/
+├── plateforme/
+│   └── adresses.php              index adresse → club (généré, voir §3)
+└── clubs/
+    └── <club>/
+        ├── club_plateforme.php   déclaration du club (écrite par l'opérateur)
+        ├── config/               réglages propres au club, clés du club
+        ├── uploads/ backups/ storage/ public/ tmp/ logs/
+```
+
+`application/config/paths.php` désigne la racine de données, **sans** `club` :
+
+```php
+return array(
+    'data_root' => '/var/lib/gvv',
+);
+```
+
+Avec `'club' => '<club>'`, l'installation redevient une instance à un seul club (§6).
+
+Droits : répertoires `2770` et fichiers `0640` ou `0660`, groupe du serveur web. `club_plateforme.php` contient le mot de passe de la base du club.
+
+## 2. Déclarer un club
+
+1. **Base et utilisateur MySQL**, avec des droits sur cette base seulement :
+   ```sql
+   CREATE DATABASE gvv_monclub CHARACTER SET utf8 COLLATE utf8_general_ci;
+   CREATE USER 'gvv_monclub'@'localhost' IDENTIFIED BY '<mot de passe>';
+   GRANT ALL PRIVILEGES ON gvv_monclub.* TO 'gvv_monclub'@'localhost';
+   ```
+2. **Déclaration** : copier `application/config/club_plateforme.example.php` en `/var/lib/gvv/clubs/monclub/club_plateforme.php`, puis le remplir (adresse principale, base, clé de session). Droits `0640`, groupe du serveur web.
+3. **Adresse** : ajouter le nom d'hôte au serveur web (`ServerAlias` du vhost, ou `server_name` pour nginx) et au DNS, puis recharger le serveur web.
+4. **Index des adresses** : voir §3.
+5. **Schéma de la base** : charger `install/gvv_init.sql` dans la base du club avec son utilisateur. Se connecter ensuite au club comme administrateur et migrer la base au dernier niveau depuis la page Migration. `gvv_init.sql` crée les comptes de test : supprimez-les ou changez leur mot de passe avant d'ouvrir le club.
+6. **Clés du club** (facultatif) : la clé de chiffrement HelloAsso (`helloasso_crypto.php`) et celle de l'agenda Google (`agenda_google.php`) se rangent dans `clubs/<club>/config/`. Elles sont propres au club, et il n'y a pas de repli sur `application/config/`.
+7. **Comptes d'envoi** : l'administrateur du club règle son compte d'envoi d'e-mails (utilisateur et mot de passe SMTP) et de SMS (clé et expéditeur Brevo) dans l'onglet Messagerie de la page Configuration. Ces identifiants ne sont jamais pris dans les fichiers communs : un club qui ne les a pas réglés n'envoie pas. Des clubs d'accord pour partager un compte y saisissent chacun les mêmes identifiants. Le reste des réglages d'envoi (serveur, port…) peut rester commun.
+
+L'assistant d'installation web est désactivé dès que `paths.php` existe.
+
+## 3. Index des adresses
+
+GVV ne lit pas les déclarations à chaque requête : il consulte l'index `plateforme/adresses.php`. Régénérez-le après toute création ou modification d'une déclaration (adresse, adresses secondaires) :
+
+```bash
+php bin/gvv_index_adresses.php --root=/var/lib/gvv --dry-run   # vérifier
+php bin/gvv_index_adresses.php --root=/var/lib/gvv
+```
+
+La commande refuse d'écrire si une adresse est déclarée par deux clubs ou si aucun club n'est déclaré.
+
+Un index absent ou en retard sur les déclarations produit une erreur 500 sur toutes les adresses. Une adresse absente de l'index reçoit un 404 sans donnée.
+
+## 4. Désactiver un club
+
+Mettre `'statut' => 'desactive'` dans sa déclaration. Ses adresses répondent alors 503, sans donnée. Il reste accessible en ligne de commande, pour faire une dernière sauvegarde.
+
+## 5. Ligne de commande et tâches planifiées
+
+Toute commande GVV doit désigner le club. Sans `GVV_TENANT`, ou avec un club inconnu, elle s'arrête :
+
+```bash
+GVV_TENANT=monclub php index.php paths backups
+```
+
+Dans la crontab, une ligne par club et par tâche :
+
+```
+15 2 * * *  GVV_TENANT=monclub GVV_PHP=php8.4 python3 /var/www/gvv/tools/autobackup.py
+*/5 * * * * GVV_TENANT=monclub php8.4 /var/www/gvv/index.php reservation_scheduler cron
+```
+
+Les scripts de sauvegarde demandent l'emplacement des fichiers à GVV (`php index.php paths <type>`) et transmettent `GVV_TENANT`.
+
+Les tests PHPUnit aussi : `GVV_TENANT=<club> ./run-all-tests.sh`. Sans club, le lanceur refuse de démarrer.
+
+Les opérations serveur (`application/operations/`) concernent l'installation et non un club : elles ne sont pas signalées aux administrateurs des clubs hébergés.
+
+Pour passer une instance existante en hébergement commun, recopier de même ses clés et ses comptes d'envoi dans `clubs/<club>/config/` avant de retirer `club` de `paths.php`.
+
+## 6. Retour à une instance à un seul club
+
+Pour qu'une installation commune ne serve plus qu'un club :
+
+1. Ajouter le club à `paths.php` : `'club' => '<club>'`.
+2. `application/config/database.php` doit désigner la base de ce club. Les identifiants de `club_plateforme.php` ne sont plus lus.
+3. Recopier dans `application/config/` les clés propres au club (`helloasso_crypto.php`, `agenda_google.php`) et ses comptes d'envoi (`smtp_user`, `smtp_pass` d'`email.php` ; `brevo_sms_api_key`, `brevo_sms_sender` de `program.php`) s'ils n'y sont pas. Recopier aussi ses réglages personnalisés (`clubs/<club>/config/*.php`), en les fusionnant avec les fichiers communs : en instance, GVV ne lit plus le répertoire `config/` du club.
+4. Retirer `GVV_TENANT` de la crontab, ou lui donner la valeur du club.
+
+Les fichiers du club restent où ils sont (`clubs/<club>/uploads`…). Les autres clubs ne sont plus servis : leurs adresses désignent toujours le vhost, mais GVV sert alors le club de l'instance sous ces adresses. Retirez-les du serveur web.
+
+Pour repasser en hébergement commun : retirer `club` de `paths.php` et régénérer l'index (§3).

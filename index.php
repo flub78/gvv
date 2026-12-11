@@ -201,6 +201,18 @@ if (is_dir($application_folder)) {
  * And away we go...
  *
  */
+/*
+ * --------------------------------------------------------------------
+ * CLUB SERVI
+ * --------------------------------------------------------------------
+ *
+ * Résolution du club avant CodeIgniter (conception multi-clubs §4) :
+ * installe le contexte de club, ou répond (adresse inconnue, redirection,
+ * club indisponible) et s'arrête.
+ */
+require_once __DIR__ . '/application/libraries/Resolveur_club.php';
+Resolveur_club::demarrer();
+
 require_once BASEPATH . 'core/CodeIgniter.php';
 
 /* End of file index.php */

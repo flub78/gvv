@@ -93,8 +93,18 @@ class RealDatabase {
     private $savepoint_stack = [];  // Stack of savepoint names for nested transactions
 
     public $conn_id;
+
+    /** Paramètres de connexion, exposés comme par CI_DB */
+    public $hostname;
+    public $username;
+    public $password;
+    public $database;
     
     public function __construct($config) {
+        $this->hostname = $config['hostname'];
+        $this->username = $config['username'];
+        $this->password = $config['password'];
+        $this->database = $config['database'];
         $this->connection = new mysqli(
             $config['hostname'],
             $config['username'], 
@@ -857,6 +867,14 @@ if (!function_exists('config_item')) {
 // Create a minimal CI loader
 class MockLoader {
     private $loaded_helpers = array();
+
+    /**
+     * Chargement de dbforge demandé par certains constructeurs (Database) :
+     * rien n'est chargé ; un test qui utiliserait $CI->dbforge échouerait.
+     */
+    public function dbforge() {
+        return TRUE;
+    }
 
     public function database($db = '', $return = FALSE, $active_record = NULL) {
         // Mock database loading - return true

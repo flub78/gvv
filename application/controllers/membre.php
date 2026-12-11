@@ -1234,22 +1234,13 @@ class Membre extends Gvv_Controller {
 
 
     /**
-     * Check if current user is a dev_user
-     * @return bool
-     */
-    private function _is_dev_user() {
-        $dev_users = array_map('trim', explode(',', $this->config->item('dev_users') ?: ''));
-        return in_array($this->dx_auth->get_username(), $dev_users);
-    }
-
-    /**
-     * Rename member login (mlogin) - restricted to dev_users only
+     * Rename member login (mlogin) - correction des données du club :
+     * développeurs en instance, administrateur du club hébergé (EF16)
      * Handles 3-step workflow: selection -> preview -> confirmation
      */
     public function renommer() {
-        // Check dev_user authorization
-        if (!$this->_is_dev_user()) {
-            show_error('Accès réservé aux utilisateurs développeurs.', 403);
+        if (!peut_corriger_donnees_club()) {
+            show_error('Accès réservé aux personnes autorisées à corriger les données du club.', 403);
             return;
         }
 

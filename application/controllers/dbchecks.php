@@ -27,11 +27,7 @@ class Dbchecks extends Gvv_Controller {
         date_default_timezone_set('Europe/Paris');
         parent::__construct();
 
-        // Check if user is logged in or not
-        $this->load->library('DX_Auth');
-        // if (!getenv('TEST') && !$this->dx_auth->is_logged_in()) {
-        // redirect("auth/login");
-        // }        
+        // La connexion est contrôlée par Gvv_Controller
     }
 
     function index() {

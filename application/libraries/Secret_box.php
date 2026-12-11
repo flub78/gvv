@@ -27,9 +27,13 @@ class Secret_box
      */
     public function __construct($params = array())
     {
-        $this->key_file = !empty($params['key_file'])
-            ? $params['key_file']
-            : APPPATH . 'config/agenda_google.php';
+        if (!empty($params['key_file'])) {
+            $this->key_file = $params['key_file'];
+        } else {
+            // Clé propre au club : en hébergement commun, jamais le fichier commun
+            require_once APPPATH . 'libraries/Contexte_club.php';
+            $this->key_file = Contexte_club::actuel()->fichier_cle('agenda_google');
+        }
     }
 
     /**

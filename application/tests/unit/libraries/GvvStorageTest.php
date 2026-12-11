@@ -116,7 +116,7 @@ class GvvStorageTest extends TestCase
             array('data_root' => $this->data_root, 'club' => 'Club'),
             array('data_root' => $this->data_root, 'club' => '-club'),
             array('data_root' => $this->data_root, 'club' => str_repeat('a', 33)),
-            array('data_root' => $this->data_root),
+            array('data_root' => $this->data_root, 'club' => null),
             array('data_root' => 'relatif/gvv', 'club' => 'club'),
         );
         foreach ($invalides as $i => $pointeur) {

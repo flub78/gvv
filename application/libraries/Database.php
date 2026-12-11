@@ -212,27 +212,12 @@ class Database {
 		gvv_debug("backup: filename=$filename");
 		gvv_debug("backup: zipame=$zipname");
 
-		// Get database credentials from config
-		$db_user = $this->CI->db->username;
-		$db_password = $this->CI->db->password;
-		$db_host = $this->CI->db->hostname;
-
-		// Build the command
-		$cmd = "$mysqldump --user=$db_user --password=$db_password --host=$db_host $database  > $filename";
-
-		gvv_debug("backup: to $dirname # " . $cmd);
-
 		// Change directory to backup location
 		$original_dir = getcwd();
 		chdir($dirname);
 
 		gvv_debug("backup: chdir to $dirname");
-		exec($cmd, $output, $returnVar);
-		if ($output) {
-			chdir($original_dir);
-			gvv_error("backup: mysqldump output: $output\n");
-			chdir($dirname);
-		}
+		$returnVar = $this->mysqldump($mysqldump, $filename);
 		if ($returnVar != 0) {
 			chdir($original_dir);
 			gvv_error("backup: mysqldump returns: $returnVar\n");
@@ -303,6 +288,75 @@ class Database {
 	}
 
 	/**
+	 * Lance mysqldump vers $filename sans mettre le mot de passe de la base
+	 * sur la ligne de commande, où tout utilisateur du serveur le lirait
+	 * (ps) : il passe par un fichier d'options temporaire, lisible par le
+	 * seul propriétaire et supprimé ensuite, comme dans tools/autobackup.py.
+	 *
+	 * @param string $mysqldump exécutable
+	 * @param string $filename fichier SQL produit
+	 * @return int code de retour de mysqldump
+	 */
+	private function mysqldump($mysqldump, $filename) {
+		$options = $this->fichier_options_mysql();
+		try {
+			$cmd = $this->commande_mysqldump($mysqldump, $options, $filename);
+			gvv_debug("backup: " . $cmd);
+			$output = array();
+			exec($cmd, $output, $returnVar);
+			if ($output) {
+				gvv_error("backup: mysqldump output: " . implode("\n", $output));
+			}
+			return $returnVar;
+		} finally {
+			@unlink($options);
+		}
+	}
+
+	/**
+	 * Commande mysqldump ; le mot de passe est dans le fichier d'options.
+	 *
+	 * @param string $mysqldump exécutable
+	 * @param string $options fichier d'options MySQL ([client] password=...)
+	 * @param string $filename fichier SQL produit
+	 * @return string
+	 */
+	public function commande_mysqldump($mysqldump, $options, $filename) {
+		// --defaults-extra-file doit être la première option
+		return escapeshellarg($mysqldump)
+			. ' --defaults-extra-file=' . escapeshellarg($options)
+			. ' --host=' . escapeshellarg($this->CI->db->hostname)
+			. ' --user=' . escapeshellarg($this->CI->db->username)
+			. ' ' . escapeshellarg($this->CI->db->database)
+			. ' > ' . escapeshellarg($filename);
+	}
+
+	/**
+	 * Fichier d'options temporaire contenant le mot de passe de la base,
+	 * droits 0600, dans le répertoire temporaire du club.
+	 *
+	 * @param string|null $password mot de passe ; null : celui de la base connectée
+	 * @return string chemin du fichier, à supprimer par l'appelant
+	 * @throws Exception si le fichier ne peut pas être écrit
+	 */
+	public function fichier_options_mysql($password = null) {
+		$fichier = tempnam(gvv_tmp_path(), 'mysql_');
+		if ($fichier === false) {
+			throw new Exception('backup: impossible de créer le fichier d\'options MySQL');
+		}
+		chmod($fichier, 0600);
+		if ($password === null) {
+			$password = $this->CI->db->password;
+		}
+		$password = str_replace(array('\\', '"'), array('\\\\', '\\"'), (string) $password);
+		if (file_put_contents($fichier, "[client]\npassword=\"" . $password . "\"\n") === false) {
+			@unlink($fichier);
+			throw new Exception('backup: impossible d\'écrire le fichier d\'options MySQL');
+		}
+		return $fichier;
+	}
+
+	/**
 	 * Sauvegarde la base de données sur le serveur (sans téléchargement).
 	 * Retourne le chemin du fichier créé, ou lève une exception en cas d'erreur.
 	 *
@@ -337,15 +391,10 @@ class Database {
 		$filename  = $base_name . ".sql";
 		$zipname   = $base_name . ".zip";
 
-		$db_user     = $this->CI->db->username;
-		$db_password = $this->CI->db->password;
-		$db_host     = $this->CI->db->hostname;
-
 		$original_dir = getcwd();
 		chdir($dirname);
 
-		$cmd = "$mysqldump --user=$db_user --password=$db_password --host=$db_host $database > $filename";
-		exec($cmd, $output, $returnVar);
+		$returnVar = $this->mysqldump($mysqldump, $filename);
 		if ($returnVar != 0 || !file_exists($filename)) {
 			chdir($original_dir);
 			throw new Exception("mysqldump failed (code $returnVar)");

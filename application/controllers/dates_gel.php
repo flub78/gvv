@@ -26,21 +26,10 @@ class Dates_gel extends Gvv_Controller {
             show_error('Accès réservé aux administrateurs.', 403);
         }
 
-        $allowed_users = $this->dev_users();
-        if (!in_array($this->dx_auth->get_username(), $allowed_users)) {
-            show_error('Accès réservé aux utilisateurs de développement.', 403);
+        // Correction des données du club (EF16)
+        if (!peut_corriger_donnees_club()) {
+            show_error('Accès réservé aux personnes autorisées à corriger les données du club.', 403);
         }
-    }
-
-    private function dev_users() {
-        $configured = $this->config->item('users_dev');
-        if (!$configured) {
-            $configured = $this->config->item('dev_users');
-        }
-        if (!$configured) {
-            return array();
-        }
-        return array_filter(array_map('trim', explode(',', $configured)));
     }
 
     private function require_section() {

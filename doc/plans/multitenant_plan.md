@@ -514,6 +514,7 @@ Le lot 3 rend l'hébergement commun possible : une seule installation sert plusi
 - `config.php` et `database.php` alimentés par le contexte ; configuration propre au club lue et écrite dans `clubs/<club>/config/`, y compris par les accès directs.
 - Adresses produites hors de `base_url` remplacées par l'adresse principale.
 - Fonctions système absentes des clubs hébergés (EF16), installeur web bloqué, opérations serveur d'instance non signalées aux clubs hébergés.
+- Durcissement nécessaire au partage d'un serveur : mot de passe de la base hors des lignes de commande de GVV, contrôle de connexion sans contournement (EF15, EF9).
 - Tests d'isolation entre deux clubs (ENF4, partie club) et passage de gvv.net en hébergement commun.
 
 #### Hors périmètre
@@ -527,7 +528,7 @@ Le lot 3 rend l'hébergement commun possible : une seule installation sert plusi
 
 | Sujet | Options | Proposition |
 |---|---|---|
-| Environnement de test de l'hébergement commun | (a) passer gvv.net en hébergement commun : club `gvvnet` à `gvv.net`, second club d'essai à une seconde adresse locale ; (b) garder gvv.net en instance et monter un second vhost : impossible sans copie du code, `paths.php` étant dans le dépôt monté | **décidé (2026-12-09)** : (a), en fin de lot (étape 8). Le mode instance reste couvert par les tests sur arborescence temporaire, et la production reste une instance |
+| Environnement de test de l'hébergement commun | (a) passer gvv.net en hébergement commun : club `gvvnet` à `gvv.net`, second club d'essai à une seconde adresse locale ; (b) garder gvv.net en instance et monter un second vhost : impossible sans copie du code, `paths.php` étant dans le dépôt monté | **décidé (2026-12-09)** : (a), en fin de lot (étape 9). Le mode instance reste couvert par les tests sur arborescence temporaire, et la production reste une instance |
 | Déclaration des clubs avant la console | fichiers écrits à la main, ou première commande d'ajout | **décidé** : à la main, selon un modèle documenté (`club_plateforme.example.php`) ; les tests créent leurs clubs dans une arborescence temporaire |
 | Club désactivé (EF17) | page d'indisponibilité, ou même réponse qu'une adresse inconnue | **décidé** : page d'indisponibilité, sans donnée du club |
 | Paiement en ligne HelloAsso des clubs hébergés | réglages par variables d'environnement, ou par club | **décidé** : par club, sans variable d'environnement. L'intégration (`paiements_en_ligne`) n'en lit déjà aucune : identifiants et secret du webhook en base, par section, chiffrés ; adresses de retour et de webhook construites sur `base_url`, donc l'adresse principale du club. Seule la clé de chiffrement vient d'un fichier : `helloasso_crypto.php` lu dans le répertoire de configuration du club, `GVV_HELLOASSO_CRYPTO_KEY` ignorée. Les variables `HELLOASSO_*` et `APP_URL` de `helloasso.php` ne servent qu'à l'essai d'intégration `payments.php`, fonction système absente des clubs hébergés (EF16) |
@@ -555,6 +556,14 @@ Le lot 3 rend l'hébergement commun possible : une seule installation sert plusi
 
 Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectures et écritures de fichiers de configuration, des variables d'environnement et des adresses construites hors de `base_url` ; vérification sur gvv.net de la seconde adresse (alias Apache, `/etc/hosts`) et de la création d'une seconde base et de son utilisateur MySQL.
 
+**Résultat (2026-12-10).** Décisions du §5.2 validées. Inventaire :
+
+- Chargement par CodeIgniter : `club`, `program`, `dx_auth`, `facturation`, `gvv_config`, `google`, `helloasso`, `helloasso_crypto`, `attachments`, `parametres_registry`, `migration`, `version`. `CI_Config::load()` retient le premier fichier trouvé dans `_config_paths` : une extension `MY_Config` y place le répertoire du club en tête, et fixe `base_url`, `encryption_key` et `cookie_domain` à partir du contexte. `DB()` lit `database.php` : une extension `MY_Loader::database()` fournit l'accès à la base du club, le fichier restant commun.
+- Accès directs : ceux du §5.3, plus `bin/regen_fixtures.php` et `bin/gvv_storage_move.php` (instance seulement), `bin/db_config.sh` et `tools/autobackup.py` (scripts de sauvegarde, par club au lot 5).
+- Variables d'environnement : celles du §5.3 ; `TEST`, lue par une dizaine de contrôleurs pour sauter le contrôle de connexion, commune au serveur comme en instance (hors du lot, à signaler à la revue de sécurité).
+- Adresses : `compta.php` (repli `HTTP_HOST`), `DX_website_name`, `curPageURL()` (journal seulement) ; liens écrits en dur dans des vues de développeur (`bs_menu.php`, `coverage.php`) et dans `bs_menu_accabs.php`, vue inutilisée.
+- gvv.net : Apache, un seul vhost `gvv.net` ; l'utilisateur MySQL de l'application n'a de droits que sur `gvv2`. La seconde adresse (`ServerAlias`, `/etc/hosts`) et la seconde base avec son utilisateur demandent les droits d'administrateur : commandes fournies à l'utilisateur, nécessaires à partir de l'étape 8. Les étapes 1 à 7 se testent sur des arborescences temporaires.
+
 #### Étape 1 — Contexte de club et résolveur (2 j)
 
 - Contexte immuable construit avant CodeIgniter, avec trois types : instance (sans `paths.php` ou avec un club dans `paths.php`), club hébergé (`paths.php` sans club), plateforme (réservé au lot 4).
@@ -563,11 +572,15 @@ Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectur
 - `Gvv_storage` prend le club dans le contexte (CD §1.4).
 - En instance, le contexte reproduit exactement le comportement actuel.
 
+**Résultat (2026-12-10).** `Contexte_club` (immuable, installé une fois ; hors du point d'entrée, résolu à la première demande comme une commande), `Resolveur_club` appelé par `index.php` avant CodeIgniter. Web : adresse normalisée (casse, port par défaut) cherchée dans l'index ; inconnue ou mal formée : 404 ; index absent ou en retard sur la déclaration : 500, jamais de repli ; club désactivé : 503 ; adresse secondaire : 301 vers l'adresse principale suivie du chemin demandé, jamais de l'adresse saisie. Ligne de commande : `GVV_TENANT` obligatoire en hébergement commun et validé contre les déclarations ; accepté pour un club désactivé (dernière sauvegarde avant retrait, conception §8) ; sur une instance, il ne peut désigner que son club. `Gvv_storage` prend le club du contexte quand `paths.php` n'en donne pas. Conception §4 et diagramme de résolution mis à jour. Tests : `ResolveurClubTest` (arborescences temporaires) ; dans `GvvStorageTest`, une racine sans club n'est plus refusée : elle désigne désormais l'hébergement commun.
+
 #### Étape 2 — Fichiers de la plateforme (1 j)
 
 - `clubs/<club>/club_plateforme.php` : adresses, adresse principale, statut, accès à la base, clé de session ; modèle documenté.
 - `plateforme/adresses.php` : index adresse → club, lu par `include` (ENF1).
 - Commande de régénération de l'index à partir des clubs déclarés, qui refuse une adresse revendiquée par deux clubs ou un identifiant invalide. Le registre du lot 4 la réutilisera.
+
+**Résultat (2026-12-10).** `Plateforme_clubs` lit et valide les déclarations (statut, adresse principale complète, adresses secondaires, accès à la base, clé de session d'au moins 32 caractères) et construit l'index. `php bin/gvv_index_adresses.php [--root=<racine>] [--dry-run]` : écriture atomique, rien n'est écrit en cas d'erreur, d'adresse revendiquée deux fois ou d'absence de club ; refus sur une instance indépendante. Modèle `application/config/club_plateforme.example.php` ; `paths.example.php` documente l'hébergement commun.
 
 #### Étape 3 — Base, adresse principale et session (1,5 j)
 
@@ -575,34 +588,74 @@ Décisions du §5.2 ; inventaire complet, par recherche dans le code, des lectur
 - Sessions dans la base du club ; `cookie_domain` vide imposé en hébergement commun (EF11).
 - Une session ouverte sur un club n'est pas reconnue sur un autre, y compris avec le cookie copié (clé et base différentes).
 
+**Résultat (2026-12-10).** `MY_Config` : en hébergement commun, `base_url` (adresse principale), `encryption_key` (clé de session du club), `cookie_domain` vide et sessions en base viennent du contexte ; le fichier de configuration du club est lu après le fichier commun (étape 4). `MY_Loader::database()` : serveur, compte et base du club, réglages communs de `database.php` ; un groupe nommé (import OpenFlyers) est refusé. Les sauvegardes et restaurations prennent leurs identifiants dans la connexion ouverte, donc ceux du club. Modèles `config.example.php` et `database.example.php` commentés. En instance, rien ne change (suites complètes, connexion et service des fichiers par Playwright). Tests : `MultiClubsConfigTest` (suite enhanced). La vérification de bout en bout (session d'un club refusée sur l'autre) se fait aux étapes 8 et 9, avec deux bases réelles.
+
 #### Étape 4 — Configuration propre au club (2 j)
 
-- Fichiers de configuration du club lus dans `clubs/<club>/config/` en priorité, puis dans `application/config/` (conception §5), pour le chargement de CodeIgniter comme pour les accès directs, par un point unique.
+- Fichiers de configuration du club lus dans `clubs/<club>/config/`, qui complètent et remplacent ceux de `application/config/` (conception §5), pour le chargement de CodeIgniter comme pour les accès directs, par un point unique.
 - Écritures (paramètres stockés dans des fichiers, `google.php`, `program.php`) dans le répertoire du club (EF12).
 - Paiement en ligne : clé de chiffrement HelloAsso lue dans `clubs/<club>/config/helloasso_crypto.php`, `GVV_HELLOASSO_CRYPTO_KEY` ignorée en hébergement commun ; identifiants et adresses déjà propres au club (base, `base_url`). L'essai `payments.php` et ses variables `HELLOASSO_*` / `APP_URL` restent réservés aux instances (étape 6).
 - Instance : aucun changement, `application/config/` reste le répertoire de configuration.
+
+**Résultat (2026-12-10).** Au lieu du premier fichier trouvé, le fichier du club complète et remplace clé par clé le fichier commun (`MY_Config::load()`) : une écriture ne crée dans le répertoire du club que les clés modifiées, et une clé ajoutée à un fichier commun suivi par git (`facturation.php`) vaut pour tous les clubs ; conception §5 mise à jour. Le contexte donne les fichiers à lire, le fichier à écrire et le fichier d'une clé (sans repli sur le fichier commun). Branchés : `Parametres_store` (page Configuration), `Newsletter_mailer`, `Secret_box`, clé HelloAsso (`GVV_HELLOASSO_CRYPTO_KEY` lue en instance seulement), jeton de `GoogleCal` et verrou de maintenance (`admin::ajax_toggle_locked`), ces deux derniers par `Config_file_writer`. Tests : `MultiClubsConfigTest` complété, garde-fou `MultiClubsConfigAccessTest` (chemins de `application/config/` écrits en dur, liste fermée d'exceptions : `database.php` commun) ; suites complètes et Playwright (Configuration, paiement en ligne, Agenda, newsletter) en instance.
 
 #### Étape 5 — Adresses produites par GVV (0,5 j)
 
 Repli `HTTP_HOST` de `compta.php` et `DX_website_name` remplacés par l'adresse principale du contexte ; autres cas trouvés à l'étape 0.
 
+**Résultat (2026-12-10).** `compta.php` n'a plus de repli sur `HTTP_HOST` (`base_url` est toujours défini). En hébergement commun, `MY_Config` impose `DX_website_name` (adresse principale) avec `base_url`, la clé de session et les réglages de cookies, et les réimpose après chaque chargement : un fichier de configuration ne peut pas les remplacer (EF14). `curPageURL()` ne sert qu'à un journal ; les liens écrits en dur des vues de développeur disparaissent avec les fonctions système (étape 6). Test : `MultiClubsConfigTest::testHostedClub_CannotOverridePlatformValues`.
+
 #### Étape 6 — Fonctions système et installeur (1 j)
 
 - Un seul contrôle du statut de développeur, utilisé partout à la place des contrôles de `dev_users` et des logins écrits en dur ; il répond non pour un club hébergé, quelle que soit sa configuration (EF16).
+- Corrections des données du club (fusion et renommage de membres, réouverture d'exercice, dates de gel, suppression d'un briefing passager) : contrôle distinct, développeurs en instance, administrateur du club en hébergement commun (EF16, décision du 2026-12-10).
 - Installeur web refusé dès qu'une racine de données existe.
 - Opérations serveur de portée instance non signalées aux clubs hébergés : leur signalement sera dans la console (lot 4).
 
-#### Étape 7 — Tests d'isolation (2 j)
+**Résultat (2026-12-10).** `is_dev_user()` (helper `views_helper`) est le seul contrôle du statut de développeur : il remplace les copies de dix fichiers (contrôleurs, menu) et répond non pour un club hébergé, quel que soit son `dev_users`. Décision de l'utilisateur : les cinq fonctions réservées au login `fpeignot` (anonymisation, extraction de données de test, génération de base de test et du schéma initial, contrôle des comptes) le restent, avec en plus `is_dev_user()` ; aucun accès n'est élargi. L'installeur web (`install/index.php`, `install/reset.php`) répond 403 dès que `paths.php` existe ; gvv.net, sans `installed.lock`, l'exposait jusque-là. `Operations_serveur::a_signaler()` ne signale rien à un club hébergé ; `php index.php operations` les donne toujours. Tests : `MultiClubsConfigTest::testHostedClub_HasNoDeveloperFunctions`, `OperationsServeurTest::testSignalement_AbsentPourUnClubHeberge` ; dans `MembresFusionTest`, l'assertion sur le texte du code (`config->item('dev_users')`) est retirée avec l'accord de l'utilisateur, le refus d'accès restant vérifié par HTTP (`membres-fusion-smoke.spec.js`). Décision du 2026-12-10 : `peut_corriger_donnees_club()` (même helper) ouvre les corrections des données du club (fusion, renommage, réouverture d'exercice, dates de gel, suppression d'un briefing passager) aux développeurs en instance et à l'administrateur d'un club hébergé, qui les trouve au tableau de bord de l'administration du club (vue partielle `bs_cartes_corrections_club.php`, partagée avec le tableau de bord Développement). Test : `multi-clubs-isolation.spec.js` (administrateur du club et membre non administrateur).
+
+#### Étape 7 — Durcissement (1 j)
+
+- Sauvegardes lancées depuis GVV : le mot de passe de la base passe par un fichier d'options temporaire, comme dans `tools/autobackup.py`, et jamais par la ligne de commande de `mysqldump` ni par le journal. Sur un serveur commun, les clubs tournent sous le même utilisateur et liraient le mot de passe d'un autre club (EF15).
+- Contrôle de connexion sans contournement : une variable d'environnement du serveur ne doit pas pouvoir dispenser une page de la connexion.
+
+**Résultat (2026-12-10).** `Database::backup2()` et `backup_to_server()` passent par `mysqldump()` : fichier d'options 0600 dans le répertoire temporaire du club, supprimé même en cas d'erreur, arguments protégés ; la commande écrite au journal ne contient plus le mot de passe (elle l'y écrivait). Le contournement par la variable `TEST`, définie par aucun test ni script, est retiré de `Gvv_Controller` et de sept contrôleurs. En chemin : `import` (OpenFlyers) et `coverage` ne contrôlaient plus du tout la connexion (contrôle mis en commentaire) et s'exécutaient pour un visiteur anonyme ; ils sont réservés aux développeurs connectés. Tests : `DatabaseBackupPasswordTest` (suite mysql ; le double de base de l'amorce expose désormais les paramètres de connexion, et le chargeur simulé accepte `dbforge()`), `dev-tools-access-control.spec.js` (Playwright).
+
+#### Étape 8 — Tests d'isolation (2 j)
 
 Deux clubs dans une arborescence temporaire, puis sur gvv.net : bases, fichiers, sessions, configuration, restauration et ligne de commande (§5.5).
 
-#### Étape 8 — Hébergement commun sur gvv.net (1 j)
+**Résultat (2026-12-10).** Arborescence temporaire : `ResolveurClubTest`, `MultiClubsConfigTest` (étapes 1 à 6). Sur gvv.net, entre les clubs `gvvnet` et `essai` : `multi-clubs-isolation.spec.js` (Playwright), ignoré hors d'un hébergement commun à deux clubs. Il établit qu'une adresse inconnue est refusée sans donnée ; que chaque club ne voit que les membres de sa base et que le compte MySQL d'un club n'a aucun droit sur l'autre base ; qu'un cookie de session copié d'un club à l'autre n'ouvre rien ; qu'un réglage modifié par un club ne change ni l'autre club ni les réglages communs ; qu'un club hébergé refuse les outils de développeur et l'onglet Système même si sa liste de développeurs l'inscrit ; qu'une sauvegarde est rangée chez le club qui la fait et que sa restauration ne modifie que ce club ; qu'une image publique d'un club n'est pas servie par l'autre, chemin détourné compris. Le test crée ses témoins et remet fichiers et bases dans leur état. Constat : en hébergement commun, l'onglet Système n'est accessible à personne dans un club, conformément à EF16 ; la liste des développeurs d'un club n'a plus d'effet. Le paiement HelloAsso en bac à sable sur chaque club (§5.5) n'est pas joué, par décision du 2026-12-10 : il demanderait un compte bac à sable par club ; l'isolation de ses identifiants et de sa clé reste établie par `MultiClubsConfigTest` et les tests du modèle de paiement.
 
-Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club d'essai avec sa base et son utilisateur MySQL ; `paths.php` sans club ; suites PHPUnit et Playwright dans ce mode ; retour en instance documenté et essayé.
+#### Étape 9 — Hébergement commun sur gvv.net (1 j)
 
-#### Étape 9 — Non-régression, documentation, revue (1 j)
+Club `gvvnet` (fichiers déjà dans `/var/lib/gvv/clubs/gvvnet`) et second club d'essai avec sa base et son utilisateur MySQL ; `paths.php` sans club ; suites PHPUnit et Playwright dans ce mode, le lanceur des suites PHPUnit refusant de démarrer sans club désigné (des tests interrompus laisseraient leurs données en base) ; retour en instance documenté et essayé.
+
+**Résultat (2026-12-10).** gvv.net est en hébergement commun : `gvvnet` (http://gvv.net/, base `gvv2`) et `essai` (http://essai.gvv.net/, base `gvv_essai`, utilisateur MySQL sans droit sur `gvv2`), base d'essai chargée depuis `gvv_init.sql` puis migrée au niveau 188. Corrections trouvées en chemin : migration 130, qui échouait sur toute installation neuve (`DEFAULT ''` écrit par CodeIgniter 2 pour un `DECIMAL`, refusé en mode strict) ; tests PHPUnit et specs Playwright qui lisaient ou restauraient la configuration dans `application/config/` au lieu du fichier que GVV écrit (helpers `configWriteFile`, `configReadFiles`, `snapshotConfigFile` de `gvvPaths.js`). Un premier lancement des suites sans `GVV_TENANT` a interrompu des tests qui ont laissé leurs données dans `gvv2`, restaurée depuis la production : le lanceur refuse désormais de démarrer sans club. Clés propres à gvvnet (HelloAsso, agenda Google) copiées dans son répertoire de configuration. Suites PHPUnit complètes vertes dans les deux modes ; Playwright complet en hébergement commun : 959 réussis, les échecs restants venant de l'absence de développeur dans un club hébergé, d'où la décision du 2026-12-10 sur les corrections des données du club (étape 6) ; les deux tests de l'onglet Système sont ignorés en hébergement commun, l'ancienne adresse de la liste des paramètres y mène à la configuration. Retour en instance essayé selon `doc/devops/hebergement_multi_clubs.md` §6, puis retour en hébergement commun : specs concernées vertes dans les deux modes, la spec d'isolation ignorée en instance. Constat : en hébergement commun, les clés de configuration non déclarées (onglet Système) ne sont plus gérables par le club.
+
+#### Étape 10 — Messagerie propre à chaque club (0,5 j)
+
+- Identifiants d'envoi propres au club (compte SMTP, clé et expéditeur SMS) : en hébergement commun, jamais lus dans le fichier commun, pour toutes les lectures, y compris la configuration des bibliothèques de CodeIgniter (`email`), qui ne lisait jusqu'ici que le fichier commun (EF15, conception §5). Un club qui ne les a pas réglés n'envoie pas.
+- Réglages SMS (clé, expéditeur, activation des alertes par SMS) déplacés de l'onglet Système, fermé aux clubs hébergés, vers l'onglet Messagerie, ouvert à l'administrateur du club.
+- Partage d'un compte entre clubs d'accord : mêmes identifiants reportés dans chaque club.
+
+**Résultat (2026-12-10).** `Contexte_club::REGLAGES_PROPRES_AU_CLUB` (`smtp_user`, `smtp_pass` d'`email` ; `brevo_sms_api_key`, `brevo_sms_sender` de `program`) : en hébergement commun, retirés du fichier commun par `MY_Config::load()`, par `MY_Loader::_ci_init_class()` pour la configuration des bibliothèques, et par `Parametres_store`. Défaut corrigé en chemin : la bibliothèque `email` ne lisait que le fichier commun, si bien qu'un compte d'envoi réglé par un club hébergé dans l'onglet Messagerie n'aurait jamais servi. Clé, expéditeur et activation des SMS dans l'onglet Messagerie, ouverts à l'administrateur du club (aussi en instance, comme les réglages SMTP). Comptes d'envoi de `gvvnet` recopiés dans son répertoire de configuration ; guide d'exploitation complété. Tests : `MultiClubsConfigTest` (club sans compte d'envoi, puis avec le sien ; instance inchangée), `multi-clubs-isolation.spec.js` (compte réglé chez l'un, absent chez l'autre, réglages SMS proposés) ; suites PHPUnit complètes vertes dans les deux modes.
+
+#### Étape 11 — Non-régression, documentation, revue (1 j)
 
 Suite complète en instance (arborescence temporaire) et en hébergement commun ; documentation d'exploitation (déclarer un club à la main, `GVV_TENANT` dans la crontab) ; `/code-review`.
+
+**Résultat (2026-12-11).**
+- PHPUnit : 2 561 tests, 0 échec, en hébergement commun comme en instance.
+- Playwright, suite complète :
+  - instance : 966 réussis, 44 ignorés, 0 échec ;
+  - hébergement commun : 967 réussis, 36 ignorés, 6 échecs. Ces 6 tests (réservations, contrôles d'accès, droits sur les vols de découverte) passent quand on relance seuls leurs fichiers (32/32) : ce sont des instabilités sous charge parallèle, pas des régressions.
+- Guide d'exploitation complet : déclarer un club, index des adresses, `GVV_TENANT` dans la crontab, retour en instance.
+- Revue : `doc/reviews/multitenant_lot3_review.md`. Aucun défaut bloquant. 6 points relevés, dont un antérieur à la branche : quatre fonctions de développement d'`admin.php` passaient le mot de passe de la base en ligne de commande (fermées en hébergement commun, le défaut restait en instance).
+- Décision du 2026-12-11 : points 1, 2, 4 et 5 corrigés ; points 3 et 6 non retenus.
+  - Les fonctions de développement d'`admin.php` passent désormais le mot de passe par le fichier d'options temporaire de la sauvegarde.
+  - La règle des réglages propres au club est une seule méthode du contexte, appelée par les trois lecteurs de configuration.
+  - Après ces corrections : PHPUnit 2 562 tests, 0 échec, dans les deux modes ; specs Playwright touchées vertes.
 
 ### 5.5 Validation et tests
 
@@ -614,9 +667,10 @@ Suite complète en instance (arborescence temporaire) et en hébergement commun 
 | Fichiers | un fichier d'un club n'est pas accessible depuis l'autre, ni par une route de GVV ni par une référence forgée |
 | Sessions | une session d'un club n'ouvre rien sur l'autre, cookie copié compris |
 | Configuration | une modification de configuration sur un club ne change rien sur l'autre ; un secret d'un club n'est pas lisible par l'autre |
-| Paiement en ligne | un paiement HelloAsso (bac à sable) lancé sur chaque club utilise les identifiants de ce club, revient à son adresse, et son webhook ne met à jour que ce club ; la clé de chiffrement d'un club ne déchiffre pas les secrets de l'autre |
+| Paiement en ligne (non joué, décision du 2026-12-10) | un paiement HelloAsso (bac à sable) lancé sur chaque club utilise les identifiants de ce club, revient à son adresse, et son webhook ne met à jour que ce club ; la clé de chiffrement d'un club ne déchiffre pas les secrets de l'autre |
 | Restauration | une sauvegarde restaurée sur un club, même provenant de l'autre, ne modifie que ce club |
 | Fonctions système | absentes d'un club hébergé même si son `dev_users` les accorde ; présentes en instance |
+| Secrets et connexion | le mot de passe d'une base n'apparaît ni dans une ligne de commande lancée par GVV ni dans un journal ; aucune page protégée n'est servie sans connexion |
 | Instance | sans `paths.php` et avec `paths.php` à club unique : comportement identique à aujourd'hui |
 
 ### 5.6 Critères de succès
@@ -693,16 +747,18 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 3
 
-- [ ] Étape 0 — cadrage, décisions (§5.2), inventaire des accès à la configuration et des adresses
-- [ ] Étape 1 — contexte de club et résolveur, `GVV_TENANT`
-- [ ] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses
-- [ ] Étape 3 — base, adresse principale et session par club
-- [ ] Étape 4 — configuration propre au club
-- [ ] Étape 5 — adresses produites par GVV
-- [ ] Étape 6 — fonctions système, installeur, opérations serveur
-- [ ] Étape 7 — tests d'isolation
-- [ ] Étape 8 — hébergement commun sur gvv.net
-- [ ] Étape 9 — non-régression, documentation, revue
+- [x] Étape 0 — cadrage, décisions (§5.2), inventaire des accès à la configuration et des adresses (2026-12-10)
+- [x] Étape 1 — contexte de club et résolveur, `GVV_TENANT` (2026-12-10)
+- [x] Étape 2 — fichiers de la plateforme, régénération de l'index des adresses (2026-12-10)
+- [x] Étape 3 — base, adresse principale et session par club (2026-12-10)
+- [x] Étape 4 — configuration propre au club (2026-12-10)
+- [x] Étape 5 — adresses produites par GVV (2026-12-10)
+- [x] Étape 6 — fonctions système, installeur, opérations serveur (2026-12-10)
+- [x] Étape 7 — durcissement : mot de passe de la base hors des lignes de commande, contrôle de connexion sans contournement (2026-12-10)
+- [x] Étape 8 — tests d'isolation (2026-12-10)
+- [x] Étape 9 — hébergement commun sur gvv.net (2026-12-10)
+- [x] Étape 10 — messagerie propre à chaque club (2026-12-10)
+- [x] Étape 11 — non-régression, documentation, revue (2026-12-11)
 
 ### Lots suivants
 

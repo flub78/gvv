@@ -379,6 +379,7 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 | Pages publiques | `legal` |
 | Configuration | `config` `parametres` |
 | Opérations serveur | `OperationsServeur` `operations-serveur` |
+| Hébergement multi-clubs | `Resolveur_?Club` `Contexte_?Club` `Plateforme_?Clubs` `multi-?clubs` |
 | Stockage des fichiers | `GvvStorage` `gvv_?paths` |
 | Sauvegarde et migrations | `DatabaseRestore` `FileRotator` `migration` |
 | Socle technique | `.` |

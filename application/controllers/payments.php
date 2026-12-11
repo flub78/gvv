@@ -35,16 +35,7 @@ class Payments extends CI_Controller {
      * @return boolean TRUE if user is in dev_users, FALSE otherwise
      */
     private function _is_dev_authorized() {
-        // Try to get username from session (supports both legacy DX_Auth and modern auth)
-        $username = $this->session->userdata('username') ?: $this->session->userdata('DX_username');
-        $dev_users_config = $this->config->item('dev_users');
-        
-        if (empty($dev_users_config) || empty($username)) {
-            return FALSE;
-        }
-        
-        $dev_users = array_map('trim', explode(',', $dev_users_config));
-        return in_array($username, $dev_users);
+        return is_dev_user();
     }
 
     /**

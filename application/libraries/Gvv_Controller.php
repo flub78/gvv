@@ -75,16 +75,14 @@ class Gvv_Controller extends MY_Controller {
 
         gvv_debug("URL: " . $current_url);
 
-        if (getenv('TEST') != '1') {
-            $current_method = $this->router->fetch_method();
-            $is_public = isset($this->public_methods)
-                && in_array($current_method, $this->public_methods, true);
+        $current_method = $this->router->fetch_method();
+        $is_public = isset($this->public_methods)
+            && in_array($current_method, $this->public_methods, true);
 
-            if (!$is_public) {
-                // Skip legacy URI permission check — authorization is handled by Gvv_Authorization
-                $this->dx_auth->skip_uri_check = TRUE;
-                $this->dx_auth->check_login();
-            }
+        if (!$is_public) {
+            // Skip legacy URI permission check — authorization is handled by Gvv_Authorization
+            $this->dx_auth->skip_uri_check = TRUE;
+            $this->dx_auth->check_login();
         }
 
         $this->lang->load('gvv');
