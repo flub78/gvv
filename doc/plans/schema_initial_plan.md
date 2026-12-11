@@ -29,8 +29,8 @@ Problèmes constatés :
 | Base de travail | Base dédiée `gvv_schema`, avec son propre utilisateur MySQL qui n'a de droits que sur elle. Créée une fois par l'administrateur du poste. Jamais la base de développement. |
 | Exécution | Commande en ligne de commande, utilisable par un développeur ou un agent IA ; refusée depuis le web. Paramètres de la base de travail dans un fichier non suivi par git, à partir d'un modèle documenté. |
 | Échec d'une migration | La commande s'arrête, affiche la migration et l'erreur SQL, et laisse `gvv_init.sql` intact. |
-| Contenu produit | Structure sans données, avec les compteurs `AUTO_INCREMENT` remis à zéro et sans ligne variable (date d'export, version du serveur), pour que deux générations identiques donnent un fichier identique et que les différences restent lisibles en revue. Puis les données minimales, et le niveau de migration atteint. |
-| Données minimales | Sorties du contrôleur `admin` vers un emplacement partagé, utilisé par la commande seule. |
+| Contenu produit | Structure et données de la base de travail : les données minimales du `gvv_init.sql` précédent, complétées par celles que les migrations insèrent (rôles, réglages, types de documents, alarmes…), et le niveau de migration atteint. Sans compteur `AUTO_INCREMENT` ni ligne variable (version de l'outil, serveur, date), une ligne par enregistrement, pour que deux générations sans nouvelle migration donnent un fichier identique et que les différences restent lisibles en revue. |
+| Données minimales | Portées par `gvv_init.sql` lui-même, d'une génération à la suivante (décision du 2026-12-11). Les ajouter en dur après un export de la structure seule perdrait les données insérées par les migrations : 8 migrations postérieures au niveau 103 en insèrent. Les données écrites en dur dans le contrôleur `admin` disparaissent avec la carte. |
 | Mot de passe de la base | Par un fichier d'options temporaire, comme les sauvegardes depuis l'étape 7 du lot 3. |
 | Garde-fou | Un test PHPUnit sans base de données échoue si le niveau inscrit dans `gvv_init.sql` diffère de `migration_version`. La consigne dit quand lancer la commande ; le test empêche de l'oublier. |
 | Carte « Schéma initial DB » | Supprimée, avec son action, sa vue, ses libellés dans les trois langues et le lien du tableau d'administration. |
@@ -57,10 +57,22 @@ Problèmes constatés :
 
 ### Étape 1 — Commande de génération (1,5 j)
 
-- Vide la base de travail, y charge `gvv_init.sql`, applique les migrations jusqu'à `migration_version`, exporte la structure, ajoute les données minimales et réécrit `gvv_init.sql`.
-- Données minimales déplacées hors du contrôleur `admin`.
-- Sortie stable, sans compteur ni date variable.
+- Vide la base de travail, y charge `gvv_init.sql`, applique les migrations jusqu'à `migration_version`, exporte la structure et les données, et réécrit `gvv_init.sql`.
+- Sortie stable, sans compteur ni ligne variable.
 - Tests : génération deux fois de suite sans changement donnant un fichier identique ; migration en échec laissant `gvv_init.sql` intact ; mot de passe absent de la ligne de commande.
+
+**Résultat (2026-12-11).**
+- Commande `php bin/gvv_schema_initial.php`, avec `GVV_TENANT=<club>` en hébergement commun, comme toute commande de GVV. Options pour les tests et les cas particuliers : `--source`, `--destination`, `--parametres`, `--migrations`, `--niveau`.
+- Organisation : le script `bin/` passe ses options au contrôleur `schema_initial`, réservé à la ligne de commande (404 depuis le web). Le travail est fait par la bibliothèque `Generateur_schema`.
+- Déroulement : la base de l'application est remplacée par la base de travail le temps des migrations, puis rétablie quoi qu'il arrive. La commande refuse une base de travail qui serait la base du club.
+- Le fichier n'est remplacé qu'en cas de succès complet, d'un seul coup.
+- Mot de passe : par le fichier d'options temporaire de la bibliothèque `Database`.
+- Stabilité :
+  - l'export est rechargé puis réexporté, car MariaDB réordonne les index d'une table rechargée ; sans ce passage, le fichier ne se stabilisait qu'à la génération suivante ;
+  - les lignes propres à l'outil d'export et les clauses `DEFINER` sont retirées ;
+  - les dates enregistrées par une migration sont celles de la génération où elle entre dans `gvv_init.sql`, puis ne bougent plus.
+- Essai sur un fichier temporaire : niveau 103 → 188 en 8 s, 121 tables. Le fichier produit se charge sans erreur avec le découpage de l'assistant d'installation. `install/gvv_init.sql` n'est pas encore remplacé (étape 2).
+- Tests : `SchemaInitialGenerationTest` (stabilité, migration en échec, base du club refusée, mot de passe absent des commandes). Suites PHPUnit complètes vertes dans les deux modes.
 
 ### Étape 2 — Rattrapage du niveau 103 au niveau 188 (0,5 j)
 
@@ -75,7 +87,7 @@ Problèmes constatés :
 
 ### Étape 4 — Suppression de la carte (0,25 j)
 
-- Action `admin/generate_initial_schema`, vue `admin/bs_initial_schema_generation.php`, carte du tableau de bord et lien de `admin/bs_admin.php`, libellés `db_card_gen_schema` (français, anglais, néerlandais).
+- Action `admin/generate_initial_schema` et ses données minimales écrites en dur, vue `admin/bs_initial_schema_generation.php`, carte du tableau de bord et lien de `admin/bs_admin.php`, libellés `db_card_gen_schema` (français, anglais, néerlandais).
 - Ancienne copie suivie `install/gvv_init.sql.backup_20251224_105514`.
 - Test HTTP : l'ancienne adresse de la carte n'est plus servie.
 
@@ -91,7 +103,7 @@ Problèmes constatés :
 ## Suivi
 
 - [x] Étape 0 — base de travail (2026-12-11)
-- [ ] Étape 1 — commande de génération
+- [x] Étape 1 — commande de génération (2026-12-11)
 - [ ] Étape 2 — rattrapage du niveau 103 au niveau 188
 - [ ] Étape 3 — garde-fou et consignes
 - [ ] Étape 4 — suppression de la carte
