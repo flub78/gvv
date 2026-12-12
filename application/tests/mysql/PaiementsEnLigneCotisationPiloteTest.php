@@ -97,7 +97,90 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
             ->order_by('id', 'ASC')->get('comptes')->row_array();
     }
 
+    /**
+     * Crée un produit de cotisation et ses tarifs ; retourne les ids des tarifs
+     * dans l'ordre de $prix_par_date.
+     */
+    private function _create_cotisation_with_tarifs(array $prix_par_date)
+    {
+        $compte = $this->_get_compte_tarif();
+        if (!$compte) {
+            $this->markTestSkipped('Aucun compte 7xx dans club=4');
+        }
+        $this->db->insert('produits', array(
+            'reference'     => 'COT-PHPUNIT-' . uniqid(),
+            'description'   => 'Cotisation test PHPUnit tarifs successifs',
+            'compte'        => (int) $compte['id'],
+            'club'          => self::$club_id,
+            'is_cotisation' => 1,
+        ));
+        $produit_id = (int) $this->db->insert_id();
+        $this->created_produit_ids[] = $produit_id;
+
+        $ids = array();
+        foreach ($prix_par_date as $date => $prix) {
+            $this->db->insert('tarifs', array(
+                'produit_id' => $produit_id,
+                'date'       => $date,
+                'prix'       => $prix,
+                'created_by' => 'phpunit',
+                'created_at' => date('Y-m-d H:i:s'),
+            ));
+            $ids[] = (int) $this->db->insert_id();
+            $this->created_tarif_ids[] = end($ids);
+        }
+        return $ids;
+    }
+
     // ── Tests ────────────────────────────────────────────────────────────────
+
+    /**
+     * @feature Paiements en ligne
+     * Scénario: Seul le tarif en vigueur d'une cotisation est proposé
+     *   Étant donné une cotisation dont le prix a changé
+     *   Et dont l'ancien et le nouveau tarif sont tous deux déjà applicables
+     *   Et un tarif futur pas encore applicable
+     *   Quand un membre ouvre la page de paiement de sa cotisation
+     *   Alors seul le nouveau tarif lui est proposé
+     */
+    public function testCotisationProposeOnlyCurrentTarif()
+    {
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+        $future    = date('Y-m-d', strtotime('+1 year'));
+        list($old_id, $current_id, $future_id) = $this->_create_cotisation_with_tarifs(array(
+            '2020-01-01' => 100.00,
+            $yesterday   => 120.00,
+            $future      => 150.00,
+        ));
+
+        $proposed = array_map(function ($p) { return (int) $p['id']; },
+            $this->tarifs_model->get_cotisation_products_for_section(self::$club_id));
+
+        $this->assertContains($current_id, $proposed, 'Le tarif en vigueur est proposé');
+        $this->assertNotContains($old_id, $proposed, 'L\'ancien tarif n\'est plus proposé');
+        $this->assertNotContains($future_id, $proposed, 'Le tarif futur n\'est pas encore proposé');
+    }
+
+    /**
+     * @feature Paiements en ligne
+     * Scénario: Une cotisation ne peut pas être payée à un ancien tarif
+     *   Étant donné une cotisation dont le prix a changé
+     *   Quand un membre demande à la payer à l'ancien tarif
+     *   Alors ce tarif est refusé
+     *   Mais il peut la payer au tarif en vigueur
+     */
+    public function testCotisationOldTarifRefused()
+    {
+        list($old_id, $current_id) = $this->_create_cotisation_with_tarifs(array(
+            '2020-01-01' => 100.00,
+            date('Y-m-d') => 120.00,
+        ));
+
+        $this->assertFalse($this->tarifs_model->get_cotisation_product_by_id($old_id));
+        $current = $this->tarifs_model->get_cotisation_product_by_id($current_id);
+        $this->assertNotEmpty($current);
+        $this->assertEquals(120.00, (float) $current['montant']);
+    }
 
     /**
      * Flag is_cotisation sur un tarif : création, lecture, toggle.
