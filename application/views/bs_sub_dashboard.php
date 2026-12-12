@@ -324,12 +324,7 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
             </div>
         </div>
 
-        <?php if (!empty($payment_sections) || !empty($show_pay_cotisation_card)): ?>
-        <?php
-            $active_section_name = (!empty($section['id']) && (int) $section['id'] > 0 && !empty($section['nom']))
-                ? $section['nom']
-                : '';
-        ?>
+        <?php if (!empty($payment_sections) || !empty($cotisation_sections)): ?>
         <div class="col-12 mt-3">
             <h6 class="text-muted mb-2">
                 <i class="fas fa-credit-card me-1"></i>
@@ -337,22 +332,17 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
             </h6>
         </div>
 
-        <?php if (!empty($show_pay_cotisation_card)): ?>
+        <?php // Une carte par section proposant une cotisation ; le bouton bascule la section active avant le paiement ?>
+        <?php foreach ($cotisation_sections as $cotisation_section): ?>
         <div class="col-6 col-md-4 col-lg-3 col-xl-2">
             <div class="sub-card text-center">
                 <i class="fas fa-id-card text-primary"></i>
                 <div class="card-title"><?= $this->lang->line('gvv_dashboard_pay_cotisation') ?></div>
-                <div class="card-text text-muted">
-                    <?php if ($active_section_name !== ''): ?>
-                        <?= sprintf($this->lang->line('gvv_dashboard_pay_section_active'), htmlspecialchars($active_section_name)) ?>
-                    <?php else: ?>
-                        <?= $this->lang->line('gvv_dashboard_pay_section_required') ?>
-                    <?php endif; ?>
-                </div>
-                <a href="<?= controller_url('paiements_en_ligne/cotisation') ?>" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
+                <div class="card-text text-muted"><?= htmlspecialchars($cotisation_section['section_name']) ?></div>
+                <a href="<?= controller_url('compta/aller_section/' . (int) $cotisation_section['section_id'] . '/cotisation') ?>" data-gvv-post="1" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_payer') ?></a>
             </div>
         </div>
-        <?php endif; ?>
+        <?php endforeach; ?>
 
         <?php // Une carte par section ; le bouton bascule la section active avant le paiement ?>
         <?php foreach ($payment_sections as $payment_section): ?>

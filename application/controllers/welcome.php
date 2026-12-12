@@ -259,12 +259,6 @@ class Welcome extends Gvv_Controller {
         // développeurs en instance, sont présentées à l'administrateur du club (EF16)
         $data['corrections_club'] = Contexte_club::actuel()->est_heberge() && peut_corriger_donnees_club();
 
-        // Resolve active section first (needed for payment card filtering)
-        $active_section_id = (int) $this->session->userdata('section');
-        if ($active_section_id <= 0) {
-            $active_section_id = !empty($data['section']['id']) ? (int) $data['section']['id'] : 0;
-        }
-
         // Paiements possibles, une entrée par section où le pilote a un compte :
         // bar si la section a has_bar=1 et que le pilote y est actif,
         // approvisionnement si has_approvisio_par_cb=1, HelloAsso activé, et que
@@ -295,27 +289,36 @@ class Welcome extends Gvv_Controller {
             }
         }
 
-        // Carte "Prendre ma cotisation" : visible si la section active possède
-        // au moins un produit de cotisation valide ET que l'utilisateur n'a pas
-        // encore payé sa cotisation pour l'année cible (année suivante en décembre,
-        // année courante les autres mois).
-        $data['show_pay_cotisation_card'] = false;
-        if ($active_section_id > 0
+        // Cartes "Payer ma cotisation", quelle que soit la section active : une
+        // par section où le pilote est actif et qui propose un produit de
+        // cotisation en vigueur, tant que la cotisation de l'année cible
+        // (année suivante en décembre, année courante sinon) n'est pas payée.
+        // Comme pour l'approvisionnement, la carte bascule la section active
+        // avant d'ouvrir le paiement (compta/aller_section).
+        $data['cotisation_sections'] = array();
+        if (!empty($data['user_accounts'])
             && $this->db->table_exists('produits')
             && $this->db->field_exists('produit_id', 'tarifs')) {
-            $today = date('Y-m-d');
             $annee_cible = ((int) date('m') === 12) ? (int) date('Y') + 1 : (int) date('Y');
-            $cotisation_count = (int) $this->db
-                ->from('tarifs')
-                ->join('produits', 'produits.id = tarifs.produit_id')
-                ->where('produits.club', $active_section_id)
-                ->where('produits.is_cotisation', 1)
-                ->where('tarifs.date <=', $today)
-                ->count_all_results();
-            if ($cotisation_count > 0) {
-                $this->load->model('licences_model');
-                $already_paid = $this->licences_model->check_cotisation_exists($data['username'], $annee_cible);
-                $data['show_pay_cotisation_card'] = !$already_paid;
+            $this->load->model('licences_model');
+            if (!$this->licences_model->check_cotisation_exists($data['username'], $annee_cible)) {
+                $today = date('Y-m-d');
+                foreach ($data['user_accounts'] as $account) {
+                    if (!$account['actif_section']) continue;
+                    $cotisation_count = (int) $this->db
+                        ->from('tarifs')
+                        ->join('produits', 'produits.id = tarifs.produit_id')
+                        ->where('produits.club', (int) $account['club'])
+                        ->where('produits.is_cotisation', 1)
+                        ->where('tarifs.date <=', $today)
+                        ->count_all_results();
+                    if ($cotisation_count > 0) {
+                        $data['cotisation_sections'][] = array(
+                            'section_id'   => (int) $account['club'],
+                            'section_name' => $account['section_name'],
+                        );
+                    }
+                }
             }
         }
 
