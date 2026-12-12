@@ -121,7 +121,7 @@ class ContextePlateformeTest extends TestCase
     /**
      * Scénario: Des réglages de plateforme incomplets sont signalés et n'ouvrent rien
      *   Étant donné des réglages de plateforme sans adresse de console valide,
-     *     ou avec un mot de passe écrit en clair, ou un mode de création des bases inconnu
+     *     ou avec un mot de passe écrit en clair
      *   Quand une page est demandée à une adresse qui n'est celle d'aucun club
      *   Alors le service répond qu'il est mal configuré
      *   Et la plateforme n'est pas ouverte
@@ -132,7 +132,6 @@ class ContextePlateformeTest extends TestCase
         foreach (array(
             array('adresse_console' => 'console.example.org'),
             array('adresse_console' => 'https://console.example.org/', 'mot_de_passe' => 'en-clair'),
-            array('adresse_console' => 'https://console.example.org/', 'provisionneur' => array('type' => 'hestia')),
         ) as $reglages) {
             $this->reglages($reglages);
             $r = Resolveur_club::resoudre_requete('console.example.org', '/', $paths);
@@ -140,7 +139,7 @@ class ContextePlateformeTest extends TestCase
             $this->assertArrayNotHasKey('contexte', $r);
         }
         $this->reglages(array('adresse_console' => 'https://console.example.org/',
-            'mot_de_passe' => password_hash('x', PASSWORD_DEFAULT), 'provisionneur' => array('type' => 'manuel')));
+            'mot_de_passe' => password_hash('x', PASSWORD_DEFAULT)));
         $this->assertTrue(Resolveur_club::resoudre_requete('console.example.org', '/', $paths)['contexte']->est_plateforme());
     }
 

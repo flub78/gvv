@@ -173,8 +173,8 @@ class Contexte_club {
     }
 
     /**
-     * Réglages de la plateforme (adresse_console, mot_de_passe,
-     * provisionneur), null hors du contexte plateforme.
+     * Réglages de la plateforme (adresse_console, mot_de_passe), null hors
+     * du contexte plateforme.
      */
     public function plateforme() {
         return $this->plateforme;
