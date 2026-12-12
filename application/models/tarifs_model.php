@@ -226,7 +226,8 @@ class Tarifs_model extends Common_Model {
      * Retourne les champs avec les noms attendus par paiements_en_ligne/cotisation :
      *   id, libelle, annee, montant, compte_cotisation_id, section_id, actif
      *
-     * Filtrage : is_cotisation=1, date <= aujourd'hui.
+     * Filtrage : is_cotisation=1, et pour chaque produit le seul tarif en
+     * vigueur (voir current_tarif_condition()).
      *
      * INNER JOIN sur produits : `tarifs.produit_id` est NOT NULL depuis la
      * migration 148 et les colonnes produit historiques ont été supprimées de
@@ -247,15 +248,34 @@ class Tarifs_model extends Common_Model {
                 JOIN produits ON produits.id = tarifs.produit_id
                 WHERE produits.club = $cid
                   AND produits.is_cotisation = 1
-                  AND tarifs.date <= $today
+                  AND " . $this->current_tarif_condition($today) . "
                 ORDER BY tarifs.date DESC, libelle ASC";
         return $this->db->query($sql)->result_array();
     }
 
     /**
+     * Condition SQL : la ligne `tarifs` est le tarif en vigueur de son produit,
+     * c'est-à-dire le plus récent dont la date est atteinte (la ligne suivante
+     * clôt la précédente, migration 150). À date égale, le dernier créé.
+     *
+     * @param string $today date du jour, déjà échappée
+     * @return string
+     */
+    private function current_tarif_condition($today) {
+        return "tarifs.date <= $today
+                  AND NOT EXISTS (
+                      SELECT 1 FROM tarifs AS suivant
+                      WHERE suivant.produit_id = tarifs.produit_id
+                        AND suivant.date <= $today
+                        AND (suivant.date > tarifs.date
+                             OR (suivant.date = tarifs.date AND suivant.id > tarifs.id)))";
+    }
+
+    /**
      * Retourne un tarif de cotisation par son id.
      *
-     * Vérifie que le tarif est bien marqué is_cotisation=1 et est valide (date).
+     * Vérifie que le tarif est bien marqué is_cotisation=1 et qu'il est le
+     * tarif en vigueur de son produit (un ancien tarif est refusé).
      * Retourne les mêmes alias que get_cotisation_products_for_section().
      * Retourne false si introuvable ou non valide.
      */
@@ -273,7 +293,7 @@ class Tarifs_model extends Common_Model {
                 JOIN produits ON produits.id = tarifs.produit_id
                 WHERE tarifs.id = $id
                   AND produits.is_cotisation = 1
-                  AND tarifs.date <= $today";
+                  AND " . $this->current_tarif_condition($today);
         $row = $this->db->query($sql)->row_array();
         return $row ? $row : false;
     }

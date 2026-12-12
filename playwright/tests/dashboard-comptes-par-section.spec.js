@@ -145,6 +145,67 @@ test.describe('Espace personnel - comptes par section', () => {
 
     /**
      * @feature Tableau de bord
+     * Scénario: Payer sa cotisation proposée par une autre section que la section active
+     *   Étant donné un membre des sections Planeur et Général
+     *   Et une cotisation proposée par la section Général
+     *   Et un membre qui n'a pas encore payé sa cotisation de l'année à venir
+     *   Et qui est connecté dans la section Planeur
+     *   Quand il ouvre son espace personnel
+     *   Alors on lui propose de payer sa cotisation dans la section Général
+     *   Quand il choisit de la payer
+     *   Alors la page de paiement lui propose la cotisation de la section Général
+     *   Et la section active est devenue Général
+     */
+    test('cotisation card of a non active section opens the cotisation payment', async ({ page }) => {
+        const db = await mysql.createConnection(DB_CONFIG);
+        const club = SECTIONS['Général'];
+        const now = new Date();
+        const targetYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+        const today = now.toISOString().slice(0, 10);
+        const label = 'Cotisation playwright tableau de bord';
+        let produitId = null;
+        let tarifId = null;
+        let savedLicences = [];
+        try {
+            // Cotisation de l'année cible déjà payée : mise de côté, restaurée à la fin
+            [savedLicences] = await db.query(
+                "SELECT * FROM licences WHERE pilote = 'asterix' AND year = ? AND type = 0", [targetYear]);
+            await db.query("DELETE FROM licences WHERE pilote = 'asterix' AND year = ? AND type = 0", [targetYear]);
+
+            const compte = await compteProduit(db, club);
+            const [p] = await db.query(
+                `INSERT INTO produits (reference, description, compte, club, is_cotisation, nb_personnes_max, public,
+                    created_by, created_at, updated_by, updated_at)
+                 VALUES ('pw_cotis_dashboard', ?, ?, ?, 1, 1, 1, 'testadmin', NOW(), 'testadmin', NOW())`,
+                [label, compte.id, club]);
+            produitId = p.insertId;
+            const [t] = await db.query(
+                `INSERT INTO tarifs (produit_id, date, prix, nb_tickets, created_by, created_at, updated_by, updated_at)
+                 VALUES (?, ?, 12.34, 0, 'testadmin', NOW(), 'testadmin', NOW())`, [produitId, today]);
+            tarifId = t.insertId;
+
+            await login(page, 'asterix', SECTIONS.Planeur);
+            await openPersonalSpace(page);
+            const cotisationCard = card(page, 'Prendre ma cotisation').filter({ hasText: 'Général' });
+            await expect(cotisationCard).toHaveCount(1);
+            await cotisationCard.getByRole('link').click();
+            await page.waitForLoadState('domcontentloaded');
+
+            expect(page.url()).toContain('paiements_en_ligne/cotisation');
+            expect(await activeSection(page)).toBe(String(club));
+            await expect(page.locator('body')).toContainText(label);
+        } finally {
+            if (tarifId) await db.query('DELETE FROM tarifs WHERE id = ?', [tarifId]);
+            if (produitId) await db.query('DELETE FROM produits WHERE id = ?', [produitId]);
+            for (const row of savedLicences) {
+                await db.query('INSERT INTO licences SET ?', [row]);
+            }
+            await db.end();
+        }
+    });
+
+    /**
+     * @feature Tableau de bord
      * Scénario: Un simple membre ne voit pas de liens vers les comptes d'en face
      *   Étant donné un membre sans responsabilité de trésorier
      *   Et une opération sur son compte Général

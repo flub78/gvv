@@ -2606,6 +2606,7 @@ class Compta extends Gvv_Controller {
             'compte'         => 'compta/mon_compte',
             'approvisionner' => 'paiements_en_ligne/demande',
             'bar'            => 'paiements_en_ligne/bar_debit_solde',
+            'cotisation'     => 'paiements_en_ligne/cotisation',
         );
         $section_id = (int) $section_id;
         $mlogin = $this->dx_auth->get_username();
