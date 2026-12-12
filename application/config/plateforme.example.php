@@ -28,8 +28,4 @@ return array(
     // Empreinte du mot de passe de l'opérateur. Ne pas l'écrire à la main :
     // elle est définie par une commande exécutée sur le serveur.
     'mot_de_passe' => '',
-
-    // Création des bases des clubs : 'mysql' (compte de provisionnement) ou
-    // 'manuel' (l'opérateur crée la base dans son panneau). Vide : à définir.
-    'provisionneur' => array(),
 );

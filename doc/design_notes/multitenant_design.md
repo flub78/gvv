@@ -28,7 +28,7 @@ Limite assumée : tous les clubs tournent sous un même utilisateur système, ce
 | **Registre des clubs** | Lecture et écriture des fichiers qui décrivent les clubs. Seuls la console et la ligne de commande y écrivent. |
 | **Console opérateur** | Gestion des clubs et carte des migrations. Elle n'est disponible que dans le contexte plateforme. |
 | **Orchestrateur multi-clubs** | Exécute une opération (migration, tâche planifiée, sauvegarde) pour un club ou pour tous, à raison d'un processus par club, et produit un compte rendu par club. |
-| **Provisionneur** | Crée et supprime la base et l'utilisateur MySQL d'un club. Une implémentation par type de serveur (§8). |
+| **Vérification de la base** | Contrôle la base fournie par l'opérateur pour un nouveau club : accessible, vide et réservée à ce club (§8). |
 
 ## 3. Organisation des données
 
@@ -37,7 +37,7 @@ Limite assumée : tous les clubs tournent sous un même utilisateur système, ce
 <racine de données>/            hors racine web
 ├── plateforme/
 │   ├── plateforme.php          authentification opérateur, adresse de la console,
-│   │                           provisionneur et son secret, destination des sauvegardes
+│   │                           destination des sauvegardes
 │   ├── adresses.php            index adresse → club, régénéré par le registre
 │   ├── historique/<club>/      comptes rendus des migrations
 │   ├── sessions/               sessions de la console
@@ -127,17 +127,19 @@ Situation actuelle, gains de sécurité, arborescence cible, mécanisme, exemple
 * **Requêtes forgées.** Toute action qui modifie un état (ajout, retrait, migration, changement d'adresse) est faite en POST, avec un jeton lié à la session. Les actions irréversibles demandent en plus une confirmation explicite (EF20).
 * **Journal.** Les connexions, les échecs et chaque action de l'opérateur (date, adresse IP, action, club concerné, résultat) sont écrits dans `plateforme/logs/`. La console les affiche.
 
-Limite : tous les clubs tournent sous le même utilisateur PHP (§1). Une exécution de code arbitraire dans un club permettrait de lire `plateforme.php`, donc l'empreinte et le secret du provisionneur. La barrière du serveur web, qui ne dépend pas de PHP, garde alors son effet sur l'accès à la console. Un second facteur (TOTP) n'apporterait rien contre ce scénario, puisque son secret serait dans le même fichier. Il est reporté à l'auto-inscription.
+Limite : tous les clubs tournent sous le même utilisateur PHP (§1). Une exécution de code arbitraire dans un club permettrait de lire `plateforme.php`, donc l'empreinte du mot de passe. La barrière du serveur web, qui ne dépend pas de PHP, garde alors son effet sur l'accès à la console. Un second facteur (TOTP) n'apporterait rien contre ce scénario, puisque son secret serait dans le même fichier. Il est reporté à l'auto-inscription.
 
-## 8. Provisionnement
+## 8. Ajout et retrait d'un club
 
-Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe trois implémentations :
+GVV ne crée ni ne supprime les bases de données. L'opérateur crée la base d'un club et son utilisateur avec les outils de son serveur : le panneau d'hébergement (Hestia, la référence), ou MySQL / MariaDB à la main. Il indique leurs accès à l'ajout du club. La plateforme ne détient ainsi aucun secret capable de créer ou de supprimer des bases, et le panneau reste maître de ce qui existe sur le serveur (quotas, sauvegardes, suppression).
 
-| Implémentation | Usage | Secret détenu |
-|---|---|---|
-| **Hestia** | Appels à l'API Hestia (`v-add-database`, `v-delete-database`) avec une clé limitée à ces commandes | Clé API |
-| **MySQL** | Serveur sans panneau : compte MySQL de provisionnement créé une fois par root | Mot de passe du compte de provisionnement |
-| **Manuelle** | L'opérateur crée la base dans son panneau et saisit les identifiants | Aucun |
+**Base fournie.** Avant tout usage, la base est vérifiée, quelle que soit la façon dont elle a été créée :
+
+* la connexion fonctionne avec les accès indiqués ;
+* son utilisateur ne voit aucune autre base : une base partagée avec un autre club, ou un compte trop puissant, romprait l'isolation (§5) ;
+* elle est vide : le schéma initial n'écrase rien.
+
+**Ajout d'un club (EF19).**
 
 ![Ajout d'un club](diagrams/multitenant_ajout_club.png)
 
@@ -146,6 +148,7 @@ Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe 
 * **Base initiale.** Comme l'installeur, la création charge le schéma initial (`install/gvv_init.sql`), tenu au niveau des migrations du code par un test. Si son niveau n'est pas celui que le code attend, la création est refusée : un club ne démarre jamais sur une base à migrer.
 * **Premier administrateur.** Comme dans l'installeur, l'opérateur saisit son identifiant, son email et son mot de passe, et les lui transmet. Aucun compte n'est attribué à la première personne qui se connecte : entre l'ouverture de l'adresse et cette connexion, n'importe qui pourrait prendre le club.
 * **Configuration et clés.** Le répertoire de configuration du club ne reçoit que ce qui lui est propre : son identité (sigle, nom) et ses clés, générées (§5). Le reste vient des fichiers communs, comme pour tout club hébergé : une copie complète des modèles figerait chaque club sur les valeurs du jour de sa création. La clé de sauvegarde est affichée une fois à l'opérateur (§10).
+* **Échec en cours d'ajout.** Ce qui a été créé est défait : tables chargées dans la base fournie, qui redevient vide, et répertoire du club. Rien n'est déclaré ; l'opérateur peut recommencer avec la même base.
 
 **Retrait d'un club (EF20, EF31).**
 
@@ -156,7 +159,7 @@ Le provisionneur crée et supprime une base et son utilisateur MySQL. Il existe 
    * sa clé de sauvegarde ;
    * le niveau de version de GVV et de sa base, pour installer une version compatible ;
    * une procédure de déchiffrement avec des outils standard (`openssl`) : déchiffrement des sauvegardes, puis des secrets chiffrés en base avec les clés de données.
-4. Sur confirmation explicite de l'opérateur : suppression de la base, des fichiers et du dossier hors site.
+4. Sur confirmation explicite de l'opérateur : suppression des fichiers et du dossier hors site. GVV indique à l'opérateur la base et l'utilisateur à supprimer avec les outils de son serveur.
 
 ## 9. Migrations multi-clubs
 
@@ -199,14 +202,14 @@ Le club d'origine n'a ensuite aucun statut particulier : c'est un club hébergé
 | Plusieurs adresses vers le même code | Alias du domaine web de la plateforme | `server_name` multiples du vhost |
 | Certificats | Let's Encrypt par adresse, via Hestia | certbot par adresse |
 | Restriction facultative de l'adresse de la console (§7) | Domaine web distinct avec modèle nginx personnalisé (`allow`/`deny` ou `auth_basic`) | Bloc `server` dédié avec `allow`/`deny` ou `auth_basic` |
-| Création des bases | Provisionneur Hestia ou manuel | Provisionneur MySQL ou manuel |
+| Base et utilisateur de chaque club | Créés et supprimés dans le panneau (Bases de données) | Créés et supprimés à la main, avec un compte d'administration MySQL / MariaDB |
 | Tâches planifiées | Cron du compte Hestia | Cron de l'utilisateur du service |
 
 Un certificat commun à plusieurs alias ne se renouvelle pas si le DNS de l'un d'eux est faux. Cette contrainte est acceptable tant que l'opérateur maîtrise tous les DNS. Un certificat wildcard, validé par DNS-01, deviendra nécessaire avec l'auto-inscription.
 
 ## 13. Préparation de l'auto-inscription
 
-Le formulaire public d'inscription n'aura jamais accès au provisionneur. Il déposera une demande dans le répertoire de la plateforme. Un traitement en ligne de commande, seul détenteur du secret de provisionnement, l'exécutera après confirmation du paiement, en suivant la même séquence que l'ajout par l'opérateur.
+L'auto-inscription demandera de créer les bases sans l'opérateur : un provisionneur (API Hestia, ou compte MySQL limité) s'ajoutera alors avant la vérification de la base, dans la même séquence que l'ajout par l'opérateur. Le formulaire public d'inscription n'y aura jamais accès. Il déposera une demande dans le répertoire de la plateforme. Un traitement en ligne de commande, seul détenteur du secret de provisionnement, l'exécutera après confirmation du paiement.
 
 ## 14. Opérations serveur
 

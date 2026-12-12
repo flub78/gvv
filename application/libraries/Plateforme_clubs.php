@@ -23,8 +23,8 @@
  *  - <data_root>/plateforme/adresses.php : index adresse → club, régénéré à
  *    partir des déclarations, lu par include à chaque requête ;
  *  - <data_root>/plateforme/plateforme.php : réglages de la plateforme
- *    (adresse de la console, empreinte du mot de passe de l'opérateur,
- *    provisionneur), lus quand une adresse n'est celle d'aucun club et par
+ *    (adresse de la console, empreinte du mot de passe de l'opérateur),
+ *    lus quand une adresse n'est celle d'aucun club et par
  *    les commandes de la plateforme.
  *
  * Chargeable avant CodeIgniter. Voir club_plateforme.example.php.
@@ -43,9 +43,6 @@ class Plateforme_clubs {
      * ses commandes (php index.php plateforme …).
      */
     const CLUBS_RESERVES = array('plateforme');
-
-    /** Provisionneurs connus (conception §8) */
-    const PROVISIONNEURS = array('mysql', 'manuel');
 
     /**
      * Vrai si un identifiant peut désigner un club : format de Gvv_storage,
@@ -226,7 +223,7 @@ class Plateforme_clubs {
      * Lit et valide les réglages de la plateforme.
      *
      * @return array|null adresse_console, mot_de_passe (empreinte, '' si non
-     *         défini), provisionneur (tableau, vide si non défini) ; null si
+     *         défini) ; null si
      *         le fichier est absent : pas de console sur cette installation
      * @throws RuntimeException fichier invalide
      */
@@ -246,7 +243,6 @@ class Plateforme_clubs {
         return array(
             'adresse_console' => $p['adresse_console'],
             'mot_de_passe' => isset($p['mot_de_passe']) ? $p['mot_de_passe'] : '',
-            'provisionneur' => isset($p['provisionneur']) ? $p['provisionneur'] : array(),
         );
     }
 
@@ -307,14 +303,6 @@ class Plateforme_clubs {
         if (isset($p['mot_de_passe']) && (!is_string($p['mot_de_passe'])
             || ($p['mot_de_passe'] !== '' && password_get_info($p['mot_de_passe'])['algo'] === null))) {
             $e[] = 'mot_de_passe doit être une empreinte produite par php index.php plateforme mot_de_passe';
-        }
-        if (isset($p['provisionneur'])) {
-            if (!is_array($p['provisionneur'])) {
-                $e[] = 'provisionneur doit être un tableau';
-            } elseif ($p['provisionneur'] && (!isset($p['provisionneur']['type'])
-                || !in_array($p['provisionneur']['type'], self::PROVISIONNEURS, true))) {
-                $e[] = 'provisionneur.type doit valoir ' . implode(' ou ', self::PROVISIONNEURS);
-            }
         }
         return $e;
     }

@@ -103,8 +103,8 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
   * une action de la console ne peut être déclenchée que depuis la console elle-même, par l'opérateur connecté, et non par un lien ou une page tiers ;
   * les connexions, les échecs de connexion et les actions de l'opérateur sont enregistrés hors de la base des clubs et consultables par l'opérateur ;
   * l'accès à la console peut en outre être restreint par le serveur web (adresses réseau autorisées, authentification supplémentaire), indépendamment de GVV.
-* **EF19** : L'opérateur ajoute un club en indiquant ses adresses et son premier administrateur. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur.
-* **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète.
+* **EF19** : L'opérateur ajoute un club en indiquant ses adresses, son premier administrateur et l'accès à la base de données qu'il a créée pour lui. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur. Une base qui contient déjà des données, ou dont l'utilisateur a accès à d'autres bases, est refusée, avec la raison.
+* **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète. GVV indique alors à l'opérateur la base et l'utilisateur de base de données à supprimer.
 
 ### 6.5 Mises à jour et migrations de base
 
@@ -168,6 +168,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * La facturation de l'hébergement aux clubs et les quotas d'espace disque.
 * Le partage de données entre clubs (statistiques communes, annuaire).
 * L'auto-inscription des clubs (§10).
+* La création et la suppression des bases de données des clubs et de leurs utilisateurs : l'opérateur les fait avec les outils de son serveur (panneau d'hébergement, ou MySQL / MariaDB), quelle que soit la façon dont la base a été créée.
 
 ## 10. Évolution envisagée : auto-inscription
 
@@ -189,4 +190,5 @@ Aucune. Les questions précédentes sont tranchées :
 | Stockage hors web pour les instances indépendantes | Oui, par une opération serveur facultative. | EF38 à EF43 |
 | Restitution d'un club retiré | Remise des sauvegardes, y compris hors site, et de la clé de sauvegarde, suffisantes pour réinstaller une instance indépendante et déchiffrer les données hors de GVV. Le dossier hors site est ensuite supprimé sur confirmation. | EF20, EF31 |
 | Premier administrateur d'un nouveau club | Saisi par l'opérateur, comme dans l'installeur. | EF19 |
+| Création des bases des clubs | Hors de GVV : l'opérateur crée la base et son utilisateur avec les outils de son serveur, puis indique leurs accès à l'ajout du club. Elle devra être automatisée pour l'auto-inscription (§10). | EF19, EF20 |
 | Propriété des clés | Le club est propriétaire de ses clés. Celles qui chiffrent ses données voyagent dans ses sauvegardes ; la clé de sauvegarde reste hors des sauvegardes, consultable et téléchargeable par l'administrateur du club, qui ne peut pas la modifier. | EF36, EF44 |
