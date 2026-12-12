@@ -20,6 +20,7 @@ application/config/helloasso_crypto.php
 application/config/agenda_google.php
 application/config/paths.php
 application/config/schema_db.php
+application/config/club_test.php
 application/config/newsletter.php
 setenv.sh
 results/*

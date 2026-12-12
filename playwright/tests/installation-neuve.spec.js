@@ -71,13 +71,14 @@ function copierCode(destination) {
   }
 }
 
-/** Niveau de migration et nombre de tables de la base de travail */
+/** Niveau de migration, nombre de tables et comptes de la base de travail */
 function etatBase() {
   const code = 'mysqli_report(MYSQLI_REPORT_OFF); $p = include $argv[1];'
     + '$db = mysqli_connect($p["hostname"], $p["username"], $p["password"], $p["database"]);'
     + '$v = mysqli_fetch_row(mysqli_query($db, "SELECT MAX(version) FROM migrations"))[0];'
     + '$t = mysqli_fetch_row(mysqli_query($db, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()"))[0];'
-    + 'echo json_encode(array("niveau" => (int) $v, "tables" => (int) $t));';
+    + '$c = array_column(mysqli_fetch_all(mysqli_query($db, "SELECT username FROM users ORDER BY username")), 0);'
+    + 'echo json_encode(array("niveau" => (int) $v, "tables" => (int) $t, "comptes" => $c));';
   return JSON.parse(execFileSync(PHP, ['-r', code, PARAMETRES]).toString());
 }
 
@@ -123,6 +124,7 @@ test.describe('Installation neuve', () => {
    *   Et une base de données vide
    *   Quand l'administrateur du club suit l'assistant d'installation jusqu'au bout
    *   Alors la base est créée au niveau attendu par le code, sans migration à passer
+   *   Et le compte choisi par l'administrateur est le seul compte du club, aucun compte de test ne subsiste
    *   Et l'administrateur se connecte avec le compte qu'il a choisi
    *   Et son tableau de bord lui présente l'administration du club
    */
@@ -180,6 +182,7 @@ test.describe('Installation neuve', () => {
     const etat = etatBase();
     expect(etat.niveau).toBe(niveauDuCode());
     expect(etat.tables).toBeGreaterThan(22);
+    expect(etat.comptes).toEqual([ADMIN.username]);
 
     await page.goto(base + '/index.php/auth/login');
     await page.fill('[name="username"]', ADMIN.username);

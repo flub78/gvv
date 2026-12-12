@@ -29,6 +29,7 @@ if (!defined('BASEPATH'))
  */
 require_once APPPATH . 'libraries/Console_acces.php';
 require_once APPPATH . 'libraries/Registre_clubs.php';
+require_once APPPATH . 'libraries/Ajout_club.php';
 
 class Plateforme extends CI_Controller {
 
@@ -199,8 +200,9 @@ class Plateforme extends CI_Controller {
      *   club <id>
      *   club <id> desactiver | activer
      *   club <id> adresses <adresse principale> [<adresse secondaire> …]
+     *   club <id> ajouter
      * Chaque modification régénère l'index des adresses et est inscrite au
-     * journal.
+     * journal. L'ajout demande ses valeurs une à une (voir saisie_ajout()).
      */
     public function club($club = '', $action = '') {
         if (!$this->input->is_cli_request()) {
@@ -232,6 +234,17 @@ class Plateforme extends CI_Controller {
                     $change = true;
                     $message = 'plateforme_cli_club_adresses';
                     break;
+                case 'ajouter':
+                    $this->config->load('migration', true);
+                    $this->config->load('dx_auth', true);
+                    $ajout = new Ajout_club(Contexte_club::actuel()->data_root(),
+                        Gvv_storage::racine_code() . '/install/gvv_init.sql',
+                        $this->config->item('migration_version', 'migration'),
+                        (string) $this->config->item('DX_salt', 'dx_auth'));
+                    $declaration = $ajout->ajouter($club, $this->saisie_ajout());
+                    $this->acces->journaliser('cli', 'club_ajouter', 'reussie', $club);
+                    echo sprintf($this->lang->line('plateforme_cli_club_ajoute'), $club, $declaration['adresse_principale']) . "\n";
+                    return;
                 default:
                     $this->echec_commande($this->lang->line('plateforme_cli_club_usage'));
                     return;
@@ -240,13 +253,73 @@ class Plateforme extends CI_Controller {
             if ($action !== '') {
                 $this->acces->journaliser('cli', 'club_' . $action, 'refusee', $club);
             }
-            $this->echec_commande(sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage()));
+            $this->echec_commande(sprintf($this->lang->line($action === 'ajouter' ? 'plateforme_cli_ajout_refus' : 'plateforme_cli_club_refus'),
+                $e->getMessage()));
             return;
         }
         if ($change) {
             $this->acces->journaliser('cli', 'club_' . $action, 'reussie', $club);
         }
         echo sprintf($this->lang->line($message), $club) . "\n";
+    }
+
+    /**
+     * Valeurs d'un nouveau club, demandées une à une au terminal, ou lues
+     * ligne par ligne sur l'entrée standard dans le même ordre. Les mots de
+     * passe ne s'affichent pas et ne passent jamais sur la ligne de commande.
+     */
+    private function saisie_ajout() {
+        $terminal = stream_isatty(STDIN);
+        $d = array(
+            'adresse_principale' => $this->lire_ligne('plateforme_cli_ajout_adresse'),
+            'adresses_secondaires' => preg_split('/[\s,]+/', $this->lire_ligne('plateforme_cli_ajout_secondaires'), -1, PREG_SPLIT_NO_EMPTY),
+            'sigle' => $this->lire_ligne('plateforme_cli_ajout_sigle'),
+            'nom' => $this->lire_ligne('plateforme_cli_ajout_nom'),
+            'base' => array(
+                'hostname' => $this->lire_ligne('plateforme_cli_ajout_serveur') ?: 'localhost',
+                'database' => $this->lire_ligne('plateforme_cli_ajout_base'),
+                'username' => $this->lire_ligne('plateforme_cli_ajout_utilisateur'),
+                'password' => $this->lire_secret('plateforme_cli_ajout_mdp_base'),
+            ),
+        );
+        $a = array(
+            'identifiant' => $this->lire_ligne('plateforme_cli_ajout_admin'),
+            'email' => $this->lire_ligne('plateforme_cli_ajout_admin_email'),
+            'mot_de_passe' => $this->lire_secret('plateforme_cli_ajout_admin_mdp'),
+        );
+        if ($terminal && $a['mot_de_passe'] !== $this->lire_secret('plateforme_cli_mdp_confirmation')) {
+            $this->echec_commande($this->lang->line('plateforme_cli_ajout_mdp_differents'));
+        }
+        $d['administrateur'] = $a;
+        return $d;
+    }
+
+    /**
+     * Ligne saisie, avec une invite au terminal.
+     */
+    private function lire_ligne($invite) {
+        if (stream_isatty(STDIN)) {
+            fwrite(STDOUT, $this->lang->line($invite) . ' ');
+        }
+        $ligne = fgets(STDIN);
+        return $ligne === false ? '' : trim($ligne);
+    }
+
+    /**
+     * Secret lu sans écho au terminal, ou sur l'entrée standard quand elle
+     * n'est pas un terminal.
+     */
+    private function lire_secret($invite) {
+        if (!stream_isatty(STDIN)) {
+            $ligne = fgets(STDIN);
+            return $ligne === false ? '' : rtrim($ligne, "\r\n");
+        }
+        fwrite(STDOUT, $this->lang->line($invite) . ' ');
+        system('stty -echo');
+        $ligne = fgets(STDIN);
+        system('stty echo');
+        fwrite(STDOUT, "\n");
+        return $ligne === false ? '' : rtrim($ligne, "\r\n");
     }
 
     private function afficher_club($club, array $d) {
@@ -286,19 +359,10 @@ class Plateforme extends CI_Controller {
      */
     private function lire_mot_de_passe() {
         if (!stream_isatty(STDIN)) {
-            $ligne = fgets(STDIN);
-            return $ligne === false ? '' : rtrim($ligne, "\r\n");
+            return $this->lire_secret('plateforme_cli_mdp_saisie');
         }
-        $saisies = array();
-        foreach (array('plateforme_cli_mdp_saisie', 'plateforme_cli_mdp_confirmation') as $invite) {
-            fwrite(STDOUT, $this->lang->line($invite) . ' ');
-            system('stty -echo');
-            $ligne = fgets(STDIN);
-            system('stty echo');
-            fwrite(STDOUT, "\n");
-            $saisies[] = $ligne === false ? '' : rtrim($ligne, "\r\n");
-        }
-        return $saisies[0] === $saisies[1] ? $saisies[0] : null;
+        $premiere = $this->lire_secret('plateforme_cli_mdp_saisie');
+        return $premiere === $this->lire_secret('plateforme_cli_mdp_confirmation') ? $premiere : null;
     }
 
     private function echec_commande($message) {

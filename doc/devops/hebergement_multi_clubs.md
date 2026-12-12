@@ -33,20 +33,26 @@ Avec `'club' => '<club>'`, l'installation redevient une instance à un seul club
 
 Droits : répertoires `2770` et fichiers `0640` ou `0660`, groupe du serveur web. `club_plateforme.php` contient le mot de passe de la base du club.
 
-## 2. Déclarer un club
+## 2. Ajouter un club
 
-1. **Base et utilisateur MySQL**, avec des droits sur cette base seulement :
-   ```sql
-   CREATE DATABASE gvv_monclub CHARACTER SET utf8 COLLATE utf8_general_ci;
-   CREATE USER 'gvv_monclub'@'localhost' IDENTIFIED BY '<mot de passe>';
-   GRANT ALL PRIVILEGES ON gvv_monclub.* TO 'gvv_monclub'@'localhost';
+1. **Base et utilisateur**, créés vides pour le club, avec des droits sur cette base seulement. GVV ne crée ni ne supprime les bases :
+   * sous Hestia : onglet Bases de données du compte d'hébergement ;
+   * sur un serveur sans panneau, avec un compte d'administration MySQL / MariaDB :
+     ```sql
+     CREATE DATABASE gvv_monclub CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+     CREATE USER 'gvv_monclub'@'localhost' IDENTIFIED BY '<mot de passe>';
+     GRANT ALL PRIVILEGES ON gvv_monclub.* TO 'gvv_monclub'@'localhost';
+     ```
+2. **Adresse** : ajouter le nom d'hôte au serveur web (alias du domaine sous Hestia, `ServerAlias` du vhost, ou `server_name` pour nginx) et au DNS, puis recharger le serveur web.
+3. **Ajout**, sans `GVV_TENANT`, une fois `plateforme/plateforme.php` créé :
+   ```bash
+   php index.php plateforme club monclub ajouter
    ```
-2. **Déclaration** : copier `application/config/club_plateforme.example.php` en `/var/lib/gvv/clubs/monclub/club_plateforme.php`, puis le remplir (adresse principale, base, clé de session). Droits `0640`, groupe du serveur web.
-3. **Adresse** : ajouter le nom d'hôte au serveur web (`ServerAlias` du vhost, ou `server_name` pour nginx) et au DNS, puis recharger le serveur web.
-4. **Index des adresses** : voir §3.
-5. **Schéma de la base** : charger `install/gvv_init.sql` dans la base du club avec son utilisateur. Se connecter ensuite au club comme administrateur et migrer la base au dernier niveau depuis la page Migration. `gvv_init.sql` crée les comptes de test : supprimez-les ou changez leur mot de passe avant d'ouvrir le club.
-6. **Clés du club** (facultatif) : la clé de chiffrement HelloAsso (`helloasso_crypto.php`) et celle de l'agenda Google (`agenda_google.php`) se rangent dans `clubs/<club>/config/`. Elles sont propres au club, et il n'y a pas de repli sur `application/config/`.
-7. **Comptes d'envoi** : l'administrateur du club règle son compte d'envoi d'e-mails (utilisateur et mot de passe SMTP) et de SMS (clé et expéditeur Brevo) dans l'onglet Messagerie de la page Configuration. Ces identifiants ne sont jamais pris dans les fichiers communs : un club qui ne les a pas réglés n'envoie pas. Des clubs d'accord pour partager un compte y saisissent chacun les mêmes identifiants. Le reste des réglages d'envoi (serveur, port…) peut rester commun.
+   La commande demande l'adresse principale, les adresses secondaires, le sigle et le nom du club, l'accès à sa base, puis l'identifiant, l'email et le mot de passe du premier administrateur ; les mots de passe ne s'affichent pas. Elle refuse, sans rien écrire, un identifiant ou une adresse déjà pris, un schéma initial qui n'est pas au niveau du code, et une base inaccessible, non vide ou dont l'utilisateur voit d'autres bases. Sinon elle charge `install/gvv_init.sql`, retire les comptes de test, crée le premier administrateur, écrit dans `clubs/monclub/config/` l'identité du club et ses clés de chiffrement (HelloAsso, agenda Google), puis déclare le club et régénère l'index des adresses. Si une étape échoue, tout est défait : la base redevient vide et l'ajout peut être relancé. L'ajout est inscrit dans `plateforme/logs/console.log`.
+4. **Premier administrateur** : lui transmettre son identifiant et son mot de passe.
+5. **Comptes d'envoi** : l'administrateur du club règle son compte d'envoi d'e-mails (utilisateur et mot de passe SMTP) et de SMS (clé et expéditeur Brevo) dans l'onglet Messagerie de la page Configuration. Ces identifiants ne sont jamais pris dans les fichiers communs : un club qui ne les a pas réglés n'envoie pas. Des clubs d'accord pour partager un compte y saisissent chacun les mêmes identifiants. Le reste des réglages d'envoi (serveur, port…) peut rester commun.
+
+Un club peut encore être déclaré à la main : copier `application/config/club_plateforme.example.php` en `clubs/<club>/club_plateforme.php` (droits `0640`, groupe du serveur web), le remplir, puis régénérer l'index (§3). Le schéma, les comptes et les clés sont alors à préparer soi-même.
 
 L'assistant d'installation web est désactivé dès que `paths.php` existe.
 
