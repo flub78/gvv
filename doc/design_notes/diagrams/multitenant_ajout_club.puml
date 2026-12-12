@@ -10,10 +10,10 @@ op -> infra : crée la base et son utilisateur
 op -> console : identifiant, adresses, accès à la base,\npremier administrateur\n(identifiant, email, mot de passe)
 console -> reg : vérifie identifiant\net adresses libres
 console -> db : vérifie la base : connexion,\naucune autre base visible, vide
-console -> reg : crée clubs/<club>/ (statut « en préparation ») :\nclub_plateforme.php, configuration propre au club\n(identité), clés de session, de sauvegarde et de données
+console -> reg : crée clubs/<club>/ : configuration propre\nau club (identité), clés de sauvegarde et de données
 console -> db : schéma initial
 console -> db : vérifie le niveau\n(refus s'il n'est pas celui du code)
-console -> db : premier administrateur
-console -> reg : statut « actif »
+console -> db : retire les comptes de test,\ncrée le premier administrateur
+console -> reg : déclaration active (accès à la base,\nclé de session), index des adresses
 console --> op : club accessible ; clé de sauvegarde\naffichée une fois ; reste à faire :\nDNS / certificat si non automatisés
 @enduml

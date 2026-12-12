@@ -848,6 +848,21 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 - Échec à une étape : tout ce qui a été créé est défait (tables chargées, la base fournie redevenant vide ; répertoire du club), et rien n'est déclaré ; l'opérateur peut recommencer avec la même base.
 - Console et `php index.php plateforme club <id> ajouter …`.
 
+**Résultat (2026-12-12).**
+- Bibliothèque `Ajout_club`, chargeable avant CodeIgniter : `erreurs()` contrôle toute la saisie sans rien écrire ni se connecter (identifiant et répertoire libres, adresses libres et distinctes de celle de la console, sigle et nom, accès à la base, premier administrateur, schéma initial au niveau du code) ; `ajouter()` vérifie la base (`Base_club`), puis crée le répertoire du club et sa configuration propre (`club.php`, `helloasso_crypto.php`, `agenda_google.php`), charge le schéma, contrôle le niveau de la base chargée, retire tous les comptes du schéma initial, crée le premier administrateur et déclare le club en dernier (`Registre_clubs::ecrire()`, index compris). Un échec défait le répertoire et vide la base.
+- Niveau de migration et sel des mots de passe passés par le contrôleur, depuis la configuration commune lue par CodeIgniter : aucune bibliothèque ne désigne un fichier de configuration par son chemin.
+- Bibliothèques partagées avec l'assistant d'installation : `Schema_initial` (niveau d'un fichier, chargement, vidage d'une base) et `Premier_administrateur` (contrôle de la saisie, empreinte compatible DX_Auth, retrait des comptes, création avec le rôle administrateur du club dans chaque section). L'assistant reçoit au passage ce rôle par section pour son administrateur ; sur une base vide, il retire désormais tous les comptes du schéma initial (testca, testbureau et testtresorier restaient, avec un mot de passe connu), et n'avertit plus des comptes de test qu'avec la base de test ou une base conservée. `Secret_box::contenu_fichier_cle()` fournit le fichier de clé de l'agenda.
+- Ligne de commande : `php index.php plateforme club <id> ajouter` demande les valeurs une à une (mots de passe sans écho, mot de passe de l'administrateur confirmé), ou les lit ligne par ligne hors d'un terminal ; refus et ajouts inscrits au journal de la console. Libellés en français, anglais et néerlandais. L'écran de la console vient à l'étape 7.
+- Guide d'exploitation (`hebergement_multi_clubs.md` §2) réécrit autour de la commande ; diagramme de l'ajout d'un club : déclaration écrite en dernier, sans statut intermédiaire.
+- Base de test de l'ajout : `application/config/club_test.php` (modèle `club_test.example.php`, non suivi par git) décrit une base vide et une adresse de test servie par le site des clubs, préparées une fois à la main.
+- Tests :
+  - 5 tests PHPUnit (`AjoutClubTest`) : saisie complète acceptée ; adresse d'un autre club refusée sans rien écrire ; club déjà déclaré ou répertoire orphelin refusés ; erreurs de saisie signalées ensemble ; schéma initial en retard refusé ;
+  - 2 tests PHPUnit (`PremierAdministrateurTest`) : contrôle de la saisie ; empreinte salée, vérifiable, sans le mot de passe en clair ;
+  - 3 tests MySQL (`AjoutClubMysqlTest`) : la base d'un club en service est refusée ; avec la base de test, un club ajouté n'a que son administrateur, au bon niveau, avec son identité et ses clés, et un ajout interrompu ne laisse ni déclaration, ni répertoire, ni table ;
+  - 1 test Playwright (`multi-clubs-ajout.spec.js`) : le premier administrateur d'un club ajouté se connecte à son adresse et voit le nom du club, un compte de test du schéma initial non ; le club est retiré à la fin ;
+  - `installation-neuve.spec.js` vert avec l'assistant réécrit, et complété : après l'installation, le compte choisi est le seul de la base.
+- Suites PHPUnit complètes vertes en hébergement commun : 2 612 tests. Les tests qui demandent la base de test sont ignorés tant qu'elle n'est pas préparée.
+
 #### Étape 6 — Retrait d'un club (1 j)
 
 - Désactivation, sauvegarde complète de la base et des fichiers dans le contexte du club.
@@ -969,7 +984,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 2 — accès à la console (2026-12-11)
 - [x] Étape 3 — registre des clubs (2026-12-11)
 - [x] Étape 4 — base fournie par l'opérateur : vérification (2026-12-12)
-- [ ] Étape 5 — ajout d'un club
+- [x] Étape 5 — ajout d'un club, en ligne de commande (2026-12-12)
 - [ ] Étape 6 — retrait d'un club
 - [ ] Étape 7 — écrans de la console
 - [ ] Étape 8 — déploiement et documentation
