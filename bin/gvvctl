@@ -22,6 +22,7 @@ Commandes :
                                            remplace les adresses d'un club
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
+  info                                     installation, données et état de la plateforme
   help [<commande>]                        aide détaillée d'une commande
 
 Options :
@@ -109,6 +110,46 @@ déclarée par deux clubs : l'index précédent reste en place.
 EOF
 }
 
+aide_info() {
+    cat <<EOF
+Usage : $PROG info
+
+Affiche, sans rien modifier ni se connecter à une base :
+  - le code : répertoire d'installation, version (commit, branche, date),
+    niveau de schéma attendu, PHP utilisé ;
+  - les données : mode (historique, instance d'un club, hébergement commun),
+    racine des données et ses droits ;
+  - la plateforme : déclaration, adresse de la console, mot de passe défini
+    ou non, nombre de clubs par statut, état de l'index des adresses,
+    journal de la console.
+Chaque problème est marqué [!] avec la commande qui le corrige.
+
+Code de retour : 0 si rien n'est signalé, 1 sinon.
+EOF
+}
+
+# Libellé aligné en caractères (printf compte les octets des accents)
+info_ligne() {
+    local libelle=$1
+    printf "  %s%*s %s\n" "$libelle" $((28 - ${#libelle})) "" "$2"
+}
+
+info_code() {
+    local version migration
+    if git -C "$RACINE_CODE" rev-parse --git-dir >/dev/null 2>&1; then
+        version="$(git -C "$RACINE_CODE" log -1 --format='%h' 2>/dev/null) ($(git -C "$RACINE_CODE" branch --show-current 2>/dev/null)), $(git -C "$RACINE_CODE" log -1 --format=%cd --date=format:'%d/%m/%Y %H:%M' 2>/dev/null)"
+    else
+        version="$(sed -n "s/.*'commit'\] = '\(.*\)';/\1/p" application/config/version.php), $(sed -n "s/.*'commit_date'\] = '\(.*\)';/\1/p" application/config/version.php)"
+    fi
+    migration=$(sed -n "s/^\$config\['migration_version'\] *= *\([0-9]*\);.*/\1/p" application/config/migration.php)
+    echo "Code"
+    info_ligne "Répertoire d'installation" "$RACINE_CODE"
+    info_ligne "Version" "$version"
+    info_ligne "Schéma attendu" "migration $migration"
+    info_ligne "PHP" "$PHP ($("$PHP" -r 'echo PHP_VERSION;' 2>/dev/null || echo 'introuvable'))"
+    echo
+}
+
 aide_commande() {
     case "$1" in
         '')            aide_courte ;;
@@ -116,6 +157,7 @@ aide_commande() {
         clubs)         aide_clubs ;;
         mot-de-passe)  aide_mot_de_passe ;;
         index)         aide_index ;;
+        info)          aide_info ;;
         help|-h|--help) aide_courte ;;
         *)
             echo "$PROG : commande inconnue : $1" >&2
@@ -196,6 +238,11 @@ case "$commande" in
             esac
         done
         exec "$PHP" bin/gvv_index_adresses.php "$@"
+        ;;
+    info)
+        [ $# -eq 0 ] || usage_erreur "« info » ne prend pas d'argument."
+        info_code
+        exec "$PHP" bin/gvv_info_plateforme.php
         ;;
     *)
         usage_erreur "commande inconnue : $commande"

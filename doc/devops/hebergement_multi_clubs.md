@@ -6,7 +6,34 @@ Conception : [multitenant_design.md](../design_notes/multitenant_design.md) §3 
 
 Les commandes ci-dessous supposent la racine de données `/var/lib/gvv` et le code dans `/var/www/gvv`. Adaptez-les. En ligne de commande, utilisez le PHP de GVV (8.4).
 
-Les commandes de la plateforme passent par `bin/gvvctl`, lancé depuis la racine du code : `bin/gvvctl --help` les liste, `bin/gvvctl help <commande>` les détaille. Il choisit le PHP (`$GVV_PHP`, sinon `php8.4`, sinon `php`) et ignore `GVV_TENANT`, les commandes concernant la plateforme et non un club.
+## L'outil `gvvctl`
+
+Les commandes de la plateforme passent par `bin/gvvctl`, lancé depuis la racine du code. Il concerne la plateforme et non un club : il ignore `GVV_TENANT`. Il choisit le PHP (`$GVV_PHP`, sinon `php8.4`, sinon `php`).
+
+Son aide en ligne liste les commandes et détaille chacune d'elles :
+
+```bash
+bin/gvvctl --help          # liste des commandes
+bin/gvvctl help club       # détail d'une commande (ou : bin/gvvctl club --help)
+```
+
+```
+Commandes :
+  clubs                                    liste des clubs, statut et adresses
+  club <id>                                détail d'un club, sans secret
+  club <id> ajouter                        ajoute un club (saisie guidée)
+  club <id> desactiver                     désactive un club (ses adresses répondent 503)
+  club <id> activer                        réactive un club
+  club <id> adresses <principale> [<secondaire> …]
+                                           remplace les adresses d'un club
+  mot-de-passe                             définit le mot de passe de la console
+  index [--dry-run] [--root=<racine>]      régénère l'index des adresses
+  info                                     installation, données et état de la plateforme
+```
+
+`bin/gvvctl info` est le point de départ : il résume l'installation (répertoire du code, version, PHP, racine des données) et l'état de la plateforme (console, mot de passe, clubs, index des adresses). Chaque problème y est marqué `[!]` avec la commande qui le corrige ; la commande sort alors en erreur, ce qui permet de l'utiliser comme vérification dans un script.
+
+Une erreur d'usage (commande, action ou option inconnue) est refusée avec un message, sans rien lancer. Chaque modification est inscrite dans `plateforme/logs/console.log`.
 
 ---
 
