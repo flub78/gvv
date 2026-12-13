@@ -25,9 +25,7 @@ $lang['gvv_admin_menu_default'] = "Backup of default tables";
 $lang['gvv_admin_menu_lock'] = "Site locking";
 
 $lang['gvv_admin_menu_users'] = "Users";
-$lang['gvv_admin_menu_roles'] = "Roles";
 $lang['gvv_admin_menu_permissions'] = "Permissions";
-$lang['gvv_admin_menu_custom_permissions'] = "Custom Permissions";
 
 $lang['gvv_admin_menu_ut'] = "Unit tests";
 $lang['gvv_admin_menu_coverage'] = "Coverage";

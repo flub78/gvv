@@ -13,7 +13,7 @@
 class Parametres_store {
 
     /** Rang des profils : un profil a les droits de ceux de rang inférieur. */
-    const RANKS = array('ca' => 1, 'club-admin' => 2, 'dev' => 3);
+    const RANKS = array('ca' => 1, 'club-admin' => 2);
 
     /** Langues proposées pour les paramètres saisis par langue. */
     const LANGUAGES = array('french', 'english', 'dutch');
@@ -85,7 +85,7 @@ class Parametres_store {
     }
 
     /**
-     * Rang de l'utilisateur connecté : 0 (aucun accès), 1 (CA), 2 (club-admin), 3 (dev_user).
+     * Rang de l'utilisateur connecté : 0 (aucun accès), 1 (CA), 2 (administrateur du club).
      * Les profils se cumulent : on retient le plus élevé.
      */
     public function user_rank() {
@@ -104,9 +104,6 @@ class Parametres_store {
     private function _compute_rank() {
         if (!$this->CI->dx_auth->is_logged_in()) {
             return 0;
-        }
-        if (is_dev_user()) {
-            return self::RANKS['dev'];
         }
         if (has_global_role('club-admin')) {
             return self::RANKS['club-admin'];
@@ -559,12 +556,6 @@ class Parametres_store {
                     break;
                 case 'oaci':
                     if ($str !== '' && !preg_match('/^[A-Z0-9]{4}$/', $str)) return 'parametres_err_oaci';
-                    break;
-                case 'contains_current_user':
-                    // Ne pas se retirer soi-même un accès (PRD §8).
-                    $users = array_filter(array_map('trim', explode(',', $str)));
-                    $me = $this->CI->dx_auth->is_logged_in() ? $this->CI->dx_auth->get_username() : '';
-                    if ($me !== '' && !in_array($me, $users, TRUE)) return 'parametres_err_self_removal';
                     break;
                 case 'range':
                     list($min, $max) = array_map('intval', explode(',', $arg));

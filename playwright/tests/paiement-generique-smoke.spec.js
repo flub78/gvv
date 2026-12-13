@@ -16,7 +16,6 @@
 
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
-const { USE_NEW_AUTHORIZATION, SKIP_LEGACY_USERS_REASON } = require('./helpers/gvv-config');
 
 const FORM_URL         = '/index.php/paiements_en_ligne/paiement_generique';
 const SANDBOX_CHECK    = '/index.php/paiements_en_ligne/sandbox_available?club=4';
@@ -59,7 +58,6 @@ test.describe('Paiement générique — smoke tests', () => {
      *   Et, si HelloAsso est configuré, le montant, le motif et le compte de destination sont demandés
      */
     test('Trésorier accède au formulaire de paiement générique', async ({ page }) => {
-        test.skip(USE_NEW_AUTHORIZATION, SKIP_LEGACY_USERS_REASON);
         const lp = new LoginPage(page);
         await lp.open();
         await lp.login(TRESORIER.username, TRESORIER.password, TRESORIER.section);
@@ -91,7 +89,6 @@ test.describe('Paiement générique — smoke tests', () => {
      *   Et une erreur est visible
      */
     test('Soumission avec montant vide → erreur visible', async ({ page }) => {
-        test.skip(USE_NEW_AUTHORIZATION, SKIP_LEGACY_USERS_REASON);
         const lp = new LoginPage(page);
         await lp.open();
         await lp.login(TRESORIER.username, TRESORIER.password, TRESORIER.section);
@@ -126,7 +123,6 @@ test.describe('Paiement générique — smoke tests', () => {
      *   Alors la page affiche le QR code, le lien de paiement ou une erreur
      */
     test('[SKIP SI SANDBOX] Soumission valide → page QR affichée', async ({ page }) => {
-        test.skip(USE_NEW_AUTHORIZATION, SKIP_LEGACY_USERS_REASON);
 
         const resp = await page.request.get(SANDBOX_CHECK);
         if (resp.status() !== 200) {

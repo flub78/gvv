@@ -901,6 +901,18 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 
 Suites complètes dans les deux modes ; PRD, conception et guide d'exploitation à jour ; `/code-review`.
 
+#### Étape 11 — Administration et diagnostic d'un club sans statut de développeur (1,5 j)
+
+Décision (2026-12-13) : le statut de développeur (`dev_users`) n'apporte pas de sécurité, puisqu'un administrateur du club l'obtient en prenant la session d'un développeur (`login_as`), et il prive un club hébergé d'outils de diagnostic légitimes. Il est supprimé ; l'administrateur du club le remplace, en instance comme en hébergement commun (EF16 révisée). Branche `feature/multitenant-autorisations`, avec la fin de l'ancien système d'autorisation (`2025_authorization_refactoring_plan.md`, phase 14).
+
+- [x] Suppression de `dev_users` (réglage, paramètre, contrôle `is_dev_user()`) ; la section « Développement & Tests » du tableau de bord et le menu Dev sont réservés à l'administrateur du club : phpinfo, essais HelloAsso, email, SMS et rappel de réservation, prise de session d'un membre, vérifications de cohérence de la base, contrôle des soldes enregistrés, opérations one-shot (elles ne touchent que la base du club).
+- [x] Corrections des données du club (fusion et renommage de membres, réouverture d'exercice, dates de gel, suppression d'un briefing passager) : administrateur du club dans les deux modes.
+- [x] Outils qui agissent hors de la base du club, absents d'un club hébergé et réservés à l'administrateur en instance : génération et extraction de la base de test (écrivent dans le code commun), anonymisation de toute la base, couverture des tests, tableau de bord des tests, import OpenFlyers. Les contrôles sur un login écrit en dur disparaissent. `admin/spy` est supprimé.
+- [x] Prise de session d'un membre : carte de la section « Développement & Tests », ouverte à l'administrateur du club ; la session d'un autre administrateur du club ne peut pas être prise.
+- [x] Paramètres de niveau développeur : niveau administrateur du club ; l'onglet Système est donc visible dans un club hébergé. Réglages propres à chaque club, jamais hérités du fichier commun en hébergement commun : Google Agenda et Google Calendar (identifiants, secret, clé, jeton ; aucun club ne s'en sert aujourd'hui), secrets de déclenchement des tâches planifiées, SMS. L'heure des alarmes et le verrouillage du site restent hérités du fichier commun, qui en donne la valeur par défaut.
+- [x] Guide d'exploitation : aucun secret dans l'environnement PHP du serveur, que phpinfo montre à l'administrateur de chaque club.
+- [x] PRD (EF16), conception §7.
+
 ### 6.5 Validation et tests
 
 | Test | Ce qu'il établit |
@@ -1002,6 +1014,7 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [ ] Étape 8 — déploiement et documentation
 - [ ] Étape 9 — tests
 - [ ] Étape 10 — non-régression, documentation, revue
+- [x] Étape 11 — administration et diagnostic d'un club sans statut de développeur (2026-12-13)
 
 ### Lots suivants
 

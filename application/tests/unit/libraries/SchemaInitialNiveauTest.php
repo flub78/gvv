@@ -71,7 +71,7 @@ class SchemaInitialNiveauTest extends TestCase
     public function testInitialSchema_HasNoTestAccountNorMember()
     {
         $schema = file_get_contents(dirname(__DIR__, 4) . '/install/gvv_init.sql');
-        foreach (array('users', 'user_roles_per_section', 'user_profile', 'use_new_authorization', 'membres') as $table) {
+        foreach (array('users', 'user_roles_per_section', 'user_profile', 'membres') as $table) {
             $this->assertSame(0, preg_match_all("/^INSERT INTO `$table` /m", $schema),
                 "install/gvv_init.sql ne doit contenir aucune ligne dans $table");
         }

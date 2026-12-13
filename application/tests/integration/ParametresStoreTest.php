@@ -19,7 +19,7 @@ class ParametresStoreTest extends TransactionalTestCase
         'phpunit.email' => array('tab' => 'essai', 'store' => 'db', 'type' => 'email', 'label' => 'l',
             'read' => 'ca', 'write' => 'club-admin', 'required' => TRUE),
         'phpunit.systeme' => array('tab' => 'systeme', 'store' => 'db', 'type' => 'text', 'label' => 'l',
-            'read' => 'dev', 'write' => 'dev'),
+            'read' => 'club-admin', 'write' => 'club-admin'),
         'phpunit.secret' => array('tab' => 'essai', 'store' => 'db', 'type' => 'password', 'label' => 'l',
             'read' => 'club-admin', 'write' => 'club-admin', 'secret' => TRUE),
         'phpunit.mode' => array('tab' => 'essai', 'store' => 'db', 'type' => 'select', 'label' => 'l',
@@ -29,15 +29,13 @@ class ParametresStoreTest extends TransactionalTestCase
         'phpunit.defaut' => array('tab' => 'defaut', 'store' => 'db', 'type' => 'text', 'label' => 'l',
             'read' => 'ca', 'write' => 'club-admin', 'required' => TRUE, 'default' => 'mail'),
         'phpunit.cle_api' => array('tab' => 'systeme', 'store' => 'db', 'type' => 'password', 'label' => 'l',
-            'read' => 'dev', 'write' => 'dev', 'secret' => TRUE, 'encoding' => 'base64'),
-        'phpunit.devs' => array('tab' => 'systeme', 'store' => 'db', 'type' => 'text', 'label' => 'l',
-            'read' => 'dev', 'write' => 'dev', 'rules' => 'contains_current_user'),
+            'read' => 'club-admin', 'write' => 'club-admin', 'secret' => TRUE, 'encoding' => 'base64'),
         'phpunit.lecture' => array('tab' => 'systeme', 'store' => 'info:base_url', 'type' => 'text', 'label' => 'l',
-            'read' => 'dev', 'write' => 'none'),
+            'read' => 'club-admin', 'write' => 'none'),
         'phpunit.facturation' => array('tab' => 'systeme', 'store' => 'db', 'type' => 'select', 'label' => 'l',
-            'read' => 'dev', 'write' => 'dev', 'options_source' => 'facturation'),
+            'read' => 'club-admin', 'write' => 'club-admin', 'options_source' => 'facturation'),
         'phpunit.fichier' => array('tab' => 'systeme', 'store' => 'file:phpunit_parametres', 'type' => 'bool',
-            'label' => 'l', 'read' => 'dev', 'write' => 'dev', 'as_string' => TRUE),
+            'label' => 'l', 'read' => 'club-admin', 'write' => 'club-admin', 'as_string' => TRUE),
         'phpunit.module' => array('tab' => 'systeme', 'store' => 'db', 'type' => 'text', 'label' => 'l',
             'read' => 'ca', 'write' => 'club-admin', 'requires' => array('phpunit.serveur')),
     );
@@ -83,11 +81,11 @@ class ParametresStoreTest extends TransactionalTestCase
 
     /**
      * Scénario: Chaque profil ne voit que les paramètres qui le concernent
-     *   Étant donné un paramètre réservé aux développeurs, dans un onglet qui contient aussi un paramètre ouvert au CA
-     *   Quand un membre du CA, un administrateur du club, un développeur ou un simple membre ouvre la configuration
-     *   Alors le membre du CA et l'administrateur voient l'onglet, sans le paramètre réservé aux développeurs
+     *   Étant donné un paramètre réservé à l'administrateur du club, dans un onglet qui contient aussi un paramètre ouvert au CA
+     *   Quand un membre du CA, un administrateur du club ou un simple membre ouvre la configuration
+     *   Alors le membre du CA voit l'onglet, sans le paramètre réservé à l'administrateur
      *   Et seul l'administrateur peut modifier l'onglet ouvert au CA
-     *   Et le développeur voit tout
+     *   Et l'administrateur voit tout
      *   Et le simple membre ne voit aucun onglet
      */
     public function testVisibleTabs_DependOnProfile()
@@ -99,11 +97,10 @@ class ParametresStoreTest extends TransactionalTestCase
         $this->store->set_rank(2);
         $this->assertSame(array('essai', 'systeme', 'defaut', 'liens'), array_keys($this->store->visible_tabs()));
         $this->assertTrue($this->store->can_write_tab('essai'));
-        $this->assertFalse($this->store->can_read('phpunit.systeme'));
-
-        $this->store->set_rank(3);
-        $this->assertSame(array('essai', 'systeme', 'defaut', 'liens'), array_keys($this->store->visible_tabs()));
         $this->assertTrue($this->store->can_read('phpunit.systeme'));
+
+        $this->store->set_rank(1);
+        $this->assertFalse($this->store->can_read('phpunit.systeme'));
 
         $this->store->set_rank(0);
         $this->assertSame(array(), $this->store->visible_tabs());
@@ -334,8 +331,7 @@ class ParametresStoreTest extends TransactionalTestCase
      * Scénario: La page Configuration reste accessible quels que soient les modules actifs
      *   Étant donné un administrateur du club
      *   Quand il ouvre la page Configuration
-     *   Alors il voit les onglets Club, Modules, Messagerie, Newsletter et Pages publiques
-     *   Mais pas l'onglet Système
+     *   Alors il voit les onglets Club, Modules, Messagerie, Newsletter, Pages publiques et Système
      *   Et il peut toujours modifier l'onglet Modules pour réactiver un module
      */
     public function testConfigurationPage_DoesNotDependOnModules()
@@ -343,10 +339,9 @@ class ParametresStoreTest extends TransactionalTestCase
         $real = new Parametres_store();
         $real->set_rank(2);
         $tabs = array_keys($real->visible_tabs());
-        foreach (array('club', 'modules', 'messagerie', 'newsletter', 'pages_publiques') as $tab) {
+        foreach (array('club', 'modules', 'messagerie', 'newsletter', 'pages_publiques', 'systeme') as $tab) {
             $this->assertContains($tab, $tabs);
         }
-        $this->assertNotContains('systeme', $tabs);
         $this->assertTrue($real->can_write_tab('modules'));
     }
 
@@ -485,7 +480,7 @@ class ParametresStoreTest extends TransactionalTestCase
 
     /**
      * Scénario: Une clé d'API est enregistrée encodée et n'est jamais tracée
-     *   Étant donné un développeur
+     *   Étant donné un administrateur du club
      *   Quand il enregistre une clé d'API
      *   Alors la clé n'est pas conservée en clair
      *   Et l'historique ne contient pas sa valeur
@@ -493,7 +488,7 @@ class ParametresStoreTest extends TransactionalTestCase
     public function testEncodedSecret()
     {
         $this->requireHistory();
-        $this->store->set_rank(3);
+        $this->store->set_rank(2);
         $this->assertSame('saved', $this->store->save('phpunit.cle_api', 'sk-secret')['status']);
         $row = $this->CI->db->where('cle', 'phpunit.cle_api')->get('configuration')->row_array();
         $this->assertSame(base64_encode('sk-secret'), $row['valeur']);
@@ -501,30 +496,15 @@ class ParametresStoreTest extends TransactionalTestCase
     }
 
     /**
-     * Scénario: Un développeur ne peut pas se retirer lui-même de la liste des développeurs
-     *   Étant donné un développeur connecté
-     *   Quand il enregistre une liste de développeurs qui ne le contient pas
-     *   Alors la liste est refusée avec son motif
-     *   Mais une liste qui le contient est acceptée
-     */
-    public function testDevUsers_CannotRemoveSelf()
-    {
-        $this->store->set_rank(3);
-        $me = $this->CI->dx_auth->get_username();
-        $this->assertSame('parametres_err_self_removal', $this->store->save('phpunit.devs', 'quelquun')['error']);
-        $this->assertSame('saved', $this->store->save('phpunit.devs', 'quelquun, ' . $me)['status']);
-    }
-
-    /**
      * Scénario: Les informations d'installation sont affichées sans pouvoir être modifiées
-     *   Étant donné un développeur
+     *   Étant donné un administrateur du club
      *   Quand il consulte l'adresse de base de l'installation
      *   Alors elle est affichée
      *   Et toute modification est refusée
      */
     public function testInfo_IsReadOnly()
     {
-        $this->store->set_rank(3);
+        $this->store->set_rank(2);
         $this->assertSame((string) $this->CI->config->item('base_url'), $this->store->get('phpunit.lecture')['value']);
         $this->assertFalse($this->store->can_write('phpunit.lecture'));
         $this->assertSame('parametres_err_forbidden', $this->store->save('phpunit.lecture', 'http://x')['error']);
@@ -533,13 +513,13 @@ class ParametresStoreTest extends TransactionalTestCase
     /**
      * Scénario: Le module de facturation se choisit parmi les modules installés
      *   Étant donné les modules de facturation installés sur le serveur
-     *   Quand un développeur choisit un module de facturation
+     *   Quand un administrateur du club choisit un module de facturation
      *   Alors un module installé est accepté
      *   Et un module inconnu est refusé
      */
     public function testDynamicOptions()
     {
-        $this->store->set_rank(3);
+        $this->store->set_rank(2);
         $modules = $this->store->options('phpunit.facturation');
         $this->assertNotEmpty($modules);
         $this->assertSame('saved', $this->store->save('phpunit.facturation', key($modules))['status']);
@@ -549,13 +529,13 @@ class ParametresStoreTest extends TransactionalTestCase
     /**
      * Scénario: Un réglage lu comme texte est écrit comme texte dans son fichier
      *   Étant donné un fichier de configuration qui n'existe pas encore et dont les valeurs sont lues comme du texte
-     *   Quand un développeur active puis désactive le réglage
+     *   Quand un administrateur du club active puis désactive le réglage
      *   Alors le fichier est créé
      *   Et la valeur y est écrite « 1 », puis vide
      */
     public function testAsString_FileValue()
     {
-        $this->store->set_rank(3);
+        $this->store->set_rank(2);
         $this->assertFileNotExists($this->tmp_config);
         $this->assertSame('saved', $this->store->save('phpunit.fichier', TRUE)['status']);
         $this->assertStringContainsString("\$config['phpunit.fichier'] = '1';", file_get_contents($this->tmp_config));

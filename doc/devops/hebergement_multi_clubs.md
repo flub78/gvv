@@ -165,7 +165,9 @@ bin/gvvctl club monclub admin operateur
 * S'il existe, seul son mot de passe est remplacé et le compte est débloqué. Ses droits et sa fiche de membre ne changent pas ; un avertissement signale un compte qui n'est pas administrateur.
 * Le mot de passe est saisi deux fois sans écho. L'accès est inscrit dans `plateforme/logs/console.log`, avec l'identifiant.
 
-Une fois connecté à l'adresse du club, la page **Se connecter en tant que** (`login_as`) donne la session d'un membre sans connaître son mot de passe, pour voir ce qu'il voit.
+Une fois connecté à l'adresse du club, la page **Se connecter en tant que** (`login_as`) donne la session d'un membre sans connaître son mot de passe, pour voir ce qu'il voit. Elle est dans la section **Développement & Tests** du tableau de bord, avec les autres outils de diagnostic (phpinfo, essais d'envoi et de paiement, vérifications de la base), tous ouverts à l'administrateur de chaque club. La session d'un autre administrateur ne peut pas être prise.
+
+**Aucun secret dans l'environnement PHP du serveur.** phpinfo montre à l'administrateur de chaque club toutes les variables d'environnement du serveur, communes à tous les clubs. Les secrets d'un club sont dans son répertoire de configuration, ceux de la plateforme dans `plateforme/`.
 
 La commande ne dépend que de l'accès à la base, inscrit dans la déclaration du club. Elle fonctionne donc aussi après la restauration d'une sauvegarde : une restauration remplace tous les comptes du club, y compris le premier administrateur créé à l'ajout, qui disparaît si la sauvegarde ne le contient pas.
 

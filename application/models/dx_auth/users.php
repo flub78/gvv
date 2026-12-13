@@ -222,18 +222,6 @@ class Users extends Common_Model {
         $this->db->where('user_id', $user_id);
         $this->db->delete('user_roles_per_section');
         
-        // Delete authorization comparison log entries
-        $this->db->where('user_id', $user_id);
-        $this->db->delete('authorization_comparison_log');
-        
-        // Delete authorization migration status entries (as migrator)
-        $this->db->where('migrated_by', $user_id);
-        $this->db->delete('authorization_migration_status');
-        
-        // Delete authorization migration status entries (as user)
-        $this->db->where('user_id', $user_id);
-        $this->db->delete('authorization_migration_status');
-        
         // Delete user autologin entries
         $this->db->where('user_id', $user_id);
         $this->db->delete('user_autologin');

@@ -5,7 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Reservation_reminder_test — Page de test des rappels de réservation
  *
  * Accessible depuis le tableau de bord Développement & Tests.
- * Restreint aux utilisateurs listés dans program.php::dev_users.
+ * Réservé à l'administrateur du club.
  *
  * GET  /reservation_reminder_test        : formulaire de test
  * POST /reservation_reminder_test/send   : envoi du rappel de test
@@ -21,7 +21,7 @@ class Reservation_reminder_test extends MY_Controller
         }
 
         if (!$this->_is_dev_authorized()) {
-            show_error('Accès réservé aux utilisateurs de développement.', 403);
+            show_error("Accès réservé à l'administrateur du club.", 403);
             return;
         }
 
@@ -237,10 +237,10 @@ class Reservation_reminder_test extends MY_Controller
     }
 
     /**
-     * Vérifie que l'utilisateur connecté est dans la liste dev_users.
+     * Vérifie que l'utilisateur connecté administre le club.
      */
     private function _is_dev_authorized()
     {
-        return is_dev_user();
+        return has_global_role('club-admin');
     }
 }

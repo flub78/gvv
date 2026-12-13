@@ -51,7 +51,6 @@ foreach ($users as $user)
 	form_checkbox('checkbox_'.$user->id, 'accept', $user->id),
 	$user->username,
 	$user->email,
-	$user->role_name,
 	$banned,
 	$user->last_ip,
 	date('Y-m-d', strtotime($user->last_login)),

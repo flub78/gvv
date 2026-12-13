@@ -23,7 +23,6 @@ delete_user() {
 
     if [ -n "$count" ] && [ "$count" -gt 0 ]; then
         mysql_exec -e "
-            DELETE FROM use_new_authorization WHERE username='$username';
             DELETE urps FROM user_roles_per_section urps JOIN users u ON urps.user_id=u.id WHERE u.username='$username';
             DELETE e FROM ecritures e JOIN comptes c ON c.id IN (e.compte1, e.compte2)
                 WHERE c.pilote='$username' AND c.codec=411 AND e.description='Solde initial test regression solde';
