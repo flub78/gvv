@@ -9,10 +9,6 @@
 
 <?= checkalert($this->session) ?>
 
-<?php if (!empty($error)): ?>
-<div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
-<?php endif; ?>
-
 <?= render_flash($this->session) ?>
 
 <h3><?= $this->lang->line('gvv_cotisation_form_title') ?> <span class="badge bg-primary"><?= $annee_courante ?></span></h3>
