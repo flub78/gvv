@@ -75,16 +75,6 @@ $this->load->view('bs_banner');
                 </div>
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-md-6">
-                            <p>
-                                <strong><?= $this->lang->line('authorization_current_system') ?>:</strong>
-                                <?php if ($new_system_enabled): ?>
-                                    <span class="badge bg-success"><?= $this->lang->line('authorization_new_system') ?></span>
-                                <?php else: ?>
-                                    <span class="badge bg-warning"><?= $this->lang->line('authorization_legacy_system') ?></span>
-                                <?php endif; ?>
-                            </p>
-                        </div>
                         <div class="col-md-3">
                             <p>
                                 <strong><?= $this->lang->line('authorization_total_roles') ?>:</strong>

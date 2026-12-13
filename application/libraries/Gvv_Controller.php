@@ -80,8 +80,6 @@ class Gvv_Controller extends MY_Controller {
             && in_array($current_method, $this->public_methods, true);
 
         if (!$is_public) {
-            // Skip legacy URI permission check — authorization is handled by Gvv_Authorization
-            $this->dx_auth->skip_uri_check = TRUE;
             $this->dx_auth->check_login();
         }
 

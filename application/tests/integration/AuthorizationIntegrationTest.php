@@ -521,34 +521,6 @@ class AuthorizationIntegrationTest extends TestCase
     }
 
     // ========================================================================
-    // MIGRATION STATUS TESTS
-    // ========================================================================
-
-    /**
-     * Test migration status tracking
-     */
-    public function testMigrationStatus()
-    {
-        // Set migration status
-        $result = $this->model->set_migration_status(
-            $this->test_user_id,
-            'completed',
-            TRUE,  // use new system
-            $this->test_admin_id
-        );
-
-        $this->assertTrue($result);
-
-        // Get migration status
-        $status = $this->model->get_migration_status($this->test_user_id);
-
-        $this->assertNotNull($status);
-        $this->assertEquals('completed', $status['migration_status']);
-        $this->assertEquals(1, $status['use_new_system']);
-        $this->assertEquals($this->test_admin_id, $status['migrated_by']);
-    }
-
-    // ========================================================================
     // INTEGRATION WORKFLOW TESTS
     // ========================================================================
 

@@ -11,9 +11,9 @@ require_once(APPPATH . 'core/Gvv_Controller.php');
  * Permet aux administrateurs de se connecter en tant qu'un autre utilisateur
  * sans connaître son mot de passe. Utile pour les tests et le débogage.
  *
- * SÉCURITÉ: Cette fonctionnalité n'est accessible que si:
- * - dev_users contient le username dans la configuration
- * - ET l'utilisateur actuel est admin
+ * SÉCURITÉ : réservée à l'administrateur du club (rôle club-admin). La
+ * session d'un autre administrateur du club ne peut pas être prise : la prise
+ * de session ne donne aucun droit que l'administrateur n'a pas déjà.
  *
  * @package controllers
  */
@@ -30,7 +30,20 @@ class Login_as extends Gvv_Controller {
         }
 
         $this->load->model('dx_auth/users', 'users');
-        $this->load->model('dx_auth/roles', 'roles');
+        $this->load->library('Gvv_Authorization');
+    }
+
+    /**
+     * Rôle le plus élevé d'un compte, d'après ses rôles par section.
+     */
+    private function _role_principal($user_id) {
+        $roles = array_column($this->gvv_authorization->get_user_roles((int) $user_id, NULL), 'role_name');
+        foreach (array('club-admin', 'super-tresorier', 'tresorier', 'bureau', 'ca', 'planchiste', 'auto_planchiste', 'user') as $role) {
+            if (in_array($role, $roles, TRUE)) {
+                return $role;
+            }
+        }
+        return $roles ? $roles[0] : '-';
     }
 
     /**
@@ -54,17 +67,15 @@ class Login_as extends Gvv_Controller {
                 $display_name = $membre['mprenom'] . ' ' . $membre['mnom'] . ' (' . $user->username . ')';
             }
 
-            // Récupérer le nom du rôle
-            $role_query = $this->roles->get_role_by_id($user->role_id);
-            $role_name = $role_query->num_rows() > 0 ? $role_query->row()->name : 'Inconnu';
+            $role_name = $this->_role_principal($user->id);
 
             $users_list[] = array(
                 'id' => $user->id,
                 'username' => $user->username,
                 'display_name' => $display_name,
                 'email' => $user->email,
-                'role_id' => $user->role_id,
                 'role_name' => $role_name,
+                'est_admin' => $role_name === 'club-admin',
                 'banned' => $user->banned
             );
         }
@@ -111,6 +122,13 @@ class Login_as extends Gvv_Controller {
         // Vérifier que l'utilisateur n'est pas banni
         if ($target_user->banned > 0) {
             $this->session->set_flashdata('error', 'Impossible de se connecter en tant qu\'un utilisateur banni.');
+            redirect('login_as');
+            return;
+        }
+
+        // La session d'un autre administrateur du club ne peut pas être prise
+        if ($this->gvv_authorization->has_role((int) $target_user->id, 'club-admin', NULL)) {
+            $this->session->set_flashdata('error', sprintf($this->lang->line('gvv_login_as_admin_refuse'), htmlspecialchars($username)));
             redirect('login_as');
             return;
         }

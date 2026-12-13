@@ -58,7 +58,6 @@ $backend_fields = array(
 	array($this->lang->line("gvv_backend_field_password"), form_password('password', $password, "'type'='text', 'size'='34'")),
 	array($this->lang->line("gvv_backend_field_passconf"), form_password('passconf', $passconf, "'type'='text', 'size'='34'")),
 	array($this->lang->line("gvv_backend_field_email"), input_field('email', $email, array('type'  => 'text', 'size' => '100'))),
-	array($this->lang->line("gvv_backend_field_role"), dropdown_field('role_id', $role_id, $role_selector, "")),
 );
 foreach ($backend_fields as $field) {
 	echo '<div class="form-group row mb-3">';

@@ -10,18 +10,14 @@
 #     Run: phpunit application/tests/integration/TestUsersCoherenceTest.php
 #     to verify synchronization.
 #
-# Two categories of test users:
-# 1. Legacy users (testuser, testadmin, etc.) - use DX_Auth legacy authorization
-#    - Have a legacy role_id in users table
-#    - Have ONE user_roles_per_section entry in default section
-#    - Are NOT in use_new_authorization table
+# Two categories of test users, both authorized by their roles per section:
+# 1. Historical users (testuser, testadmin, etc.)
+#    - Have ONE specific role in the default section, plus the 'user' role
 #
-# 2. Gaulois users (asterix, obelix, etc.) - use new authorization system
-#    - Have role_id=1 (membre) in users table
-#    - Have full membres entries with mniveaux bits
+# 2. Gaulois users (asterix, obelix, etc.)
+#    - Have full membres entries
 #    - Have comptes (411) per section
 #    - Have MULTIPLE user_roles_per_section entries per section
-#    - ARE in use_new_authorization table
 
 # Base visée : celle de application/config/database.php, ou, avec
 # GVV_TENANT=<club>, celle du club en hébergement commun (voir db_config.sh).
@@ -104,7 +100,6 @@ delete_user() {
 
     if [ -n "$count" ] && [ "$count" -gt 0 ]; then
         mysql_exec -e "
-            DELETE FROM use_new_authorization WHERE username='$username';
             DELETE urps FROM user_roles_per_section urps JOIN users u ON urps.user_id=u.id WHERE u.username='$username';
             DELETE e FROM ecritures e JOIN comptes c ON c.id IN (e.compte1, e.compte2)
                 WHERE c.pilote='$username' AND c.codec=411 AND e.description='Solde initial test regression solde';
@@ -166,16 +161,14 @@ create_legacy_user() {
         INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
         VALUES ($user_id, $types_roles_id, $SECTION_ID, NOW());
     "
-    # Also grant base 'user' role (id=1) so _check_login_permission() passes when
-    # use_new_authorization=true. Skip if specific role is already 'user'.
+    # Also grant base 'user' role (id=1) so _check_login_permission() passes.
+    # Skip if specific role is already 'user'.
     if [ "$types_roles_id" -ne "$TR_USER" ]; then
         mysql_exec -e "
             INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
             VALUES ($user_id, $TR_USER, $SECTION_ID, NOW());
         "
     fi
-
-    # NOTE: Legacy users are NOT added to use_new_authorization
 
     echo "OK"
 }
@@ -205,13 +198,8 @@ create_legacy_user "testbureau"     "$TESTBUREAU_HASH"     "testbureau@free.fr" 
 create_legacy_user "testtresorier"  "$TESTTRESORIER_HASH"  "testresorier@free.fr"       9 $TR_TRESORIER
 create_legacy_user "idefix"         "$IDEFIX_HASH"         "idefix@village-gaulois.fr"  1 $TR_GESTION_VD
 create_legacy_user "agecanonix"     "$AGECANONIX_HASH"     "agecanonix@village-gaulois.fr" 1 $TR_PILOTE_VD
-# VD test users use new authorization (bypasses legacy URI check, uses user_roles_per_section)
-# They also need the 'user' role (TR_USER) in their section so _check_login_permission() passes
+# VD test users need the 'user' role (TR_USER) in their section so _check_login_permission() passes
 for vd_user in idefix agecanonix; do
-    existing_new_auth=$(mysql_query "SELECT COUNT(*) FROM use_new_authorization WHERE username='$vd_user'")
-    if [ "$existing_new_auth" -eq 0 ]; then
-        mysql_exec -e "INSERT INTO use_new_authorization (username, created_at, notes) VALUES ('$vd_user', NOW(), 'test user');"
-    fi
     vd_user_id=$(mysql_query "SELECT id FROM users WHERE username='$vd_user' LIMIT 1")
     existing_user_role=$(mysql_query "SELECT COUNT(*) FROM user_roles_per_section WHERE user_id=$vd_user_id AND types_roles_id=$TR_USER AND section_id=$SECTION_ID")
     if [ "$existing_user_role" -eq 0 ]; then
@@ -308,12 +296,6 @@ create_gaulois_user() {
             fi
         done
     done
-
-    # 4. Add to new authorization system
-    mysql_exec -e "
-        INSERT INTO use_new_authorization (username, created_at, notes)
-        VALUES ('$username', NOW(), 'Gaulois test user - created by create_test_users.sh');
-    "
 
     echo "OK"
 }
@@ -434,10 +416,6 @@ for section_id in $(mysql_query "SELECT id FROM sections ORDER BY id"); do
                ($PANORAMIX_USER_ID, $TR_CLUB_ADMIN, $section_id, NOW());
     "
 done
-mysql_exec -e "
-    INSERT INTO use_new_authorization (username, created_at, notes)
-    VALUES ('panoramix', NOW(), 'Gaulois test user - created by create_test_users.sh');
-"
 echo "OK (admin - club-admin in all sections)"
 
 echo ""

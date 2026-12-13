@@ -36,8 +36,6 @@ class Backend extends GVV_Controller {
         $this->load->helper('form');
         $this->load->helper('url');
 
-        $this->load->model('dx_auth/roles', 'roles');
-
         $this->require_roles(['club-admin']);
 
         $this->lang->load('auth');
@@ -51,7 +49,6 @@ class Backend extends GVV_Controller {
         parent::form_static_element($action);
         $this->data ['passconf'] = '';
         $this->data ['password'] = '';
-        $this->data ['role_selector'] = $this->roles->selector();
     }
     function index() {
         $this->users();
@@ -171,112 +168,6 @@ class Backend extends GVV_Controller {
         load_last_view('backend/unactivated_users', $data);
     }
 
-    function roles() {
-        /* Database related */
-
-        // If Add role button pressed
-        if ($this->input->post('add')) {
-            // Create role
-            $this->roles->create_role($this->input->post('role_name'), $this->input->post('role_parent'));
-        } else if ($this->input->post('delete')) {
-            // Loop trough $_POST array and delete checked checkbox
-            foreach ( $_POST as $key => $value ) {
-                // If checkbox found
-                if (substr($key, 0, 9) == 'checkbox_') {
-                    // Delete role
-                    $this->roles->delete_role($value);
-                }
-            }
-        }
-
-        /* Showing page to user */
-
-        // Get all roles from database
-        $data ['roles'] = $this->roles->get_all()->result();
-
-        // Load view
-        load_last_view('backend/roles', $data);
-    }
-
-    function uri_permissions() {
-        function trim_value(&$value) {
-            $value = trim($value);
-        }
-
-        $this->load->model('dx_auth/permissions', 'permissions');
-
-        if ($this->input->post('save')) {
-            // Convert back text area into array to be stored in permission data
-            $allowed_uris = explode("\n", $this->input->post('allowed_uris'));
-
-            // Remove white space if available
-            array_walk($allowed_uris, 'trim_value');
-
-            // Set URI permission data
-            // IMPORTANT: uri permission data, is saved using 'uri' as key.
-            // So this key name is preserved, if you want to use custom permission use other key.
-            $this->permissions->set_permission_value($this->input->post('role'), 'uri', $allowed_uris);
-        }
-
-        /* Showing page to user */
-
-        // Default role_id that will be showed
-        $role_id = $this->input->post('role') ? $this->input->post('role') : 1;
-
-        // Get all role from database
-        $data ['roles'] = $this->roles->get_all()->result();
-        // Get allowed uri permissions
-        $data ['allowed_uris'] = $this->permissions->get_permission_value($role_id, 'uri');
-
-        // Load view
-        load_last_view('backend/uri_permissions', $data);
-    }
-
-    function custom_permissions() {
-        // Load models
-        $this->load->model('dx_auth/permissions', 'permissions');
-
-        /* Get post input and apply it to database */
-
-        // If button save pressed
-        if ($this->input->post('save')) {
-            // Note: Since in this case we want to insert two key with each value at once,
-            // it's not advisable using set_permission_value() function
-            // If you calling that function twice that means, you will query database 4 times,
-            // because set_permission_value() will access table 2 times,
-            // one for get previous permission and the other one is to save it.
-
-            // For this case (or you need to insert few key with each value at once)
-            // Use the example below
-
-            // Get role_id permission data first.
-            // So the previously set permission array key won't be overwritten with new array with key $key only,
-            // when calling set_permission_data later.
-            $permission_data = $this->permissions->get_permission_data($this->input->post('role'));
-
-            // Set value in permission data array
-            $permission_data ['edit'] = $this->input->post('edit');
-            $permission_data ['delete'] = $this->input->post('delete');
-
-            // Set permission data for role_id
-            $this->permissions->set_permission_data($this->input->post('role'), $permission_data);
-        }
-
-        /* Showing page to user */
-
-        // Default role_id that will be showed
-        $role_id = $this->input->post('role') ? $this->input->post('role') : 1;
-
-        // Get all role from database
-        $data ['roles'] = $this->roles->get_all()->result();
-        // Get edit and delete permissions
-        $data ['edit'] = $this->permissions->get_permission_value($role_id, 'edit');
-        $data ['delete'] = $this->permissions->get_permission_value($role_id, 'delete');
-
-        // Load view
-        load_last_view('backend/formView', $data);
-    }
-
     /**
      * Vérifie que l'élément n'existe pas déjà en base de données
      *
@@ -302,8 +193,6 @@ class Backend extends GVV_Controller {
         $data ['password'] = '';
         $data ['passconf'] = '';
         $data ['email'] = '';
-        $data ['role_id'] = 1;
-        $data ['role_selector'] = $this->roles->selector();
         $data ['action'] = CREATION;
         load_last_view('backend/formView', $data);
     }
@@ -369,8 +258,7 @@ class Backend extends GVV_Controller {
         $fields = array (
                 'username',
                 'password',
-                'email',
-                'role_id'
+                'email'
         );
         foreach ( $fields as $field ) {
             $this->data [$field] = $this->input->post($field);
@@ -384,17 +272,6 @@ class Backend extends GVV_Controller {
                 $user = $this->dx_auth->register($this->data['username'], $this->data['password'], $this->data['email']);
                 if (! $user) {
                     echo $this->lang->line("gvv_error_saving_user") . "<br>";
-                } else {
-                    // Apply selected role to the newly created user (no email activation flow)
-                    $this->load->model('dx_auth/users', 'users');
-                    $query = $this->users->get_user_by_username($this->data['username']);
-                    if ($query && $query->num_rows() === 1) {
-                        $user_id = (int) $query->row()->id;
-                        $role_id = (int) $this->data['role_id'];
-                        if ($role_id > 0) {
-                            $this->users->set_role($user_id, $role_id);
-                        }
-                    }
                 }
             } else {
                 // Load Models

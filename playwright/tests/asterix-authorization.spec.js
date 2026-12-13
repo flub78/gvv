@@ -5,7 +5,7 @@
  * restricts access for asterix, a simple user (role 'user' only) with
  * access to sections Planeur (1) and Général (4).
  *
- * Asterix is enrolled in use_new_authorization, so require_roles() is active.
+ * Access is decided by the roles held in each section.
  *
  * Usage:
  *   npx playwright test tests/asterix-authorization.spec.js --reporter=line

@@ -139,21 +139,6 @@ class TestUsersCoherenceTest extends TestCase
         $this->assertNotNull($user, "Test user '$username' does not exist in users table");
     }
 
-    /**
-     * @dataProvider gauloisUsernameProvider
-     */
-    public function testUserInNewAuthorization(string $username): void
-    {
-        $row = $this->CI->db
-            ->where('username', $username)
-            ->get('use_new_authorization')
-            ->row();
-        $this->assertNotNull(
-            $row,
-            "Test user '$username' is missing from use_new_authorization"
-        );
-    }
-
     // =========================================================================
     // Tests: role coherence
     // =========================================================================

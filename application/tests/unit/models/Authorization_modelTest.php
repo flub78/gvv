@@ -114,20 +114,6 @@ class Authorization_modelTest extends TestCase
     }
 
     // ========================================================================
-    // MIGRATION STATUS TESTS
-    // ========================================================================
-
-    public function test_get_migration_status_method_exists()
-    {
-        $this->assertTrue(method_exists($this->model, 'get_migration_status'));
-    }
-
-    public function test_set_migration_status_method_exists()
-    {
-        $this->assertTrue(method_exists($this->model, 'set_migration_status'));
-    }
-
-    // ========================================================================
     // METHOD SIGNATURE TESTS
     // ========================================================================
 

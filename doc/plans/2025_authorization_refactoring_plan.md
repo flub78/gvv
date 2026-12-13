@@ -23,7 +23,7 @@
 - **Mechanism**: New table `use_new_authorization` lists users on new system
 - **Phases**: M1-M5 (Per-user testing → Global migration → Cleanup)
 - **Timeline**: 3-4 weeks to production (includes 1-2 week pilot)
-- **Current Status**: Phase M2 in progress — test users enrolled, Playwright coverage aligned on the 5 Gaulois user profiles
+- **Current Status (2026-12-13)**: le nouveau système est en vigueur pour tous les comptes depuis le commit cc966c7a (mai 2026) : `DX_Auth` traite le drapeau `use_new_authorization` à `FALSE` comme `TRUE`. L'ancien système subsiste dans une cinquantaine de contrôles et dans le contournement accordé au rôle DX_Auth `admin`. Phase 14 (2026-12-13) : l'ancien système est retiré, les rôles par section sont la seule référence.
 
 ### ⏳ **Path 2: Controller Code Migration (OPTIONAL - 10+ weeks)**
 - Code cleanliness: All 53 controllers declare permissions in code
@@ -40,7 +40,7 @@
 - Audit trail (granted_at / revoked_at)
 - **Phases**: 13 (Qualification migration)
 - **Timeline**: ~2-3 weeks — must complete before M3 (production pilot)
-- **Status**: Blocking M3 — required before production pilot
+- **Status**: ✅ terminée — migration 128 (`membres.mniveaux` et `macces` supprimés), plus aucune lecture du bitmap dans le code
 - **Precedent**: `inst_selector()` already migrated to use `user_roles_per_section`
 - **Script sync**: `bin/create_test_users.sh` and `_create_test_gaulois_users()` must produce identical `user_roles_per_section` entries — divergence is a defect
 
@@ -571,6 +571,29 @@ A second bitmap `membres.macces` ("Responsabilités") exists but is only display
 
 ---
 
+### Phase 14: Fin de l'ancien système d'autorisation (2026-12) ✅
+
+**Constat (2026-12-13).** Le nouveau système décide déjà de l'accès aux pages pour tous les comptes : le contrôle des adresses de DX_Auth (`permissions`) n'est plus exécuté. L'ancien modèle reste lu ailleurs :
+- `dx_auth->is_admin()`, `is_role()` et `get_role_name()` : contrôleurs (`vols_avion`, `migration`, `login_as`, `formation_types_seances`, `archived_documents`, `auth`), bibliothèques (`Formation_access`, `Maintenance_access`, `Menu`, `MetaData`, `Gvv_Controller`), helpers (`views_helper`, `form_elements_helper`), `MY_Controller` et vues (menu, bandeau, tableaux de bord, procédures, compta, membres, planeurs) ;
+- contournement « `users.role_id` = admin donne tous les droits » dans `has_role()` et `Gvv_Authorization` ;
+- drapeau `use_new_authorization` (configuration et table), page « Nouveau système Auth », écrans `backend` des rôles et des permissions par adresse.
+
+Sur gvv2 (copie de la production d'Abbeville), les deux modèles divergent : `psockeel` a l'ancien rôle `admin` sans `club-admin`, et une dizaine de comptes ont un ancien rôle (`ca`, `bureau`, `planchiste`) sans le rôle équivalent.
+
+**Règle.** Les rôles par section sont la seule référence. Un droit qu'un compte n'a que par l'ancien rôle disparaît, sauf l'ancien rôle `admin`, dont le titulaire perdrait l'administration du club : la migration lui accorde `club-admin` dans chaque section.
+
+- [x] **14.1** Migration 190 : `club-admin` pour toutes les sections (rôle global) à chaque compte actif dont l'ancien rôle est `admin` et qui ne l'a pas ; aucune autre donnée modifiée. Sur gvv2 : `psockeel`.
+- [x] **14.2** Remplacer chaque lecture de l'ancien modèle par les rôles par section : administrateur du club = `club-admin` ; `is_role('x')` = `has_role('x')` ; rôle affiché = rôles par section.
+- [x] **14.3** Retirer le contournement de l'ancien rôle `admin` (`has_role()`, `Gvv_Authorization::_is_legacy_admin_user`) ; `club-admin` a tous les rôles et tous les droits, dans `Gvv_Authorization` même.
+- [x] **14.4** Retirer le drapeau `use_new_authorization` (configuration, tables `use_new_authorization`, `authorization_migration_status` et `authorization_comparison_log` par la migration 191, tableau de bord de migration, page et carte « Nouveau système Auth », scripts des comptes de test, `Premier_administrateur`, création des comptes de test dans `admin.php`).
+- [x] **14.5** Retirer le contrôle des adresses de DX_Auth et les écrans `backend` des rôles et des permissions ; la colonne `users.role_id` et les tables `roles` et `permissions` restent, inutilisées, jusqu'à une migration ultérieure.
+- [x] **14.6** Bascule : suites PHPUnit complètes et tests Playwright des profils (gaulois et comptes historiques) ; correction de chaque écart. Les tests de comparaison des deux systèmes (`AuthorizationSmokeTest`) et les tests de l'outillage de migration par utilisateur sont retirés avec lui ; les tests Playwright ne sont plus jamais ignorés selon le drapeau.
+- [ ] **14.7** Documentation : ce plan, PRD des autorisations, `doc/development/code_based_permissions.md`.
+
+Avec l'étape 11 du lot 4 du plan multi-clubs (`multitenant_plan.md`) : suppression du statut de développeur, remplacé par l'administrateur du club.
+
+---
+
 ## Project Status Dashboard (v2.5)
 
 ### Development Phases
@@ -584,7 +607,8 @@ A second bitmap `membres.macces` ("Responsabilités") exists but is only display
 | **10: Full Migration** | 🔵 Planned | 0% | ~30 controllers restants sans `require_roles()` |
 | **11: Cleanup** | 🔵 Planned | 0% | Remove legacy code (Optional) |
 | **12: Production Deploy** | 🔵 Planned | 0% | Final deployment (Optional) |
-| **13: Qualification Migration** | 🔴 Blocking M3 | 0% | Bitmap → user_roles_per_section — obligatoire avant M3 |
+| **13: Qualification Migration** | ✅ Complete | 100% | Migration 128 : bitmap supprimé |
+| **14: Fin de l'ancien système** | 🔵 En cours | 0% | Retrait des lectures de l'ancien modèle, bascule |
 
 ### Migration Phases (Feature Flag Based)
 

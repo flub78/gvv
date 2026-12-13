@@ -7,7 +7,7 @@
  *   - auto_planchiste in section ULM (2)
  *   - user in section Général (4)
  *
- * Obelix is enrolled in use_new_authorization, so require_roles() is active.
+ * Access is decided by the roles held in each section.
  *
  * Usage:
  *   npx playwright test tests/obelix-authorization.spec.js --reporter=line

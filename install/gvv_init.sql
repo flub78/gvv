@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 189.
+-- Schéma initial de GVV, niveau de migration 191.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -604,59 +604,6 @@ CREATE TABLE `authorization_audit_log` (
 LOCK TABLES `authorization_audit_log` WRITE;
 /*!40000 ALTER TABLE `authorization_audit_log` DISABLE KEYS */;
 /*!40000 ALTER TABLE `authorization_audit_log` ENABLE KEYS */;
-UNLOCK TABLES;
-DROP TABLE IF EXISTS `authorization_comparison_log`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `authorization_comparison_log` (
-  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL,
-  `controller` varchar(100) NOT NULL,
-  `action` varchar(100) NOT NULL,
-  `section_id` int(11) DEFAULT NULL,
-  `new_system_result` tinyint(1) NOT NULL,
-  `legacy_system_result` tinyint(1) NOT NULL,
-  `new_system_details` text DEFAULT NULL,
-  `legacy_system_details` text DEFAULT NULL,
-  `created_at` datetime NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_user_id` (`user_id`),
-  KEY `idx_created_at` (`created_at`),
-  KEY `idx_controller_action` (`controller`,`action`),
-  KEY `idx_mismatch` (`new_system_result`,`legacy_system_result`),
-  CONSTRAINT `fk_comparison_log_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-LOCK TABLES `authorization_comparison_log` WRITE;
-/*!40000 ALTER TABLE `authorization_comparison_log` DISABLE KEYS */;
-/*!40000 ALTER TABLE `authorization_comparison_log` ENABLE KEYS */;
-UNLOCK TABLES;
-DROP TABLE IF EXISTS `authorization_migration_status`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `authorization_migration_status` (
-  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL,
-  `migration_status` enum('pending','in_progress','completed','failed','rolled_back') NOT NULL DEFAULT 'pending',
-  `use_new_system` tinyint(1) NOT NULL DEFAULT 0,
-  `migrated_by` int(11) DEFAULT NULL,
-  `migrated_at` datetime DEFAULT NULL,
-  `completed_at` datetime DEFAULT NULL,
-  `error_message` text DEFAULT NULL,
-  `notes` text DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_user` (`user_id`),
-  KEY `fk_auth_migration_migrator` (`migrated_by`),
-  KEY `idx_migration_status` (`migration_status`,`use_new_system`),
-  CONSTRAINT `fk_auth_migration_migrator` FOREIGN KEY (`migrated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_auth_migration_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-LOCK TABLES `authorization_migration_status` WRITE;
-/*!40000 ALTER TABLE `authorization_migration_status` DISABLE KEYS */;
-/*!40000 ALTER TABLE `authorization_migration_status` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `briefing_tokens`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2122,7 +2069,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (189);
+INSERT INTO `migrations` VALUES (191);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -3037,23 +2984,6 @@ INSERT INTO `types_roles` VALUES (18,'treuillard','Opérateur de treuil','sectio
 INSERT INTO `types_roles` VALUES (19,'eleve','Élève (formation en cours)','section',1,99,'role_eleve');
 INSERT INTO `types_roles` VALUES (20,'emport_passager','Emport de passagers','section',1,98,'role_emport_passager');
 /*!40000 ALTER TABLE `types_roles` ENABLE KEYS */;
-UNLOCK TABLES;
-DROP TABLE IF EXISTS `use_new_authorization`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `use_new_authorization` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `username` varchar(255) NOT NULL,
-  `created_at` datetime DEFAULT current_timestamp() COMMENT 'When user was added to migration list',
-  `notes` varchar(500) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `username` (`username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-LOCK TABLES `use_new_authorization` WRITE;
-/*!40000 ALTER TABLE `use_new_authorization` DISABLE KEYS */;
-/*!40000 ALTER TABLE `use_new_authorization` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_autologin`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

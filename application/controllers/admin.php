@@ -1029,21 +1029,6 @@ class Admin extends MY_Controller {
     }
 
 
-    function spy() {
-        echo "spy:" . br();
-        foreach ($_POST as $key => $value) {
-            echo "POST[$key] = $value" . br();
-        }
-        foreach ($_GET as $key => $value) {
-            echo "GET[$key] = $value" . br();
-        }
-        foreach ($_ENV as $key => $value) {
-            echo "ENV[$key] = $value" . br();
-        }
-        var_dump($_REQUEST);
-        echo "bye" . br();
-    }
-
     /**
      * Analyse la structure de la base de données
      */
@@ -1100,9 +1085,9 @@ class Admin extends MY_Controller {
      * @return void
      */
     public function anonymize_all_data() {
-        // Check if user is authorized (fpeignot only)
-        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
-            show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
+        // Outil d'installation : administrateur d'une instance indépendante (EF16)
+        if (!outils_installation_accessibles()) {
+            show_error("Cette fonction est réservée à l'administrateur d'une installation indépendante", 403, 'Accès refusé');
             return;
         }
 
@@ -1600,9 +1585,9 @@ class Admin extends MY_Controller {
      * Only available to authorized user (fpeignot)
      */
     public function extract_test_data($silent = false) {
-        // Security check: only for authorized user (fpeignot only)
-        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
-            show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
+        // Outil d'installation : administrateur d'une instance indépendante (EF16)
+        if (!outils_installation_accessibles()) {
+            show_error("Cette fonction est réservée à l'administrateur d'une installation indépendante", 403, 'Accès refusé');
             return;
         }
 
@@ -1975,9 +1960,9 @@ class Admin extends MY_Controller {
      * Only callable by authorized user (fpeignot)
      */
     public function generate_test_database() {
-        // Security check: only for authorized user (fpeignot only)
-        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
-            show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
+        // Outil d'installation : administrateur d'une instance indépendante (EF16)
+        if (!outils_installation_accessibles()) {
+            show_error("Cette fonction est réservée à l'administrateur d'une installation indépendante", 403, 'Accès refusé');
             return;
         }
 
@@ -2429,9 +2414,6 @@ class Admin extends MY_Controller {
                     $user_id = $existing->row()->id;
 
                     // Delete in correct order to respect foreign key constraints
-                    // 1. Delete from use_new_authorization
-                    $this->db->where('username', $username)->delete('use_new_authorization');
-
                     // 2. Delete from user_roles_per_section (FK to users)
                     $this->db->where('user_id', $user_id)->delete('user_roles_per_section');
 
@@ -2606,14 +2588,6 @@ class Admin extends MY_Controller {
                     }
                 }
 
-                // 6. Add to new authorization system
-                $auth_insert = array(
-                    'username' => $username,
-                    'created_at' => date('Y-m-d H:i:s'),
-                    'notes' => 'Gaulois test user - created by generate_test_database'
-                );
-                $this->db->insert('use_new_authorization', $auth_insert);
-
                 // 7. Add cotisation for current year if specified
                 // (required by auto_planchiste reservation check)
                 if (!empty($user_data['add_cotisation'])) {
@@ -2678,7 +2652,6 @@ class Admin extends MY_Controller {
         }
 
         // Test users definition
-        // IMPORTANT: These users use LEGACY authorization (DX_Auth) and should NOT be in use_new_authorization table
         $test_users = array(
             array(
                 'username' => 'testuser',
@@ -2735,8 +2708,6 @@ class Admin extends MY_Controller {
                     $user_id = $existing->row()->id;
 
                     // Delete in correct order to respect foreign key constraints
-                    // NOTE: Don't delete from use_new_authorization as these users should NOT be there
-
                     // 1. Delete from user_roles_per_section (FK to users)
                     $this->db->where('user_id', $user_id)->delete('user_roles_per_section');
 
@@ -2807,8 +2778,7 @@ class Admin extends MY_Controller {
                 }
 
                 // 4. Create user roles per section: specific role + base 'user' role.
-                // The base 'user' role (id=1) is required by _check_login_permission()
-                // when use_new_authorization=true, so all legacy users need it.
+                // The base 'user' role (id=1) is required by _check_login_permission().
                 $role_insert = array(
                     'user_id' => $user_id,
                     'types_roles_id' => $user_data['types_roles_id'],

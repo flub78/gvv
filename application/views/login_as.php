@@ -47,7 +47,7 @@ $this->load->view('bs_banner');
                                 <option value="">-- Sélectionner un utilisateur --</option>
                                 <?php foreach ($users as $user): ?>
                                     <?php
-                                    $disabled = ($user['username'] === $current_user || $user['banned']) ? 'disabled' : '';
+                                    $disabled = ($user['username'] === $current_user || $user['banned'] || $user['est_admin']) ? 'disabled' : '';
                                     $banned_indicator = $user['banned'] ? ' [BANNI]' : '';
                                     ?>
                                     <option value="<?= htmlspecialchars($user['username']) ?>" <?= $disabled ?>>
@@ -56,7 +56,7 @@ $this->load->view('bs_banner');
                                 <?php endforeach; ?>
                             </select>
                             <div class="form-text">
-                                L'utilisateur actuellement connecté et les utilisateurs bannis sont désactivés.
+                                L'utilisateur actuellement connecté, les utilisateurs bannis et les administrateurs du club sont désactivés.
                             </div>
                         </div>
 
@@ -101,7 +101,7 @@ $this->load->view('bs_banner');
                                 <?php
                                 $is_current = ($user['username'] === $current_user);
                                 $badge_class = 'bg-secondary';
-                                if ($user['role_name'] === 'admin') $badge_class = 'bg-danger';
+                                if ($user['role_name'] === 'club-admin') $badge_class = 'bg-danger';
                                 elseif ($user['role_name'] === 'tresorier' || $user['role_name'] === 'super-tresorier') $badge_class = 'bg-warning text-dark';
                                 elseif ($user['role_name'] === 'ca' || $user['role_name'] === 'bureau') $badge_class = 'bg-primary';
                                 elseif ($user['role_name'] === 'planchiste') $badge_class = 'bg-success';
@@ -120,7 +120,7 @@ $this->load->view('bs_banner');
                                         <span class="badge <?= $badge_class ?>"><?= htmlspecialchars($user['role_name']) ?></span>
                                     </td>
                                     <td>
-                                        <?php if (!$is_current && !$user['banned']): ?>
+                                        <?php if (!$is_current && !$user['banned'] && !$user['est_admin']): ?>
                                             <a href="<?= controller_url('login_as/switch_to/' . urlencode($user['username'])) ?>"
                                                class="btn btn-sm btn-outline-warning"
                                                onclick="return confirm(<?= js_str($this->lang->line('gvv_login_as_confirm') . ' ' . $user['display_name'] . ' ?') ?>);">

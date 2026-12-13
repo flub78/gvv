@@ -145,7 +145,6 @@ class AjoutClubMysqlTest extends TestCase
         $this->assertSame(array('2'), $this->valeurs('SELECT role_id FROM users'));
         $this->assertNotEmpty($this->valeurs("SELECT r.id FROM user_roles_per_section r JOIN types_roles t"
             . " ON t.id = r.types_roles_id WHERE t.nom = 'club-admin'"));
-        $this->assertSame(array(), $this->valeurs("SELECT username FROM use_new_authorization"));
         $this->assertSame(array(), $this->valeurs("SELECT mlogin FROM membres"));
 
         $config = $this->racine . '/clubs/nouveau/config/';

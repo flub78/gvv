@@ -86,7 +86,7 @@ class Welcome extends Gvv_Controller {
         }
 
         if ($name === 'dev') {
-            if (!is_dev_user()) {
+            if (!has_global_role('club-admin')) {
                 redirect('welcome');
             }
         }
@@ -253,11 +253,12 @@ class Welcome extends Gvv_Controller {
             $this->user_id, ['instructeur', 'rp'], $section_id
         ));
 
-        // Check if user is authorized for development/test features
-        $data['is_dev_authorized'] = is_dev_user();
-        // Club hébergé : les corrections des données du club, réservées aux
-        // développeurs en instance, sont présentées à l'administrateur du club (EF16)
-        $data['corrections_club'] = Contexte_club::actuel()->est_heberge() && peut_corriger_donnees_club();
+        // Développement et tests, corrections des données du club :
+        // administrateur du club ; outils hors de la base du club :
+        // administrateur d'une instance indépendante (EF16)
+        $data['is_dev_authorized'] = has_global_role('club-admin');
+        $data['outils_installation'] = outils_installation_accessibles();
+        $data['corrections_club'] = peut_corriger_donnees_club();
 
         // Paiements possibles, une entrée par section où le pilote a un compte :
         // bar si la section a has_bar=1 et que le pilote y est actif,

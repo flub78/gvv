@@ -109,7 +109,6 @@ class Premier_administrateur {
         try {
             self::requete($cnx, "DELETE FROM user_roles_per_section WHERE user_id IN ($in_ids)");
             self::requete($cnx, "DELETE FROM user_profile WHERE user_id IN ($in_ids)");
-            self::requete($cnx, "DELETE FROM use_new_authorization WHERE username IN ($in_logins)");
             self::requete($cnx, "DELETE FROM membres WHERE mlogin IN ($in_logins)");
             self::requete($cnx, "DELETE FROM users WHERE username IN ($in_logins)");
         } finally {
@@ -189,11 +188,12 @@ class Premier_administrateur {
             throw new RuntimeException('mot de passe non modifié : ' . $stmt->error);
         }
         $stmt->close();
-        $res = self::requete($cnx, "SELECT u.role_id, (SELECT COUNT(*) FROM user_roles_per_section r"
-            . " JOIN types_roles t ON t.id = r.types_roles_id WHERE r.user_id = u.id AND t.nom = '"
-            . self::ROLE_CLUB_ADMIN . "') FROM users u WHERE u.username = '" . $cnx->real_escape_string($identifiant) . "'");
+        $res = self::requete($cnx, "SELECT COUNT(*) FROM user_roles_per_section r"
+            . " JOIN types_roles t ON t.id = r.types_roles_id JOIN users u ON u.id = r.user_id"
+            . " WHERE r.revoked_at IS NULL AND t.nom = '" . self::ROLE_CLUB_ADMIN . "'"
+            . " AND u.username = '" . $cnx->real_escape_string($identifiant) . "'");
         $ligne = $res->fetch_row();
-        return array('cree' => false, 'admin' => (int) $ligne[0] === self::ROLE_ADMIN || (int) $ligne[1] > 0);
+        return array('cree' => false, 'admin' => (int) $ligne[0] > 0);
     }
 
     /**

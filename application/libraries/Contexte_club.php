@@ -50,7 +50,12 @@ class Contexte_club {
      */
     const REGLAGES_PROPRES_AU_CLUB = array(
         'email'   => array('smtp_user', 'smtp_pass'),
-        'program' => array('brevo_sms_api_key', 'brevo_sms_sender'),
+        'program' => array('brevo_sms_api_key', 'brevo_sms_sender',
+            // Chaque club décide de coupler son agenda à Google et a ses propres
+            // secrets de déclenchement des tâches planifiées
+            'agenda_google_client_id', 'agenda_google_client_secret', 'agenda_google_sync_secret',
+            'reservation_scheduler_secret', 'alarm_scheduler_secret'),
+        'google'  => array('client_id', 'client_secret', 'api_key', 'token'),
     );
 
     /** @var Contexte_club|null contexte installé */

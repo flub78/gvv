@@ -185,29 +185,11 @@ if (!function_exists('has_role')) {
     function has_role($role) {
         $CI = &get_instance();
 
-        // During migration, users.role_id=admin must keep full access even
-        // under the new authorization system.
-        if ($CI->dx_auth->is_logged_in()) {
-            if ($CI->dx_auth->is_admin()) {
-                return true;
-            }
-
-            $user_id = $CI->dx_auth->get_user_id();
-            if ($user_id) {
-                $admin_q = $CI->db
-                    ->select('role_id')
-                    ->from('users')
-                    ->where('id', (int) $user_id)
-                    ->limit(1)
-                    ->get();
-                if ($admin_q && $admin_q->num_rows() > 0 && (int)$admin_q->row()->role_id === 2) {
-                    return true;
-                }
-            }
+        // L'administrateur du club (club-admin dans une section) a tous les rôles.
+        if ($CI->dx_auth->is_logged_in() && $CI->dx_auth->is_admin()) {
+            return true;
         }
 
-        // For new-auth users, use the new auth system after applying the
-        // legacy users.role_id=admin compatibility bypass above.
         if (method_exists($CI, 'user_has_role')) {
             // Keep club-admin as a global super-role for menu visibility checks.
             if ($role !== 'club-admin' && $CI->user_has_role('club-admin')) {
@@ -238,42 +220,30 @@ if (!function_exists('js_str')) {
     }
 }
 
-if (!function_exists('is_dev_user')) {
-    /**
-     * TRUE si l'utilisateur connecté figure dans la liste dev_users (program.php).
-     *
-     * Toujours FALSE pour un club hébergé sur une installation commune : les
-     * fonctions qui agissent sur le serveur y sont absentes, quelle que soit
-     * la configuration du club (EF16).
-     */
-    function is_dev_user() {
-        require_once APPPATH . 'libraries/Contexte_club.php';
-        if (Contexte_club::actuel()->est_heberge()) {
-            return false;
-        }
-        $CI = &get_instance();
-        if (!$CI->dx_auth->is_logged_in()) {
-            return false;
-        }
-        $dev_users = array_filter(array_map('trim', explode(',', (string) $CI->config->item('dev_users'))));
-        return in_array($CI->dx_auth->get_username(), $dev_users, true);
-    }
-}
-
 if (!function_exists('peut_corriger_donnees_club')) {
     /**
      * TRUE si l'utilisateur connecté peut corriger les données du club :
      * fusion et renommage de membres, réouverture d'exercice, dates de gel,
-     * suppression d'un briefing passager (EF16). Ces fonctions ne touchent
-     * qu'à la base du club : développeurs en instance, administrateur du
-     * club en hébergement commun, où il n'y a pas de développeur.
+     * suppression d'un briefing passager. Réservé à l'administrateur du club,
+     * en instance comme en hébergement commun (EF16).
      */
     function peut_corriger_donnees_club() {
-        require_once APPPATH . 'libraries/Contexte_club.php';
-        if (!Contexte_club::actuel()->est_heberge()) {
-            return is_dev_user();
-        }
         return has_global_role('club-admin');
+    }
+}
+
+if (!function_exists('outils_installation_accessibles')) {
+    /**
+     * TRUE si l'utilisateur connecté peut utiliser les outils qui agissent
+     * hors de la base du club (génération de la base de test dans le code,
+     * anonymisation, opérations one-shot, couverture des tests…) :
+     * administrateur du club d'une instance indépendante. Ces outils sont
+     * absents d'un club hébergé, dont le code et le serveur sont communs à
+     * tous les clubs (EF16).
+     */
+    function outils_installation_accessibles() {
+        require_once APPPATH . 'libraries/Contexte_club.php';
+        return !Contexte_club::actuel()->est_heberge() && has_global_role('club-admin');
     }
 }
 
@@ -299,20 +269,6 @@ if (!function_exists('has_global_role')) {
      */
     function has_global_role($role) {
         $CI = &get_instance();
-
-        if ($CI->dx_auth->is_logged_in()) {
-            if ($CI->dx_auth->is_admin()) {
-                return true;
-            }
-            $user_id = $CI->dx_auth->get_user_id();
-            if ($user_id) {
-                $admin_q = $CI->db->select('role_id')->from('users')
-                    ->where('id', (int) $user_id)->limit(1)->get();
-                if ($admin_q && $admin_q->num_rows() > 0 && (int)$admin_q->row()->role_id === 2) {
-                    return true;
-                }
-            }
-        }
 
         if (!$CI->dx_auth->is_logged_in()) {
             return false;

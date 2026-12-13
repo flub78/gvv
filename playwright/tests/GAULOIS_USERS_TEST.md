@@ -15,7 +15,7 @@ Ce test Playwright vérifie que les utilisateurs gaulois créés par `bin/create
 
 ## Utilisateurs Gaulois (nouveau système d'autorisation)
 
-Ces utilisateurs sont dans `use_new_authorization` et utilisent le nouveau système de rôles.
+Leurs droits viennent de leurs rôles dans chaque section.
 
 | Utilisateur | Sections | Rôles (types_roles par section) | Bits mniveaux | Comptes 411 |
 |---|---|---|---|---|
@@ -39,9 +39,9 @@ Les bits `mniveaux` se traduisent en `types_roles` selon les règles suivantes :
 - Les rôles spécifiques par section (Planchiste, Auto-planchiste) sont configurés dans `SECTION_ROLES_MAP`
 - TR_USER (1) est toujours ajouté dans chaque section
 
-## Utilisateurs Legacy (système DX_Auth)
+## Comptes historiques (test*)
 
-Ces utilisateurs n'ont **pas** d'entrée dans `use_new_authorization`. Ils ont un `role_id` legacy et un seul rôle dans la section par défaut (section 1).
+Ils ont un seul rôle, dans la section par défaut (section 1). Leur ancien rôle global (`role_id`) n'accorde plus aucun droit.
 
 | Utilisateur | role_id | types_roles | Compte 411 |
 |---|---|---|---|
@@ -57,7 +57,7 @@ Mot de passe pour tous : `password`
 ## Prérequis
 
 1. Script `bin/create_test_users.sh` exécuté avec succès
-2. Les 11 utilisateurs (5 gaulois + 6 legacy) doivent exister dans la base
+2. Les 11 utilisateurs (5 gaulois + 6 historiques) doivent exister dans la base
 3. Playwright configuré et opérationnel
 
 ## Exécution

@@ -212,7 +212,6 @@ class MinimalMockConfig {
         // For authorization tests, set the gvv_config
         if ($file === 'gvv_config') {
             $this->config['gvv_config'] = array(
-                'use_new_authorization' => TRUE,
                 'authorization_debug' => FALSE
             );
         }

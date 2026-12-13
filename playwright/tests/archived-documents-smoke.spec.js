@@ -14,7 +14,6 @@
  */
 
 const { test, expect, devices } = require('@playwright/test');
-const { USE_NEW_AUTHORIZATION, SKIP_LEGACY_USERS_REASON } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
 
 const LOGIN_URL = '/index.php/auth/login';
@@ -147,7 +146,6 @@ test.describe('Archived Documents Smoke Tests', () => {
   });
 
   test('pilot can access their own documents page', async ({ page }) => {
-    test.skip(USE_NEW_AUTHORIZATION, SKIP_LEGACY_USERS_REASON);
     await login(page, PILOT_USER);
 
     await page.goto(MY_DOCS_URL);
@@ -162,7 +160,6 @@ test.describe('Archived Documents Smoke Tests', () => {
   });
 
   test('non-admin is redirected from admin list to my_documents', async ({ page }) => {
-    test.skip(USE_NEW_AUTHORIZATION, SKIP_LEGACY_USERS_REASON);
     await login(page, PILOT_USER);
 
     await page.goto(ADMIN_LIST_URL);

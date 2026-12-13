@@ -28,7 +28,6 @@ class Gvv_Authorization
      */
     const ROLE_USER_ID = 1;
 
-    protected $use_new_system = FALSE; // Feature flag
     protected $cache = array(); // Runtime cache for permissions
 
     /**
@@ -40,12 +39,7 @@ class Gvv_Authorization
         $this->CI->load->database();
         $this->CI->load->model('authorization_model');
 
-        // Load feature flag from config
-        $this->CI->config->load('gvv_config', TRUE, TRUE);
-        $config = $this->CI->config->item('gvv_config');
-        $this->use_new_system = isset($config['use_new_authorization']) ? $config['use_new_authorization'] : TRUE;
-
-        log_message('debug', 'Gvv_Authorization library initialized (new_system=' . ($this->use_new_system ? 'true' : 'false') . ')');
+        log_message('debug', 'Gvv_Authorization library initialized');
     }
 
     /**
@@ -65,12 +59,6 @@ class Gvv_Authorization
             return $this->cache[$cache_key];
         }
 
-        // Legacy users.role_id=admin bypasses all authorization checks.
-        if ($this->_is_legacy_admin_user($user_id)) {
-            $this->cache[$cache_key] = TRUE;
-            return TRUE;
-        }
-
         // Get user's roles for this section
         $roles = $this->get_user_roles($user_id, $section_id);
 
@@ -78,6 +66,12 @@ class Gvv_Authorization
             $this->cache[$cache_key] = FALSE;
             $this->_log_access_denied($user_id, $controller, $action, $section_id, 'No roles');
             return FALSE;
+        }
+
+        // L'administrateur du club a tous les droits
+        if (in_array('club-admin', array_column($roles, 'role_name'), TRUE)) {
+            $this->cache[$cache_key] = TRUE;
+            return TRUE;
         }
 
         // Check if any role grants access
@@ -106,16 +100,16 @@ class Gvv_Authorization
      */
     public function can_access_data($user_id, $table_name, $row_data, $section_id, $access_type = 'view')
     {
-        // Legacy users.role_id=admin bypasses all authorization checks.
-        if ($this->_is_legacy_admin_user($user_id)) {
-            return TRUE;
-        }
-
         // Get user's roles for this section
         $roles = $this->get_user_roles($user_id, $section_id);
 
         if (empty($roles)) {
             return FALSE;
+        }
+
+        // L'administrateur du club a tous les droits
+        if (in_array('club-admin', array_column($roles, 'role_name'), TRUE)) {
+            return TRUE;
         }
 
         // Check data access rules for each role
@@ -184,20 +178,10 @@ class Gvv_Authorization
      */
     public function has_role($user_id, $role_name, $section_id = NULL)
     {
-        // Legacy users.role_id=admin bypasses all authorization checks.
-        if ($this->_is_legacy_admin_user($user_id)) {
-            return TRUE;
-        }
+        $role_names = array_column($this->get_user_roles($user_id, $section_id), 'role_name');
 
-        $roles = $this->get_user_roles($user_id, $section_id);
-
-        foreach ($roles as $role) {
-            if ($role['role_name'] === $role_name) {
-                return TRUE;
-            }
-        }
-
-        return FALSE;
+        // L'administrateur du club a tous les rôles
+        return in_array($role_name, $role_names, TRUE) || in_array('club-admin', $role_names, TRUE);
     }
 
     /**
@@ -210,11 +194,6 @@ class Gvv_Authorization
      */
     public function has_any_role($user_id, $role_names, $section_id = NULL)
     {
-        // Legacy users.role_id=admin bypasses all authorization checks.
-        if ($this->_is_legacy_admin_user($user_id)) {
-            return TRUE;
-        }
-
         foreach ($role_names as $role_name) {
             if ($this->has_role($user_id, $role_name, $section_id)) {
                 return TRUE;
@@ -359,16 +338,6 @@ class Gvv_Authorization
     }
 
     /**
-     * Check if new authorization system should be used
-     *
-     * @return bool TRUE if new system is enabled
-     */
-    public function use_new_system()
-    {
-        return $this->use_new_system;
-    }
-
-    /**
      * Clear permission cache
      *
      * @param int $user_id Optional user ID to clear specific user cache
@@ -428,12 +397,6 @@ class Gvv_Authorization
             log_message('info', 'GVV_Auth: No user logged in for require_roles check');
             $this->CI->dx_auth->deny_access();
             return FALSE;
-        }
-
-        // Legacy users.role_id=admin bypasses all authorization checks.
-        if ($this->_is_legacy_admin_user($user_id)) {
-            log_message('debug', "GVV_Auth: User {$user_id} is legacy admin, bypassing role check");
-            return TRUE;
         }
 
         // Fetch roles once (includes global roles via include_global=TRUE)
@@ -502,12 +465,6 @@ class Gvv_Authorization
             return FALSE;
         }
 
-        // Legacy users.role_id=admin bypasses all authorization checks.
-        if ($this->_is_legacy_admin_user($user_id)) {
-            log_message('debug', "GVV_Auth: User {$user_id} is legacy admin, bypassing role check");
-            return TRUE;
-        }
-
         // Fetch roles once (includes global roles via include_global=TRUE default).
         $user_roles = $this->get_user_roles($user_id, $section_id);
         $role_names = array_column($user_roles, 'role_name');
@@ -566,11 +523,6 @@ class Gvv_Authorization
             return FALSE;
         }
 
-        // Legacy users.role_id=admin bypasses all authorization checks.
-        if ($this->_is_legacy_admin_user($user_id)) {
-            return TRUE;
-        }
-
         // Use the existing can_access_data method
         return $this->can_access_data($user_id, $table_name, $row_data, $section_id, $access_type);
     }
@@ -578,46 +530,6 @@ class Gvv_Authorization
     // ========================================================================
     // PRIVATE HELPER METHODS
     // ========================================================================
-
-    /**
-     * Check if a user is legacy admin in users table (role_id = 2).
-     *
-     * This bypass is required during the migration period: a user marked
-     * admin in users must keep full access even when the new auth system is
-     * enabled.
-     *
-     * @param int|null $user_id User ID (defaults to current user)
-     * @return bool TRUE if user is legacy admin
-     */
-    private function _is_legacy_admin_user($user_id = NULL)
-    {
-        if ($user_id === NULL && isset($this->CI->dx_auth) && method_exists($this->CI->dx_auth, 'get_user_id')) {
-            $user_id = $this->CI->dx_auth->get_user_id();
-        }
-
-        if (!$user_id) {
-            return FALSE;
-        }
-
-        // Fast path for legacy sessions where DX role is already admin.
-        if (isset($this->CI->dx_auth)
-            && method_exists($this->CI->dx_auth, 'is_admin')
-            && $this->CI->dx_auth->is_admin()) {
-            return TRUE;
-        }
-
-        $query = $this->CI->db
-            ->select('role_id')
-            ->from('users')
-            ->where('id', (int) $user_id)
-            ->get();
-
-        if (!$query || $query->num_rows() === 0) {
-            return FALSE;
-        }
-
-        return ((int) $query->row()->role_id === 2);
-    }
 
     /**
      * Check if a role has permission for controller/action

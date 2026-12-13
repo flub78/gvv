@@ -157,9 +157,15 @@ class AuthorizationMigrationTest extends TestCase
     }
 
     /**
-     * Test that enabling new authorization for a user bypasses legacy checks
+     * @feature Authentification et autorisations
+     * Scénario: L'accès à une section dépend des rôles dans cette section
+     *   Étant donné un membre qui n'a aucun rôle dans une section
+     *   Quand il demande la page d'accueil de cette section
+     *   Alors l'accès lui est refusé
+     *   Et quand le rôle de membre lui est accordé dans cette section
+     *   Alors l'accès lui est accordé
      */
-    public function testNewAuthorizationBypassesLegacy()
+    public function testSectionAccessDependsOnRolesInThatSection()
     {
         // Load library
         $this->CI->load->library('Gvv_Authorization');
@@ -167,9 +173,6 @@ class AuthorizationMigrationTest extends TestCase
         // 1. Ensure testuser has legacy 'user' role
         // In legacy system, roles are in 'users' table or 'users_roles' table depending on implementation
         // For this test, we assume testuser is set up correctly as per comments
-
-        // 2. Enable new authorization for testuser
-        $this->_setNewAuthorizationForUser('testuser', TRUE);
 
         // 3. Verify legacy access is ignored (should fail without new roles)
         // We check section 2 where we haven't granted any new roles yet
@@ -187,7 +190,7 @@ class AuthorizationMigrationTest extends TestCase
             'index',
             $section_id
         );
-        $this->assertFalse($can_access, "Access should be DENIED in section $section_id when new auth is enabled but no roles granted (legacy ignored)");
+        $this->assertFalse($can_access, "Access should be DENIED in section $section_id when no role is granted there");
 
         // 4. Grant new role for section 2
         $this->_grantRoleAndVerifyAccess('testuser', 'user', [$section_id], 'user', []);
@@ -200,28 +203,6 @@ class AuthorizationMigrationTest extends TestCase
             $section_id
         );
         $this->assertTrue($can_access_after, "Access should be GRANTED in section $section_id after granting new role");
-
-        // 6. Clean up - Disable new authorization
-        $this->_setNewAuthorizationForUser('testuser', FALSE);
-    }
-
-    /**
-     * Helper to enable/disable new authorization for a user
-     * 
-     * @param string $username
-     * @param bool $enable
-     */
-    protected function _setNewAuthorizationForUser($username, $enable)
-    {
-        if ($enable) {
-            // Add to table if not exists
-            $username_safe = "'" . addslashes($username) . "'";
-            $sql = "INSERT IGNORE INTO use_new_authorization (username, notes) VALUES ($username_safe, 'Test enablement')";
-            $this->CI->db->query($sql);
-        } else {
-            // Remove from table
-            $this->CI->db->delete('use_new_authorization', ['username' => $username]);
-        }
     }
 
     /**

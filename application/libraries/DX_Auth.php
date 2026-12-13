@@ -438,178 +438,18 @@ class DX_Auth {
     /* End of Auto login related function */
 
     /* Helper function */
-    // Flag to skip URI permission check (set by Gvv_Controller for new-auth users)
-    public $skip_uri_check = FALSE;
 
+    /**
+     * Refuse l'accès à qui n'est pas connecté. Les droits sur les pages sont
+     * contrôlés par les rôles par section (Gvv_Authorization, require_roles) ;
+     * l'ancien contrôle des adresses par rôle DX_Auth n'existe plus.
+     */
     function check_uri_permissions($allow = TRUE) {
-        // Auto-detect new-auth users who arrive via controllers that don't extend Gvv_Controller
-        // (e.g. CI_Controller subclasses like FFVV, Adherents_report)
-        if (!$this->skip_uri_check && $this->is_logged_in()) {
-            $this->ci->config->load('gvv_config', TRUE, TRUE);
-            $use_new = $this->ci->config->item('use_new_authorization', 'gvv_config');
-            if ($use_new === FALSE || $use_new === NULL) $use_new = TRUE;
-            if (!$use_new) {
-                try {
-                    $username = $this->get_username();
-                    $q = $this->ci->db->get_where('use_new_authorization', ['username' => $username]);
-                    if ($q && $q->num_rows() > 0) {
-                        $use_new = TRUE;
-                    }
-                } catch (Exception $e) {}
-            }
-            if ($use_new) {
-                $this->skip_uri_check = TRUE;
-            }
-        }
-        // Skip legacy URI permission check for new authorization system users
-        if ($this->skip_uri_check) {
-            return;
-        }
-        // First check if user already logged in or not
-        if ($this->is_logged_in()) {
-            // If user is not admin
-            if (! $this->is_admin()) {
-                // Get variable from current URI
-                $controller = '/' . $this->ci->uri->rsegment(1) . '/';
-                if ($this->ci->uri->rsegment(2) != '') {
-                    $action = $controller . $this->ci->uri->rsegment(2) . '/';
-                } else {
-                    $action = $controller . 'index/';
-                }
-
-                // Get URI permissions from role and all parents
-                // Note: URI permissions is saved in 'uri' key
-                $roles_allowed_uris = $this->get_permissions_value('uri');
-
-                // Variable to determine if URI found
-                $have_access = ! $allow;
-                // Loop each roles URI permissions
-                foreach ( $roles_allowed_uris as $allowed_uris ) {
-                    if ($allowed_uris != NULL) {
-                        // Check if user allowed to access URI
-                        if ($this->_array_in_array(array (
-                                '/',
-                                $controller,
-                                $action
-                        ), $allowed_uris)) {
-                            $have_access = $allow;
-                            // Stop loop
-                            break;
-                        }
-                    }
-                }
-
-                // Trigger event
-                $this->ci->dx_auth_event->checked_uri_permissions($this->get_user_id(), $have_access);
-
-                if (! $have_access) {
-                    // User didn't have previlege to access current URI, so we show user 403 forbidden access
-                    $this->deny_access();
-                }
-            }
-        } else {
-            // User haven't logged in, so just redirect user to login page
+        if (!$this->is_logged_in()) {
             $this->deny_access('login');
         }
     }
 
-    /*
-     * Get permission value from specified key.
-     * Call this function only when user is logged in already.
-     * $key is permission array key (Note: permissions is saved as array in table).
-     * If $check_parent is TRUE means if permission value not found in user role, it will try to get permission value from parent role.
-     * Returning value if permission found, otherwise returning NULL
-     */
-    function get_permission_value($key, $check_parent = TRUE) {
-        // Default return value
-        $result = NULL;
-
-        // Get current user permission
-        $permission = $this->ci->session->userdata('DX_permission');
-
-        // Check if key is in user permission array
-        if (array_key_exists($key, $permission)) {
-            $result = $permission [$key];
-        }         // Key not found
-        else {
-            if ($check_parent) {
-                // Get current user parent permissions
-                $parent_permissions = $this->ci->session->userdata('DX_parent_permissions');
-
-                // Check parent permissions array
-                foreach ( $parent_permissions as $permission ) {
-                    if (array_key_exists($key, $permission)) {
-                        $result = $permission [$key];
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Trigger event
-        $this->ci->dx_auth_event->got_permission_value($this->get_user_id(), $key);
-
-        return $result;
-    }
-
-    /*
-     * Get permissions value from specified key.
-     * Call this function only when user is logged in already.
-     * This will get user permission, and it's parents permissions.
-     *
-     * $array_key = 'default'. Array ordered using 0, 1, 2 as array key.
-     * $array_key = 'role_id'. Array ordered using role_id as array key.
-     * $array_key = 'role_name'. Array ordered using role_name as array key.
-     *
-     * Returning array of value if permission found, otherwise returning NULL.
-     */
-    function get_permissions_value($key, $array_key = 'default') {
-        $result = array ();
-
-        $role_id = $this->ci->session->userdata('DX_role_id');
-        $role_name = $this->ci->session->userdata('DX_role_name');
-
-        $parent_roles_id = $this->ci->session->userdata('DX_parent_roles_id');
-        $parent_roles_name = $this->ci->session->userdata('DX_parent_roles_name');
-
-        // Get current user permission
-        $value = $this->get_permission_value($key, FALSE);
-
-        if ($array_key == 'role_id') {
-            $result [$role_id] = $value;
-        } elseif ($array_key == 'role_name') {
-            $result [$role_name] = $value;
-        } else {
-            array_push($result, $value);
-        }
-
-        // Get current user parent permissions
-        $parent_permissions = $this->ci->session->userdata('DX_parent_permissions');
-
-        $i = 0;
-        foreach ( $parent_permissions as $permission ) {
-            if (array_key_exists($key, $permission)) {
-                $value = $permission [$key];
-            }
-
-            if ($array_key == 'role_id') {
-                // It's safe to use $parents_roles_id[$i] because array order is same with permission array
-                $result [$parent_roles_id [$i]] = $value;
-            } elseif ($array_key == 'role_name') {
-                // It's safe to use $parents_roles_name[$i] because array order is same with permission array
-                $result [$parent_roles_name [$i]] = $value;
-            } else {
-                array_push($result, $value);
-            }
-
-            $i ++;
-        }
-
-        // Trigger event
-        $this->ci->dx_auth_event->got_permissions_value($this->get_user_id(), $key);
-
-        return $result;
-    }
     function deny_access($uri = 'deny') {
         $this->ci->load->helper('url');
 
@@ -638,68 +478,54 @@ class DX_Auth {
         return $this->ci->session->userdata('DX_role_id');
     }
 
-    // Get user role name
-    function get_role_name() {
-        return $this->ci->session->userdata('DX_role_name');
+    /**
+     * Rôles de l'utilisateur connecté, d'après les rôles par section (seule
+     * référence depuis la fin de l'ancien système d'autorisation).
+     *
+     * @param bool $section_courante TRUE : rôles de la section en session et
+     *        rôles globaux ; FALSE : rôles de toutes les sections
+     * @return string[] noms des rôles
+     */
+    private function _roles_par_section($section_courante) {
+        if (!$this->is_logged_in()) {
+            return array();
+        }
+        $section_id = NULL;
+        if ($section_courante) {
+            $section = $this->ci->session->userdata('section');
+            $section_id = ((int) $section > 0) ? (int) $section : NULL;
+        }
+        $this->ci->load->library('Gvv_Authorization');
+        return array_column($this->ci->gvv_authorization->get_user_roles($this->get_user_id(), $section_id), 'role_name');
     }
 
-    // Check is user is has admin privilege
+    /**
+     * Administrateur du club : rôle club-admin dans au moins une section.
+     */
     function is_admin() {
-        return strtolower($this->ci->session->userdata('DX_role_name')) == 'admin';
+        return in_array('club-admin', $this->_roles_par_section(FALSE), TRUE);
     }
 
-    // Check if user has $roles privilege
-    // If $use_role_name TRUE then $roles is name such as 'admin', 'editor', 'etc'
-    // else $roles is role_id such as 0, 1, 2
-    // If $check_parent is TRUE means if roles not found in user role, it will check if user role parent has that roles
-    function is_role($roles = array (), $use_role_name = TRUE, $check_parent = TRUE) {
-        // Default return value
-        $result = FALSE;
-
-        // Build checking array
-        $check_array = array ();
-
-        if ($check_parent) {
-            // Add parent roles into check array
-            if ($use_role_name) {
-                $check_array = $this->ci->session->userdata('DX_parent_roles_name');
-            } else {
-                $check_array = $this->ci->session->userdata('DX_parent_roles_id');
+    /**
+     * L'utilisateur a-t-il l'un des rôles, dans la section en session ?
+     * L'administrateur du club les a tous. Noms de l'ancien système acceptés :
+     * « admin » désigne club-admin, « membre » le rôle user.
+     *
+     * @param string|string[] $roles noms de rôles
+     */
+    function is_role($roles = array()) {
+        if ($this->is_admin()) {
+            return TRUE;
+        }
+        $anciens = array('admin' => 'club-admin', 'membre' => 'user');
+        $siens = $this->_roles_par_section(TRUE);
+        foreach ((array) $roles as $role) {
+            $role = strtolower((string) $role);
+            if (in_array(isset($anciens[$role]) ? $anciens[$role] : $role, $siens, TRUE)) {
+                return TRUE;
             }
         }
-
-        // Add current role into check array
-        if ($use_role_name) {
-            array_push($check_array, $this->ci->session->userdata('DX_role_name'));
-        } else {
-            array_push($check_array, $this->ci->session->userdata('DX_role_id'));
-        }
-
-        // If $roles not array then we add it into an array
-        if (! is_array($roles)) {
-            $roles = array (
-                    $roles
-            );
-        }
-
-        if ($use_role_name) {
-            // Convert check array into lowercase since we want case insensitive checking
-            for($i = 0; $i < count($check_array); $i ++) {
-                $check_array [$i] = strtolower($check_array [$i]);
-            }
-
-            // Convert roles into lowercase since we want insensitive checking
-            for($i = 0; $i < count($roles); $i ++) {
-                $roles [$i] = strtolower($roles [$i]);
-            }
-        }
-
-        // Check if roles exist in check_array
-        if ($this->_array_in_array($roles, $check_array)) {
-            $result = TRUE;
-        }
-
-        return $result;
+        return FALSE;
     }
 
     // Check if user is logged in
