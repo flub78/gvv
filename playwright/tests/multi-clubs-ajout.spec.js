@@ -106,10 +106,12 @@ test.describe('Ajout d\'un club', () => {
       const saisie = {
         '#club': CLUB, '#adresse_principale': T.adresse, '#sigle': 'CAC', '#nom': nom,
         '#base_serveur': T.base.hostname, '#base_nom': T.base.database, '#base_utilisateur': T.base.username,
-        '#base_mot_de_passe': T.base.password, '#admin_identifiant': 'premier.admin',
-        '#admin_email': 'premier.admin@example.org', '#admin_mot_de_passe': motDePasse, '#admin_confirmation': motDePasse,
+        '#admin_identifiant': 'premier.admin', '#admin_email': 'premier.admin@example.org',
       };
       for (const [champ, valeur] of Object.entries(saisie)) await page.fill(champ, valeur);
+      // Secrets saisis à part : lus dans club_test.php (non suivi) ou tirés au hasard
+      await page.fill('#base_mot_de_passe', T.base.password);
+      for (const champ of ['#admin_mot_de_passe', '#admin_confirmation']) await page.fill(champ, motDePasse);
       await page.click('#form_ajout button[type=submit]');
 
       await expect(page.locator('#message_console')).toHaveClass(/alert-success/);
