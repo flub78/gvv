@@ -38,6 +38,22 @@ La console web se protège des essais de mot de passe : après cinq échecs, une
 
 Une erreur d'usage (commande, action ou option inconnue) est refusée avec un message, sans rien lancer. Chaque modification est inscrite dans `plateforme/logs/console.log`.
 
+## La console web
+
+La console, à son adresse propre (`adresse_console` de `plateforme/plateforme.php`), offre les mêmes opérations que `gvvctl`, avec le même registre et le même journal :
+
+| Écran | Équivalent `gvvctl` |
+|---|---|
+| Clubs : liste des clubs, statut, adresses ; une déclaration invalide y figure avec sa cause | `clubs` |
+| Fiche d'un club : déclaration sans secret, désactivation ou réactivation, changement des adresses | `club <id>`, `club <id> desactiver`, `activer`, `adresses` |
+| Ajouter un club : formulaire, refus détaillé sans rien créer | `club <id> ajouter` |
+| Informations : code, données, plateforme ; régénération de l'index des adresses | `info`, `index` |
+| Journal : les 200 dernières entrées de `plateforme/logs/console.log`, à l'heure locale | — |
+
+Deux opérations restent réservées au serveur, pour qu'une session de console volée ne suffise pas à les obtenir : la définition du mot de passe de l'opérateur (`gvvctl mot-de-passe`) et l'accès administrateur à un club (`gvvctl club <id> admin`, §7). La fiche d'un club rappelle cette commande.
+
+Le serveur web écrit les déclarations et l'index qu'il modifie : ils lui appartiennent ensuite, en lecture pour le groupe. `gvvctl` peut toujours les remplacer, puisque le registre écrit par renommage dans des répertoires accessibles au groupe.
+
 ---
 
 ## 1. Arborescence
