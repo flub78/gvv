@@ -28,7 +28,10 @@
  *  - instance : une installation, un club (sans paths.php, ou paths.php avec
  *    un club). Les valeurs propres au club restent dans application/config/ ;
  *    les accesseurs correspondants renvoient null ;
- *  - club : club hébergé sur une installation commune (paths.php sans club).
+ *  - club : club hébergé sur une installation commune (paths.php sans club) ;
+ *  - plateforme : console de l'opérateur et commandes de la plateforme, sur
+ *    une installation commune. Ce n'est pas un club : ni base, ni session de
+ *    club, ni configuration de club (conception §7).
  *
  * Chargeable avant CodeIgniter.
  */
@@ -38,6 +41,7 @@ class Contexte_club {
 
     const INSTANCE = 'instance';
     const CLUB = 'club';
+    const PLATEFORME = 'plateforme';
 
     /**
      * Réglages propres au club, par fichier de configuration : en hébergement
@@ -46,7 +50,12 @@ class Contexte_club {
      */
     const REGLAGES_PROPRES_AU_CLUB = array(
         'email'   => array('smtp_user', 'smtp_pass'),
-        'program' => array('brevo_sms_api_key', 'brevo_sms_sender'),
+        'program' => array('brevo_sms_api_key', 'brevo_sms_sender',
+            // Chaque club décide de coupler son agenda à Google et a ses propres
+            // secrets de déclenchement des tâches planifiées
+            'agenda_google_client_id', 'agenda_google_client_secret', 'agenda_google_sync_secret',
+            'reservation_scheduler_secret', 'alarm_scheduler_secret'),
+        'google'  => array('client_id', 'client_secret', 'api_key', 'token'),
     );
 
     /** @var Contexte_club|null contexte installé */
@@ -59,6 +68,7 @@ class Contexte_club {
     private $base;
     private $cle_session;
     private $statut;
+    private $plateforme;
 
     /**
      * Contexte d'une instance indépendante.
@@ -92,6 +102,23 @@ class Contexte_club {
         $c->base = $declaration['base'];
         $c->cle_session = $declaration['cle_session'];
         $c->statut = $declaration['statut'];
+        return $c;
+    }
+
+    /**
+     * Contexte de la plateforme.
+     *
+     * @param string $data_root racine de données de la plateforme
+     * @param array $plateforme contenu validé de plateforme/plateforme.php
+     * @return Contexte_club
+     */
+    public static function pour_plateforme($data_root, array $plateforme) {
+        $c = new self();
+        $c->type = self::PLATEFORME;
+        $c->data_root = rtrim($data_root, '/');
+        $c->adresse_principale = $plateforme['adresse_console'];
+        $c->statut = 'actif';
+        $c->plateforme = $plateforme;
         return $c;
     }
 
@@ -145,7 +172,20 @@ class Contexte_club {
         return $this->type === self::CLUB;
     }
 
-    /** Identifiant du club, null en instance historique */
+    /** Vrai pour la console et les commandes de la plateforme */
+    public function est_plateforme() {
+        return $this->type === self::PLATEFORME;
+    }
+
+    /**
+     * Réglages de la plateforme (adresse_console, mot_de_passe), null hors
+     * du contexte plateforme.
+     */
+    public function plateforme() {
+        return $this->plateforme;
+    }
+
+    /** Identifiant du club, null en instance historique et pour la plateforme */
     public function club() {
         return $this->club;
     }
@@ -155,7 +195,7 @@ class Contexte_club {
         return $this->data_root;
     }
 
-    /** Adresse principale (base_url, avec / final), null en instance */
+    /** Adresse principale (base_url, avec / final) : celle du club, ou de la console ; null en instance */
     public function adresse_principale() {
         return $this->adresse_principale;
     }

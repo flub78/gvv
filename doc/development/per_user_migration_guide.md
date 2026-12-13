@@ -1,5 +1,7 @@
 # Per-User Authorization Migration Guide
 
+> **Obsolète (2026-12-13).** La migration par utilisateur est terminée et son outillage a été retiré (migration 191) : voir la phase 14 de `doc/plans/2025_authorization_refactoring_plan.md`. Ce guide n'est conservé que pour l'historique.
+
 **Document Version:** 1.0
 **Date:** 2025-10-26
 **Audience:** System Administrators

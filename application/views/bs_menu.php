@@ -515,7 +515,7 @@ if ($CI->dx_auth->is_logged_in()) {
         }
         ?>
 
-        <?php if (is_dev_user()) : ?>
+        <?php if (has_global_role('club-admin')) : ?>
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Dev</a>
             <ul class="dropdown-menu">
@@ -527,7 +527,9 @@ if ($CI->dx_auth->is_logged_in()) {
               <li><a class="dropdown-item" href="<?= controller_url('admin/metadata') ?>"><i class="fas fa-database text-warning"></i> <?= translation("Dump Metadata") ?></a></li>
               <li><a class="dropdown-item" href="https://legacy.datatables.net/api.html"><i class="fas fa-file-alt text-info"></i> Datatable 1.9.4</a></li>
               <li><a class="dropdown-item" href="<?= controller_url('oneshot') ?>"><i class="fas fa-bolt text-danger"></i> Opérations One-Shot</a></li>
+              <?php if (outils_installation_accessibles()): ?>
               <li><a class="dropdown-item" href="http://gvv.net/build/test-dashboard.html"><i class="fas fa-vial text-success"></i> Test Dashboard</a></li>
+              <?php endif; ?>
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item" href="<?= controller_url('membres_fusion') ?>"><i class="fas fa-code-branch text-danger"></i> Fusion de membres</a></li>
               <li><a class="dropdown-item" href="<?= controller_url('membre/renommer') ?>"><i class="fas fa-edit text-warning"></i> Renommer un utilisateur</a></li>
@@ -551,7 +553,6 @@ if ($CI->dx_auth->is_logged_in()) {
 
         // echo form_open(controller_url("auth/logout")) . "\n";
         $gvv_user = $CI->dx_auth->get_username();
-        $gvv_role = $CI->dx_auth->get_role_name();
 
         // Récupérer le nom complet du membre pour affichage
         $CI->load->model('membres_model');

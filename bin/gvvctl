@@ -1,0 +1,265 @@
+#!/bin/bash
+# Gestion de la plateforme multi-clubs de GVV, en ligne de commande.
+# Transmet les commandes à « php index.php plateforme … » et à
+# bin/gvv_index_adresses.php. Voir doc/devops/hebergement_multi_clubs.md.
+
+PROG=$(basename "$0")
+RACINE_CODE=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+
+aide_courte() {
+    cat <<EOF
+Usage : $PROG <commande> [arguments]
+
+Gestion des clubs d'un hébergement commun GVV.
+
+Commandes :
+  clubs                                    liste des clubs, statut et adresses
+  club <id>                                détail d'un club, sans secret
+  club <id> ajouter                        ajoute un club (saisie guidée)
+  club <id> desactiver                     désactive un club (ses adresses répondent 503)
+  club <id> activer                        réactive un club
+  club <id> adresses <principale> [<secondaire> …]
+                                           remplace les adresses d'un club
+  club <id> admin <identifiant>            accès administrateur pour investiguer
+  mot-de-passe                             définit le mot de passe de la console
+  index [--dry-run] [--root=<racine>]      régénère l'index des adresses
+  info                                     installation, données et état de la plateforme
+  help [<commande>]                        aide détaillée d'une commande
+
+Options :
+  -h, --help                               affiche cette aide
+
+PHP utilisé : \$GVV_PHP s'il est défini, sinon php8.4, sinon php.
+Les commandes s'appliquent à la plateforme, jamais à un seul club :
+GVV_TENANT est ignoré.
+Chaque modification est inscrite dans <racine des données>/plateforme/logs/console.log.
+EOF
+}
+
+aide_club() {
+    cat <<EOF
+Usage : $PROG club <id> [action]
+
+  $PROG club <id>
+      Affiche la déclaration du club : statut, adresses, base. Aucun secret.
+
+  $PROG club <id> ajouter
+      Ajoute un club. À préparer avant :
+        - une base de données vide et son utilisateur, avec des droits sur
+          cette base seulement (panneau d'hébergement ou SQL) ;
+        - l'adresse du club ajoutée au serveur web (alias, ServerAlias ou
+          server_name) et au DNS.
+      La commande demande l'adresse principale, les adresses secondaires,
+      le sigle et le nom du club, l'accès à la base, puis l'identifiant,
+      l'email et le mot de passe du premier administrateur. Les mots de passe
+      ne s'affichent pas. Hors d'un terminal, les valeurs sont lues ligne par
+      ligne sur l'entrée standard, dans le même ordre.
+      En cas d'échec, tout est défait : la base redevient vide et l'ajout peut
+      être relancé.
+
+  $PROG club <id> desactiver
+      Les adresses du club répondent 503, sans donnée. Le club reste
+      accessible en ligne de commande (GVV_TENANT=<id>), pour une dernière
+      sauvegarde.
+
+  $PROG club <id> activer
+      Remet le club en service.
+
+  $PROG club <id> adresses <principale> [<secondaire> …]
+      Remplace toutes les adresses du club. Une adresse déjà prise par un
+      autre club, ou celle de la console, est refusée sans rien écrire.
+      Exemple : $PROG club monclub adresses https://gestion.monclub.fr/ www.monclub.fr
+
+  $PROG club <id> admin <identifiant>
+      Donne à l'opérateur un accès administrateur au club, pour y investiguer.
+      Si le compte n'existe pas, il est créé administrateur du club (son email
+      est demandé). S'il existe, seul son mot de passe est remplacé et le
+      compte est débloqué ; ses droits et sa fiche de membre ne changent pas.
+      Le mot de passe est saisi deux fois sans écho.
+      Fonctionne aussi après la restauration d'une sauvegarde, qui remplace
+      tous les comptes du club. Une fois connecté, « Se connecter en tant
+      que » permet de prendre la session d'un membre.
+      Supprimez le compte créé après l'investigation.
+
+Chaque modification régénère l'index des adresses.
+EOF
+}
+
+aide_clubs() {
+    cat <<EOF
+Usage : $PROG clubs
+
+Liste les clubs déclarés : identifiant, statut, adresse principale et,
+entre parenthèses, adresses secondaires. Une déclaration invalide est
+signalée avec la cause de l'erreur.
+EOF
+}
+
+aide_mot_de_passe() {
+    cat <<EOF
+Usage : $PROG mot-de-passe
+
+Définit ou remplace le mot de passe de la console web de la plateforme.
+Il est saisi deux fois sans écho dans un terminal, ou lu sur l'entrée
+standard sinon ; jamais passé sur la ligne de commande.
+EOF
+}
+
+aide_index() {
+    cat <<EOF
+Usage : $PROG index [--dry-run] [--root=<racine>]
+
+Régénère l'index des adresses (<racine>/plateforme/adresses.php) à partir
+des déclarations des clubs. Les commandes « club » le font d'elles-mêmes :
+à relancer seulement après une déclaration écrite ou retirée à la main.
+
+  --dry-run         affiche l'index sans l'écrire
+  --root=<racine>   racine des données ; par défaut celle de
+                    application/config/paths.php
+
+Rien n'est écrit si une déclaration est invalide ou si une adresse est
+déclarée par deux clubs : l'index précédent reste en place.
+EOF
+}
+
+aide_info() {
+    cat <<EOF
+Usage : $PROG info
+
+Affiche, sans rien modifier ni se connecter à une base :
+  - le code : répertoire d'installation, version (commit, branche, date),
+    niveau de schéma attendu, PHP utilisé ;
+  - les données : mode (historique, instance d'un club, hébergement commun),
+    racine des données et ses droits ;
+  - la plateforme : déclaration, adresse de la console, mot de passe défini
+    ou non, nombre de clubs par statut, état de l'index des adresses,
+    journal de la console.
+Chaque problème est marqué [!] avec la commande qui le corrige.
+
+Code de retour : 0 si rien n'est signalé, 1 sinon.
+EOF
+}
+
+# Libellé aligné en caractères (printf compte les octets des accents)
+info_ligne() {
+    local libelle=$1
+    printf "  %s%*s %s\n" "$libelle" $((28 - ${#libelle})) "" "$2"
+}
+
+info_code() {
+    local version migration
+    if git -C "$RACINE_CODE" rev-parse --git-dir >/dev/null 2>&1; then
+        version="$(git -C "$RACINE_CODE" log -1 --format='%h' 2>/dev/null) ($(git -C "$RACINE_CODE" branch --show-current 2>/dev/null)), $(git -C "$RACINE_CODE" log -1 --format=%cd --date=format:'%d/%m/%Y %H:%M' 2>/dev/null)"
+    else
+        version="$(sed -n "s/.*'commit'\] = '\(.*\)';/\1/p" application/config/version.php), $(sed -n "s/.*'commit_date'\] = '\(.*\)';/\1/p" application/config/version.php)"
+    fi
+    migration=$(sed -n "s/^\$config\['migration_version'\] *= *\([0-9]*\);.*/\1/p" application/config/migration.php)
+    echo "Code"
+    info_ligne "Répertoire d'installation" "$RACINE_CODE"
+    info_ligne "Version" "$version"
+    info_ligne "Schéma attendu" "migration $migration"
+    info_ligne "PHP" "$PHP ($("$PHP" -r 'echo PHP_VERSION;' 2>/dev/null || echo 'introuvable'))"
+    echo
+}
+
+aide_commande() {
+    case "$1" in
+        '')            aide_courte ;;
+        club)          aide_club ;;
+        clubs)         aide_clubs ;;
+        mot-de-passe)  aide_mot_de_passe ;;
+        index)         aide_index ;;
+        info)          aide_info ;;
+        help|-h|--help) aide_courte ;;
+        *)
+            echo "$PROG : commande inconnue : $1" >&2
+            aide_courte >&2
+            exit 1
+            ;;
+    esac
+}
+
+usage_erreur() {
+    echo "$PROG : $1" >&2
+    echo "Voir « $PROG --help »." >&2
+    exit 1
+}
+
+choisir_php() {
+    if [ -n "$GVV_PHP" ]; then
+        echo "$GVV_PHP"
+    elif command -v php8.4 >/dev/null 2>&1; then
+        echo php8.4
+    else
+        echo php
+    fi
+}
+
+[ $# -eq 0 ] && { aide_courte >&2; exit 1; }
+
+# Aide demandée n'importe où sur la ligne : « gvvctl club --help »
+for arg in "$@"; do
+    if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
+        [ "$1" = "$arg" ] && aide_courte || aide_commande "$1"
+        exit 0
+    fi
+done
+
+if [ -n "$GVV_TENANT" ]; then
+    echo "$PROG : GVV_TENANT=$GVV_TENANT ignoré, les commandes concernent la plateforme." >&2
+    unset GVV_TENANT
+fi
+
+PHP=$(choisir_php)
+cd "$RACINE_CODE" || exit 1
+
+commande=$1
+shift
+case "$commande" in
+    help)
+        aide_commande "$1"
+        ;;
+    clubs)
+        [ $# -eq 0 ] || usage_erreur "« clubs » ne prend pas d'argument."
+        exec "$PHP" index.php plateforme clubs
+        ;;
+    club)
+        [ $# -ge 1 ] || usage_erreur "identifiant du club manquant."
+        case "$2" in
+            admin)
+                [ $# -eq 3 ] || usage_erreur "usage : club <id> admin <identifiant>."
+                ;;
+            ''|ajouter|desactiver|activer)
+                [ $# -le 2 ] || usage_erreur "trop d'arguments pour « club $1 $2 »."
+                ;;
+            adresses)
+                [ $# -ge 3 ] || usage_erreur "adresse principale manquante."
+                ;;
+            *)
+                usage_erreur "action inconnue : $2 (ajouter, desactiver, activer, adresses, admin)."
+                ;;
+        esac
+        exec "$PHP" index.php plateforme club "$@"
+        ;;
+    mot-de-passe)
+        [ $# -eq 0 ] || usage_erreur "« mot-de-passe » ne prend pas d'argument."
+        exec "$PHP" index.php plateforme mot_de_passe
+        ;;
+    index)
+        for arg in "$@"; do
+            case "$arg" in
+                --dry-run|--root=*) ;;
+                *) usage_erreur "option inconnue pour « index » : $arg" ;;
+            esac
+        done
+        exec "$PHP" bin/gvv_index_adresses.php "$@"
+        ;;
+    info)
+        [ $# -eq 0 ] || usage_erreur "« info » ne prend pas d'argument."
+        info_code
+        exec "$PHP" bin/gvv_info_plateforme.php
+        ;;
+    *)
+        usage_erreur "commande inconnue : $commande"
+        ;;
+esac

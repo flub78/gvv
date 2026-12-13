@@ -21,7 +21,11 @@
  *    (adresses, statut, accès à la base, clé de session), écrite par
  *    l'opérateur, jamais par le club ;
  *  - <data_root>/plateforme/adresses.php : index adresse → club, régénéré à
- *    partir des déclarations, lu par include à chaque requête.
+ *    partir des déclarations, lu par include à chaque requête ;
+ *  - <data_root>/plateforme/plateforme.php : réglages de la plateforme
+ *    (adresse de la console, empreinte du mot de passe de l'opérateur),
+ *    lus quand une adresse n'est celle d'aucun club et par
+ *    les commandes de la plateforme.
  *
  * Chargeable avant CodeIgniter. Voir club_plateforme.example.php.
  */
@@ -33,6 +37,21 @@ class Plateforme_clubs {
 
     /** Longueur minimale de la clé de session d'un club */
     const CLE_SESSION_MIN = 32;
+
+    /**
+     * Identifiants interdits aux clubs : « plateforme » désigne la console et
+     * ses commandes (php index.php plateforme …).
+     */
+    const CLUBS_RESERVES = array('plateforme');
+
+    /**
+     * Vrai si un identifiant peut désigner un club : format de Gvv_storage,
+     * hors des identifiants réservés.
+     */
+    public static function identifiant_valide($club) {
+        return is_string($club) && preg_match(Gvv_storage::CLUB_PATTERN, $club)
+            && !in_array($club, self::CLUBS_RESERVES, true);
+    }
 
     /**
      * Forme normalisée d'une adresse (nom d'hôte, port s'il n'est pas le port
@@ -75,7 +94,7 @@ class Plateforme_clubs {
      * Vrai si un club est déclaré sur la plateforme.
      */
     public static function club_declare($data_root, $club) {
-        return is_string($club) && preg_match(Gvv_storage::CLUB_PATTERN, $club)
+        return self::identifiant_valide($club)
             && is_file(self::fichier_declaration($data_root, $club));
     }
 
@@ -87,8 +106,8 @@ class Plateforme_clubs {
      * @throws RuntimeException déclaration absente ou invalide
      */
     public static function lire_declaration($data_root, $club) {
-        if (!is_string($club) || !preg_match(Gvv_storage::CLUB_PATTERN, $club)) {
-            throw new RuntimeException('identifiant de club invalide');
+        if (!self::identifiant_valide($club)) {
+            throw new RuntimeException('identifiant de club invalide ou réservé');
         }
         $fichier = self::fichier_declaration($data_root, $club);
         if (!is_file($fichier)) {
@@ -98,9 +117,24 @@ class Plateforme_clubs {
         if (!is_array($d)) {
             throw new RuntimeException("$fichier doit renvoyer un tableau");
         }
+        try {
+            return self::normaliser_declaration($d);
+        } catch (RuntimeException $e) {
+            throw new RuntimeException("$fichier : " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Valide une déclaration et en donne la forme normalisée.
+     *
+     * @return array statut, adresse_principale, adresses (normalisées, principale
+     *         comprise), base, cle_session
+     * @throws RuntimeException déclaration invalide
+     */
+    public static function normaliser_declaration(array $d) {
         $erreurs = self::erreurs_declaration($d);
         if ($erreurs) {
-            throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
+            throw new RuntimeException(implode(' ; ', $erreurs));
         }
         $principale = self::hote_de_l_adresse($d['adresse_principale']);
         $adresses = array($principale);
@@ -147,12 +181,7 @@ class Plateforme_clubs {
         if (!isset($d['statut']) || !in_array($d['statut'], self::STATUTS, true)) {
             $e[] = 'statut doit valoir ' . implode(' ou ', self::STATUTS);
         }
-        $url = isset($d['adresse_principale']) ? $d['adresse_principale'] : null;
-        $p = is_string($url) ? parse_url($url) : false;
-        if (!$p || !isset($p['scheme']) || !in_array($p['scheme'], array('http', 'https'), true)
-            || self::hote_de_l_adresse($url) === null
-            || isset($p['query']) || isset($p['fragment']) || isset($p['user'])
-            || substr($url, -1) !== '/') {
+        if (!self::adresse_complete_valide(isset($d['adresse_principale']) ? $d['adresse_principale'] : null)) {
             $e[] = 'adresse_principale doit être une adresse http(s) complète terminée par /';
         }
         if (isset($d['adresses_secondaires'])) {
@@ -184,6 +213,113 @@ class Plateforme_clubs {
     }
 
     /**
+     * Fichier des réglages de la plateforme.
+     */
+    public static function fichier_plateforme($data_root) {
+        return rtrim($data_root, '/') . '/plateforme/plateforme.php';
+    }
+
+    /**
+     * Lit et valide les réglages de la plateforme.
+     *
+     * @return array|null adresse_console, mot_de_passe (empreinte, '' si non
+     *         défini) ; null si
+     *         le fichier est absent : pas de console sur cette installation
+     * @throws RuntimeException fichier invalide
+     */
+    public static function lire_plateforme($data_root) {
+        $fichier = self::fichier_plateforme($data_root);
+        if (!is_file($fichier)) {
+            return null;
+        }
+        $p = include $fichier;
+        if (!is_array($p)) {
+            throw new RuntimeException("$fichier doit renvoyer un tableau");
+        }
+        $erreurs = self::erreurs_plateforme($p);
+        if ($erreurs) {
+            throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
+        }
+        return array(
+            'adresse_console' => $p['adresse_console'],
+            'mot_de_passe' => isset($p['mot_de_passe']) ? $p['mot_de_passe'] : '',
+        );
+    }
+
+    /**
+     * Modifie des réglages de la plateforme : le fichier est relu, les
+     * changements appliqués, le résultat validé puis écrit de façon atomique.
+     * Les commentaires du fichier ne sont pas conservés.
+     *
+     * @param array $changements clé => nouvelle valeur
+     * @throws RuntimeException fichier absent, résultat invalide, écriture impossible
+     */
+    public static function modifier_plateforme($data_root, array $changements) {
+        $fichier = self::fichier_plateforme($data_root);
+        if (!is_file($fichier)) {
+            throw new RuntimeException("$fichier absent : créez-le d'après application/config/plateforme.example.php");
+        }
+        $p = include $fichier;
+        if (!is_array($p)) {
+            throw new RuntimeException("$fichier doit renvoyer un tableau");
+        }
+        $p = array_merge($p, $changements);
+        $erreurs = self::erreurs_plateforme($p);
+        if ($erreurs) {
+            throw new RuntimeException("$fichier : " . implode(' ; ', $erreurs));
+        }
+        self::ecrire_atomique($fichier, "<?php\n// Réglages de la plateforme, réécrits par GVV : modèle commenté dans\n"
+            . "// application/config/plateforme.example.php.\n"
+            . 'return ' . var_export($p, true) . ";\n");
+    }
+
+    /**
+     * Remplace un fichier PHP de la plateforme de façon atomique (droits
+     * 0640 : il peut contenir des secrets) et vide son OPcache.
+     *
+     * @throws RuntimeException écriture impossible
+     */
+    public static function ecrire_atomique($fichier, $contenu) {
+        $tmp = $fichier . '.tmp' . getmypid();
+        if (@file_put_contents($tmp, $contenu) === false || !@chmod($tmp, 0640) || !@rename($tmp, $fichier)) {
+            @unlink($tmp);
+            throw new RuntimeException("impossible d'écrire $fichier");
+        }
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($fichier, true);
+        }
+    }
+
+    /**
+     * Erreurs des réglages de la plateforme (liste vide s'ils sont valides).
+     *
+     * @return string[]
+     */
+    public static function erreurs_plateforme(array $p) {
+        $e = array();
+        if (!self::adresse_complete_valide(isset($p['adresse_console']) ? $p['adresse_console'] : null)) {
+            $e[] = 'adresse_console doit être une adresse http(s) complète terminée par /';
+        }
+        if (isset($p['mot_de_passe']) && (!is_string($p['mot_de_passe'])
+            || ($p['mot_de_passe'] !== '' && password_get_info($p['mot_de_passe'])['algo'] === null))) {
+            $e[] = 'mot_de_passe doit être une empreinte produite par php index.php plateforme mot_de_passe';
+        }
+        return $e;
+    }
+
+    /**
+     * Vrai pour une adresse http(s) complète, sans requête ni identifiants,
+     * terminée par /.
+     */
+    private static function adresse_complete_valide($url) {
+        $p = is_string($url) ? parse_url($url) : false;
+        return $p && isset($p['scheme']) && in_array($p['scheme'], array('http', 'https'), true)
+            && self::hote_de_l_adresse($url) !== null
+            && !isset($p['query']) && !isset($p['fragment']) && !isset($p['user'])
+            && substr($url, -1) === '/';
+    }
+
+    /**
      * Lit l'index des adresses.
      *
      * @return array adresse normalisée => identifiant du club
@@ -204,23 +340,40 @@ class Plateforme_clubs {
     /**
      * Construit l'index à partir des clubs déclarés.
      *
+     * @param array $surcharges club => déclaration qui remplace celle du
+     *        fichier, ou s'y ajoute : index tel qu'il serait après l'écriture
      * @return array index (adresse => club) et erreurs (liste) ; l'index ne
      *         doit pas être écrit s'il y a des erreurs
      */
-    public static function construire_index($data_root) {
+    public static function construire_index($data_root, array $surcharges = array()) {
         $index = array();
         $erreurs = array();
-        $clubs = glob(rtrim($data_root, '/') . '/clubs/*/club_plateforme.php') ?: array();
+        $console = null;
+        try {
+            $plateforme = self::lire_plateforme($data_root);
+            $console = $plateforme === null ? null : self::hote_de_l_adresse($plateforme['adresse_console']);
+        } catch (RuntimeException $ex) {
+            $erreurs[] = 'plateforme : ' . $ex->getMessage();
+        }
+        $clubs = array_map(function ($fichier) {
+            return basename(dirname($fichier));
+        }, glob(rtrim($data_root, '/') . '/clubs/*/club_plateforme.php') ?: array());
+        $clubs = array_unique(array_merge($clubs, array_keys($surcharges)));
         sort($clubs);
-        foreach ($clubs as $fichier) {
-            $club = basename(dirname($fichier));
+        foreach ($clubs as $club) {
             try {
-                $d = self::lire_declaration($data_root, $club);
+                $d = isset($surcharges[$club])
+                    ? self::normaliser_declaration($surcharges[$club])
+                    : self::lire_declaration($data_root, $club);
             } catch (RuntimeException $ex) {
                 $erreurs[] = "$club : " . $ex->getMessage();
                 continue;
             }
             foreach ($d['adresses'] as $adresse) {
+                if ($adresse === $console) {
+                    $erreurs[] = "l'adresse $adresse est celle de la console : le club $club ne peut pas la prendre";
+                    continue;
+                }
                 if (isset($index[$adresse]) && $index[$adresse] !== $club) {
                     $erreurs[] = "l'adresse $adresse est revendiquée par {$index[$adresse]} et par $club";
                     continue;
@@ -243,17 +396,9 @@ class Plateforme_clubs {
         if (!is_dir($dir) && !@mkdir($dir, 02770, true) && !is_dir($dir)) {
             throw new RuntimeException("impossible de créer $dir");
         }
-        $contenu = "<?php\n// Index des adresses des clubs. Fichier généré : ne pas modifier,\n"
-            . "// relancer bin/gvv_index_adresses.php après avoir changé un club_plateforme.php.\n"
-            . 'return ' . var_export($index, true) . ";\n";
-        $tmp = $fichier . '.tmp' . getmypid();
-        if (@file_put_contents($tmp, $contenu) === false || !@rename($tmp, $fichier)) {
-            @unlink($tmp);
-            throw new RuntimeException("impossible d'écrire $fichier");
-        }
-        @chmod($fichier, 0640);
-        if (function_exists('opcache_invalidate')) {
-            @opcache_invalidate($fichier, true);
-        }
+        self::ecrire_atomique($fichier, "<?php\n// Index des adresses des clubs. Fichier généré : ne pas modifier.\n"
+            . "// Régénéré par les commandes php index.php plateforme club …, ou par\n"
+            . "// bin/gvv_index_adresses.php après avoir changé un club_plateforme.php à la main.\n"
+            . 'return ' . var_export($index, true) . ";\n");
     }
 }

@@ -97,16 +97,25 @@ class Secret_box
     }
 
     /**
+     * Contenu d'un fichier de clé, avec une clé neuve tirée au hasard. Sert
+     * aussi à l'ajout d'un club hébergé, qui reçoit sa clé dès sa création.
+     */
+    public static function contenu_fichier_cle()
+    {
+        return "<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n"
+            . "/*\n * Clé de chiffrement des jetons Google Agenda, propre à cette installation.\n"
+            . " * Générée automatiquement par GVV. Ne pas la modifier ni la publier : sans elle,\n"
+            . " * les membres doivent relier à nouveau leur agenda.\n */\n"
+            . "\$config['" . self::KEY_NAME . "'] = '" . base64_encode(sodium_crypto_secretbox_keygen()) . "';\n";
+    }
+
+    /**
      * Crée le fichier de clé. Ne remplace jamais un fichier existant : une clé
      * perdue rendrait illisibles tous les jetons déjà enregistrés.
      */
     private function create_key()
     {
-        $content = "<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n"
-            . "/*\n * Clé de chiffrement des jetons Google Agenda, propre à cette installation.\n"
-            . " * Générée automatiquement par GVV. Ne pas la modifier ni la publier : sans elle,\n"
-            . " * les membres doivent relier à nouveau leur agenda.\n */\n"
-            . "\$config['" . self::KEY_NAME . "'] = '" . base64_encode(sodium_crypto_secretbox_keygen()) . "';\n";
+        $content = self::contenu_fichier_cle();
         $old_umask = umask(0027);
         $handle = @fopen($this->key_file, 'x');  // échoue si le fichier existe déjà
         umask($old_umask);

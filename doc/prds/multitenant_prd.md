@@ -64,6 +64,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **CU7 — Transférer un club.** Un club passe d'une instance indépendante à l'hébergement commun, ou l'inverse, à partir de ses sauvegardes de base et de fichiers, y compris quand elles proviennent d'une version ancienne de GVV.
 * **CU8 — Convertir une instance indépendante.** L'opérateur transforme une instance indépendante en hébergement commun dont elle devient le premier club, sans réinstallation ni perte de données, puis y ajoute d'autres clubs.
 * **CU9 — Retirer un club.** L'opérateur retire un club. Ses données ne sont plus accessibles, et l'opérateur peut en remettre une sauvegarde complète au club.
+* **CU10 — Intervenir dans un club.** À la demande d'un club, l'opérateur se connecte comme administrateur du club, puis comme l'un de ses membres, pour examiner un problème.
 
 ## 6. Exigences fonctionnelles
 
@@ -90,7 +91,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **EF13** : La restauration d'une sauvegarde par un club ne peut modifier que les données de ce club, même si la sauvegarde restaurée provient d'un autre serveur ou contient des instructions visant d'autres données.
 * **EF14** : Ni la restauration d'une sauvegarde, ni une modification faite par l'administrateur d'un club ne peut changer ce qui définit le club sur la plateforme : ses adresses, son accès à sa base, son statut de club hébergé, ses droits.
 * **EF15** : Les identifiants et secrets propres à un club (paiement en ligne, agenda, envoi d'emails et de SMS) ne sont ni visibles ni utilisables par un autre club. Les identifiants propres à la plateforme ne figurent dans aucune donnée d'un club, ni dans ses sauvegardes. Chaque club hébergé utilise ces services avec ses propres identifiants : le paiement en ligne, en particulier, y fonctionne comme dans une instance indépendante, les paiements revenant à l'adresse du club. Un club qui n'a pas réglé ses identifiants d'envoi d'emails ou de SMS n'envoie pas, et ne se sert jamais de ceux d'un autre ; des clubs d'accord pour partager un compte y reportent chacun les mêmes identifiants. L'administrateur du club règle lui-même ses comptes d'envoi d'emails et de SMS.
-* **EF16** : Les fonctions qui agissent sur le serveur lui-même (génération de bases de test, commandes système, informations sur le serveur, réglages de l'installation) et les outils de mise au point sont absentes des clubs hébergés. Elles ne sont accessibles que depuis la console de l'opérateur. Les fonctions de correction des données du club (fusion de membres en doublon, changement d'identifiant d'un membre, réouverture d'un exercice clôturé, dates de gel, suppression d'un briefing passager), réservées aux développeurs dans une installation indépendante, sont accessibles à l'administrateur d'un club hébergé.
+* **EF16** : Les fonctions qui agissent hors de la base du club (génération et extraction de bases de test, anonymisation de toute la base, couverture et tableau de bord des tests, import OpenFlyers) sont absentes des clubs hébergés ; dans une installation indépendante, elles sont réservées à l'administrateur du club. Les outils de diagnostic (informations sur l'environnement PHP, essais d'envoi d'emails et de SMS, essai de paiement en ligne, essai des rappels de réservation, prise de session d'un membre, vérifications de cohérence de la base) et les fonctions de correction des données du club (fusion de membres en doublon, changement d'identifiant d'un membre, réouverture d'un exercice clôturé, dates de gel, suppression d'un briefing passager) sont accessibles à l'administrateur du club, dans les deux modes. La session d'un autre administrateur du club ne peut pas être prise.
 
 ### 6.4 Console de l'opérateur
 
@@ -103,8 +104,9 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
   * une action de la console ne peut être déclenchée que depuis la console elle-même, par l'opérateur connecté, et non par un lien ou une page tiers ;
   * les connexions, les échecs de connexion et les actions de l'opérateur sont enregistrés hors de la base des clubs et consultables par l'opérateur ;
   * l'accès à la console peut en outre être restreint par le serveur web (adresses réseau autorisées, authentification supplémentaire), indépendamment de GVV.
-* **EF19** : L'opérateur ajoute un club en indiquant ses adresses et son premier administrateur. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur.
-* **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète.
+* **EF19** : L'opérateur ajoute un club en indiquant ses adresses, son premier administrateur et l'accès à la base de données qu'il a créée pour lui. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur. Une base qui contient déjà des données, ou dont l'utilisateur a accès à d'autres bases, est refusée, avec la raison.
+* **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète. GVV indique alors à l'opérateur la base et l'utilisateur de base de données à supprimer.
+* **EF47** : L'opérateur obtient, par une commande exécutée sur le serveur, un compte administrateur dans un club : le compte est créé s'il n'existe pas ; s'il existe, seul son mot de passe est remplacé et le compte est débloqué, sans changer ses droits ni la fiche du membre. Cela reste possible après la restauration d'une sauvegarde, qui remplace tous les comptes du club. Chaque accès est inscrit au journal de la console. Depuis ce compte, l'opérateur peut se connecter comme un membre existant.
 
 ### 6.5 Mises à jour et migrations de base
 
@@ -168,6 +170,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * La facturation de l'hébergement aux clubs et les quotas d'espace disque.
 * Le partage de données entre clubs (statistiques communes, annuaire).
 * L'auto-inscription des clubs (§10).
+* La création et la suppression des bases de données des clubs et de leurs utilisateurs : l'opérateur les fait avec les outils de son serveur (panneau d'hébergement, ou MySQL / MariaDB), quelle que soit la façon dont la base a été créée.
 
 ## 10. Évolution envisagée : auto-inscription
 
@@ -189,4 +192,5 @@ Aucune. Les questions précédentes sont tranchées :
 | Stockage hors web pour les instances indépendantes | Oui, par une opération serveur facultative. | EF38 à EF43 |
 | Restitution d'un club retiré | Remise des sauvegardes, y compris hors site, et de la clé de sauvegarde, suffisantes pour réinstaller une instance indépendante et déchiffrer les données hors de GVV. Le dossier hors site est ensuite supprimé sur confirmation. | EF20, EF31 |
 | Premier administrateur d'un nouveau club | Saisi par l'opérateur, comme dans l'installeur. | EF19 |
+| Création des bases des clubs | Hors de GVV : l'opérateur crée la base et son utilisateur avec les outils de son serveur, puis indique leurs accès à l'ajout du club. Elle devra être automatisée pour l'auto-inscription (§10). | EF19, EF20 |
 | Propriété des clés | Le club est propriétaire de ses clés. Celles qui chiffrent ses données voyagent dans ses sauvegardes ; la clé de sauvegarde reste hors des sauvegardes, consultable et téléchargeable par l'administrateur du club, qui ne peut pas la modifier. | EF36, EF44 |

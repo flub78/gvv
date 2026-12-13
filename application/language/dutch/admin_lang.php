@@ -25,9 +25,7 @@ $lang['gvv_admin_menu_default'] = "Standaard tabellen backup";
 $lang['gvv_admin_menu_lock'] = "Vergrendel site";
 
 $lang['gvv_admin_menu_users'] = "Gebruikers";
-$lang['gvv_admin_menu_roles'] = "Groepen";
 $lang['gvv_admin_menu_permissions'] = "Rechten";
-$lang['gvv_admin_menu_custom_permissions'] = "Aangepaste rechten";
 
 $lang['gvv_admin_menu_ut'] = "Initialisatietesten";
 $lang['gvv_admin_menu_coverage'] = "Testdekking";

@@ -26,10 +26,25 @@ class MY_Config extends CI_Config {
     public function __construct() {
         parent::__construct();
         $contexte = Contexte_club::actuel();
+        if ($contexte->est_plateforme()) {
+            $this->imposer_plateforme($contexte);
+            return;
+        }
         if (!$contexte->est_heberge()) {
             return;
         }
         $this->imposer_contexte($contexte);
+    }
+
+    /**
+     * Contexte plateforme : liens vers l'adresse de la console ; aucune clé
+     * de club, la console n'a pas de session CodeIgniter.
+     */
+    private function imposer_plateforme(Contexte_club $contexte) {
+        $this->set_item('base_url', $contexte->adresse_principale());
+        $this->set_item('encryption_key', '');
+        $this->set_item('cookie_domain', '');
+        $this->set_item('sess_use_database', FALSE);
     }
 
     /**

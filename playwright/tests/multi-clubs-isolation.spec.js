@@ -228,35 +228,30 @@ test.describe('Isolation entre deux clubs hébergés', () => {
   });
 
   /**
-   * Scénario: Un club hébergé ne donne jamais accès aux outils du serveur
+   * Scénario: L'administrateur d'un club hébergé diagnostique son club sans accéder aux outils du serveur
    *   Étant donné un club hébergé sur un serveur commun
-   *   Et son administrateur inscrit dans la liste des développeurs de ce club
-   *   Quand il ouvre un outil réservé aux développeurs
-   *   Alors l'accès lui est refusé
-   *   Et les réglages du serveur ne lui sont pas présentés
+   *   Quand son administrateur ouvre le tableau de bord de développement et de test
+   *   Alors les outils de diagnostic de son club lui sont proposés
+   *   Et il peut consulter les réglages du serveur PHP et l'onglet Système de la configuration
+   *   Mais un outil qui écrit dans les fichiers de l'installation lui est refusé
    */
-  test('a hosted club never grants developer tools, even to its listed developers', async ({ page }) => {
-    const restaurer = snapshotConfig(P.b, ['program']);
-    try {
-      // L'onglet Système étant fermé à un club hébergé, la liste est écrite
-      // dans les réglages du club comme le ferait l'administrateur du serveur
-      fs.mkdirSync(P.b.configDir, { recursive: true });
-      fs.writeFileSync(path.join(P.b.configDir, 'program.php'),
-        `<?php\n$config['dev_users'] = '${ADMIN.username}';\n`);
-      await login(page, P.b);
+  test("a hosted club's administrator diagnoses the club but never reaches the server tools", async ({ page }) => {
+    await login(page, P.b);
+    await page.goto(P.b.url + '/index.php/welcome/section/dev');
+    await expect(page.locator('a[href*="login_as"]')).toBeVisible();
 
-      const response = await page.request.get(P.b.url + '/index.php/coverage', { maxRedirects: 0 });
-      expect(response.status()).toBe(403);
-      await page.goto(P.b.url + '/index.php/parametres/index/systeme');
-      await expect(page.locator('#f-dev_users')).toHaveCount(0);
-    } finally {
-      restaurer();
-    }
+    const info = await page.request.get(P.b.url + '/index.php/admin/info');
+    expect(info.status()).toBe(200);
+    await page.goto(P.b.url + '/index.php/parametres/index/systeme');
+    await expect(page.locator('[data-param="info.migration"]')).toBeVisible();
+
+    const coverage = await page.request.get(P.b.url + '/index.php/coverage', { maxRedirects: 0 });
+    expect(coverage.status()).toBe(403);
   });
 
   /**
    * Scénario: L'administrateur d'un club hébergé corrige les données de son club
-   *   Étant donné un club hébergé, qui n'a pas de développeur
+   *   Étant donné un club hébergé
    *   Quand son administrateur ouvre le tableau de bord de l'administration du club
    *   Alors la fusion et le renommage de membres, la réouverture d'exercice et les dates de gel lui sont proposés
    *   Et il peut les ouvrir

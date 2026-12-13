@@ -1292,7 +1292,7 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
     <?php endif; ?>
 
     <?php if (!empty($corrections_club)): ?>
-    <!-- Club hébergé : corrections des données du club, sans tableau de bord Développement (EF16) -->
+    <!-- Corrections des données du club : administrateur du club (EF16) -->
     <h5 class="mt-4 mb-3" id="corrections-club"><?= $this->lang->line('db_h5_corrections_club') ?></h5>
     <div class="row g-2">
         <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('fusion', 'renommer', 'decloture', 'dates_gel'))); ?>
@@ -1577,24 +1577,13 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         </div>
         <?php endif; ?>
 
-        <?php if ($is_admin && !empty($is_dev_authorized)): ?>
+        <?php if ($is_admin): ?>
         <div class="col-6 col-md-4 col-lg-3 col-xl-2">
             <div class="sub-card text-center border-warning">
                 <i class="fas fa-user-secret text-warning"></i>
                 <div class="card-title">Login As</div>
                 <div class="card-text text-muted"><?= $this->lang->line('db_desc_change_user') ?></div>
                 <a href="<?= controller_url('login_as') ?>" class="btn btn-warning btn-sm"><?= $this->lang->line('db_btn_acceder') ?></a>
-            </div>
-        </div>
-        <?php endif; ?>
-
-        <?php if (has_role('club-admin')): ?>
-        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-            <div class="sub-card text-center border-purple" style="border-left: 3px solid #6f42c1;">
-                <i class="fas fa-user-cog" style="color:#6f42c1;"></i>
-                <div class="card-title"><?= $this->lang->line('db_card_new_auth') ?></div>
-                <div class="card-text text-muted"><?= $this->lang->line('db_desc_migration_user') ?></div>
-                <a href="<?= controller_url('authorization/new_auth_users') ?>" class="btn btn-sm" style="background-color:#6f42c1;color:#fff;"><?= $this->lang->line('db_btn_gerer') ?></a>
             </div>
         </div>
         <?php endif; ?>
@@ -1641,12 +1630,10 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         <?php endif; ?>
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('db_sub_tests')); ?>
 
-        <?php if ($is_admin && !empty($is_dev_authorized)): ?>
+        <?php if (!empty($outils_installation)): ?>
         <div class="col-12 mt-3">
             <h6 class="text-muted mb-2"><i class="fas fa-wrench"></i> <?= $this->lang->line('db_sub_dev_tools') ?></h6>
         </div>
-
-        <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('decloture', 'dates_gel'))); ?>
 
         <div class="col-6 col-md-4 col-lg-3 col-xl-2">
             <div class="sub-card text-center border-success">
@@ -1660,8 +1647,6 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
 
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('db_sub_dev_tools')); ?>
         <?php endif; ?>
-
-        <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('fusion', 'renommer'))); ?>
 
         <div class="col-12 mt-3">
             <h6 class="text-muted mb-2"><i class="fas fa-database"></i> <?= $this->lang->line('db_sub_db_consistency') ?></h6>

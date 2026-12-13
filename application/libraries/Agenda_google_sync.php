@@ -94,8 +94,8 @@ class Agenda_google_sync
 
     /**
      * Rôles du membre examiné, dans toutes ses sections : FALSE s'il ne peut pas
-     * se connecter, TRUE s'il est administrateur de l'ancien système de droits,
-     * sinon la liste des noms de rôles. Gvv_authorization n'est pas utilisé
+     * se connecter, TRUE s'il est administrateur du club, sinon la liste des
+     * noms de rôles. Gvv_authorization n'est pas utilisé
      * ici : il considère comme administrateur tout membre examiné quand
      * l'utilisateur connecté l'est.
      */
@@ -104,14 +104,15 @@ class Agenda_google_sync
         if (array_key_exists($mlogin, $this->roles)) {
             return $this->roles[$mlogin];
         }
-        $user = $this->CI->db->select('id, role_id, banned')->get_where('users', array('username' => $mlogin))->row_array();
+        $user = $this->CI->db->select('id, banned')->get_where('users', array('username' => $mlogin))->row_array();
         if (!$user || !empty($user['banned'])) {
             $roles = FALSE;
-        } elseif ((int) $user['role_id'] === 2) {
-            $roles = TRUE;
         } else {
             $this->CI->load->model('authorization_model');
             $roles = array_column($this->CI->authorization_model->get_user_roles((int) $user['id'], NULL), 'role_name');
+            if (in_array('club-admin', $roles, TRUE)) {
+                $roles = TRUE;
+            }
         }
         return $this->roles[$mlogin] = $roles;
     }

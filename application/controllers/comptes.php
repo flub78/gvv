@@ -1956,12 +1956,11 @@ class Comptes extends Gvv_Controller {
      * peut-être considéré comme une optimisation, mais c'est un risque si le moteur de la base de données
      * ne gre pas correctement les transactions. (Cas chez free).
      *
-     * Only available to authorized user (fpeignot)
+     * Réservé à l'administrateur du club.
      */
     function check() {
-        // Check if user is authorized (fpeignot only)
-        if (!is_dev_user() || $this->dx_auth->get_username() !== 'fpeignot') {
-            show_error('Cette fonction est réservée aux administrateurs autorisés', 403, 'Accès refusé');
+        if (!has_global_role('club-admin')) {
+            show_error("Cette fonction est réservée à l'administrateur du club", 403, 'Accès refusé');
             return;
         }
 

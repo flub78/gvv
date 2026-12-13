@@ -10,43 +10,24 @@
 #     Run: phpunit application/tests/integration/TestUsersCoherenceTest.php
 #     to verify synchronization.
 #
-# Two categories of test users:
-# 1. Legacy users (testuser, testadmin, etc.) - use DX_Auth legacy authorization
-#    - Have a legacy role_id in users table
-#    - Have ONE user_roles_per_section entry in default section
-#    - Are NOT in use_new_authorization table
+# Two categories of test users, both authorized by their roles per section:
+# 1. Historical users (testuser, testadmin, etc.)
+#    - Have ONE specific role in the default section, plus the 'user' role
 #
-# 2. Gaulois users (asterix, obelix, etc.) - use new authorization system
-#    - Have role_id=1 (membre) in users table
-#    - Have full membres entries with mniveaux bits
+# 2. Gaulois users (asterix, obelix, etc.)
+#    - Have full membres entries
 #    - Have comptes (411) per section
 #    - Have MULTIPLE user_roles_per_section entries per section
-#    - ARE in use_new_authorization table
 
-# Get database credentials from config
+# Base visée : celle de application/config/database.php, ou, avec
+# GVV_TENANT=<club>, celle du club en hébergement commun (voir db_config.sh).
+# Les sections et les rôles absents de la base (club neuf) sont créés, pour
+# préparer un club de recette en une commande.
 source "$(dirname "$0")/db_config.sh"
+echo "Base : $DB_NAME ($DB_USER@$DB_HOST), adresse : $CLUB_URL"
 
 # Common password hash for "password" (MD5 crypt)
 PASSWORD_HASH='$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0'
-
-# Section IDs
-PLANEUR_SECTION=1
-ULM_SECTION=2
-AVION_SECTION=3
-GENERAL_SECTION=4
-
-# types_roles IDs
-TR_USER=1
-TR_AUTO_PLANCHISTE=2
-TR_PLANCHISTE=5
-TR_CA=6
-TR_BUREAU=7
-TR_TRESORIER=8
-TR_CLUB_ADMIN=10
-TR_INSTRUCTEUR=11
-TR_MECANO=12
-TR_GESTION_VD=14
-TR_PILOTE_VD=15
 
 # Role bits from program.php (for mniveaux field)
 BIT_TRESORIER=8          # 2**3
@@ -63,15 +44,52 @@ mysql_query() {
     mysql -h"$DB_HOST" -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" -sN -e "$1"
 }
 
-# Get default section ID (usually 1)
-SECTION_ID=$(mysql_query "SELECT id FROM sections LIMIT 1")
+# Identifiant d'une section retrouvée par son nom ; créée si elle manque
+section_id() {
+    local nom=$1 description=$2 acronyme=$3 couleur=$4 ordre=$5
+    local id=$(mysql_query "SELECT id FROM sections WHERE nom='$nom' LIMIT 1")
+    if [ -z "$id" ]; then
+        mysql_exec -e "INSERT INTO sections (nom, description, acronyme, couleur, ordre_affichage)
+                       VALUES ('$nom', '$description', '$acronyme', '$couleur', $ordre)" || exit 1
+        id=$(mysql_query "SELECT id FROM sections WHERE nom='$nom' LIMIT 1")
+        echo "  Section créée : $nom (id $id)" >&2
+    fi
+    [ -n "$id" ] || { echo "Erreur : section $nom introuvable et non créée." >&2; exit 1; }
+    echo "$id"
+}
 
-if [ -z "$SECTION_ID" ]; then
-    echo "Error: No sections found in database. Please create a section first."
-    exit 1
-fi
+# Identifiant d'un rôle retrouvé par son nom (les rôles viennent des migrations)
+role_id() {
+    local nom=$1
+    local id=$(mysql_query "SELECT id FROM types_roles WHERE nom='$nom' LIMIT 1")
+    [ -n "$id" ] || { echo "Erreur : rôle $nom absent de la base : passez les migrations du club." >&2; exit 1; }
+    echo "$id"
+}
 
-echo "Using default section ID: $SECTION_ID"
+echo ""
+echo "========================================="
+echo "Sections and roles"
+echo "========================================="
+PLANEUR_SECTION=$(section_id "Planeur" "Section planeur" "PLA" "#bdd3ff" 2) || exit 1
+ULM_SECTION=$(section_id "ULM" "Section ULM" "ULM" "#f7ca97" 3) || exit 1
+AVION_SECTION=$(section_id "Avion" "Section avion" "AVI" "#d1f4c8" 1) || exit 1
+GENERAL_SECTION=$(section_id "Général" "Compte général" "GEN" "#c9c9c9" 4) || exit 1
+
+TR_USER=$(role_id "user") || exit 1
+TR_AUTO_PLANCHISTE=$(role_id "auto_planchiste") || exit 1
+TR_PLANCHISTE=$(role_id "planchiste") || exit 1
+TR_CA=$(role_id "ca") || exit 1
+TR_BUREAU=$(role_id "bureau") || exit 1
+TR_TRESORIER=$(role_id "tresorier") || exit 1
+TR_CLUB_ADMIN=$(role_id "club-admin") || exit 1
+TR_INSTRUCTEUR=$(role_id "instructeur") || exit 1
+TR_MECANO=$(role_id "mecano") || exit 1
+TR_GESTION_VD=$(role_id "gestion_vd") || exit 1
+TR_PILOTE_VD=$(role_id "pilote_vd") || exit 1
+
+# Section par défaut des comptes historiques
+SECTION_ID=$PLANEUR_SECTION
+echo "Sections : Planeur=$PLANEUR_SECTION ULM=$ULM_SECTION Avion=$AVION_SECTION Général=$GENERAL_SECTION"
 
 # =========================================
 # Helper: delete a user and all related data
@@ -82,8 +100,9 @@ delete_user() {
 
     if [ -n "$count" ] && [ "$count" -gt 0 ]; then
         mysql_exec -e "
-            DELETE FROM use_new_authorization WHERE username='$username';
             DELETE urps FROM user_roles_per_section urps JOIN users u ON urps.user_id=u.id WHERE u.username='$username';
+            DELETE e FROM ecritures e JOIN comptes c ON c.id IN (e.compte1, e.compte2)
+                WHERE c.pilote='$username' AND c.codec=411 AND e.description='Solde initial test regression solde';
             DELETE FROM comptes WHERE pilote='$username' AND codec=411;
             DELETE FROM membres WHERE username='$username';
             DELETE up FROM user_profile up JOIN users u ON up.user_id=u.id WHERE u.username='$username';
@@ -137,21 +156,22 @@ create_legacy_user() {
         "
     fi
 
-    # 4. Create user roles per section: specific role + base 'user' role
+    # 4. Create user roles per section: specific role + base 'user' role.
+    #    A global role (club-admin) has no section: it is valid in every
+    #    section, including those created later.
+    local role_section=$(mysql_query "SELECT IF(scope='global', 'NULL', '$SECTION_ID') FROM types_roles WHERE id=$types_roles_id")
     mysql_exec -e "
         INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
-        VALUES ($user_id, $types_roles_id, $SECTION_ID, NOW());
+        VALUES ($user_id, $types_roles_id, $role_section, NOW());
     "
-    # Also grant base 'user' role (id=1) so _check_login_permission() passes when
-    # use_new_authorization=true. Skip if specific role is already 'user'.
+    # Also grant base 'user' role (id=1) so _check_login_permission() passes.
+    # Skip if specific role is already 'user'.
     if [ "$types_roles_id" -ne "$TR_USER" ]; then
         mysql_exec -e "
             INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
             VALUES ($user_id, $TR_USER, $SECTION_ID, NOW());
         "
     fi
-
-    # NOTE: Legacy users are NOT added to use_new_authorization
 
     echo "OK"
 }
@@ -181,13 +201,8 @@ create_legacy_user "testbureau"     "$TESTBUREAU_HASH"     "testbureau@free.fr" 
 create_legacy_user "testtresorier"  "$TESTTRESORIER_HASH"  "testresorier@free.fr"       9 $TR_TRESORIER
 create_legacy_user "idefix"         "$IDEFIX_HASH"         "idefix@village-gaulois.fr"  1 $TR_GESTION_VD
 create_legacy_user "agecanonix"     "$AGECANONIX_HASH"     "agecanonix@village-gaulois.fr" 1 $TR_PILOTE_VD
-# VD test users use new authorization (bypasses legacy URI check, uses user_roles_per_section)
-# They also need the 'user' role (TR_USER) in their section so _check_login_permission() passes
+# VD test users need the 'user' role (TR_USER) in their section so _check_login_permission() passes
 for vd_user in idefix agecanonix; do
-    existing_new_auth=$(mysql_query "SELECT COUNT(*) FROM use_new_authorization WHERE username='$vd_user'")
-    if [ "$existing_new_auth" -eq 0 ]; then
-        mysql_exec -e "INSERT INTO use_new_authorization (username, created_at, notes) VALUES ('$vd_user', NOW(), 'test user');"
-    fi
     vd_user_id=$(mysql_query "SELECT id FROM users WHERE username='$vd_user' LIMIT 1")
     existing_user_role=$(mysql_query "SELECT COUNT(*) FROM user_roles_per_section WHERE user_id=$vd_user_id AND types_roles_id=$TR_USER AND section_id=$SECTION_ID")
     if [ "$existing_user_role" -eq 0 ]; then
@@ -285,12 +300,6 @@ create_gaulois_user() {
         done
     done
 
-    # 4. Add to new authorization system
-    mysql_exec -e "
-        INSERT INTO use_new_authorization (username, created_at, notes)
-        VALUES ('$username', NOW(), 'Gaulois test user - created by create_test_users.sh');
-    "
-
     echo "OK"
 }
 
@@ -356,6 +365,15 @@ create_gaulois_user "assurancetourix" "Assurancetourix" "Le Gaulois" "assurancet
 # Set opening balance of 76.60 € for the ULM 411 account via an ecritures entry
 COMPTE_AT=$(mysql_query "SELECT id FROM comptes WHERE pilote='assurancetourix' AND codec=411 AND club=$ULM_SECTION LIMIT 1")
 COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION LIMIT 1")
+if [ -z "$COMPTE_512" ]; then
+    # Club neuf : pas encore de compte de banque dans la section ULM
+    mysql_exec -e "
+        INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par)
+        VALUES ('Banque ULM (test)', '', 'Compte de banque créé par create_test_users.sh', 512, 1, 0.0, 0.0, $ULM_SECTION, 'testadmin');
+    "
+    COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION LIMIT 1")
+    echo "  Compte 512 créé dans la section ULM (id $COMPTE_512)"
+fi
 TODAY=$(date '+%Y-%m-%d')
 YEAR=$(date '+%Y')
 if [ -n "$COMPTE_AT" ] && [ -n "$COMPTE_512" ]; then
@@ -393,17 +411,16 @@ mysql_exec -e "
     INSERT INTO membres (mlogin, mnom, mprenom, memail, madresse, cp, ville, pays, msexe, ext, actif, username, categorie)
     VALUES ('panoramix', 'Panoramix', 'Le Gaulois', 'panoramix@gmail.com', '1 rue du Menhir', 22000, 'Village gaulois', 'France', 'M', 0, 1, 'panoramix', '0');
 "
-# Grant user + club-admin roles in all sections
+# 'user' role in all sections, club-admin once for all sections (global role)
 for section_id in $(mysql_query "SELECT id FROM sections ORDER BY id"); do
     mysql_exec -e "
         INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
-        VALUES ($PANORAMIX_USER_ID, $TR_USER, $section_id, NOW()),
-               ($PANORAMIX_USER_ID, $TR_CLUB_ADMIN, $section_id, NOW());
+        VALUES ($PANORAMIX_USER_ID, $TR_USER, $section_id, NOW());
     "
 done
 mysql_exec -e "
-    INSERT INTO use_new_authorization (username, created_at, notes)
-    VALUES ('panoramix', NOW(), 'Gaulois test user - created by create_test_users.sh');
+    INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
+    VALUES ($PANORAMIX_USER_ID, $TR_CLUB_ADMIN, NULL, NOW());
 "
 echo "OK (admin - club-admin in all sections)"
 
@@ -457,12 +474,12 @@ test_login() {
     # Comme un navigateur : la page de connexion dépose le cookie du jeton
     # CSRF, que le formulaire renvoie dans le champ gvv_csrf_token (csrf.js).
     # Sans ce jeton, la connexion est refusée en 403.
-    curl -s -o /dev/null -c "$jar" "http://gvv.net/auth/login"
+    curl -s -o /dev/null -c "$jar" "${CLUB_URL%/}/auth/login"
     local token
     token=$(awk '$6 ~ /gvv_csrf_cookie$/ { print $7 }' "$jar" | tail -1)
 
     # -d suffit à faire un POST ; -X POST le referait aussi sur la redirection
-    response=$(curl -s "http://gvv.net/auth/login" \
+    response=$(curl -s "${CLUB_URL%/}/auth/login" \
         -b "$jar" \
         --data-urlencode "gvv_csrf_token=$token" \
         -d "username=$username" \

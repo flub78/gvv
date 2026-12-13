@@ -42,11 +42,6 @@ class Gvv_AuthorizationTest extends TestCase
 
         // Inject mocked model (lowercase property name)
         $this->CI->authorization_model = $this->model_mock;
-
-        // Ensure we're using the new system for tests
-        $this->CI->config->set_item('gvv_config', array(
-            'use_new_authorization' => TRUE
-        ));
     }
 
     public function tearDown(): void
@@ -62,11 +57,6 @@ class Gvv_AuthorizationTest extends TestCase
     public function test_library_loads_successfully()
     {
         $this->assertInstanceOf('Gvv_Authorization', $this->auth);
-    }
-
-    public function test_use_new_system_returns_config_value()
-    {
-        $this->assertTrue($this->auth->use_new_system());
     }
 
     // ========================================================================

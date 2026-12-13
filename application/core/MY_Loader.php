@@ -21,8 +21,28 @@ require_once dirname(__DIR__) . '/libraries/Contexte_club.php';
  */
 class MY_Loader extends CI_Loader {
 
+    /**
+     * Chargements automatiques réduits dans le contexte plateforme : aucune
+     * base, session, authentification, configuration ni modèle de club
+     * (conception §7) ; seulement les helpers des pages de la console.
+     */
+    public function initialize() {
+        if (!Contexte_club::actuel()->est_plateforme()) {
+            return parent::initialize();
+        }
+        $this->_ci_classes = array();
+        $this->_ci_loaded_files = array();
+        $this->_ci_models = array();
+        $this->_base_classes =& is_loaded();
+        $this->helper(array('url', 'html', 'form'));
+        return $this;
+    }
+
     public function database($params = '', $return = FALSE, $active_record = NULL) {
         $contexte = Contexte_club::actuel();
+        if ($contexte->est_plateforme()) {
+            show_error('Base de données : la plateforme n\'a accès à aucune base de club.', 500);
+        }
         if ($contexte->est_heberge() && !is_array($params)) {
             if ($params !== '' && $params !== NULL) {
                 show_error('Base de données : seule la base du club est accessible en hébergement commun.', 500);

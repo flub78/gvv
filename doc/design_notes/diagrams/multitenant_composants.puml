@@ -14,7 +14,6 @@ package "Code GVV (servi par le web)" {
   [Console opérateur] as console
   [Registre des clubs] as registry
   [Orchestrateur\nmulti-clubs (CLI)] as orchestrator
-  [Provisionneur] as provisioner
 }
 
 package "Racine de données (hors web)" {
@@ -31,7 +30,7 @@ package "Racine de données (hors web)" {
 
 database "Base du club\n(utilisateur MySQL dédié)" as tenantdb
 cloud "Google Drive" as drive
-node "Hestia API / MySQL /\nopération manuelle" as infra
+node "Panneau d'hébergement /\nMySQL, MariaDB" as infra
 
 member --> entry : https://<adresse du club>
 operator --> entry : https://<adresse opérateur>
@@ -54,9 +53,9 @@ orchestrator --> drive : sauvegardes
 console --> registry : ajoute, modifie,\nretire un club
 registry --> tenantconf : écrit
 registry --> addresses : régénère
-console --> provisioner
-provisioner --> infra
-provisioner ..> platformconf : secret de\nprovisionnement
+operator --> infra : crée et supprime\nla base d'un club
+infra --> tenantdb
+console --> tenantdb : vérifie la base fournie,\ncharge le schéma initial
 console ..> platformconf : authentification
 
 legend right

@@ -25,12 +25,12 @@ class Import extends CI_Controller {
         parent::__construct();
         // Check if user is logged in or not
         $this->load->library('DX_Auth');
-        // Outil de développeur : réservé aux développeurs connectés
+        // Outil d'installation : administrateur d'une instance indépendante (EF16)
         if (!$this->dx_auth->is_logged_in()) {
             redirect("auth/login");
         }
-        if (!is_dev_user()) {
-            show_error('Accès réservé aux utilisateurs de développement.', 403);
+        if (!outils_installation_accessibles()) {
+            show_error("Accès réservé à l'administrateur d'une installation indépendante.", 403);
         }
         $this->load->library('unit_test');
     }

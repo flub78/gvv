@@ -94,7 +94,6 @@ class AuthMockConfig {
     public function __construct() {
         // Default test configuration
         $this->config['gvv_config'] = array(
-            'use_new_authorization' => TRUE,
             'authorization_debug' => FALSE
         );
     }

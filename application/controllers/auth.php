@@ -467,34 +467,6 @@ class Auth extends CI_Controller {
         }
     }
 
-    // Example how to get permissions you set permission in /backend/custom_permissions/
-    function custom_permissions() {
-        if ($this->dx_auth->is_logged_in()) {
-            $txt = "";
-            $txt .= $this->lang->line("auth_my_role") . ': ' . $this->dx_auth->get_role_name() . '<br/>';
-            $txt .= $this->lang->line("auth_my_permissions") . ': <br/>';
-
-            if ($this->dx_auth->get_permission_value('edit') != NULL and $this->dx_auth->get_permission_value('edit')) {
-                $txt .= $this->lang->line("auth_edit_authorized");
-            } else {
-                $txt .= $this->lang->line("auth_edit_forbiden");
-            }
-
-            $txt .= '<br/>';
-
-            if ($this->dx_auth->get_permission_value('delete') != NULL and $this->dx_auth->get_permission_value('delete')) {
-                $txt .= $this->lang->line("auth_delete_authorized");
-            } else {
-                $txt .= $this->lang->line("auth_delete_forbiden");
-            }
-
-            $data = array();
-            $data['title'] = $this->lang->line("auth_my_permissions");
-            $data['text'] = $txt;
-            load_last_view('message', $data);
-        }
-    }
-
     // URL deny
     function deny() {
         load_last_view('welcome/deny');
