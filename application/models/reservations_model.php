@@ -31,10 +31,11 @@ class Reservations_model extends Common_Model {
      * Get events for FullCalendar display
      *
      * Returns reservations formatted for FullCalendar v6 as JSON-compatible array.
-     * Filters by date range if provided, and by section if user has section restriction.
+     * Returns every reservation that overlaps the range, even when it starts
+     * before or ends after it; filters by section if user has section restriction.
      *
-     * @param string $start_date Start date (YYYY-MM-DD)
-     * @param string $end_date End date (YYYY-MM-DD)
+     * @param string $start_date Range start: YYYY-MM-DD or ISO 8601 (as sent by FullCalendar)
+     * @param string $end_date Range end (exclusive when ISO 8601): YYYY-MM-DD or ISO 8601
      * @return array Array of events formatted for FullCalendar
      */
     public function get_calendar_events($start_date = null, $end_date = null) {
@@ -50,12 +51,16 @@ class Reservations_model extends Common_Model {
             ->join('membres mi', 'r.instructor_member_id = mi.mlogin', 'left')
             ->order_by('r.start_datetime', 'asc');
 
-        // Filter by date range if provided
-        if ($start_date) {
-            $this->db->where('r.start_datetime >=', $start_date . ' 00:00:00');
+        // Every reservation that overlaps the displayed range, including the
+        // long ones (several days, weeks or months) that start before it or
+        // end after it.
+        $range_start = $this->_calendar_bound($start_date, '00:00:00');
+        $range_end = $this->_calendar_bound($end_date, '23:59:59');
+        if ($range_end) {
+            $this->db->where('r.start_datetime <', $range_end);
         }
-        if ($end_date) {
-            $this->db->where('r.end_datetime <=', $end_date . ' 23:59:59');
+        if ($range_start) {
+            $this->db->where('r.end_datetime >', $range_start);
         }
 
         // Filter by section if user has section restriction
@@ -113,6 +118,25 @@ class Reservations_model extends Common_Model {
 
         gvv_debug("sql: " . $this->db->last_query());
         return $events;
+    }
+
+    /**
+     * Bound of a calendar range as a local datetime (Y-m-d H:i:s).
+     *
+     * FullCalendar sends ISO 8601 with a time zone (2026-12-01T00:00:00+01:00);
+     * a bare date (Y-m-d) gets the given time.
+     *
+     * @return string|null NULL when the bound is missing or unreadable
+     */
+    private function _calendar_bound($value, $time_for_bare_date) {
+        if (empty($value)) {
+            return null;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value . ' ' . $time_for_bare_date;
+        }
+        $timestamp = strtotime($value);
+        return $timestamp === false ? null : date('Y-m-d H:i:s', $timestamp);
     }
 
     /**
