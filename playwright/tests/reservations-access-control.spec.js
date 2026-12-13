@@ -26,20 +26,34 @@ const { csrfPost } = require('./helpers/csrf');
 const AVION_SECTION = '3';
 const TIMELINE_URL = '/index.php/reservations/timeline';
 
-// Use tomorrow's date so time slots are never in the past (past slots are locked
-// for non-admins since the past-reservation restriction was implemented).
-function tomorrowDate() {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0, 10);
-}
-const TIMELINE_URL_TOMORROW = `${TIMELINE_URL}?date=${tomorrowDate()}`;
-
 async function loginAs(page, username, section) {
     const lp = new LoginPage(page);
     await lp.open();
     await lp.login(username, 'password', section);
     await lp.verifyLoggedIn();
+}
+
+// Opens the timeline on the first day from tomorrow on where an aircraft has
+// no reservation, and clicks one of its time slots. The test database holds
+// real reservations and unavailabilities (an aircraft may be in maintenance
+// for days): a slot under one of them would catch the click.
+async function clickFreeSlot(page) {
+    for (let offset = 1; offset <= 60; offset++) {
+        const d = new Date();
+        d.setDate(d.getDate() + offset);
+        await page.goto(`${TIMELINE_URL}?date=${d.toISOString().slice(0, 10)}`);
+        await page.waitForLoadState('networkidle');
+        await page.waitForSelector('.time-slot', { timeout: 10000 });
+        const resourceId = await page.evaluate(() => {
+            const ids = [...new Set([...document.querySelectorAll('.time-slot')].map((s) => s.dataset.resourceId))];
+            return ids.find((id) => !document.querySelector(`.reservation-event[data-resource-id="${CSS.escape(id)}"]`));
+        });
+        if (resourceId) {
+            await page.locator(`.time-slot[data-resource-id="${resourceId}"]`).first().click();
+            return;
+        }
+    }
+    throw new Error('Aucun aéronef libre sur les 60 prochains jours');
 }
 
 // ─── auto_planchiste ─────────────────────────────────────────────────────────
@@ -65,12 +79,9 @@ test.describe('auto_planchiste (goudurix) — restrictions UI', () => {
 
     test('création : sélecteur pilote désactivé et pré-rempli avec son login', async ({ page }) => {
         await loginAs(page, 'goudurix', AVION_SECTION);
-        await page.goto(TIMELINE_URL_TOMORROW);
-        await page.waitForLoadState('networkidle');
-        await page.waitForSelector('.time-slot', { timeout: 10000 });
 
-        // Click on the first available time slot to open create modal
-        await page.locator('.time-slot').first().click();
+        // Click on a free time slot to open create modal
+        await clickFreeSlot(page);
         await page.waitForSelector('#eventModal.show', { timeout: 5000 });
 
         // Pilot selector must be disabled (locked to current user)
@@ -109,11 +120,8 @@ test.describe('instructeur (abraracourcix) — accès complet', () => {
 
     test('création : sélecteur pilote libre (non désactivé)', async ({ page }) => {
         await loginAs(page, 'abraracourcix', AVION_SECTION);
-        await page.goto(TIMELINE_URL_TOMORROW);
-        await page.waitForLoadState('networkidle');
-        await page.waitForSelector('.time-slot', { timeout: 10000 });
 
-        await page.locator('.time-slot').first().click();
+        await clickFreeSlot(page);
         await page.waitForSelector('#eventModal.show', { timeout: 5000 });
 
         await expect(page.locator('#eventPilot')).not.toBeDisabled();
@@ -149,11 +157,8 @@ test.describe('administrateur (panoramix) — accès complet', () => {
         // today's timeline can have a resource marked "unavailable" all day (real club
         // data, e.g. an aircraft under maintenance), whose overlay then intercepts the
         // click on the first time-slot.
-        await page.goto(TIMELINE_URL_TOMORROW);
-        await page.waitForLoadState('networkidle');
-        await page.waitForSelector('.time-slot', { timeout: 10000 });
 
-        await page.locator('.time-slot').first().click();
+        await clickFreeSlot(page);
         await page.waitForSelector('#eventModal.show', { timeout: 5000 });
 
         await expect(page.locator('#eventPilot')).not.toBeDisabled();
@@ -167,10 +172,9 @@ test.describe('administrateur (panoramix) — accès complet', () => {
 test.describe.serial('auto_planchiste — lecture seule sur réservation d\'un autre', () => {
 
     let createdReservationId = null;
-    // Use tomorrow to avoid conflicts with same-day slots
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const testDate = tomorrow.toISOString().slice(0, 10);
+    // First day from tomorrow on where the aircraft is free (it may be under
+    // maintenance for days in the club's real data)
+    let testDate = null;
 
     test.beforeAll(async ({ browser }) => {
         // Create a reservation as panoramix (admin) via the API
@@ -195,29 +199,32 @@ test.describe.serial('auto_planchiste — lecture seule sur réservation d\'un a
                 return;
             }
 
-            console.log('Creating test reservation for aircraft', setup.firstAircraftId, 'on', testDate);
-
-            const resp = await csrfPost(page, setup.baseUrl + '/reservations/update_reservation', {
-                form: {
-                    reservation_id: '',
-                    aircraft_id: setup.firstAircraftId,
-                    pilot_member_id: 'panoramix',
-                    start_datetime: testDate + ' 14:00:00',
-                    end_datetime: testDate + ' 15:00:00',
-                    instructor_member_id: '',
-                    notes: 'PW test contrôle accès',
-                    status: 'reservation',
+            for (let offset = 1; offset <= 60 && !createdReservationId; offset++) {
+                const d = new Date();
+                d.setDate(d.getDate() + offset);
+                testDate = d.toISOString().slice(0, 10);
+                const resp = await csrfPost(page, setup.baseUrl + '/reservations/update_reservation', {
+                    form: {
+                        reservation_id: '',
+                        aircraft_id: setup.firstAircraftId,
+                        pilot_member_id: 'panoramix',
+                        start_datetime: testDate + ' 14:00:00',
+                        end_datetime: testDate + ' 15:00:00',
+                        instructor_member_id: '',
+                        notes: 'PW test contrôle accès',
+                        status: 'reservation',
+                    }
+                });
+                const text = await resp.text();
+                try {
+                    const data = JSON.parse(text);
+                    createdReservationId = (data.success && data.reservation_id) || null;
+                } catch (e) {
+                    console.log('Could not parse update_reservation response:', text.slice(0, 300));
+                    break;
                 }
-            });
-
-            const text = await resp.text();
-            try {
-                const data = JSON.parse(text);
-                createdReservationId = data.reservation_id || null;
-                console.log('Created test reservation id:', createdReservationId);
-            } catch (e) {
-                console.log('Could not parse update_reservation response:', text.slice(0, 300));
             }
+            console.log('Created test reservation id:', createdReservationId, 'on', testDate);
         } finally {
             await page.close();
         }
