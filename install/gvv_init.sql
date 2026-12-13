@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 188.
+-- Schéma initial de GVV, niveau de migration 189.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2130,7 +2130,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (188);
+INSERT INTO `migrations` VALUES (189);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -3026,14 +3026,21 @@ CREATE TABLE `types_roles` (
 
 LOCK TABLES `types_roles` WRITE;
 /*!40000 ALTER TABLE `types_roles` DISABLE KEYS */;
-INSERT INTO `types_roles` VALUES (1,'user','Capacity to login and see user data','section',0,100,NULL);
-INSERT INTO `types_roles` VALUES (2,'auto_planchiste','Capacity to create, modify and delete the user own data','section',0,100,NULL);
-INSERT INTO `types_roles` VALUES (5,'planchiste','Authorization to create, modify and delete flight data','section',0,100,NULL);
-INSERT INTO `types_roles` VALUES (6,'ca','capacity to see all data for a section including global financial data','section',0,100,NULL);
-INSERT INTO `types_roles` VALUES (7,'bureau','capacity to see all data for a section including personnal financial data','section',0,100,NULL);
-INSERT INTO `types_roles` VALUES (8,'tresorier','Capacity to edit financial data for one section','section',0,100,NULL);
-INSERT INTO `types_roles` VALUES (9,'super-tresorier','Capacity to see an edit financial data for all sections','section',0,100,NULL);
-INSERT INTO `types_roles` VALUES (10,'club-admin','capacity to access all data and change everything','section',0,100,NULL);
+INSERT INTO `types_roles` VALUES (1,'user','Capacity to login and see user data','section',1,80,'role_user');
+INSERT INTO `types_roles` VALUES (2,'auto_planchiste','Capacity to create, modify and delete the user own data','section',1,70,'role_auto_planchiste');
+INSERT INTO `types_roles` VALUES (5,'planchiste','Authorization to create, modify and delete flight data','section',1,60,'role_planchiste');
+INSERT INTO `types_roles` VALUES (6,'ca','capacity to see all data for a section including global financial data','section',1,50,'role_ca');
+INSERT INTO `types_roles` VALUES (7,'bureau','capacity to see all data for a section including personnal financial data','section',1,30,'role_bureau');
+INSERT INTO `types_roles` VALUES (8,'tresorier','Capacity to edit financial data for one section','section',1,40,'role_tresorier');
+INSERT INTO `types_roles` VALUES (9,'super-tresorier','Capacity to see an edit financial data for all sections','global',1,20,'role_super_tresorier');
+INSERT INTO `types_roles` VALUES (10,'club-admin','capacity to access all data and change everything','global',1,10,'role_club_admin');
+INSERT INTO `types_roles` VALUES (11,'instructeur','Instructeur','section',1,100,'role_instructor');
+INSERT INTO `types_roles` VALUES (12,'mecano','Mécanicien','section',1,100,'role_mecano');
+INSERT INTO `types_roles` VALUES (13,'rp','Responsable pédagogique','section',1,90,'role_rp');
+INSERT INTO `types_roles` VALUES (14,'gestion_vd','Gestion des vols de découverte','section',1,95,'role_gestion_vd');
+INSERT INTO `types_roles` VALUES (15,'pilote_vd','Pilote vols de découverte','section',1,96,'role_pilote_vd');
+INSERT INTO `types_roles` VALUES (16,'backup_db','Sauvegarde et restauration','global',1,15,'role_backup_db');
+INSERT INTO `types_roles` VALUES (17,'pilote_rem','Pilote remorqueur','section',1,97,'role_pilote_rem');
 INSERT INTO `types_roles` VALUES (18,'treuillard','Opérateur de treuil','section',1,98,'role_treuillard');
 INSERT INTO `types_roles` VALUES (19,'eleve','Élève (formation en cours)','section',1,99,'role_eleve');
 INSERT INTO `types_roles` VALUES (20,'emport_passager','Emport de passagers','section',1,98,'role_emport_passager');
