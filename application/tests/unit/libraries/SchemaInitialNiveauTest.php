@@ -59,4 +59,23 @@ class SchemaInitialNiveauTest extends TestCase
         $this->assertSame($attendus, $roles);
         $this->assertNotContains('NULL', $m[3], 'chaque rôle doit avoir une clé de traduction');
     }
+
+    /**
+     * Scénario: Un club neuf ne contient aucun compte de test
+     *   Étant donné le schéma de départ d'une installation neuve ou d'un club ajouté
+     *   Quand on l'examine
+     *   Alors il ne contient aucun compte de connexion, ni rôle attribué, ni fiche de membre
+     *   Et aucun compte client de membre
+     *   Mais les comptes de test n'apparaissent qu'une fois créés explicitement
+     */
+    public function testInitialSchema_HasNoTestAccountNorMember()
+    {
+        $schema = file_get_contents(dirname(__DIR__, 4) . '/install/gvv_init.sql');
+        foreach (array('users', 'user_roles_per_section', 'user_profile', 'use_new_authorization', 'membres') as $table) {
+            $this->assertSame(0, preg_match_all("/^INSERT INTO `$table` /m", $schema),
+                "install/gvv_init.sql ne doit contenir aucune ligne dans $table");
+        }
+        $this->assertSame(0, preg_match_all("/^INSERT INTO `comptes` VALUES \(\d+,'[^']*','[^']+','[^']*','411',/m", $schema),
+            'install/gvv_init.sql ne doit contenir aucun compte client de membre');
+    }
 }
