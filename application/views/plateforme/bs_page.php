@@ -26,8 +26,14 @@ $e = function ($texte) {
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-dark">
         <div class="container">
-            <span class="navbar-brand"><?= $e($this->lang->line('plateforme_titre')) ?></span>
+            <a class="navbar-brand" href="<?= $e(site_url('plateforme')) ?>"><?= $e($this->lang->line('plateforme_titre')) ?></a>
             <?php if ($connecte): ?>
+                <ul class="navbar-nav flex-row gap-3 me-auto" id="menu_console">
+                    <li class="nav-item"><a class="nav-link" href="<?= $e(site_url('plateforme')) ?>"><?= $e($this->lang->line('plateforme_nav_clubs')) ?></a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= $e(site_url('plateforme/ajout')) ?>"><?= $e($this->lang->line('plateforme_nav_ajout')) ?></a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= $e(site_url('plateforme/informations')) ?>"><?= $e($this->lang->line('plateforme_nav_informations')) ?></a></li>
+                    <li class="nav-item"><a class="nav-link" href="<?= $e(site_url('plateforme/journal')) ?>"><?= $e($this->lang->line('plateforme_nav_journal')) ?></a></li>
+                </ul>
                 <?= form_open('plateforme/deconnexion', array('class' => 'd-flex', 'id' => 'form_deconnexion')) ?>
                     <input type="hidden" name="jeton" value="<?= $e($jeton) ?>">
                     <button type="submit" class="btn btn-outline-light btn-sm"><?= $e($this->lang->line('plateforme_deconnexion')) ?></button>

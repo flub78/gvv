@@ -14,61 +14,21 @@
  * @feature Hébergement multi-clubs
  */
 const { test, expect } = require('@playwright/test');
-const { execFileSync } = require('child_process');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const { GVV_ROOT, isHostedClub, platformSettings } = require('./helpers/gvvPaths');
+const { CONSOLE, reglages, operateurProvisoire, seConnecter } = require('./helpers/platformConsole');
 
-const reglages = isHostedClub() ? platformSettings() : null;
-const CONSOLE = reglages ? reglages.adresse_console.replace(/\/$/, '') : '';
 const CLUB = (process.env.BASE_URL || 'http://gvv.net').replace(/\/$/, '');
-const PHP = path.join(GVV_ROOT, 'bin/php8');
-const MOT_DE_PASSE = 'Console-' + crypto.randomBytes(12).toString('hex');
 const ADMIN_CLUB = { username: 'testadmin', password: 'password' };
 
-/** Fichiers de la plateforme que le test modifie */
-function fichiersPlateforme() {
-  const pointeur = JSON.parse(execFileSync(PHP, ['-r',
-    'echo json_encode(include $argv[1]);', path.join(GVV_ROOT, 'application/config/paths.php')]).toString());
-  const dir = path.join(pointeur.data_root, 'plateforme');
-  return { reglages: path.join(dir, 'plateforme.php'), securite: path.join(dir, 'securite') };
-}
-
-/** Mémorise les réglages et les compteurs d'échecs ; la fonction renvoyée les rétablit */
-function snapshot() {
-  const f = fichiersPlateforme();
-  const reglagesAvant = fs.readFileSync(f.reglages);
-  const lister = () => (fs.existsSync(f.securite) ? fs.readdirSync(f.securite) : []);
-  const compteursAvant = new Map(lister().map((n) => [n, fs.readFileSync(path.join(f.securite, n))]));
-  return () => {
-    fs.writeFileSync(f.reglages, reglagesAvant);
-    for (const n of lister()) {
-      if (!compteursAvant.has(n)) fs.unlinkSync(path.join(f.securite, n));
-    }
-    for (const [n, contenu] of compteursAvant) fs.writeFileSync(path.join(f.securite, n), contenu);
-  };
-}
-
-/** Efface les compteurs d'échecs créés depuis le début du test */
+let MOT_DE_PASSE = '';
+/** Rétablit les réglages de la plateforme et les compteurs d'échecs */
 let retablir = () => {};
-
-async function seConnecter(page, motDePasse) {
-  await page.goto(CONSOLE + '/index.php/plateforme/connexion');
-  await page.fill('#mot_de_passe', motDePasse);
-  await page.click('#form_connexion button[type=submit]');
-}
 
 test.describe('Console de la plateforme', () => {
   test.describe.configure({ mode: 'serial' });
   test.skip(!reglages, "pas d'hébergement commun avec une console configurée");
 
   test.beforeAll(async ({ request }) => {
-    retablir = snapshot();
-    execFileSync(PHP, ['index.php', 'plateforme', 'mot_de_passe'], { cwd: GVV_ROOT, input: MOT_DE_PASSE + '\n' });
-    // Le serveur web peut garder un instant l'ancien fichier en cache
-    await expect.poll(async () => (await (await request.get(CONSOLE + '/index.php/plateforme/connexion')).text())
-      .includes('id="message_console"'), { timeout: 10000 }).toBe(false);
+    ({ motDePasse: MOT_DE_PASSE, retablir } = await operateurProvisoire(request));
   });
 
   test.afterAll(() => retablir());

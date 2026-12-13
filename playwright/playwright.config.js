@@ -85,6 +85,19 @@ export default defineConfig({
     },
 
     /**
+     * Hébergement multi-clubs : un seul worker. Ces tests changent les
+     * déclarations des clubs, l'index des adresses et le mot de passe de la
+     * console, communs à toute la plateforme, puis les rétablissent : en
+     * parallèle, l'un rétablirait l'état que l'autre est en train d'examiner.
+     */
+    {
+      name: 'multi-clubs',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: ['**/multi-clubs-*.spec.js'],
+      workers: 1,
+    },
+
+    /**
      * Tous les autres tests : exécutés en parallèle.
      * Utiliser "npm test" ou "npm run test:all" pour exécuter sequential en premier.
      * Pour le développement quotidien : npx playwright test --project=chromium
@@ -97,6 +110,7 @@ export default defineConfig({
         '**/categorie-seance-test.spec.js',
         '**/sections_menu_flags.spec.js',
         '**/rapprochements-*.spec.js',
+        '**/multi-clubs-*.spec.js',
       ],
     },
   ],

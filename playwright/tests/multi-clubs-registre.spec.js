@@ -19,6 +19,8 @@ const fs = require('fs');
 const path = require('path');
 const { GVV_ROOT, isHostedClub, platformIndex, hostedClubPath, includePhp } = require('./helpers/gvvPaths');
 
+const { remplacerFichier } = require('./helpers/platformConsole');
+
 const PHP = path.join(GVV_ROOT, 'bin/php8');
 
 /** Le club de BASE_URL et le second club, ou une raison de ne pas tester */
@@ -60,7 +62,7 @@ test.describe('Registre des clubs', () => {
   });
 
   test.afterAll(() => {
-    for (const [f, contenu] of avant) fs.writeFileSync(f, contenu);
+    for (const [f, contenu] of avant) remplacerFichier(f, contenu);
   });
 
   /**

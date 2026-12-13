@@ -30,6 +30,7 @@ if (!defined('BASEPATH'))
 require_once APPPATH . 'libraries/Console_acces.php';
 require_once APPPATH . 'libraries/Registre_clubs.php';
 require_once APPPATH . 'libraries/Ajout_club.php';
+require_once APPPATH . 'libraries/Etat_plateforme.php';
 
 class Plateforme extends CI_Controller {
 
@@ -41,6 +42,9 @@ class Plateforme extends CI_Controller {
 
     public function __construct() {
         parent::__construct();
+        // Comme les contrôleurs des clubs (Gvv_Controller) : le journal est
+        // daté à l'heure locale
+        date_default_timezone_set('Europe/Paris');
         $this->lang->load('plateforme');
         $contexte = Contexte_club::actuel();
         $this->reglages = $contexte->plateforme();
@@ -55,7 +59,8 @@ class Plateforme extends CI_Controller {
     }
 
     /**
-     * Accueil de la console ; en ligne de commande, liste des commandes.
+     * Accueil de la console : clubs déclarés et leur statut ; en ligne de
+     * commande, liste des commandes.
      */
     public function index() {
         if ($this->input->is_cli_request()) {
@@ -64,7 +69,7 @@ class Plateforme extends CI_Controller {
             return;
         }
         $this->exiger_operateur();
-        $this->afficher($this->lang->line('plateforme_titre'), 'plateforme/bs_accueil', array());
+        $this->afficher_accueil(null);
     }
 
     /**
@@ -242,13 +247,7 @@ class Plateforme extends CI_Controller {
                     $message = 'plateforme_cli_club_adresses';
                     break;
                 case 'ajouter':
-                    $this->config->load('migration', true);
-                    $this->config->load('dx_auth', true);
-                    $ajout = new Ajout_club(Contexte_club::actuel()->data_root(),
-                        Gvv_storage::racine_code() . '/install/gvv_init.sql',
-                        $this->config->item('migration_version', 'migration'),
-                        (string) $this->config->item('DX_salt', 'dx_auth'));
-                    $declaration = $ajout->ajouter($club, $this->saisie_ajout());
+                    $declaration = $this->ajout_club()->ajouter($club, $this->saisie_ajout());
                     $this->acces->journaliser('cli', 'club_ajouter', 'reussie', $club);
                     echo sprintf($this->lang->line('plateforme_cli_club_ajoute'), $club, $declaration['adresse_principale']) . "\n";
                     return;
@@ -375,6 +374,254 @@ class Plateforme extends CI_Controller {
         system('stty echo');
         fwrite(STDOUT, "\n");
         return $ligne === false ? '' : rtrim($ligne, "\r\n");
+    }
+
+    // ------------------------------------------------------------------
+    // Écrans de la console : les opérations des commandes club, clubs,
+    // index et info. Le mot de passe de l'opérateur (EF18) et l'accès
+    // administrateur à un club (EF47) restent des commandes du serveur.
+
+    /**
+     * Fiche d'un club : déclaration sans secret, changement de statut et
+     * d'adresses.
+     */
+    public function fiche($club = '') {
+        $this->exiger_web();
+        $this->exiger_operateur();
+        $this->afficher_fiche($club, null);
+    }
+
+    /**
+     * Action : désactive ou réactive un club.
+     *
+     * @param string $statut desactiver | activer
+     */
+    public function changer_statut($club = '', $statut = '') {
+        $this->exiger_web();
+        $this->exiger_action();
+        if (!in_array($statut, array('desactiver', 'activer'), true)) {
+            show_404();
+        }
+        try {
+            $change = $statut === 'desactiver' ? $this->registre()->desactiver($club) : $this->registre()->activer($club);
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser($this->ip(), 'club_' . $statut, 'refusee', $club);
+            $this->afficher_fiche($club, array('danger', sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage())));
+            return;
+        }
+        if ($change) {
+            $this->acces->journaliser($this->ip(), 'club_' . $statut, 'reussie', $club);
+            $message = $statut === 'desactiver' ? 'plateforme_cli_club_desactive' : 'plateforme_cli_club_active';
+        } else {
+            $message = $statut === 'desactiver' ? 'plateforme_cli_club_deja_desactive' : 'plateforme_cli_club_deja_actif';
+        }
+        $this->afficher_fiche($club, array($change ? 'success' : 'info', sprintf($this->lang->line($message), $club)));
+    }
+
+    /**
+     * Action : remplace les adresses d'un club.
+     */
+    public function changer_adresses($club = '') {
+        $this->exiger_web();
+        $this->exiger_action();
+        $principale = trim((string) $this->input->post('adresse_principale'));
+        $secondaires = preg_split('/[\s,]+/', (string) $this->input->post('adresses_secondaires'), -1, PREG_SPLIT_NO_EMPTY);
+        try {
+            $this->registre()->changer_adresses($club, $principale, $secondaires);
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser($this->ip(), 'club_adresses', 'refusee', $club);
+            $this->afficher_fiche($club, array('danger', sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage())),
+                array('adresse_principale' => $principale, 'adresses_secondaires' => implode(' ', $secondaires)));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'club_adresses', 'reussie', $club);
+        $this->afficher_fiche($club, array('success', sprintf($this->lang->line('plateforme_cli_club_adresses'), $club)));
+    }
+
+    /**
+     * Ajout d'un club : formulaire, puis contrôle de toute la saisie et
+     * ajout. En cas de refus, le formulaire revient avec les erreurs et les
+     * valeurs saisies, sauf les mots de passe.
+     */
+    public function ajout() {
+        $this->exiger_web();
+        if ($this->input->server('REQUEST_METHOD') !== 'POST') {
+            $this->exiger_operateur();
+            $this->afficher($this->lang->line('plateforme_ajout_titre'), 'plateforme/bs_ajout',
+                array('saisie' => array(), 'erreurs' => array()));
+            return;
+        }
+        $this->exiger_action();
+        $club = trim((string) $this->input->post('club'));
+        $saisie = array(
+            'club' => $club,
+            'adresse_principale' => trim((string) $this->input->post('adresse_principale')),
+            'adresses_secondaires' => trim((string) $this->input->post('adresses_secondaires')),
+            'sigle' => trim((string) $this->input->post('sigle')),
+            'nom' => trim((string) $this->input->post('nom')),
+            'base_serveur' => trim((string) $this->input->post('base_serveur')),
+            'base_nom' => trim((string) $this->input->post('base_nom')),
+            'base_utilisateur' => trim((string) $this->input->post('base_utilisateur')),
+            'admin_identifiant' => trim((string) $this->input->post('admin_identifiant')),
+            'admin_email' => trim((string) $this->input->post('admin_email')),
+        );
+        $d = array(
+            'adresse_principale' => $saisie['adresse_principale'],
+            'adresses_secondaires' => preg_split('/[\s,]+/', $saisie['adresses_secondaires'], -1, PREG_SPLIT_NO_EMPTY),
+            'sigle' => $saisie['sigle'],
+            'nom' => $saisie['nom'],
+            'base' => array(
+                'hostname' => $saisie['base_serveur'] !== '' ? $saisie['base_serveur'] : 'localhost',
+                'database' => $saisie['base_nom'],
+                'username' => $saisie['base_utilisateur'],
+                'password' => (string) $this->input->post('base_mot_de_passe'),
+            ),
+            'administrateur' => array(
+                'identifiant' => $saisie['admin_identifiant'],
+                'email' => $saisie['admin_email'],
+                'mot_de_passe' => (string) $this->input->post('admin_mot_de_passe'),
+            ),
+        );
+        $erreurs = array();
+        if ($d['administrateur']['mot_de_passe'] !== (string) $this->input->post('admin_confirmation')) {
+            $erreurs[] = $this->lang->line('plateforme_cli_ajout_mdp_differents');
+        }
+        $ajout = $this->ajout_club();
+        $erreurs = array_merge($erreurs, $ajout->erreurs($club, $d));
+        if (!$erreurs) {
+            set_time_limit(300);
+            try {
+                $declaration = $ajout->ajouter($club, $d);
+            } catch (RuntimeException $e) {
+                $erreurs[] = $e->getMessage();
+            }
+        }
+        if ($erreurs) {
+            $this->acces->journaliser($this->ip(), 'club_ajouter', 'refusee', $club);
+            $this->afficher($this->lang->line('plateforme_ajout_titre'), 'plateforme/bs_ajout',
+                array('saisie' => $saisie, 'erreurs' => $erreurs));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'club_ajouter', 'reussie', $club);
+        $this->afficher_accueil(array('success',
+            sprintf($this->lang->line('plateforme_cli_club_ajoute'), $club, $declaration['adresse_principale'])));
+    }
+
+    /**
+     * Informations sur l'installation, les données et la plateforme
+     * (comme « gvvctl info »).
+     */
+    public function informations() {
+        $this->exiger_web();
+        $this->exiger_operateur();
+        $this->afficher_informations(null);
+    }
+
+    /**
+     * Action : régénère l'index des adresses à partir des déclarations.
+     */
+    public function regenerer_index() {
+        $this->exiger_web();
+        $this->exiger_action();
+        try {
+            $index = $this->registre()->regenerer_index();
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser($this->ip(), 'index', 'refusee');
+            $this->afficher_informations(array('danger', sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage())));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'index', 'reussie');
+        $this->afficher_informations(array('success', sprintf($this->lang->line('plateforme_index_regenere'), count($index))));
+    }
+
+    /**
+     * Journal des connexions et des actions, le plus récent en premier.
+     */
+    public function journal() {
+        $this->exiger_web();
+        $this->exiger_operateur();
+        $this->afficher($this->lang->line('plateforme_journal_titre'), 'plateforme/bs_journal',
+            array('entrees' => $this->acces->journal(self::JOURNAL_LIGNES), 'nombre' => self::JOURNAL_LIGNES));
+    }
+
+    /** Entrées du journal affichées par la console */
+    const JOURNAL_LIGNES = 200;
+
+    private function afficher_accueil($message) {
+        $this->afficher($this->lang->line('plateforme_titre'), 'plateforme/bs_accueil',
+            array('clubs' => $this->registre()->clubs(), 'message' => $message));
+    }
+
+    /**
+     * @param array|null $saisie adresses saisies refusées, à représenter
+     */
+    private function afficher_fiche($club, $message, $saisie = null) {
+        try {
+            $declaration = $this->registre()->lire($club);
+        } catch (RuntimeException $e) {
+            $this->afficher_accueil(array('danger', $e->getMessage()));
+            return;
+        }
+        if ($saisie === null) {
+            $saisie = array('adresse_principale' => $declaration['adresse_principale'],
+                'adresses_secondaires' => implode(' ', array_slice($declaration['adresses'], 1)));
+        }
+        $this->afficher(sprintf($this->lang->line('plateforme_fiche_titre'), $club), 'plateforme/bs_fiche',
+            array('club' => $club, 'declaration' => $declaration, 'message' => $message, 'saisie' => $saisie));
+    }
+
+    private function afficher_informations($message) {
+        $this->config->load('migration', true);
+        $this->afficher($this->lang->line('plateforme_informations_titre'), 'plateforme/bs_informations', array(
+            'message' => $message,
+            'etat' => Etat_plateforme::lire(Gvv_storage::lire_paths()),
+            'code' => array(
+                'repertoire' => Gvv_storage::racine_code(),
+                'commit' => $this->version_code(),
+                'migration' => $this->config->item('migration_version', 'migration'),
+                'php' => PHP_VERSION,
+            ),
+        ));
+    }
+
+    /**
+     * Version du code, comme « gvvctl info » : commit, branche et date lus
+     * dans git quand le code en est un dépôt ; sinon application/config/version.php,
+     * écrit par bin/git_version.sh au déploiement.
+     */
+    private function version_code() {
+        $racine = Gvv_storage::racine_code();
+        if (is_dir($racine . '/.git') && function_exists('exec')) {
+            // Le serveur web n'est pas propriétaire du dépôt : safe.directory
+            // évite le refus de git, pour cette lecture seulement
+            $git = 'git -c safe.directory=' . escapeshellarg($racine) . ' -C ' . escapeshellarg($racine);
+            $sortie = array();
+            exec($git . " log -1 --format='%h|%cd' --date=format:'%d/%m/%Y %H:%M' 2>/dev/null", $sortie, $code);
+            if ($code === 0 && isset($sortie[0]) && strpos($sortie[0], '|') !== false) {
+                list($commit, $date) = explode('|', $sortie[0], 2);
+                $branche = array();
+                exec($git . ' branch --show-current 2>/dev/null', $branche);
+                return $commit . (!empty($branche[0]) ? ' (' . $branche[0] . ')' : '') . ', ' . $date;
+            }
+        }
+        $this->config->load('version', true, true);
+        return trim($this->config->item('commit', 'version') . ' ' . $this->config->item('commit_date', 'version'));
+    }
+
+    /** Les écrans de la console n'existent pas en ligne de commande */
+    private function exiger_web() {
+        if ($this->input->is_cli_request()) {
+            show_404();
+        }
+    }
+
+    private function ajout_club() {
+        $this->config->load('migration', true);
+        $this->config->load('dx_auth', true);
+        return new Ajout_club(Contexte_club::actuel()->data_root(),
+            Gvv_storage::racine_code() . '/install/gvv_init.sql',
+            $this->config->item('migration_version', 'migration'),
+            (string) $this->config->item('DX_salt', 'dx_auth'));
     }
 
     private function afficher_club($club, array $d) {
