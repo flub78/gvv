@@ -182,6 +182,21 @@ class Console_acces {
         }
     }
 
+    /**
+     * Efface les échecs de toutes les adresses, et donc tout blocage en cours :
+     * l'opérateur qui redéfinit le mot de passe en ligne de commande retrouve
+     * l'accès à la console depuis son adresse.
+     *
+     * @return int nombre d'adresses qui avaient des échecs
+     */
+    public function oublier_tous_echecs() {
+        $fichiers = glob($this->repertoire('securite') . '/*.json') ?: array();
+        foreach ($fichiers as $fichier) {
+            @unlink($fichier);
+        }
+        return count($fichiers);
+    }
+
     // ------------------------------------------------------------------
     // Journal des connexions et des actions
 

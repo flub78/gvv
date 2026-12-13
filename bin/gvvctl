@@ -102,6 +102,9 @@ Usage : $PROG mot-de-passe
 Définit ou remplace le mot de passe de la console web de la plateforme.
 Il est saisi deux fois sans écho dans un terminal, ou lu sur l'entrée
 standard sinon ; jamais passé sur la ligne de commande.
+
+Efface aussi les échecs de connexion de toutes les adresses : une adresse
+bloquée après des erreurs de mot de passe retrouve l'accès à la console.
 EOF
 }
 

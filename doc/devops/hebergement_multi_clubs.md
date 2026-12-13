@@ -34,6 +34,8 @@ Commandes :
 
 `bin/gvvctl info` est le point de départ : il résume l'installation (répertoire du code, version, PHP, racine des données) et l'état de la plateforme (console, mot de passe, clubs, index des adresses). Chaque problème y est marqué `[!]` avec la commande qui le corrige ; la commande sort alors en erreur, ce qui permet de l'utiliser comme vérification dans un script.
 
+La console web se protège des essais de mot de passe : après cinq échecs, une adresse est bloquée un temps qui double à chaque nouvel échec, jusqu'à une heure. `bin/gvvctl mot-de-passe` efface les échecs de toutes les adresses : un opérateur bloqué redéfinit son mot de passe sur le serveur et se reconnecte aussitôt.
+
 Une erreur d'usage (commande, action ou option inconnue) est refusée avec un message, sans rien lancer. Chaque modification est inscrite dans `plateforme/logs/console.log`.
 
 ---
