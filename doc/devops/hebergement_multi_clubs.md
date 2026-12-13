@@ -1,10 +1,12 @@
 # Exploitation d'un hébergement commun à plusieurs clubs
 
-Une seule copie du code GVV sert plusieurs clubs. Chaque club a son adresse, sa base de données avec son propre utilisateur MySQL, ses fichiers et sa configuration. GVV reconnaît le club à l'adresse de la requête ou, en ligne de commande, à la variable `GVV_TENANT`.
+Une seule instance du code GVV peut servir plusieurs clubs. Chaque club a son adresse, sa base de données avec son propre utilisateur MySQL, ses fichiers et sa configuration. GVV reconnaît le club à l'adresse de la requête ou, en ligne de commande, à la variable `GVV_TENANT`.
 
 Conception : [multitenant_design.md](../design_notes/multitenant_design.md) §3 à §5.
 
 Les commandes ci-dessous supposent la racine de données `/var/lib/gvv` et le code dans `/var/www/gvv`. Adaptez-les. En ligne de commande, utilisez le PHP de GVV (8.4).
+
+Les commandes de la plateforme passent par `bin/gvvctl`, lancé depuis la racine du code : `bin/gvvctl --help` les liste, `bin/gvvctl help <commande>` les détaille. Il choisit le PHP (`$GVV_PHP`, sinon `php8.4`, sinon `php`) et ignore `GVV_TENANT`, les commandes concernant la plateforme et non un club.
 
 ---
 
@@ -44,9 +46,9 @@ Droits : répertoires `2770` et fichiers `0640` ou `0660`, groupe du serveur web
      GRANT ALL PRIVILEGES ON gvv_monclub.* TO 'gvv_monclub'@'localhost';
      ```
 2. **Adresse** : ajouter le nom d'hôte au serveur web (alias du domaine sous Hestia, `ServerAlias` du vhost, ou `server_name` pour nginx) et au DNS, puis recharger le serveur web.
-3. **Ajout**, sans `GVV_TENANT`, une fois `plateforme/plateforme.php` créé :
+3. **Ajout**, une fois `plateforme/plateforme.php` créé :
    ```bash
-   php index.php plateforme club monclub ajouter
+   bin/gvvctl club monclub ajouter
    ```
    La commande demande l'adresse principale, les adresses secondaires, le sigle et le nom du club, l'accès à sa base, puis l'identifiant, l'email et le mot de passe du premier administrateur ; les mots de passe ne s'affichent pas. Elle refuse, sans rien écrire, un identifiant ou une adresse déjà pris, un schéma initial qui n'est pas au niveau du code, et une base inaccessible, non vide ou dont l'utilisateur voit d'autres bases. Sinon elle charge `install/gvv_init.sql`, retire les comptes de test, crée le premier administrateur, écrit dans `clubs/monclub/config/` l'identité du club et ses clés de chiffrement (HelloAsso, agenda Google), puis déclare le club et régénère l'index des adresses. Si une étape échoue, tout est défait : la base redevient vide et l'ajout peut être relancé. L'ajout est inscrit dans `plateforme/logs/console.log`.
 4. **Premier administrateur** : lui transmettre son identifiant et son mot de passe.
@@ -61,9 +63,11 @@ L'assistant d'installation web est désactivé dès que `paths.php` existe.
 GVV ne lit pas les déclarations à chaque requête : il consulte l'index `plateforme/adresses.php`. Les commandes de la plateforme (§4) le régénèrent d'elles-mêmes. Après une déclaration créée ou modifiée à la main, régénérez-le :
 
 ```bash
-php bin/gvv_index_adresses.php --root=/var/lib/gvv --dry-run   # vérifier
-php bin/gvv_index_adresses.php --root=/var/lib/gvv
+bin/gvvctl index --dry-run   # vérifier
+bin/gvvctl index
 ```
+
+La racine des données est celle de `paths.php` ; `--root=<racine>` en désigne une autre.
 
 La commande refuse d'écrire si une adresse est déclarée par deux clubs ou si aucun club n'est déclaré.
 
@@ -71,14 +75,14 @@ Un index absent ou en retard sur les déclarations produit une erreur 500 sur to
 
 ## 4. Désactiver un club, changer ses adresses
 
-Les commandes de la plateforme modifient la déclaration d'un club et régénèrent l'index dans la même opération, sous un verrou. Elles se lancent sans `GVV_TENANT`, une fois `plateforme/plateforme.php` créé :
+Les commandes de la plateforme modifient la déclaration d'un club et régénèrent l'index dans la même opération, sous un verrou. Elles se lancent une fois `plateforme/plateforme.php` créé :
 
 ```bash
-php index.php plateforme clubs                        # liste, statut et adresses
-php index.php plateforme club monclub                 # détail, sans secret
-php index.php plateforme club monclub desactiver
-php index.php plateforme club monclub activer
-php index.php plateforme club monclub adresses https://gestion.monclub.fr/ www.monclub.fr
+bin/gvvctl clubs                        # liste, statut et adresses
+bin/gvvctl club monclub                 # détail, sans secret
+bin/gvvctl club monclub desactiver
+bin/gvvctl club monclub activer
+bin/gvvctl club monclub adresses https://gestion.monclub.fr/ www.monclub.fr
 ```
 
 Un club désactivé garde ses adresses, qui répondent 503, sans donnée. Il reste accessible en ligne de commande, pour faire une dernière sauvegarde. Une adresse déjà prise par un autre club, ou celle de la console, est refusée sans rien écrire. Pour une adresse principale donnée comme simple nom d'hôte, le protocole actuel est gardé. Chaque changement est inscrit dans `plateforme/logs/console.log`.
