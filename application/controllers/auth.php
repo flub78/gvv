@@ -426,7 +426,8 @@ class Auth extends CI_Controller {
             $val = $this->form_validation;
 
             // Set form validation
-            $val->set_rules('old_password', 'lang:auth_previous_password', 'trim|required|xss_clean|min_length[' . $this->min_password . ']|max_length[' . $this->max_password . ']');
+            // Ancien mot de passe : pas de longueur minimale, pour pouvoir remplacer un mot de passe trop court
+            $val->set_rules('old_password', 'lang:auth_previous_password', 'trim|required|xss_clean|max_length[' . $this->max_password . ']');
             $val->set_rules('new_password', 'lang:auth_new_password', 'trim|required|xss_clean|min_length[' . $this->min_password . ']|max_length[' . $this->max_password . ']|matches[confirm_new_password]');
             $val->set_rules('confirm_new_password', 'lang:auth_confirm_password', 'trim|required|xss_clean');
 
