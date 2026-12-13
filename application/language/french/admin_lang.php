@@ -25,9 +25,7 @@ $lang['gvv_admin_menu_default'] = "Sauvegarde des tables par défaut";
 $lang['gvv_admin_menu_lock'] = "Vérouillage du site";
 
 $lang['gvv_admin_menu_users'] = "Utilisateurs";
-$lang['gvv_admin_menu_roles'] = "Roles";
 $lang['gvv_admin_menu_permissions'] = "Permissions";
-$lang['gvv_admin_menu_custom_permissions'] = "Custom Permissions";
 
 $lang['gvv_admin_menu_ut'] = "Tests unitaires";
 $lang['gvv_admin_menu_coverage'] = "Mesure de couverture";

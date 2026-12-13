@@ -4,9 +4,8 @@
  * Page Configuration, lot 3 : onglets Vols de découverte, Finances, Système,
  * écrans spécialisés présentés dans les onglets, anciennes adresses.
  *
- * Les tests modifient program.php (liste des développeurs, par la page) et les
- * contacts des vols de découverte : ils sont sauvegardés avant et restaurés à
- * l'identique après, ainsi que l'historique.
+ * Les contacts des vols de découverte, program.php et l'historique sont
+ * sauvegardés avant les tests et restaurés à l'identique après.
  *
  * Usage :
  *   cd playwright
@@ -16,11 +15,10 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./helpers/gvv-config');
-const { snapshotConfigFile, isHostedClub } = require('./helpers/gvvPaths');
+const { snapshotConfigFile } = require('./helpers/gvvPaths');
 
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
 const CA_USER = { username: 'testca', password: 'password' };
-const DEV_USER = { username: 'testplanchiste', password: 'password' };
 
 async function login(page, user) {
   await page.goto('/auth/logout');
@@ -101,45 +99,28 @@ test.describe('Configuration : lot 3', () => {
   });
 
   /**
-   * Scénario: Un développeur qui n'est pas membre du CA accède à l'onglet Système
-   *   Étant donné un développeur qui ajoute à la liste des développeurs un membre sans responsabilité au conseil d'administration
-   *   Quand ce membre ouvre la configuration depuis le tableau de bord d'administration du club
+   * Scénario: L'administrateur du club consulte l'onglet Système
+   *   Étant donné un administrateur du club
+   *   Quand il ouvre la configuration depuis le tableau de bord d'administration du club
    *   Alors il voit l'onglet Système
    *   Et la page indique la version de la base de données
-   *   Mais aucune action de gestion des clés, réservée à l'administrateur du club, ne lui est proposée
+   *   Et le test d'envoi de SMS lui est proposé
    */
-  test('developer who is not a board member reaches the System tab', async ({ page }) => {
-    test.skip(isHostedClub(), "un club hébergé n'a pas de développeur (EF16) : la liste des développeurs y est sans effet");
+  test('club admin reaches the System tab', async ({ page }) => {
     await login(page, ADMIN_USER);
-    await page.goto('/parametres/index/systeme');
-    const original = await page.inputValue('#f-dev_users');
-    await page.fill('#f-dev_users', `${original},${DEV_USER.username}`);
-    await page.click('#parametres-save');
-    await expect(page.locator('#parametres-saved')).toBeVisible();
-
-    try {
-      await login(page, DEV_USER);
-      await page.goto('/welcome/section/admin_club');
-      await checkNoPhpErrors(page);
-      await page.click('#card-parametres a');
-      await expect(page.locator('#parametres-tabs a[data-tab="systeme"]')).toBeVisible();
-      await page.click('#parametres-tabs a[data-tab="systeme"]');
-      await checkNoPhpErrors(page);
-      await expect(page.locator('[data-param="info.migration"]')).toBeVisible();
-      await expect(page.locator('#parametres-raw-create')).toHaveCount(0);
-      await expect(page.locator('#parametres-raw-config a[href*="configuration/"]')).toHaveCount(0);
-    } finally {
-      // Retrait par la page, pour que le serveur relise aussitôt la liste d'origine.
-      await login(page, ADMIN_USER);
-      await page.goto('/parametres/index/systeme');
-      await page.fill('#f-dev_users', original);
-      await page.click('#parametres-save');
-    }
+    await page.goto('/welcome/section/admin_club');
+    await checkNoPhpErrors(page);
+    await page.click('#card-parametres a');
+    await expect(page.locator('#parametres-tabs a[data-tab="systeme"]')).toBeVisible();
+    await page.click('#parametres-tabs a[data-tab="systeme"]');
+    await checkNoPhpErrors(page);
+    await expect(page.locator('[data-param="info.migration"]')).toBeVisible();
+    await expect(page.locator('a[href*="admin/test_sms"]')).toBeVisible();
   });
 
   /**
    * Scénario: L'administrateur du club gère les clés non déclarées depuis l'onglet Système
-   *   Étant donné un administrateur du club, aussi développeur
+   *   Étant donné un administrateur du club
    *   Et une clé de configuration propre à un écran
    *   Quand il ouvre l'onglet Système
    *   Alors il peut ajouter une clé
@@ -149,7 +130,6 @@ test.describe('Configuration : lot 3', () => {
    *   Et il revient sur l'onglet Système
    */
   test('club admin manages undeclared keys from the System tab', async ({ page }) => {
-    test.skip(isHostedClub(), "l'onglet Système est fermé à un club hébergé, qui n'a pas de développeur (EF16)");
     const key = `playwright.cle_${Date.now()}`;
     const db = await mysql.createConnection(DB_CONFIG);
     try {
@@ -183,7 +163,6 @@ test.describe('Configuration : lot 3', () => {
    *   Alors il arrive sur l'onglet Club
    *   Quand il ouvre l'ancienne liste des paramètres
    *   Alors il arrive sur l'onglet Système
-   *   Mais dans un club hébergé, où cet onglet n'existe pas, il arrive sur la configuration
    *   Quand il ouvre l'ancienne configuration de la newsletter
    *   Alors il arrive sur l'onglet Newsletter
    */
@@ -192,7 +171,7 @@ test.describe('Configuration : lot 3', () => {
     await page.goto('/config');
     await expect(page).toHaveURL(/parametres\/index\/club/);
     await page.goto('/configuration');
-    await expect(page).toHaveURL(isHostedClub() ? /\/parametres\/?$/ : /parametres\/index\/systeme/);
+    await expect(page).toHaveURL(/parametres\/index\/systeme/);
     await page.goto('/newsletter_admin/configuration');
     await expect(page).toHaveURL(/parametres\/index\/newsletter/);
     await checkNoPhpErrors(page);

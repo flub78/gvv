@@ -31,7 +31,6 @@ $this->lang->load('planeur');
 
 $CI = &get_instance();
 $gvv_user = $CI->dx_auth->get_username();
-$gvv_role = $CI->dx_auth->get_role_name();
 
 ?>
 
@@ -42,7 +41,6 @@ $gvv_role = $CI->dx_auth->get_role_name();
 echo render_flash($this->session);
 ?>
 
-	<input type="hidden" name="gvv_role" value="<?= $gvv_role ?>" />
 	<input type="hidden" name="controller_url" value="<?= controller_url($controller) ?>" />
 
 	<input type="hidden" name="filter_active" value="<?= $filter_active ?>" />

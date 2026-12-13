@@ -9,7 +9,7 @@
  * Additional mniveaux bit flags:
  *   - BIT_TRESORIER (8) - treasurer
  *
- * Goudurix is enrolled in use_new_authorization, so require_roles() is active.
+ * Access is decided by the roles held in each section.
  *
  * Compared to obelix:
  *   - Has tresorier access: compta/page, comptes/page, welcome/compta

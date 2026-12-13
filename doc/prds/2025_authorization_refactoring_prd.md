@@ -282,6 +282,8 @@ Plusieurs patterns d'exceptions sont identifiés et doivent être supportés :
 
 ## 6. Stratégie de Migration (v2.0)
 
+> **Migration achevée (2026-12-13).** Les rôles par section sont la seule référence pour tous les comptes. L'ancien rôle global d'un compte n'accorde plus rien ; un ancien administrateur a reçu le rôle d'administrateur du club. L'administrateur du club a tous les rôles et tous les droits ; les autres rôles ne se contiennent pas les uns les autres. Le drapeau, la table de migration par utilisateur et le retour arrière décrits ci-dessous n'existent plus : cette section est conservée pour l'historique.
+
 ### 6.1. Principe de Migration Progressive
 
 La migration vers le système d'autorisation basé sur le code doit être **progressive et réversible** avec une granularité par utilisateur :

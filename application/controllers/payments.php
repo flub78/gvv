@@ -32,10 +32,10 @@ class Payments extends CI_Controller {
     /**
      * Check if current user is authorized to access payment features (dev admin)
      * 
-     * @return boolean TRUE if user is in dev_users, FALSE otherwise
+     * @return boolean TRUE si l'utilisateur administre le club
      */
     private function _is_dev_authorized() {
-        return is_dev_user();
+        return has_global_role('club-admin');
     }
 
     /**
@@ -52,10 +52,10 @@ class Payments extends CI_Controller {
      * GET: Display payment form
      * POST: Process payment submission and call HelloAsso API
      * 
-     * Restricted to dev_users (development admins only)
+     * Restricted to the club administrator
      */
     public function test_helloasso() {
-        // Payment test page is restricted to authenticated dev users.
+        // Payment test page is restricted to the club administrator.
         $this->dx_auth->check_login();
 
         // Check authorization

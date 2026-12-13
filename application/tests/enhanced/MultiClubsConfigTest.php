@@ -40,6 +40,11 @@ class MultiClubsConfigTest extends TestCase
         $r = Plateforme_clubs::construire_index($this->racine);
         Plateforme_clubs::ecrire_index($this->racine, $r['index']);
 
+        // Le journal fixe son répertoire une fois pour tout le processus, à sa
+        // création : il doit exister avant le passage au club de test, sinon
+        // il écrirait dans clubs/alpha/logs de la vraie racine des données.
+        load_class('Log');
+
         Contexte_club::reinitialiser();
         $resolution = Resolveur_club::resoudre_requete('alpha.example.org', '/', array('data_root' => $this->racine));
         Contexte_club::installer($resolution['contexte']);
@@ -193,21 +198,44 @@ class MultiClubsConfigTest extends TestCase
     }
 
     /**
-     * Scénario: Les fonctions qui agissent sur le serveur sont absentes d'un club hébergé
-     *   Étant donné un club hébergé dont la configuration désigne un utilisateur comme développeur
-     *   Quand cet utilisateur ouvre une page de ce club
-     *   Alors il n'est pas reconnu comme développeur
-     *   Et les fonctions qui agissent sur le serveur ne lui sont pas proposées
+     * Scénario: Les outils qui agissent hors de la base du club sont absents d'un club hébergé
+     *   Étant donné un club hébergé
+     *   Quand une page de ce club est servie
+     *   Alors les outils qui écrivent dans les fichiers de l'installation ne sont proposés à personne
      */
-    public function testHostedClub_HasNoDeveloperFunctions()
+    public function testHostedClub_HasNoInstallationTools()
     {
         require_once APPPATH . 'helpers/views_helper.php';
-        file_put_contents($this->racine . '/clubs/alpha/config/program.php',
-            "<?php \$config['dev_users'] = 'fpeignot,testadmin';");
+        $this->assertFalse(outils_installation_accessibles());
+    }
+
+    /**
+     * Scénario: Un club hébergé ne reçoit pas le couplage à l'agenda Google d'un autre club
+     *   Étant donné une installation commune dont les réglages communs couplent peut-être un agenda Google
+     *   Et un club hébergé qui n'a pas couplé son agenda
+     *   Quand ce club lit sa configuration
+     *   Alors il ne dispose d'aucun identifiant Google ni d'aucun secret de tâche planifiée
+     *   Quand le club règle son propre couplage
+     *   Alors ce sont ses identifiants qui servent
+     */
+    public function testHostedClub_HasOnlyItsOwnGoogleAndSchedulerSecrets()
+    {
         $config = new MY_Config();
-        $config->load('program');
-        $this->assertSame('fpeignot,testadmin', $config->item('dev_users'));
-        $this->assertFalse(is_dev_user());
+        $config->load('google', FALSE, TRUE);
+        foreach (array('client_id', 'client_secret', 'api_key', 'token') as $cle) {
+            $this->assertEmpty($config->item($cle), $cle);
+        }
+        $config->load('program', FALSE, TRUE);
+        foreach (array('agenda_google_client_id', 'agenda_google_client_secret', 'agenda_google_sync_secret',
+                'reservation_scheduler_secret', 'alarm_scheduler_secret') as $cle) {
+            $this->assertEmpty($config->item($cle), $cle);
+        }
+
+        file_put_contents($this->racine . '/clubs/alpha/config/google.php',
+            "<?php \$config['client_id'] = 'id_alpha';");
+        $config = new MY_Config();
+        $config->load('google', FALSE, TRUE);
+        $this->assertSame('id_alpha', $config->item('client_id'));
     }
 
     /**

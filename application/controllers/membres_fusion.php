@@ -4,7 +4,7 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 /**
  * Contrôleur — Fusion de deux comptes membres en doublon.
  *
- * Accès réservé aux utilisateurs listés dans la configuration 'dev_users'.
+ * Accès réservé à l'administrateur du club.
  *
  * Actions :
  *   index()    → formulaire de sélection source / destination

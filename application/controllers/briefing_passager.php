@@ -327,7 +327,7 @@ class Briefing_passager extends Gvv_Controller {
     // -----------------------------------------------------------------------
 
     /**
-     * Delete a briefing archived document. Restricted to dev_users.
+     * Delete a briefing archived document. Restricted to the club administrator.
      * @param int $id Archived document ID
      */
     function delete($id = 0) {

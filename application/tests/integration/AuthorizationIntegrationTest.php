@@ -132,6 +132,73 @@ class AuthorizationIntegrationTest extends TestCase
     // ========================================================================
 
     /**
+     * @feature Authentification et autorisations
+     * Scénario: L'administrateur du club l'est aussi dans une section créée après lui
+     *   Étant donné un membre nommé administrateur du club depuis l'écran d'une section
+     *   Quand le club crée ensuite une nouvelle section
+     *   Alors ce membre est administrateur du club dans la nouvelle section
+     *   Et la révocation de son rôle depuis l'écran d'une section le lui retire partout
+     */
+    public function testGlobalRole_AppliesToSectionsCreatedLater()
+    {
+        $club_admin = $this->CI->db->get_where('types_roles', array('nom' => 'club-admin'))->row();
+        $this->assertNotNull($club_admin);
+
+        $this->assertTrue($this->auth->grant_role($this->test_user_id, $club_admin->id,
+            $this->test_section_id, $this->test_admin_id));
+
+        $this->CI->db->insert('sections', array('nom' => 'Section créée après ' . time(), 'acronyme' => 'APR'));
+        $nouvelle = $this->CI->db->insert_id();
+        $this->auth->clear_cache();
+        $this->assertTrue($this->auth->has_role($this->test_user_id, 'club-admin', $nouvelle));
+
+        $this->assertTrue($this->auth->revoke_role($this->test_user_id, $club_admin->id,
+            $this->test_section_id, $this->test_admin_id));
+        $this->auth->clear_cache();
+        $this->assertFalse($this->auth->has_role($this->test_user_id, 'club-admin', $nouvelle));
+        $this->assertFalse($this->auth->has_role($this->test_user_id, 'club-admin', $this->test_section_id));
+    }
+
+    /**
+     * @feature Authentification et autorisations
+     * Scénario: Un administrateur nommé section par section le devient pour tout le club
+     *   Étant donné un membre nommé administrateur du club dans une seule section, avant la mise à jour
+     *   Quand le club passe la mise à jour des rôles globaux
+     *   Alors ce membre est administrateur du club dans toutes les sections, y compris une section créée ensuite
+     *   Et l'historique de sa nomination dans la section est conservé
+     *   Mais un retour à la version précédente lui rend exactement ses droits d'avant
+     */
+    public function testMigration192_GlobalRoleRecordedForAllSections()
+    {
+        $club_admin = $this->CI->db->get_where('types_roles', array('nom' => 'club-admin'))->row();
+        $this->CI->db->insert('user_roles_per_section', array('user_id' => $this->test_user_id,
+            'types_roles_id' => $club_admin->id, 'section_id' => $this->test_section_id,
+            'granted_at' => date('Y-m-d H:i:s')));
+        $ligne = $this->CI->db->insert_id();
+
+        if (!class_exists('CI_Migration')) {
+            require_once BASEPATH . 'libraries/Migration.php';
+        }
+        require_once APPPATH . 'migrations/192_roles_globaux_sans_section.php';
+        $migration = new Migration_Roles_globaux_sans_section();
+        $migration->up();
+
+        $this->CI->db->insert('sections', array('nom' => 'Section créée après ' . time(), 'acronyme' => 'APR'));
+        $nouvelle = $this->CI->db->insert_id();
+        $this->auth->clear_cache();
+        $this->assertTrue($this->auth->has_role($this->test_user_id, 'club-admin', $nouvelle));
+        $this->assertNotNull($this->CI->db->get_where('user_roles_per_section', array('id' => $ligne))->row(),
+            'la nomination dans la section reste dans l\'historique');
+
+        $migration->down();
+        $this->auth->clear_cache();
+        $this->assertFalse($this->auth->has_role($this->test_user_id, 'club-admin', $nouvelle));
+        $avant = $this->CI->db->get_where('user_roles_per_section', array('id' => $ligne))->row_array();
+        $this->assertNull($avant['revoked_at']);
+        $this->assertNull($avant['notes']);
+    }
+
+    /**
      * Test granting and revoking roles
      */
     public function testGrantAndRevokeRole()
@@ -518,34 +585,6 @@ class AuthorizationIntegrationTest extends TestCase
         $roles3 = $this->auth->get_user_roles($this->test_user_id, $this->test_section_id);
 
         $this->assertEquals($roles1, $roles3);
-    }
-
-    // ========================================================================
-    // MIGRATION STATUS TESTS
-    // ========================================================================
-
-    /**
-     * Test migration status tracking
-     */
-    public function testMigrationStatus()
-    {
-        // Set migration status
-        $result = $this->model->set_migration_status(
-            $this->test_user_id,
-            'completed',
-            TRUE,  // use new system
-            $this->test_admin_id
-        );
-
-        $this->assertTrue($result);
-
-        // Get migration status
-        $status = $this->model->get_migration_status($this->test_user_id);
-
-        $this->assertNotNull($status);
-        $this->assertEquals('completed', $status['migration_status']);
-        $this->assertEquals(1, $status['use_new_system']);
-        $this->assertEquals($this->test_admin_id, $status['migrated_by']);
     }
 
     // ========================================================================

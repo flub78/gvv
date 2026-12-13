@@ -10,8 +10,9 @@
  *   --root     racine des données ; par défaut celle de application/config/paths.php
  *   --dry-run  affiche l'index sans l'écrire
  *
- * À relancer après chaque ajout, modification ou retrait d'une déclaration
- * de club. Rien n'est écrit si une déclaration est invalide ou si une adresse
+ * À relancer après une déclaration de club écrite ou retirée à la main ; les
+ * commandes php index.php plateforme club … le font d'elles-mêmes. Rien n'est
+ * écrit si une déclaration est invalide ou si une adresse
  * est revendiquée par deux clubs : l'index précédent reste en place.
  *
  * Codes de retour : 0 index écrit (ou affiché), 1 refus (rien n'a été écrit).
@@ -21,7 +22,7 @@ if (PHP_SAPI !== 'cli') {
     exit("Ce script se lance en ligne de commande.\n");
 }
 
-require_once dirname(__DIR__) . '/application/libraries/Plateforme_clubs.php';
+require_once dirname(__DIR__) . '/application/libraries/Registre_clubs.php';
 
 $options = getopt('', array('root:', 'dry-run', 'help'));
 if (isset($options['help'])) {
@@ -67,7 +68,8 @@ if (isset($options['dry-run'])) {
     exit(0);
 }
 try {
-    Plateforme_clubs::ecrire_index($racine, $r['index']);
+    // Sous le verrou du registre : l'index est recalculé au moment d'écrire
+    $r['index'] = (new Registre_clubs($racine))->regenerer_index();
 } catch (RuntimeException $e) {
     fwrite(STDERR, 'Erreur : ' . $e->getMessage() . "\n");
     exit(1);

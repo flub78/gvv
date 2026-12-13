@@ -24,6 +24,11 @@ define('CFG_DIR',    ROOT . '/application/config');
 define('INSTALL_DIR',__DIR__);
 define('LOCK_FILE',  __DIR__ . '/installed.lock');
 
+// Schéma initial et premier administrateur : communs avec l'ajout d'un club
+// hébergé (console de la plateforme)
+require_once ROOT . '/application/libraries/Schema_initial.php';
+require_once ROOT . '/application/libraries/Premier_administrateur.php';
+
 // ── Verrou d'installation ──────────────────────────────────────────────────
 if (file_exists(LOCK_FILE)) {
     $app_url = '';
@@ -195,35 +200,11 @@ function pre_read_bool(string $basename, string $key, bool $default = false): bo
 // Fonctions utilitaires — système
 // ═══════════════════════════════════════════════════════════
 
-function dx_hash_password(string $password): string {
-    $majorsalt = '';
-    for ($i = 0; $i < strlen($password); $i++)
-        $majorsalt .= md5($password[$i]);
-    $salt = '$1$' . substr(md5(uniqid((string)mt_rand(), true)), 0, 8) . '$';
-    return crypt(md5($majorsalt), $salt);
-}
-
 function test_db(string $h, string $u, string $p, string $d): array {
     $c = @mysqli_connect($h, $u, $p, $d);
     if (!$c) return ['ok' => false, 'error' => mysqli_connect_error()];
     mysqli_close($c);
     return ['ok' => true];
-}
-
-function mysql_import_file(string $filename, \mysqli $db): array {
-    $errors = [];
-    $q = '';
-    foreach (file($filename) as $line) {
-        $t = trim($line);
-        if ($t === '' || strncmp($t, '--', 2) === 0) continue;
-        $q .= $line;
-        if (substr(rtrim($q), -1) === ';') {
-            if (!mysqli_query($db, $q))
-                $errors[] = mysqli_error($db);
-            $q = '';
-        }
-    }
-    return $errors;
 }
 
 function ensure_dir(string $path, int $mode = 0775): bool {
@@ -501,13 +482,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $adm_pass  = $_POST['adm_password']      ?? '';
                         $adm_pass2 = $_POST['adm_password2']     ?? '';
 
-                        if (!$adm_user)  $errors[] = 'L\'identifiant administrateur est requis.';
-                        if (!$adm_email) $errors[] = 'L\'email administrateur est requis.';
-                        if (!$adm_pass)  $errors[] = 'Le mot de passe administrateur est requis.';
-                        if ($adm_pass && $adm_pass !== $adm_pass2)
-                            $errors[] = 'Les mots de passe ne correspondent pas.';
-                        if ($adm_pass && strlen($adm_pass) < 8)
-                            $errors[] = 'Le mot de passe doit contenir au moins 8 caractères.';
+                        foreach (Premier_administrateur::erreurs($adm_user, $adm_email, $adm_pass, $adm_pass2) as $e)
+                            $errors[] = htmlspecialchars(ucfirst($e) . '.');
                     }
 
                     if (empty($errors)) {
@@ -519,48 +495,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     mysqli_query($conn, "DROP TABLE IF EXISTS `{$row[0]}`");
                                 mysqli_query($conn, 'SET FOREIGN_KEY_CHECKS=1');
                             }
-                            $sql_file = isset($_POST['use_test_db'])
+                            $base_de_test = isset($_POST['use_test_db']);
+                            $sql_file = $base_de_test
                                 ? INSTALL_DIR . '/dusk_tests.sql'
                                 : INSTALL_DIR . '/gvv_init.sql';
-                            $errs = mysql_import_file($sql_file, $conn);
+                            $errs = Schema_initial::charger($sql_file, $conn);
                             if (!empty($errs)) {
                                 foreach (array_slice($errs, 0, 8) as $e)
                                     $errors[] = htmlspecialchars($e);
                             } else {
                                 $notices[] = 'Base initialisée avec succès.';
-                                // Remove test accounts
-                                $test_users = ['testadmin','testuser','testplanchiste',
-                                               'asterix','abraracourcix','panoramix','goudurix'];
-                                $in = implode(',', array_map(
-                                    fn($u) => "'" . mysqli_real_escape_string($conn, $u) . "'",
-                                    $test_users));
-                                mysqli_query($conn, 'SET FOREIGN_KEY_CHECKS=0');
-                                mysqli_query($conn, "DELETE FROM membres WHERE mlogin IN ($in)");
-                                mysqli_query($conn, "DELETE FROM users   WHERE username IN ($in)");
-                                mysqli_query($conn, 'SET FOREIGN_KEY_CHECKS=1');
+                                // Comptes de test : tous retirés d'une base vide, dont l'administrateur
+                                // saisi sera le seul compte ; la base de test garde ses autres comptes
+                                try {
+                                    Premier_administrateur::retirer_comptes($conn, $base_de_test
+                                        ? ['testadmin','testuser','testplanchiste',
+                                           'asterix','abraracourcix','panoramix','goudurix']
+                                        : null);
+                                    $_SESSION['install']['comptes_de_test'] = $base_de_test;
+                                } catch (RuntimeException $e) {
+                                    $errors[] = htmlspecialchars($e->getMessage());
+                                }
                             }
 
                             if (empty($errors)) {
-                                $hashed = dx_hash_password($adm_pass);
-                                $now    = date('Y-m-d H:i:s');
-                                $u_esc  = mysqli_real_escape_string($conn, $adm_user);
-                                $h_esc  = mysqli_real_escape_string($conn, $hashed);
-                                $e_esc  = mysqli_real_escape_string($conn, $adm_email);
-                                mysqli_query($conn, 'SET FOREIGN_KEY_CHECKS=0');
-                                mysqli_query($conn, "DELETE FROM users WHERE username = '$u_esc'");
-                                $ok = mysqli_query($conn,
-                                    "INSERT INTO users (role_id, username, password, email, last_ip, last_login, created)
-                                     VALUES (2, '$u_esc', '$h_esc', '$e_esc', '127.0.0.1', '$now', '$now')");
-                                mysqli_query($conn, 'SET FOREIGN_KEY_CHECKS=1');
-                                if ($ok) {
+                                try {
+                                    Premier_administrateur::creer($conn, $adm_user, $adm_email, $adm_pass);
                                     $notices[] = "Administrateur <strong>" . htmlspecialchars($adm_user) . "</strong> créé.";
                                     $step = 10;
-                                } else {
-                                    $errors[] = "Erreur lors de la création de l'administrateur : " . mysqli_error($conn);
+                                } catch (RuntimeException $e) {
+                                    $errors[] = "Erreur lors de la création de l'administrateur : " . htmlspecialchars($e->getMessage());
                                 }
                             }
                         } else {
                             $notices[] = "$cnt tables détectées — base conservée.";
+                            $_SESSION['install']['comptes_de_test'] = true;
                             $step = 10;
                         }
                     }
@@ -1441,12 +1410,15 @@ body { background: #f0f4f8; }
   </div>
   <?php endif; ?>
 
+  <?php if (!empty($_SESSION['install']['comptes_de_test'])): ?>
   <div class="alert alert-warning">
     <i class="fas fa-exclamation-triangle me-2"></i>
     <strong>Sécurité :</strong>
-    Changez les mots de passe des utilisateurs de test (<code>testuser</code>, <code>testadmin</code>)
-    dès votre première connexion.
+    Cette base peut contenir des utilisateurs de test, au mot de passe connu de tous
+    (<code>testca</code>, <code>testbureau</code>, <code>testtresorier</code>…) :
+    supprimez-les ou changez leur mot de passe dès votre première connexion.
   </div>
+  <?php endif; ?>
 
   <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
     <a href="<?= h($app_url) ?>" class="btn btn-success btn-lg px-5">

@@ -3,8 +3,11 @@
 # Script to delete test users created by create_test_users.sh
 # ⚠️  Keep this list synchronized with create_test_users.sh
 
-# Get database credentials from config
+# Base visée : celle de application/config/database.php, ou, avec
+# GVV_TENANT=<club>, celle du club en hébergement commun (voir db_config.sh).
+# Les sections et les rôles créés par create_test_users.sh sont conservés.
 source "$(dirname "$0")/db_config.sh"
+echo "Base : $DB_NAME ($DB_USER@$DB_HOST)"
 
 mysql_exec() {
     mysql -h"$DB_HOST" -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" "$@"
@@ -20,8 +23,9 @@ delete_user() {
 
     if [ -n "$count" ] && [ "$count" -gt 0 ]; then
         mysql_exec -e "
-            DELETE FROM use_new_authorization WHERE username='$username';
             DELETE urps FROM user_roles_per_section urps JOIN users u ON urps.user_id=u.id WHERE u.username='$username';
+            DELETE e FROM ecritures e JOIN comptes c ON c.id IN (e.compte1, e.compte2)
+                WHERE c.pilote='$username' AND c.codec=411 AND e.description='Solde initial test regression solde';
             DELETE FROM comptes WHERE pilote='$username' AND codec=411;
             DELETE FROM membres WHERE username='$username';
             DELETE up FROM user_profile up JOIN users u ON up.user_id=u.id WHERE u.username='$username';
@@ -44,7 +48,7 @@ echo ""
 echo "========================================="
 echo "Deleting Gaulois test users"
 echo "========================================="
-for user in asterix obelix abraracourcix goudurix panoramix; do
+for user in asterix obelix abraracourcix goudurix panoramix assurancetourix; do
     delete_user "$user"
 done
 

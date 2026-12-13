@@ -13,7 +13,7 @@
  *   - BIT_FI_AVION (131072) - flight instructor (airplane)
  *   - BIT_CA (64) - member of Conseil d'Administration
  *
- * Abraracourcix is enrolled in use_new_authorization, so require_roles() is active.
+ * Access is decided by the roles held in each section.
  *
  * Compared to obelix:
  *   - Has CA access in section avion (3) only: achats, terrains, rapports/ffvv, welcome/ca, licences, programmes
