@@ -160,6 +160,52 @@ class Premier_administrateur {
     }
 
     /**
+     * Accès de l'opérateur à un club en service, pour y investiguer : crée
+     * le compte administrateur s'il n'existe pas ; s'il existe, remplace
+     * seulement son mot de passe et le débloque, sans toucher à ses droits ni
+     * à sa fiche de membre.
+     *
+     * @param string|null $email requis pour un compte à créer
+     * @param string $sel réglage DX_salt de dx_auth.php
+     * @return array cree (bool), admin (bool : le compte est administrateur)
+     * @throws RuntimeException saisie invalide ou erreur SQL
+     */
+    public static function acces_operateur(mysqli $cnx, $identifiant, $email, $mot_de_passe, $sel = '') {
+        if (!self::compte_existe($cnx, $identifiant)) {
+            self::creer($cnx, $identifiant, $email, $mot_de_passe, $sel);
+            return array('cree' => true, 'admin' => true);
+        }
+        $erreurs = self::erreurs($identifiant, 'operateur@example.org', $mot_de_passe);
+        if ($erreurs) {
+            throw new RuntimeException(implode(' ; ', $erreurs));
+        }
+        $stmt = $cnx->prepare('UPDATE users SET password = ?, banned = 0, ban_reason = NULL WHERE username = ?');
+        if (!$stmt) {
+            throw new RuntimeException('mot de passe non modifié : ' . $cnx->error);
+        }
+        $empreinte = self::empreinte($mot_de_passe, $sel);
+        $stmt->bind_param('ss', $empreinte, $identifiant);
+        if (!$stmt->execute()) {
+            throw new RuntimeException('mot de passe non modifié : ' . $stmt->error);
+        }
+        $stmt->close();
+        $res = self::requete($cnx, "SELECT u.role_id, (SELECT COUNT(*) FROM user_roles_per_section r"
+            . " JOIN types_roles t ON t.id = r.types_roles_id WHERE r.user_id = u.id AND t.nom = '"
+            . self::ROLE_CLUB_ADMIN . "') FROM users u WHERE u.username = '" . $cnx->real_escape_string($identifiant) . "'");
+        $ligne = $res->fetch_row();
+        return array('cree' => false, 'admin' => (int) $ligne[0] === self::ROLE_ADMIN || (int) $ligne[1] > 0);
+    }
+
+    /**
+     * @throws RuntimeException erreur SQL
+     */
+    public static function compte_existe(mysqli $cnx, $identifiant) {
+        $res = self::requete($cnx, "SELECT COUNT(*) FROM users WHERE username = '"
+            . $cnx->real_escape_string((string) $identifiant) . "'");
+        return (int) $res->fetch_row()[0] > 0;
+    }
+
+    /**
      * @throws RuntimeException erreur SQL
      */
     private static function requete(mysqli $cnx, $sql) {

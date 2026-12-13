@@ -204,4 +204,70 @@ class AjoutClubMysqlTest extends TestCase
         }
         $this->assertFalse(is_dir($this->racine . '/clubs/nouveau'));
     }
+
+    /**
+     * Scénario: L'opérateur obtient un accès administrateur à un club en service
+     *   Étant donné un club en service dont l'opérateur ne connaît aucun mot de passe
+     *   Quand l'opérateur demande un accès sous un identifiant qui n'existe pas dans le club
+     *   Alors un compte administrateur du club est créé sous cet identifiant
+     *   Et son mot de passe est celui saisi par l'opérateur
+     */
+    public function testOperatorGetsAdministratorAccessToARunningClub()
+    {
+        $this->exiger_base_de_test();
+        $this->ajout()->ajouter('nouveau', $this->saisie());
+        $cnx = $this->connecter();
+        try {
+            $r = Premier_administrateur::acces_operateur($cnx, 'operateur', 'op@example.org', 'un-autre-mot-de-passe');
+        } finally {
+            $cnx->close();
+        }
+
+        $this->assertSame(array('cree' => true, 'admin' => true), $r);
+        $this->assertSame(array('2'), $this->valeurs("SELECT role_id FROM users WHERE username = 'operateur'"));
+        $empreinte = $this->valeurs("SELECT password FROM users WHERE username = 'operateur'")[0];
+        $this->assertTrue($this->mot_de_passe_reconnu('un-autre-mot-de-passe', $empreinte));
+    }
+
+    /**
+     * Scénario: L'accès de l'opérateur sous un compte existant ne change que son mot de passe
+     *   Étant donné un club en service dont un membre a un compte bloqué, sans droit d'administration
+     *   Quand l'opérateur demande un accès sous l'identifiant de ce membre
+     *   Alors le mot de passe du compte est remplacé par celui saisi et le compte est débloqué
+     *   Mais le compte garde ses droits et sa fiche de membre
+     *   Et l'opérateur est averti que ce compte n'est pas administrateur
+     */
+    public function testOperatorAccessToAnExistingAccountOnlyReplacesItsPassword()
+    {
+        $this->exiger_base_de_test();
+        $this->ajout()->ajouter('nouveau', $this->saisie());
+        $cnx = $this->connecter();
+        try {
+            $cnx->query("INSERT INTO users (role_id, username, password, email, banned, created)"
+                . " VALUES (1, 'membre.club', 'x', 'membre@example.org', 1, NOW())");
+            $droits_avant = $this->valeurs("SELECT COUNT(*) FROM user_roles_per_section r JOIN users u"
+                . " ON u.id = r.user_id WHERE u.username = 'membre.club'");
+            $r = Premier_administrateur::acces_operateur($cnx, 'membre.club', null, 'un-autre-mot-de-passe');
+        } finally {
+            $cnx->close();
+        }
+
+        $this->assertSame(array('cree' => false, 'admin' => false), $r);
+        $this->assertSame(array('1'), $this->valeurs("SELECT role_id FROM users WHERE username = 'membre.club'"));
+        $this->assertSame(array('0'), $this->valeurs("SELECT banned FROM users WHERE username = 'membre.club'"));
+        $this->assertSame($droits_avant, $this->valeurs("SELECT COUNT(*) FROM user_roles_per_section r JOIN users u"
+            . " ON u.id = r.user_id WHERE u.username = 'membre.club'"));
+        $empreinte = $this->valeurs("SELECT password FROM users WHERE username = 'membre.club'")[0];
+        $this->assertTrue($this->mot_de_passe_reconnu('un-autre-mot-de-passe', $empreinte));
+    }
+
+    /** Vérification d'un mot de passe comme DX_Auth, sel vide */
+    private function mot_de_passe_reconnu($mot_de_passe, $empreinte)
+    {
+        $sel = '';
+        foreach (str_split($mot_de_passe) as $c) {
+            $sel .= md5($c);
+        }
+        return crypt(md5($sel), $empreinte) === $empreinte;
+    }
 }

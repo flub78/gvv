@@ -23,30 +23,15 @@
 #    - Have MULTIPLE user_roles_per_section entries per section
 #    - ARE in use_new_authorization table
 
-# Get database credentials from config
+# Base visée : celle de application/config/database.php, ou, avec
+# GVV_TENANT=<club>, celle du club en hébergement commun (voir db_config.sh).
+# Les sections et les rôles absents de la base (club neuf) sont créés, pour
+# préparer un club de recette en une commande.
 source "$(dirname "$0")/db_config.sh"
+echo "Base : $DB_NAME ($DB_USER@$DB_HOST), adresse : $CLUB_URL"
 
 # Common password hash for "password" (MD5 crypt)
 PASSWORD_HASH='$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0'
-
-# Section IDs
-PLANEUR_SECTION=1
-ULM_SECTION=2
-AVION_SECTION=3
-GENERAL_SECTION=4
-
-# types_roles IDs
-TR_USER=1
-TR_AUTO_PLANCHISTE=2
-TR_PLANCHISTE=5
-TR_CA=6
-TR_BUREAU=7
-TR_TRESORIER=8
-TR_CLUB_ADMIN=10
-TR_INSTRUCTEUR=11
-TR_MECANO=12
-TR_GESTION_VD=14
-TR_PILOTE_VD=15
 
 # Role bits from program.php (for mniveaux field)
 BIT_TRESORIER=8          # 2**3
@@ -63,15 +48,52 @@ mysql_query() {
     mysql -h"$DB_HOST" -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" -sN -e "$1"
 }
 
-# Get default section ID (usually 1)
-SECTION_ID=$(mysql_query "SELECT id FROM sections LIMIT 1")
+# Identifiant d'une section retrouvée par son nom ; créée si elle manque
+section_id() {
+    local nom=$1 description=$2 acronyme=$3 couleur=$4 ordre=$5
+    local id=$(mysql_query "SELECT id FROM sections WHERE nom='$nom' LIMIT 1")
+    if [ -z "$id" ]; then
+        mysql_exec -e "INSERT INTO sections (nom, description, acronyme, couleur, ordre_affichage)
+                       VALUES ('$nom', '$description', '$acronyme', '$couleur', $ordre)" || exit 1
+        id=$(mysql_query "SELECT id FROM sections WHERE nom='$nom' LIMIT 1")
+        echo "  Section créée : $nom (id $id)" >&2
+    fi
+    [ -n "$id" ] || { echo "Erreur : section $nom introuvable et non créée." >&2; exit 1; }
+    echo "$id"
+}
 
-if [ -z "$SECTION_ID" ]; then
-    echo "Error: No sections found in database. Please create a section first."
-    exit 1
-fi
+# Identifiant d'un rôle retrouvé par son nom (les rôles viennent des migrations)
+role_id() {
+    local nom=$1
+    local id=$(mysql_query "SELECT id FROM types_roles WHERE nom='$nom' LIMIT 1")
+    [ -n "$id" ] || { echo "Erreur : rôle $nom absent de la base : passez les migrations du club." >&2; exit 1; }
+    echo "$id"
+}
 
-echo "Using default section ID: $SECTION_ID"
+echo ""
+echo "========================================="
+echo "Sections and roles"
+echo "========================================="
+PLANEUR_SECTION=$(section_id "Planeur" "Section planeur" "PLA" "#bdd3ff" 2) || exit 1
+ULM_SECTION=$(section_id "ULM" "Section ULM" "ULM" "#f7ca97" 3) || exit 1
+AVION_SECTION=$(section_id "Avion" "Section avion" "AVI" "#d1f4c8" 1) || exit 1
+GENERAL_SECTION=$(section_id "Général" "Compte général" "GEN" "#c9c9c9" 4) || exit 1
+
+TR_USER=$(role_id "user") || exit 1
+TR_AUTO_PLANCHISTE=$(role_id "auto_planchiste") || exit 1
+TR_PLANCHISTE=$(role_id "planchiste") || exit 1
+TR_CA=$(role_id "ca") || exit 1
+TR_BUREAU=$(role_id "bureau") || exit 1
+TR_TRESORIER=$(role_id "tresorier") || exit 1
+TR_CLUB_ADMIN=$(role_id "club-admin") || exit 1
+TR_INSTRUCTEUR=$(role_id "instructeur") || exit 1
+TR_MECANO=$(role_id "mecano") || exit 1
+TR_GESTION_VD=$(role_id "gestion_vd") || exit 1
+TR_PILOTE_VD=$(role_id "pilote_vd") || exit 1
+
+# Section par défaut des comptes historiques
+SECTION_ID=$PLANEUR_SECTION
+echo "Sections : Planeur=$PLANEUR_SECTION ULM=$ULM_SECTION Avion=$AVION_SECTION Général=$GENERAL_SECTION"
 
 # =========================================
 # Helper: delete a user and all related data
@@ -356,6 +378,15 @@ create_gaulois_user "assurancetourix" "Assurancetourix" "Le Gaulois" "assurancet
 # Set opening balance of 76.60 € for the ULM 411 account via an ecritures entry
 COMPTE_AT=$(mysql_query "SELECT id FROM comptes WHERE pilote='assurancetourix' AND codec=411 AND club=$ULM_SECTION LIMIT 1")
 COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION LIMIT 1")
+if [ -z "$COMPTE_512" ]; then
+    # Club neuf : pas encore de compte de banque dans la section ULM
+    mysql_exec -e "
+        INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par)
+        VALUES ('Banque ULM (test)', '', 'Compte de banque créé par create_test_users.sh', 512, 1, 0.0, 0.0, $ULM_SECTION, 'testadmin');
+    "
+    COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION LIMIT 1")
+    echo "  Compte 512 créé dans la section ULM (id $COMPTE_512)"
+fi
 TODAY=$(date '+%Y-%m-%d')
 YEAR=$(date '+%Y')
 if [ -n "$COMPTE_AT" ] && [ -n "$COMPTE_512" ]; then
@@ -457,12 +488,12 @@ test_login() {
     # Comme un navigateur : la page de connexion dépose le cookie du jeton
     # CSRF, que le formulaire renvoie dans le champ gvv_csrf_token (csrf.js).
     # Sans ce jeton, la connexion est refusée en 403.
-    curl -s -o /dev/null -c "$jar" "http://gvv.net/auth/login"
+    curl -s -o /dev/null -c "$jar" "${CLUB_URL%/}/auth/login"
     local token
     token=$(awk '$6 ~ /gvv_csrf_cookie$/ { print $7 }' "$jar" | tail -1)
 
     # -d suffit à faire un POST ; -X POST le referait aussi sur la redirection
-    response=$(curl -s "http://gvv.net/auth/login" \
+    response=$(curl -s "${CLUB_URL%/}/auth/login" \
         -b "$jar" \
         --data-urlencode "gvv_csrf_token=$token" \
         -d "username=$username" \

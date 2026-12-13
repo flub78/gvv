@@ -706,7 +706,8 @@ Le lot 4 permet à l'opérateur d'ajouter, de modifier, de désactiver et de ret
 - Base fournie par l'opérateur : vérification avant tout usage (connexion, aucune autre base visible, base vide).
 - Ajout d'un club (EF19) : base fournie vérifiée, chargée depuis `install/gvv_init.sql`, répertoires, configuration et clés propres au club, premier administrateur saisi par l'opérateur.
 - Retrait d'un club (EF20, EF31) : désactivation, sauvegarde complète, remise au club de ce qui existe sur le serveur, suppression des fichiers sur confirmation ; base et utilisateur à supprimer indiqués à l'opérateur.
-- Mêmes opérations en ligne de commande (EF17).
+- Mêmes opérations en ligne de commande (EF17), regroupées sous `bin/gvvctl` avec son aide en ligne.
+- Intervention de l'opérateur dans un club (CU10, EF47) : compte administrateur obtenu en ligne de commande.
 - Déploiement : adresse de la console sur gvv.net, restriction par le serveur web, documentation Hestia et serveur sans panneau (§12).
 - Tests : accès à la console impossible avec une session ou un compte de club (ENF4) ; ajout et retrait d'un club de bout en bout ; tests de restauration des fichiers sur un club créé pour le test (revue du lot 1, R10 et R11).
 
@@ -878,6 +879,16 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 #### Étape 8 — Déploiement et documentation (0,5 j)
 
 - Guide d'exploitation (`doc/devops/hebergement_multi_clubs.md`) : adresse de la console comme alias du site, mot de passe, restriction facultative par le serveur web (Apache, nginx, modèle Hestia), alias et certificats, création de la base d'un club sous Hestia et à la main (MySQL / MariaDB).
+- Outil `bin/gvvctl` : commandes de la plateforme sous un seul nom, aide en ligne, `gvvctl info` (installation, racine des données, plateforme, index des adresses).
+- Intervention dans un club (EF47) : `gvvctl club <id> admin <identifiant>`.
+- Comptes de test dans un club de recette : `create_test_users.sh` et `delete_test_users.sh` visent le club désigné par `GVV_TENANT`.
+
+**Avancement (2026-12-13).**
+- `bin/gvvctl` (`clubs`, `club`, `mot-de-passe`, `index`, `info`), présenté en tête du guide d'exploitation, dont les commandes passent par lui.
+- `gvvctl club <id> admin <identifiant>` : crée un compte administrateur de toutes les sections, ou remplace seulement le mot de passe d'un compte existant et le débloque, avec un avertissement s'il n'est pas administrateur ; inscrit au journal. Guide §7 « Investiguer dans un club ». 2 tests MySQL (`AjoutClubMysqlTest`), ignorés tant que la base de test de l'ajout n'est pas préparée.
+- `create_test_users.sh` retrouve sections et rôles par leur nom, crée les sections manquantes, s'arrête si un rôle manque, vérifie les connexions à l'adresse du club. Guide §8 « Comptes de test d'un club de recette ». Validé sur `essai`, puis comptes supprimés.
+- Migration 189 : le schéma initial n'avait ni les rôles instructeur, mecano, rp, gestion_vd, pilote_vd, backup_db et pilote_rem, ni les métadonnées des rôles de base (migrations 042 à 091 jamais passées sur lui). Les rôles manquants sont ajoutés par leur nom, avec leur numéro de production, que du code utilise encore. Test `SchemaInitialNiveauTest`. Passée sur gvv2 (sans effet) et `essai`.
+- Reste : restriction par le serveur web, création de la base sous Hestia et à la main.
 
 #### Étape 9 — Tests (1,5 j)
 
