@@ -143,7 +143,8 @@ class AjoutClubMysqlTest extends TestCase
             $this->valeurs('SELECT MAX(version) FROM migrations'));
         $this->assertSame(array('admin.nouveau'), $this->valeurs('SELECT username FROM users'));
         $this->assertSame(array('2'), $this->valeurs('SELECT role_id FROM users'));
-        $this->assertNotEmpty($this->valeurs("SELECT r.id FROM user_roles_per_section r JOIN types_roles t"
+        // Administrateur pour toutes les sections, y compris celles créées ensuite
+        $this->assertSame(array(''), $this->valeurs("SELECT IFNULL(r.section_id, '') FROM user_roles_per_section r JOIN types_roles t"
             . " ON t.id = r.types_roles_id WHERE t.nom = 'club-admin'"));
         $this->assertSame(array(), $this->valeurs("SELECT mlogin FROM membres"));
 

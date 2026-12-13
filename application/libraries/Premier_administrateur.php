@@ -118,7 +118,7 @@ class Premier_administrateur {
 
     /**
      * Crée le premier administrateur : administrateur de l'authentification
-     * historique, et administrateur de chaque section de la base.
+     * historique, et administrateur du club pour toutes les sections.
      *
      * @param string $sel réglage DX_salt de dx_auth.php
      * @return int identifiant du compte créé
@@ -149,11 +149,9 @@ class Premier_administrateur {
         $res = self::requete($cnx, "SELECT id FROM types_roles WHERE nom = '" . self::ROLE_CLUB_ADMIN . "'");
         $role_club = $res->fetch_row();
         if ($role_club) {
-            $sections = self::requete($cnx, 'SELECT id FROM sections');
-            while ($section = $sections->fetch_row()) {
-                self::requete($cnx, 'INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at, notes)'
-                    . " VALUES ($id, " . (int) $role_club[0] . ', ' . (int) $section[0] . ", '$maintenant', 'Premier administrateur')");
-            }
+            // Rôle global : sans section, il vaut aussi pour les sections créées ensuite
+            self::requete($cnx, 'INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at, notes)'
+                . " VALUES ($id, " . (int) $role_club[0] . ", NULL, '$maintenant', 'Premier administrateur')");
         }
         return $id;
     }

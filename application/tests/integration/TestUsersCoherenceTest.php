@@ -168,7 +168,12 @@ class TestUsersCoherenceTest extends TestCase
     }
 
     /**
-     * Panoramix: club-admin in ALL sections, no 411 accounts
+     * @feature Authentification et autorisations
+     * Scénario: Le compte de test administrateur l'est dans toutes les sections
+     *   Étant donné les comptes de test créés dans un club
+     *   Quand on examine les droits de l'administrateur de test
+     *   Alors il est membre de chaque section
+     *   Et il est administrateur du club dans chacune d'elles, y compris une section créée après lui
      */
     public function testPanoramixIsClubAdminInAllSections(): void
     {
@@ -180,6 +185,8 @@ class TestUsersCoherenceTest extends TestCase
         $sections = $this->CI->db->select('id')->get('sections')->result_array();
         $this->assertNotEmpty($sections, 'No sections found in database');
 
+        $this->CI->load->library('Gvv_Authorization');
+        $this->CI->gvv_authorization->clear_cache();
         foreach ($sections as $section) {
             $section_id = (int)$section['id'];
 
@@ -193,18 +200,21 @@ class TestUsersCoherenceTest extends TestCase
                 $user_role,
                 "panoramix missing ROLE_USER in section $section_id"
             );
-
-            $admin_role = $this->CI->db
-                ->where('user_id', $user->id)
-                ->where('section_id', $section_id)
-                ->where('types_roles_id', self::ROLE_CLUB_ADMIN)
-                ->get('user_roles_per_section')
-                ->row();
-            $this->assertNotNull(
-                $admin_role,
-                "panoramix missing ROLE_CLUB_ADMIN in section $section_id"
+            $this->assertTrue(
+                $this->CI->gvv_authorization->has_role((int) $user->id, 'club-admin', $section_id),
+                "panoramix is not club-admin in section $section_id"
             );
         }
+
+        // Rôle global : enregistré sans section, il vaut pour les sections à venir
+        $global = $this->CI->db
+            ->where('user_id', $user->id)
+            ->where('section_id IS NULL')
+            ->where('types_roles_id', self::ROLE_CLUB_ADMIN)
+            ->where('revoked_at IS NULL')
+            ->get('user_roles_per_section')
+            ->row();
+        $this->assertNotNull($global, 'panoramix club-admin role must not be tied to a section');
     }
 
     public function testPanoramixHasNoComptes(): void

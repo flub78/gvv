@@ -2573,19 +2573,25 @@ class Admin extends MY_Controller {
                     }
                 }
 
-                // 5. Admin users: grant user + club-admin roles in all sections
+                // 5. Admin users: 'user' role in every section, club-admin
+                //    once for all sections (global role, also valid in
+                //    sections created later)
                 if (!empty($user_data['is_admin'])) {
                     $all_sections = $this->db->select('id')->get('sections');
                     foreach ($all_sections->result() as $section) {
-                        foreach (array('user', 'club-admin') as $role_name) {
-                            $this->db->insert('user_roles_per_section', array(
-                                'user_id' => $user_id,
-                                'types_roles_id' => $types_roles[$role_name],
-                                'section_id' => $section->id,
-                                'granted_at' => date('Y-m-d H:i:s')
-                            ));
-                        }
+                        $this->db->insert('user_roles_per_section', array(
+                            'user_id' => $user_id,
+                            'types_roles_id' => $types_roles['user'],
+                            'section_id' => $section->id,
+                            'granted_at' => date('Y-m-d H:i:s')
+                        ));
                     }
+                    $this->db->insert('user_roles_per_section', array(
+                        'user_id' => $user_id,
+                        'types_roles_id' => $types_roles['club-admin'],
+                        'section_id' => NULL,
+                        'granted_at' => date('Y-m-d H:i:s')
+                    ));
                 }
 
                 // 7. Add cotisation for current year if specified
