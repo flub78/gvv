@@ -106,6 +106,8 @@ delete_user() {
         mysql_exec -e "
             DELETE FROM use_new_authorization WHERE username='$username';
             DELETE urps FROM user_roles_per_section urps JOIN users u ON urps.user_id=u.id WHERE u.username='$username';
+            DELETE e FROM ecritures e JOIN comptes c ON c.id IN (e.compte1, e.compte2)
+                WHERE c.pilote='$username' AND c.codec=411 AND e.description='Solde initial test regression solde';
             DELETE FROM comptes WHERE pilote='$username' AND codec=411;
             DELETE FROM membres WHERE username='$username';
             DELETE up FROM user_profile up JOIN users u ON up.user_id=u.id WHERE u.username='$username';

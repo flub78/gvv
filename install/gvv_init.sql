@@ -801,10 +801,6 @@ INSERT INTO `comptes` VALUES (301,'Heures de vol planeur','','Heures de vol plan
 INSERT INTO `comptes` VALUES (302,'Heures de vol avion','','Heures de vol avion','706',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
 INSERT INTO `comptes` VALUES (303,'Heures de vol ULM','','Heures de vol ULM','706',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
 INSERT INTO `comptes` VALUES (304,'Subventions','','Subventions','74',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
-INSERT INTO `comptes` VALUES (305,'(411) Test User','testuser','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
-INSERT INTO `comptes` VALUES (306,'(411) Test Admin','testadmin','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
-INSERT INTO `comptes` VALUES (307,'(411) Test CA','testca','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
-INSERT INTO `comptes` VALUES (308,'(411) Test Bureau','testbureau','','411',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
 INSERT INTO `comptes` VALUES (309,'Boutique','','Boutique','707',1,0.00,0.00,'testadmin',1,0,'testadmin',NULL,'testadmin',NULL);
 /*!40000 ALTER TABLE `comptes` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -2070,10 +2066,6 @@ CREATE TABLE `membres` (
 
 LOCK TABLES `membres` WRITE;
 /*!40000 ALTER TABLE `membres` DISABLE KEYS */;
-INSERT INTO `membres` VALUES ('abraracourcix','Le Gaulois','Abraracourcix','abraracourcix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'abraracourcix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,0,'','email',24);
-INSERT INTO `membres` VALUES ('asterix','Le Gaulois','Asterix','asterix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'asterix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,2,0,'','email',24);
-INSERT INTO `membres` VALUES ('goudurix','Le Gaulois','Goudurix','goudurix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'goudurix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,3,0,'','email',24);
-INSERT INTO `membres` VALUES ('panoramix','Le Gaulois','Panoramix','panoramix@flub78.net','','1 rue des menhirs',0,'','','','',NULL,0,'0','M',0,1,'0','',0,'panoramix','','0','','','',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,4,0,'','email',24);
 /*!40000 ALTER TABLE `membres` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `migration_187_references`;
@@ -3061,11 +3053,6 @@ CREATE TABLE `use_new_authorization` (
 
 LOCK TABLES `use_new_authorization` WRITE;
 /*!40000 ALTER TABLE `use_new_authorization` DISABLE KEYS */;
-INSERT INTO `use_new_authorization` VALUES (19,'asterix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
-INSERT INTO `use_new_authorization` VALUES (20,'obelix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
-INSERT INTO `use_new_authorization` VALUES (21,'abraracourcix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
-INSERT INTO `use_new_authorization` VALUES (22,'goudurix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
-INSERT INTO `use_new_authorization` VALUES (23,'panoramix','2026-12-11 11:40:13','Gaulois test user - created by initial schema');
 /*!40000 ALTER TABLE `use_new_authorization` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_autologin`;
@@ -3099,10 +3086,6 @@ CREATE TABLE `user_profile` (
 
 LOCK TABLES `user_profile` WRITE;
 /*!40000 ALTER TABLE `user_profile` DISABLE KEYS */;
-INSERT INTO `user_profile` VALUES (120,118,NULL,NULL);
-INSERT INTO `user_profile` VALUES (121,119,NULL,NULL);
-INSERT INTO `user_profile` VALUES (122,120,NULL,NULL);
-INSERT INTO `user_profile` VALUES (123,121,NULL,NULL);
 /*!40000 ALTER TABLE `user_profile` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_roles_per_section`;
@@ -3132,16 +3115,6 @@ CREATE TABLE `user_roles_per_section` (
 
 LOCK TABLES `user_roles_per_section` WRITE;
 /*!40000 ALTER TABLE `user_roles_per_section` DISABLE KEYS */;
-INSERT INTO `user_roles_per_section` VALUES (1,15,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (2,16,10,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (3,58,5,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (4,59,6,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (5,60,7,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (6,61,8,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (7,118,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (8,119,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (9,120,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
-INSERT INTO `user_roles_per_section` VALUES (10,121,1,1,NULL,'2026-12-11 11:40:13',NULL,NULL);
 /*!40000 ALTER TABLE `user_roles_per_section` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_temp`;
@@ -3188,16 +3161,6 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (15,1,'testuser','$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0','testuser@free.fr',0,NULL,NULL,NULL,NULL,'::1','2023-06-17 06:34:23','2011-04-21 15:21:13','2023-06-17 02:34:23');
-INSERT INTO `users` VALUES (16,2,'testadmin','$1$uM1.f95.$AnUHH1W/xLS9fxDbt8RPo0','frederic.peignot@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','2025-02-19 16:21:28','2011-04-21 15:21:40','2025-02-19 14:21:28');
-INSERT INTO `users` VALUES (58,7,'testplanchiste','$1$DT0.QJ1.$yXqRz6gf/jWC4MzY2D05Y.','testplanchiste@free.fr',0,NULL,NULL,NULL,NULL,'::1','2023-06-17 06:30:44','2012-01-25 21:00:23','2023-06-17 02:30:44');
-INSERT INTO `users` VALUES (59,8,'testca','$1$9h..cY3.$NzkeKkCoSa2oxL7bQCq4v1','testca@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','0000-00-00 00:00:00','2012-01-25 21:00:58','2014-12-23 19:38:30');
-INSERT INTO `users` VALUES (60,3,'testbureau','$1$NC0.SN5.$qwnSUxiPbyh6v2JrhA1fH1','testbureau@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','2012-01-25 21:03:01','2012-01-25 21:01:36','2014-12-23 19:39:00');
-INSERT INTO `users` VALUES (61,9,'testtresorier','$1$KiPMl0ho$/E3NBaprpM5Xcv.z40zjK0','testresorier@free.fr',0,NULL,NULL,NULL,NULL,'127.0.0.1','0000-00-00 00:00:00','2012-01-25 21:02:36','2012-01-25 19:02:36');
-INSERT INTO `users` VALUES (118,1,'asterix','$1$178.XGif$uv3FdWy4uSb4hURObhQaU1','asterix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:07','2023-06-17 02:32:07');
-INSERT INTO `users` VALUES (119,1,'goudurix','$1$TgWj4h2S$O.t2stMILkVwqeV5xC/Ky.','goudurix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:11','2023-06-17 02:32:11');
-INSERT INTO `users` VALUES (120,1,'panoramix','$1$Ih02twmD$BnsuIlxHH62qF41/puKs30','panoramix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:16','2023-06-17 02:32:16');
-INSERT INTO `users` VALUES (121,1,'abraracourcix','$1$B0U6TBCD$Mcx76FTA.ulT.TO.sX2HZ1','abraracourcix@flub78.net',0,NULL,NULL,NULL,NULL,'::1','1900-01-01 00:00:00','2023-06-17 06:32:20','2023-06-17 02:32:20');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `vols_decouverte`;
