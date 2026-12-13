@@ -22,6 +22,7 @@ $lang['plateforme_cli_mdp_confirmation'] = 'Confirmation :';
 $lang['plateforme_cli_mdp_differents'] = 'Les deux saisies diffèrent : mot de passe inchangé.';
 $lang['plateforme_cli_mdp_court'] = 'Le mot de passe doit compter au moins %d caractères : mot de passe inchangé.';
 $lang['plateforme_cli_mdp_defini'] = 'Mot de passe de l\'opérateur enregistré.';
+$lang['plateforme_cli_mdp_echecs_effaces'] = "Échecs de connexion effacés pour %d adresse(s) : la console est de nouveau accessible depuis ces adresses.";
 $lang['plateforme_cli_aucun_club'] = 'Aucun club déclaré.';
 $lang['plateforme_cli_club_invalide'] = 'déclaration invalide : %s';
 $lang['plateforme_cli_club_usage'] = 'Usage : php index.php plateforme club <id> [desactiver | activer | adresses <adresse principale> [<adresse secondaire> ...] | ajouter | admin <identifiant>]';

@@ -97,6 +97,28 @@ class ConsoleAccesTest extends TestCase
     }
 
     /**
+     * Scénario: Redéfinir le mot de passe en ligne de commande débloque la console
+     *   Étant donné deux adresses bloquées après des échecs répétés
+     *   Quand l'opérateur redéfinit le mot de passe de la console sur le serveur
+     *   Alors les connexions depuis ces adresses sont de nouveau acceptées
+     *   Et il est informé du nombre d'adresses débloquées
+     */
+    public function testPasswordReset_UnblocksAllAddresses()
+    {
+        $acces = $this->acces();
+        for ($i = 0; $i < Console_acces::SEUIL_ECHECS; $i++) {
+            $acces->noter_echec('192.0.2.1');
+            $acces->noter_echec('192.0.2.2');
+        }
+        $this->assertGreaterThan(0, $acces->blocage('192.0.2.1'));
+
+        $this->assertSame(2, $acces->oublier_tous_echecs());
+        $this->assertSame(0, $acces->blocage('192.0.2.1'));
+        $this->assertSame(0, $acces->blocage('192.0.2.2'));
+        $this->assertSame(0, $acces->oublier_tous_echecs());
+    }
+
+    /**
      * Scénario: La session de l'opérateur expire
      *   Étant donné l'opérateur connecté à la console
      *   Quand il reste trente minutes sans rien faire

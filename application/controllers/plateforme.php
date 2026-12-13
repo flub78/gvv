@@ -170,6 +170,12 @@ class Plateforme extends CI_Controller {
         }
         $this->acces->journaliser('cli', 'mot_de_passe', 'defini');
         echo $this->lang->line('plateforme_cli_mdp_defini') . "\n";
+        // Un opérateur bloqué après des échecs retrouve l'accès à la console
+        $debloquees = $this->acces->oublier_tous_echecs();
+        if ($debloquees > 0) {
+            $this->acces->journaliser('cli', 'echecs_effaces', $debloquees . ' adresse(s)');
+            echo sprintf($this->lang->line('plateforme_cli_mdp_echecs_effaces'), $debloquees) . "\n";
+        }
     }
 
     /**

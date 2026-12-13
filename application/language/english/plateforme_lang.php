@@ -22,6 +22,7 @@ $lang['plateforme_cli_mdp_confirmation'] = 'Confirm:';
 $lang['plateforme_cli_mdp_differents'] = 'The two entries differ: password unchanged.';
 $lang['plateforme_cli_mdp_court'] = 'The password must be at least %d characters long: password unchanged.';
 $lang['plateforme_cli_mdp_defini'] = 'Operator password saved.';
+$lang['plateforme_cli_mdp_echecs_effaces'] = "Connection failures cleared for %d address(es): the console is accessible again from these addresses.";
 $lang['plateforme_cli_aucun_club'] = 'No club declared.';
 $lang['plateforme_cli_club_invalide'] = 'invalid declaration: %s';
 $lang['plateforme_cli_club_usage'] = 'Usage: php index.php plateforme club <id> [desactiver | activer | adresses <main address> [<secondary address> ...] | ajouter | admin <login>]';

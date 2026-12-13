@@ -22,6 +22,7 @@ $lang['plateforme_cli_mdp_confirmation'] = 'Bevestiging:';
 $lang['plateforme_cli_mdp_differents'] = 'De twee invoeren verschillen: wachtwoord ongewijzigd.';
 $lang['plateforme_cli_mdp_court'] = 'Het wachtwoord moet minstens %d tekens lang zijn: wachtwoord ongewijzigd.';
 $lang['plateforme_cli_mdp_defini'] = 'Wachtwoord van de beheerder opgeslagen.';
+$lang['plateforme_cli_mdp_echecs_effaces'] = "Mislukte aanmeldingen gewist voor %d adres(sen): de console is vanaf deze adressen weer bereikbaar.";
 $lang['plateforme_cli_aucun_club'] = 'Geen club aangemeld.';
 $lang['plateforme_cli_club_invalide'] = 'ongeldige aanmelding: %s';
 $lang['plateforme_cli_club_usage'] = 'Gebruik: php index.php plateforme club <id> [desactiver | activer | adresses <hoofdadres> [<nevenadres> ...] | ajouter | admin <gebruikersnaam>]';
