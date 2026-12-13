@@ -112,6 +112,26 @@ class Base_club {
     }
 
     /**
+     * Connexion à la base d'un club en service, d'après sa déclaration.
+     *
+     * @throws RuntimeException accès incomplet ou connexion impossible
+     *         (message sans secret)
+     */
+    public static function connecter_club(array $base) {
+        $erreurs = self::erreurs_acces($base);
+        if ($erreurs) {
+            throw new RuntimeException(implode(' ; ', $erreurs));
+        }
+        $cnx = self::connecter($base);
+        if (!$cnx->select_db($base['database'])) {
+            $erreur = $cnx->error;
+            $cnx->close();
+            throw new RuntimeException("base {$base['database']} inaccessible : $erreur");
+        }
+        return $cnx;
+    }
+
+    /**
      * Première colonne du résultat d'une requête.
      *
      * @throws RuntimeException erreur SQL

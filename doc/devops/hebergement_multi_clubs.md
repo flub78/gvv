@@ -26,6 +26,7 @@ Commandes :
   club <id> activer                        réactive un club
   club <id> adresses <principale> [<secondaire> …]
                                            remplace les adresses d'un club
+  club <id> admin <identifiant>            accès administrateur pour investiguer
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
   info                                     installation, données et état de la plateforme
@@ -151,3 +152,36 @@ Pour qu'une installation commune ne serve plus qu'un club :
 Les fichiers du club restent où ils sont (`clubs/<club>/uploads`…). Les autres clubs ne sont plus servis : leurs adresses désignent toujours le vhost, mais GVV sert alors le club de l'instance sous ces adresses. Retirez-les du serveur web.
 
 Pour repasser en hébergement commun : retirer `club` de `paths.php` et régénérer l'index (§3).
+
+## 7. Investiguer dans un club
+
+L'opérateur n'a pas de compte dans les clubs. Pour examiner un problème signalé par un club, il se donne un accès administrateur :
+
+```bash
+bin/gvvctl club monclub admin operateur
+```
+
+* Si le compte `operateur` n'existe pas dans le club, il est créé administrateur de toutes ses sections ; son email est demandé.
+* S'il existe, seul son mot de passe est remplacé et le compte est débloqué. Ses droits et sa fiche de membre ne changent pas ; un avertissement signale un compte qui n'est pas administrateur.
+* Le mot de passe est saisi deux fois sans écho. L'accès est inscrit dans `plateforme/logs/console.log`, avec l'identifiant.
+
+Une fois connecté à l'adresse du club, la page **Se connecter en tant que** (`login_as`) donne la session d'un membre sans connaître son mot de passe, pour voir ce qu'il voit.
+
+La commande ne dépend que de l'accès à la base, inscrit dans la déclaration du club. Elle fonctionne donc aussi après la restauration d'une sauvegarde : une restauration remplace tous les comptes du club, y compris le premier administrateur créé à l'ajout, qui disparaît si la sauvegarde ne le contient pas.
+
+Le compte créé est visible des administrateurs du club. Utilisez un identifiant explicite et supprimez-le après l'investigation (page des utilisateurs du club).
+
+## 8. Comptes de test d'un club de recette
+
+Pour passer les tests de non-régression sur un club hébergé, les comptes de test (`testadmin`, `asterix`, `panoramix`…, mot de passe `password`) se créent et se suppriment dans la base de ce club :
+
+```bash
+GVV_TENANT=essai bin/create_test_users.sh
+GVV_TENANT=essai bin/delete_test_users.sh
+```
+
+Avec `GVV_TENANT`, les scripts lisent l'accès à la base dans la déclaration du club, et la création vérifie les connexions à l'adresse principale du club. Sans `GVV_TENANT`, ils utilisent `application/config/database.php` et http://gvv.net/, comme avant.
+
+La création retrouve par leur nom les sections (Planeur, ULM, Avion, Général) et crée celles qui manquent : un club neuf n'a que la section Planeur. Elle crée aussi un compte de banque dans la section ULM s'il n'y en a pas. Les rôles viennent des migrations : s'il en manque un, le script s'arrête et demande de passer les migrations du club. La suppression retire les comptes et laisse les sections.
+
+Les mots de passe des comptes de test sont publics : ne les créez jamais dans le club d'une association. L'ajout d'un club les retire toujours de sa base.

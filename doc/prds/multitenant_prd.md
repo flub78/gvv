@@ -64,6 +64,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **CU7 — Transférer un club.** Un club passe d'une instance indépendante à l'hébergement commun, ou l'inverse, à partir de ses sauvegardes de base et de fichiers, y compris quand elles proviennent d'une version ancienne de GVV.
 * **CU8 — Convertir une instance indépendante.** L'opérateur transforme une instance indépendante en hébergement commun dont elle devient le premier club, sans réinstallation ni perte de données, puis y ajoute d'autres clubs.
 * **CU9 — Retirer un club.** L'opérateur retire un club. Ses données ne sont plus accessibles, et l'opérateur peut en remettre une sauvegarde complète au club.
+* **CU10 — Intervenir dans un club.** À la demande d'un club, l'opérateur se connecte comme administrateur du club, puis comme l'un de ses membres, pour examiner un problème.
 
 ## 6. Exigences fonctionnelles
 
@@ -105,6 +106,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
   * l'accès à la console peut en outre être restreint par le serveur web (adresses réseau autorisées, authentification supplémentaire), indépendamment de GVV.
 * **EF19** : L'opérateur ajoute un club en indiquant ses adresses, son premier administrateur et l'accès à la base de données qu'il a créée pour lui. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur. Une base qui contient déjà des données, ou dont l'utilisateur a accès à d'autres bases, est refusée, avec la raison.
 * **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète. GVV indique alors à l'opérateur la base et l'utilisateur de base de données à supprimer.
+* **EF47** : L'opérateur obtient, par une commande exécutée sur le serveur, un compte administrateur dans un club : le compte est créé s'il n'existe pas ; s'il existe, seul son mot de passe est remplacé et le compte est débloqué, sans changer ses droits ni la fiche du membre. Cela reste possible après la restauration d'une sauvegarde, qui remplace tous les comptes du club. Chaque accès est inscrit au journal de la console. Depuis ce compte, l'opérateur peut se connecter comme un membre existant.
 
 ### 6.5 Mises à jour et migrations de base
 

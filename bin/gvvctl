@@ -20,6 +20,7 @@ Commandes :
   club <id> activer                        réactive un club
   club <id> adresses <principale> [<secondaire> …]
                                            remplace les adresses d'un club
+  club <id> admin <identifiant>            accès administrateur pour investiguer
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
   info                                     installation, données et état de la plateforme
@@ -68,6 +69,17 @@ Usage : $PROG club <id> [action]
       Remplace toutes les adresses du club. Une adresse déjà prise par un
       autre club, ou celle de la console, est refusée sans rien écrire.
       Exemple : $PROG club monclub adresses https://gestion.monclub.fr/ www.monclub.fr
+
+  $PROG club <id> admin <identifiant>
+      Donne à l'opérateur un accès administrateur au club, pour y investiguer.
+      Si le compte n'existe pas, il est créé administrateur du club (son email
+      est demandé). S'il existe, seul son mot de passe est remplacé et le
+      compte est débloqué ; ses droits et sa fiche de membre ne changent pas.
+      Le mot de passe est saisi deux fois sans écho.
+      Fonctionne aussi après la restauration d'une sauvegarde, qui remplace
+      tous les comptes du club. Une fois connecté, « Se connecter en tant
+      que » permet de prendre la session d'un membre.
+      Supprimez le compte créé après l'investigation.
 
 Chaque modification régénère l'index des adresses.
 EOF
@@ -214,6 +226,9 @@ case "$commande" in
     club)
         [ $# -ge 1 ] || usage_erreur "identifiant du club manquant."
         case "$2" in
+            admin)
+                [ $# -eq 3 ] || usage_erreur "usage : club <id> admin <identifiant>."
+                ;;
             ''|ajouter|desactiver|activer)
                 [ $# -le 2 ] || usage_erreur "trop d'arguments pour « club $1 $2 »."
                 ;;
@@ -221,7 +236,7 @@ case "$commande" in
                 [ $# -ge 3 ] || usage_erreur "adresse principale manquante."
                 ;;
             *)
-                usage_erreur "action inconnue : $2 (ajouter, desactiver, activer, adresses)."
+                usage_erreur "action inconnue : $2 (ajouter, desactiver, activer, adresses, admin)."
                 ;;
         esac
         exec "$PHP" index.php plateforme club "$@"

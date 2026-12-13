@@ -201,6 +201,7 @@ class Plateforme extends CI_Controller {
      *   club <id> desactiver | activer
      *   club <id> adresses <adresse principale> [<adresse secondaire> …]
      *   club <id> ajouter
+     *   club <id> admin <identifiant>
      * Chaque modification régénère l'index des adresses et est inscrite au
      * journal. L'ajout demande ses valeurs une à une (voir saisie_ajout()).
      */
@@ -245,6 +246,9 @@ class Plateforme extends CI_Controller {
                     $this->acces->journaliser('cli', 'club_ajouter', 'reussie', $club);
                     echo sprintf($this->lang->line('plateforme_cli_club_ajoute'), $club, $declaration['adresse_principale']) . "\n";
                     return;
+                case 'admin':
+                    $this->acces_administrateur($club, $registre->lire($club));
+                    return;
                 default:
                     $this->echec_commande($this->lang->line('plateforme_cli_club_usage'));
                     return;
@@ -261,6 +265,49 @@ class Plateforme extends CI_Controller {
             $this->acces->journaliser('cli', 'club_' . $action, 'reussie', $club);
         }
         echo sprintf($this->lang->line($message), $club) . "\n";
+    }
+
+    /**
+     * Accès de l'opérateur à un club en service, pour y investiguer : compte
+     * administrateur créé, ou mot de passe d'un compte existant remplacé
+     * (Premier_administrateur::acces_operateur()). Fonctionne aussi après la
+     * restauration d'une sauvegarde, qui remplace tous les comptes du club.
+     *
+     * @throws RuntimeException refus, inscrit au journal par l'appelant
+     */
+    private function acces_administrateur($club, array $declaration) {
+        $arguments = $this->arguments_action('admin');
+        if (count($arguments) !== 1) {
+            $this->echec_commande($this->lang->line('plateforme_cli_club_usage'));
+        }
+        $identifiant = $arguments[0];
+        $cnx = Base_club::connecter_club($declaration['base']);
+        try {
+            $email = null;
+            if (!Premier_administrateur::compte_existe($cnx, $identifiant)) {
+                $email = $this->lire_ligne('plateforme_cli_admin_email');
+            }
+            $invite = sprintf($this->lang->line('plateforme_cli_admin_mdp'), $identifiant);
+            $mot_de_passe = $this->lire_secret($invite, false);
+            if (stream_isatty(STDIN) && $mot_de_passe !== $this->lire_secret('plateforme_cli_mdp_confirmation')) {
+                $this->echec_commande($this->lang->line('plateforme_cli_admin_differents'));
+            }
+            $this->config->load('dx_auth', true);
+            $r = Premier_administrateur::acces_operateur($cnx, $identifiant, $email, $mot_de_passe,
+                (string) $this->config->item('DX_salt', 'dx_auth'));
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser('cli', 'club_admin', 'refusee', $club);
+            $this->echec_commande(sprintf($this->lang->line('plateforme_cli_admin_refus'), $e->getMessage()));
+            return;
+        } finally {
+            $cnx->close();
+        }
+        $this->acces->journaliser('cli', 'club_admin', ($r['cree'] ? 'compte_cree ' : 'mot_de_passe_remplace ') . $identifiant, $club);
+        echo sprintf($this->lang->line($r['cree'] ? 'plateforme_cli_admin_cree' : 'plateforme_cli_admin_remplace'),
+            $identifiant, $club) . "\n";
+        if (!$r['admin']) {
+            echo sprintf($this->lang->line('plateforme_cli_admin_pas_admin'), $identifiant) . "\n";
+        }
     }
 
     /**
@@ -308,13 +355,15 @@ class Plateforme extends CI_Controller {
     /**
      * Secret lu sans écho au terminal, ou sur l'entrée standard quand elle
      * n'est pas un terminal.
+     *
+     * @param bool $cle $invite est une clé de traduction (sinon : le texte)
      */
-    private function lire_secret($invite) {
+    private function lire_secret($invite, $cle = true) {
         if (!stream_isatty(STDIN)) {
             $ligne = fgets(STDIN);
             return $ligne === false ? '' : rtrim($ligne, "\r\n");
         }
-        fwrite(STDOUT, $this->lang->line($invite) . ' ');
+        fwrite(STDOUT, ($cle ? $this->lang->line($invite) : $invite) . ' ');
         system('stty -echo');
         $ligne = fgets(STDIN);
         system('stty echo');
