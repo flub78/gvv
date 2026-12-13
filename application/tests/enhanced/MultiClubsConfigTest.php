@@ -40,6 +40,11 @@ class MultiClubsConfigTest extends TestCase
         $r = Plateforme_clubs::construire_index($this->racine);
         Plateforme_clubs::ecrire_index($this->racine, $r['index']);
 
+        // Le journal fixe son répertoire une fois pour tout le processus, à sa
+        // création : il doit exister avant le passage au club de test, sinon
+        // il écrirait dans clubs/alpha/logs de la vraie racine des données.
+        load_class('Log');
+
         Contexte_club::reinitialiser();
         $resolution = Resolveur_club::resoudre_requete('alpha.example.org', '/', array('data_root' => $this->racine));
         Contexte_club::installer($resolution['contexte']);
