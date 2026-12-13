@@ -156,10 +156,13 @@ create_legacy_user() {
         "
     fi
 
-    # 4. Create user roles per section: specific role + base 'user' role
+    # 4. Create user roles per section: specific role + base 'user' role.
+    #    A global role (club-admin) has no section: it is valid in every
+    #    section, including those created later.
+    local role_section=$(mysql_query "SELECT IF(scope='global', 'NULL', '$SECTION_ID') FROM types_roles WHERE id=$types_roles_id")
     mysql_exec -e "
         INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
-        VALUES ($user_id, $types_roles_id, $SECTION_ID, NOW());
+        VALUES ($user_id, $types_roles_id, $role_section, NOW());
     "
     # Also grant base 'user' role (id=1) so _check_login_permission() passes.
     # Skip if specific role is already 'user'.
@@ -408,14 +411,17 @@ mysql_exec -e "
     INSERT INTO membres (mlogin, mnom, mprenom, memail, madresse, cp, ville, pays, msexe, ext, actif, username, categorie)
     VALUES ('panoramix', 'Panoramix', 'Le Gaulois', 'panoramix@gmail.com', '1 rue du Menhir', 22000, 'Village gaulois', 'France', 'M', 0, 1, 'panoramix', '0');
 "
-# Grant user + club-admin roles in all sections
+# 'user' role in all sections, club-admin once for all sections (global role)
 for section_id in $(mysql_query "SELECT id FROM sections ORDER BY id"); do
     mysql_exec -e "
         INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
-        VALUES ($PANORAMIX_USER_ID, $TR_USER, $section_id, NOW()),
-               ($PANORAMIX_USER_ID, $TR_CLUB_ADMIN, $section_id, NOW());
+        VALUES ($PANORAMIX_USER_ID, $TR_USER, $section_id, NOW());
     "
 done
+mysql_exec -e "
+    INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, granted_at)
+    VALUES ($PANORAMIX_USER_ID, $TR_CLUB_ADMIN, NULL, NOW());
+"
 echo "OK (admin - club-admin in all sections)"
 
 echo ""

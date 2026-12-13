@@ -204,6 +204,21 @@ class Gvv_Authorization
     }
 
     /**
+     * Section d'une attribution de rôle : aucune (NULL) pour un rôle global,
+     * qui vaut ainsi dans toutes les sections, y compris celles créées
+     * ensuite ; la section demandée pour un rôle de section.
+     */
+    private function _section_du_role($types_roles_id, $section_id)
+    {
+        $role = $this->CI->db->select('scope')->where('id', (int) $types_roles_id)
+            ->get('types_roles')->row_array();
+        if ($role && $role['scope'] === 'global') {
+            return NULL;
+        }
+        return ($section_id !== NULL) ? (int) $section_id : NULL;
+    }
+
+    /**
      * Grant a role to a user
      *
      * @param int $user_id User ID to grant role to
@@ -218,7 +233,7 @@ class Gvv_Authorization
         // Ensure all IDs are integers, but allow NULL for section_id
         $user_id = (int) $user_id;
         $types_roles_id = (int) $types_roles_id;
-        $section_id = ($section_id !== NULL) ? (int) $section_id : NULL;
+        $section_id = $this->_section_du_role($types_roles_id, $section_id);
         $granted_by = (int) $granted_by;
 
         // Log parameters for debugging
@@ -286,7 +301,7 @@ class Gvv_Authorization
         // Ensure all IDs are integers, but allow NULL for section_id
         $user_id = (int) $user_id;
         $types_roles_id = (int) $types_roles_id;
-        $section_id = ($section_id !== NULL) ? (int) $section_id : NULL;
+        $section_id = $this->_section_du_role($types_roles_id, $section_id);
         $revoked_by = (int) $revoked_by;
 
         log_message('info', 'revoke_role: user_id=' . $user_id . ', types_roles_id=' . $types_roles_id . ', section_id=' . ($section_id ?? 'NULL') . ', revoked_by=' . $revoked_by);
