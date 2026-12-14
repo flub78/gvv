@@ -29,6 +29,12 @@ class RestaurationAncienneSauvegardeTest extends TestCase
     /** Pilote de la base de travail, ouvert à la demande */
     private $travail = null;
 
+    /** Répertoire de migrations d'essai, supprimé à la fin */
+    private $migrations_essai = null;
+
+    /** Racine de données d'essai, supprimée à la fin */
+    private $racine_essai = null;
+
     protected function setUp(): void
     {
         $this->CI = &get_instance();
@@ -47,6 +53,14 @@ class RestaurationAncienneSauvegardeTest extends TestCase
                 $this->application->query("DROP TABLE IF EXISTS `$table`");
             }
             $this->application->close();
+        }
+        if ($this->racine_essai !== null) {
+            Gvv_storage::configurer(false);
+            exec('rm -rf ' . escapeshellarg($this->racine_essai));
+        }
+        if ($this->migrations_essai !== null) {
+            array_map('unlink', glob($this->migrations_essai . '/*.php'));
+            rmdir($this->migrations_essai);
         }
         if ($this->travail !== null) {
             $this->vider($this->travail);
@@ -305,6 +319,79 @@ class RestaurationAncienneSauvegardeTest extends TestCase
             ->num_rows());
     }
 
+    /**
+     * Scénario: Une migration voit les tables créées par les précédentes de la même série
+     *   Étant donné une base à mettre à jour de plusieurs niveaux d'un coup
+     *   Et une migration qui ne s'applique que si une table créée par la précédente existe
+     *   Quand la base est migrée en une seule fois jusqu'au dernier niveau
+     *   Alors cette migration est appliquée
+     *   Et la base est au dernier niveau
+     */
+    public function testMigrationVoitLesTablesDesPrecedentes()
+    {
+        $db = $this->base_de_travail();
+        $db->query('CREATE TABLE migrations (version INT(3) NOT NULL)');
+        $db->query('INSERT INTO migrations VALUES (0)');
+        $this->migrations_essai = sys_get_temp_dir() . '/gvv_migrations_essai_'
+            . bin2hex(random_bytes(4));
+        mkdir($this->migrations_essai);
+        $suffixe = bin2hex(random_bytes(4));
+        file_put_contents($this->migrations_essai . "/001_essai_a_$suffixe.php",
+            "<?php class Migration_Essai_a_$suffixe extends CI_Migration {\n"
+            . "  public function up() { \$this->db->query("
+            . "'CREATE TABLE essai_a (id INT)'); }\n"
+            . "  public function down() {} }\n");
+        file_put_contents($this->migrations_essai . "/002_essai_b_$suffixe.php",
+            "<?php class Migration_Essai_b_$suffixe extends CI_Migration {\n"
+            . "  public function up() {\n"
+            . "    if (!\$this->db->table_exists('essai_a')) { return; }\n"
+            . "    \$this->db->query('CREATE TABLE essai_b (id INT)'); }\n"
+            . "  public function down() {} }\n");
+        if (!class_exists('CI_Migration', false)) {
+            require_once BASEPATH . 'libraries/Migration.php';
+        }
+        require_once APPPATH . 'libraries/MY_Migration.php';
+        $migration = new MY_Migration(array('migration_enabled' => TRUE,
+            'migration_path' => $this->migrations_essai));
+
+        $migration->version(2);
+
+        $this->assertContains('essai_b', $this->tables($db));
+        $this->assertSame('2', $db->query('SELECT version FROM migrations')
+            ->row()->version);
+    }
+
+    /**
+     * Scénario: Les procédures d'exemple sont rangées avec les fichiers du club
+     *   Étant donné un club dont les fichiers sont hors du répertoire du logiciel
+     *   Quand la migration qui crée les procédures est appliquée à sa base
+     *   Alors les procédures d'exemple sont écrites avec les fichiers de ce club
+     */
+    public function testProceduresExempleDansLesFichiersDuClub()
+    {
+        $this->racine_essai = sys_get_temp_dir() . '/gvv_procedures_essai_'
+            . bin2hex(random_bytes(4));
+        mkdir($this->racine_essai);
+        Gvv_storage::configurer(array('data_root' => $this->racine_essai,
+            'club' => 'club-essai'));
+        if (!class_exists('CI_Migration', false)) {
+            require_once BASEPATH . 'libraries/Migration.php';
+        }
+        require_once APPPATH . 'migrations/044_procedures.php';
+        $migration = (new ReflectionClass('Migration_Procedures'))
+            ->newInstanceWithoutConstructor();
+        $creer = new ReflectionMethod($migration,
+            'create_procedures_directory_structure');
+        $creer->setAccessible(true);
+
+        $creer->invoke($migration);
+
+        $this->assertFileExists(gvv_upload_path('procedures/'
+            . 'maintenance_planeur/procedure_maintenance_planeur.md'));
+        $this->assertStringStartsWith($this->racine_essai . '/',
+            gvv_upload_path('procedures'));
+    }
+
     /** Membres d'essai : une adresse partagée (casse différente), une unique */
     private function membres_avec_doublon($db)
     {
@@ -424,6 +511,26 @@ class RestaurationAncienneSauvegardeTest extends TestCase
             ->newInstanceWithoutConstructor();
         $auth->ci = $this->CI;
         return $auth;
+    }
+
+    /**
+     * Scénario: Une base ancienne restaurée à la place d'une base à jour est reconnue à migrer
+     *   Étant donné un club dont la base est à jour
+     *   Et dont l'application a déjà constaté qu'elle était à jour
+     *   Quand une sauvegarde d'avant les rôles par section la remplace
+     *   Alors l'application constate que la base est à migrer
+     */
+    public function testBaseRemplaceeReconnueAMigrer()
+    {
+        $auth = $this->auth_base_ancienne(1);
+        $db = $this->travail;
+        $db->query('CREATE TABLE user_roles_per_section (id INT)');
+        $this->assertTrue($auth->roles_par_section_disponibles());
+
+        $db->query('DROP TABLE user_roles_per_section');
+        $auth->oublier_schema();
+
+        $this->assertFalse($auth->roles_par_section_disponibles());
     }
 
     /**
