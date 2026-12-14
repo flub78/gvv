@@ -134,6 +134,9 @@ class Ajout_club {
         $repertoire = $this->repertoire($club);
         $cnx = null;
         try {
+            // Premier club d'une plateforme neuve : clubs/ n'existe pas
+            // encore. Il reste en place si l'ajout est défait.
+            $this->creer_repertoire($this->data_root . '/clubs/');
             $this->creer_repertoire($repertoire);
             $this->creer_repertoire($repertoire . 'config');
             $this->ecrire_configuration($repertoire . 'config/', $d);

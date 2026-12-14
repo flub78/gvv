@@ -1,9 +1,10 @@
 // @ts-check
 /**
  * Gestion des clubs depuis la console de la plateforme (lot 4 multi-clubs,
- * étape 7 ; EF17) : liste des clubs et leur statut, fiche d'un club,
- * désactivation et réactivation, changement d'adresses, refus de l'ajout
- * d'un club mal saisi, informations sur la plateforme, journal.
+ * étapes 6 et 7 ; EF17, EF20) : liste des clubs et leur statut, fiche d'un
+ * club, désactivation et réactivation, changement d'adresses, refus de
+ * l'ajout d'un club mal saisi, informations sur la plateforme, journal,
+ * préparation du retrait et archive de remise, refus de la suppression.
  *
  * S'exécute sur une installation en hébergement commun dont la console est
  * configurée et dont l'index des adresses déclare au moins deux clubs : celui
@@ -12,7 +13,8 @@
  *
  * Le mot de passe de l'opérateur est provisoire ; les déclarations des deux
  * clubs, l'index des adresses et les réglages de la plateforme sont rétablis
- * à l'identique à la fin.
+ * à l'identique à la fin, et les archives de remise produites par les tests
+ * sont supprimées.
  *
  * @feature Hébergement multi-clubs
  */
@@ -48,6 +50,15 @@ let retablirReglages = () => {};
 /** @type {Map<string, Buffer>} */
 const avant = new Map();
 
+/** Archives de remise présentes */
+const remises = () => {
+  const dir = path.join(P.dataRoot, 'plateforme/remises');
+  return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+};
+/** @type {Set<string>} */
+let remisesAvant = new Set();
+let repertoireRemisesAvant = true;
+
 /** Contenu des déclarations des deux clubs et de l'index */
 const etatRegistre = () => [P.a.declaration, P.b.declaration, P.index].map((f) => fs.readFileSync(f, 'utf8'));
 
@@ -57,12 +68,25 @@ test.describe('Gestion des clubs depuis la console', () => {
 
   test.beforeAll(async ({ request }) => {
     for (const f of [P.a.declaration, P.b.declaration, P.index]) avant.set(f, fs.readFileSync(f));
+    remisesAvant = new Set(remises());
+    repertoireRemisesAvant = fs.existsSync(path.join(P.dataRoot, 'plateforme/remises'));
     ({ motDePasse: MOT_DE_PASSE, retablir: retablirReglages } = await operateurProvisoire(request));
   });
 
+  // Chaque étape est tentée même si une autre échoue, le mot de passe de la
+  // console d'abord ; les erreurs sont signalées à la fin.
   test.afterAll(() => {
-    for (const [f, contenu] of avant) remplacerFichier(f, contenu);
-    retablirReglages();
+    const erreurs = [];
+    const essayer = (etape) => { try { etape(); } catch (e) { erreurs.push(e.message); } };
+    essayer(() => retablirReglages());
+    for (const n of remises()) {
+      if (!remisesAvant.has(n)) essayer(() => fs.unlinkSync(path.join(P.dataRoot, 'plateforme/remises', n)));
+    }
+    if (!repertoireRemisesAvant && fs.existsSync(path.join(P.dataRoot, 'plateforme/remises'))) {
+      essayer(() => fs.rmdirSync(path.join(P.dataRoot, 'plateforme/remises')));
+    }
+    for (const [f, contenu] of avant) essayer(() => remplacerFichier(f, contenu));
+    if (erreurs.length) throw new Error(erreurs.join('\n'));
   });
 
   test.beforeEach(async ({ page }) => {
@@ -77,6 +101,7 @@ test.describe('Gestion des clubs depuis la console', () => {
    *   Alors la console annonce que le club est désactivé
    *   Et l'adresse du club affiche une page d'indisponibilité
    *   Et la liste des clubs le montre désactivé, à côté du premier club toujours actif
+   *   Et elle donne le niveau de la base de chacun
    *   Quand l'opérateur le réactive
    *   Alors la console l'annonce et son adresse sert de nouveau le club
    */
@@ -95,6 +120,9 @@ test.describe('Gestion des clubs depuis la console', () => {
     await page.goto(CONSOLE + '/');
     await expect(page.locator(`#clubs tr[data-club="${P.b.nom}"]`)).toHaveAttribute('data-statut', 'desactive');
     await expect(page.locator(`#clubs tr[data-club="${P.a.nom}"]`)).toHaveAttribute('data-statut', 'actif');
+    for (const c of [P.a, P.b]) {
+      await expect(page.locator(`#clubs tr[data-club="${c.nom}"] td.niveau_base`)).toHaveText(/^\s*\d+\s*$/);
+    }
 
     await page.click(`#clubs tr[data-club="${P.b.nom}"] a[href*="fiche"]`);
     await page.click('#form_statut button[type=submit]');
@@ -224,5 +252,81 @@ test.describe('Gestion des clubs depuis la console', () => {
     const [j, m, a] = jour.split('/').map(Number);
     const [h, min, sec] = heure.split(':').map(Number);
     expect(Math.abs(new Date(a, m - 1, j, h, min, sec).getTime() - Date.now())).toBeLessThan(60000);
+  });
+
+  /**
+   * Scénario: L'opérateur prépare le retrait d'un club et récupère son archive de remise
+   *   Étant donné un club hébergé en service
+   *   Quand l'opérateur prépare son retrait depuis sa fiche
+   *   Alors la console annonce que le club est désactivé et que son archive de remise est produite
+   *   Et l'adresse du club affiche une page d'indisponibilité
+   *   Et l'archive apparaît sur la fiche du club et sur l'accueil de la console
+   *   Et l'opérateur la télécharge
+   *   Mais tant qu'il n'a pas confirmé l'avoir remise au club, elle n'est pas supprimée
+   *   Quand il confirme l'avoir remise et la supprime
+   *   Alors elle disparaît de la console
+   */
+  test('the operator prepares the removal of a club and gets its handover archive', async ({ page, request }) => {
+    test.setTimeout(180000);
+    await page.goto(CONSOLE + '/index.php/plateforme/fiche/' + P.b.nom);
+    await page.click('#form_preparer_retrait button[type=submit]');
+    await expect(page.locator('#message_console')).toHaveClass(/alert-success/, { timeout: 150000 });
+    await expect(page.locator('#statut_club')).toContainText(/désactivé|deactivated|gedeactiveerd/);
+    await expect.poll(async () => (await request.get(P.b.url + '/', { maxRedirects: 0 })).status(),
+      { timeout: 10000 }).toBe(503);
+
+    const ligne = page.locator('#retrait_club tr[data-archive]').first();
+    const archive = await ligne.getAttribute('data-archive') || '';
+    expect(archive).toMatch(new RegExp(`^${P.b.nom}_remise_\\d{8}_\\d{6}\\.tar\\.gz$`));
+    await expect(page.locator('#message_console')).toContainText(archive);
+
+    const [telechargement] = await Promise.all([page.waitForEvent('download'), ligne.locator('a.telecharger').click()]);
+    expect(telechargement.suggestedFilename()).toBe(archive);
+    const taille = fs.statSync(await telechargement.path() || '').size;
+    expect(taille).toBe(fs.statSync(path.join(P.dataRoot, 'plateforme/remises', archive)).size);
+
+    await page.goto(CONSOLE + '/');
+    const surAccueil = page.locator(`tr[data-archive="${archive}"]`);
+    await surAccueil.locator('button[type=submit]').click();
+    await expect(page.locator('#message_console')).toHaveClass(/alert-warning/);
+    await expect(page.locator(`tr[data-archive="${archive}"]`)).toHaveCount(1);
+
+    await page.locator(`tr[data-archive="${archive}"] input[name=remise_confirmee]`).check();
+    await page.locator(`tr[data-archive="${archive}"] button[type=submit]`).click();
+    await expect(page.locator('#message_console')).toHaveClass(/alert-success/);
+    await expect(page.locator(`tr[data-archive="${archive}"]`)).toHaveCount(0);
+    expect(remises()).not.toContain(archive);
+  });
+
+  /**
+   * Scénario: La suppression d'un club demande son identifiant et une archive de remise
+   *   Étant donné un club désactivé dont l'archive de remise existe
+   *   Quand l'opérateur demande sa suppression en saisissant un autre identifiant
+   *   Alors la suppression est refusée avec sa raison
+   *   Et le club reste déclaré, avec ses fichiers
+   *   Quand son archive de remise a été supprimée
+   *   Alors la console ne propose plus de supprimer le club et dit pourquoi
+   */
+  test('deleting a club requires its identifier and a handover archive', async ({ page }) => {
+    test.setTimeout(180000);
+    await page.goto(CONSOLE + '/index.php/plateforme/fiche/' + P.b.nom);
+    await page.click('#form_preparer_retrait button[type=submit]');
+    await expect(page.locator('#message_console')).toHaveClass(/alert-success/, { timeout: 150000 });
+    const archive = await page.locator('#retrait_club tr[data-archive]').first().getAttribute('data-archive') || '';
+    const avantRefus = etatRegistre();
+
+    await page.fill('#confirmation', P.a.nom);
+    await page.click('#form_supprimer_club button[type=submit]');
+    await expect(page.locator('#message_console')).toHaveClass(/alert-danger/);
+    await expect(page.locator('#message_console')).toContainText(P.b.nom);
+    expect(etatRegistre()).toEqual(avantRefus);
+    expect(fs.existsSync(path.dirname(P.b.declaration))).toBe(true);
+
+    fs.unlinkSync(path.join(P.dataRoot, 'plateforme/remises', archive));
+    // Une archive du club antérieure aux tests suffirait à permettre la suppression
+    if ([...remisesAvant].some((n) => n.startsWith(P.b.nom + '_remise_'))) return;
+    await page.goto(CONSOLE + '/index.php/plateforme/fiche/' + P.b.nom);
+    await expect(page.locator('#form_supprimer_club')).toHaveCount(0);
+    await expect(page.locator('#suppression_impossible')).toBeVisible();
   });
 });

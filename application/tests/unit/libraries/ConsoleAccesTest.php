@@ -119,6 +119,21 @@ class ConsoleAccesTest extends TestCase
     }
 
     /**
+     * Scénario: Les échecs de connexion comptés restent modifiables par les administrateurs du serveur
+     *   Étant donné une adresse dont un échec de connexion à la console est compté
+     *   Alors ce compte est modifiable par les administrateurs du serveur, comme les autres fichiers de la plateforme
+     *   Et il ne l'est pas par les autres utilisateurs du serveur
+     */
+    public function testFailureCount_WritableByServerGroupOnly()
+    {
+        $this->acces()->noter_echec('192.0.2.1');
+
+        $fichiers = glob($this->racine . '/plateforme/securite/*.json');
+        $this->assertCount(1, $fichiers);
+        $this->assertSame(0660, fileperms($fichiers[0]) & 0777);
+    }
+
+    /**
      * Scénario: La session de l'opérateur expire
      *   Étant donné l'opérateur connecté à la console
      *   Quand il reste trente minutes sans rien faire

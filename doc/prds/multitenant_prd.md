@@ -65,6 +65,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **CU8 — Convertir une instance indépendante.** L'opérateur transforme une instance indépendante en hébergement commun dont elle devient le premier club, sans réinstallation ni perte de données, puis y ajoute d'autres clubs.
 * **CU9 — Retirer un club.** L'opérateur retire un club. Ses données ne sont plus accessibles, et l'opérateur peut en remettre une sauvegarde complète au club.
 * **CU10 — Intervenir dans un club.** À la demande d'un club, l'opérateur se connecte comme administrateur du club, puis comme l'un de ses membres, pour examiner un problème.
+* **CU11 — Remettre à neuf la base d'un club.** L'opérateur efface les données d'un club, par exemple un club de recette ou un club dont la restauration a échoué, et le retrouve tel qu'il était juste après son ajout, avec un nouveau premier administrateur.
 
 ## 6. Exigences fonctionnelles
 
@@ -95,7 +96,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 
 ### 6.4 Console de l'opérateur
 
-* **EF17** : La plateforme offre à l'opérateur une console web pour gérer les clubs : liste, ajout, modification des adresses, désactivation, retrait. Les mêmes opérations sont disponibles en ligne de commande.
+* **EF17** : La plateforme offre à l'opérateur une console web pour gérer les clubs : liste, ajout, modification des adresses, désactivation, réinitialisation de la base, retrait. Les mêmes opérations sont disponibles en ligne de commande.
 * **EF18** : La console n'est accessible qu'à l'opérateur. Son accès ne dépend d'aucun compte d'un club : aucun administrateur de club, ni aucune restauration de sauvegarde d'un club, ne peut en obtenir l'accès. En particulier :
   * la console est servie sur une adresse qui n'est celle d'aucun club, et une session ouverte sur un club n'y donne aucun accès ;
   * le mot de passe de l'opérateur ne se définit, ne se change et ne se réinitialise que par une commande exécutée sur le serveur ; la console ne propose aucune récupération par email ;
@@ -107,6 +108,7 @@ Chaque club garde ses propres données, qui restent séparées de celles des aut
 * **EF19** : L'opérateur ajoute un club en indiquant ses adresses, son premier administrateur et l'accès à la base de données qu'il a créée pour lui. L'ajout ne demande ni modification du code, ni intervention de développement, ni droits d'administration du système du serveur. Une base qui contient déjà des données, ou dont l'utilisateur a accès à d'autres bases, est refusée, avec la raison.
 * **EF20** : Le retrait d'un club ne supprime pas ses données de façon irréversible sans confirmation explicite de l'opérateur, après production de sa sauvegarde complète. GVV indique alors à l'opérateur la base et l'utilisateur de base de données à supprimer.
 * **EF47** : L'opérateur obtient, par une commande exécutée sur le serveur, un compte administrateur dans un club : le compte est créé s'il n'existe pas ; s'il existe, seul son mot de passe est remplacé et le compte est débloqué, sans changer ses droits ni la fiche du membre. Cela reste possible après la restauration d'une sauvegarde, qui remplace tous les comptes du club. Chaque accès est inscrit au journal de la console. Depuis ce compte, l'opérateur peut se connecter comme un membre existant.
+* **EF48** : L'opérateur peut réinitialiser la base d'un club, après une confirmation explicite. La base est effacée puis remise dans l'état d'un club qui vient d'être ajouté (EF19), avec un premier administrateur qu'il saisit. L'adresse du club, sa configuration, ses clés et ses fichiers ne changent pas. Aucune sauvegarde n'est faite par la réinitialisation : l'opérateur en fait une avant s'il veut garder les données. Un échec est annoncé, et la réinitialisation peut être relancée.
 
 ### 6.5 Mises à jour et migrations de base
 

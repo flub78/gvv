@@ -243,8 +243,11 @@ class AjoutClubMysqlTest extends TestCase
         $this->ajout()->ajouter('nouveau', $this->saisie());
         $cnx = $this->connecter();
         try {
-            $cnx->query("INSERT INTO users (role_id, username, password, email, banned, created)"
-                . " VALUES (1, 'membre.club', 'x', 'membre@example.org', 1, NOW())");
+            $this->assertTrue($cnx->query(
+                "INSERT INTO users (role_id, username, password, email,"
+                . " banned, last_ip, created) VALUES (1, 'membre.club', 'x',"
+                . " 'membre@example.org', 1, '127.0.0.1', NOW())"),
+                'Compte du membre non créé : ' . $cnx->error);
             $droits_avant = $this->valeurs("SELECT COUNT(*) FROM user_roles_per_section r JOIN users u"
                 . " ON u.id = r.user_id WHERE u.username = 'membre.club'");
             $r = Premier_administrateur::acces_operateur($cnx, 'membre.club', null, 'un-autre-mot-de-passe');
