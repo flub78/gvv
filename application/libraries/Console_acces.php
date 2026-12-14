@@ -119,9 +119,16 @@ class Console_acces {
         if ($modifier === null && !is_file($fichier)) {
             return $vide;
         }
+        $nouveau = !is_file($fichier);
         $f = @fopen($fichier, 'c+');
         if ($f === false) {
             throw new RuntimeException("Console_acces: impossible d'ouvrir $fichier");
+        }
+        if ($nouveau) {
+            // Modifiable par le groupe, comme son répertoire : les
+            // administrateurs du serveur peuvent le corriger sans en devenir
+            // propriétaires, ce qui le rendrait inaccessible au serveur web.
+            @chmod($fichier, 0660);
         }
         try {
             flock($f, $modifier === null ? LOCK_SH : LOCK_EX);

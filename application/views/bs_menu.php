@@ -45,6 +45,34 @@ if ($banner_color === '') {
     $banner_color = 'green';
 }
 
+// Base antérieure aux rôles par section (restauration d'une très ancienne
+// sauvegarde) : ni sections ni rôles par section. Le menu complet ne peut pas
+// s'afficher ; un menu réduit mène à la migration (voir MY_Controller).
+if (!$CI->dx_auth->roles_par_section_disponibles()) {
+    $couleur = htmlspecialchars($banner_color, ENT_QUOTES, 'UTF-8');
+?>
+<body>
+  <nav class="navbar navbar-dark bg-dark pb-3 sticky-top" id="menu_base_a_migrer">
+    <div class="container-fluid">
+      <span class="navbar-brand btn btn-sm" style="background-color:<?= $couleur ?>;border-color:<?= $couleur ?>;color:white;"><?= translation("gvv_base_a_migrer_title") ?></span>
+      <?php if (is_logged_in()) : ?>
+        <div class="d-flex">
+          <?php if ($CI->dx_auth->is_admin()) : ?>
+            <a class="btn btn-outline-light btn-sm ms-2" href="<?= controller_url("migration") ?>">
+              <i class="fas fa-exchange-alt"></i> <?= translation("gvv_admin_menu_migrate") ?>
+            </a>
+          <?php endif; ?>
+          <a class="btn btn-outline-light btn-sm ms-2" href="<?= controller_url("auth/logout") ?>">
+            <i class="fas fa-sign-out-alt"></i> <?= translation("gvv_button_exit") ?>
+          </a>
+        </div>
+      <?php endif; ?>
+    </div>
+  </nav>
+<?php
+    return;
+}
+
 $CI->load->model('sections_model');
 $section = $CI->sections_model->section();
 $current_section_id = (int) $CI->session->userdata('section');

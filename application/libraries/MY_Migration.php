@@ -153,6 +153,10 @@ class MY_Migration extends CI_Migration {
             $class = 'Migration_' . ucfirst(strtolower($migration));
             $file = isset($migration_files[$migration]) ? $migration_files[$migration] : ($class . '.php');
 
+            // Le pilote garde la liste des tables et des colonnes pour toute
+            // la requête : sans cela, une migration qui teste une table créée
+            // par une précédente de la même série ne la voit pas et se saute.
+            $this->db->data_cache = array();
             try {
                 call_user_func(array(new $class, $method));
             } catch (Throwable $e) {

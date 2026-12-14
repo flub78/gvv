@@ -59,6 +59,9 @@ $lang['gvv_admin_db_warning'] = "By default, database restore overwrite all pre-
 $lang['gvv_admin_db_select'] = "Select the backup file that you want to restore.";
 $lang['gvv_admin_db_overwrite'] = "Overwrite current database";
 $lang['gvv_admin_db_success'] = "Database has been successfully restored from";
+$lang['gvv_admin_restore_tables_perdues'] = "These tables were not in the old backup format: they have been recreated empty and their data is lost: %s.";
+$lang['gvv_admin_restore_migration_requise'] = "The restored database is at schema level %d, the program expects level %d: migrate the database before using it.";
+$lang['gvv_admin_restore_migrer'] = "Migrate the database";
 
 // Media backup/restore
 $lang['gvv_admin_media_backup_title'] = "Media backup";

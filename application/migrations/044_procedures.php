@@ -122,7 +122,9 @@ class Migration_Procedures extends CI_Migration {
 	 * Créer la structure de dossiers pour les procédures
 	 */
 	private function create_procedures_directory_structure() {
-		$base_dir = './uploads/procedures/';
+		// Fichiers du club : sa racine de données, pas le répertoire du code
+		$this->load->helper('gvv_paths');
+		$base_dir = rtrim(gvv_upload_path('procedures'), '/') . '/';
 		
 		// Créer le dossier principal
 		if (!is_dir($base_dir)) {

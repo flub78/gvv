@@ -3,12 +3,15 @@ if (!defined('BASEPATH'))
     exit('No direct script access allowed');
 /*
  * Fiche d'un club : déclaration sans secret, désactivation ou réactivation,
- * changement des adresses.
+ * changement des adresses, réinitialisation de la base, retrait.
  *
  * @var string $club
  * @var array $declaration déclaration validée (statut, adresse_principale, adresses, base)
  * @var array $saisie adresses présentées dans le formulaire
  * @var array|null $message résultat de la dernière action
+ * @var array[] $remises archives de remise du club (Retrait_club::archives())
+ * @var array $saisie_reinitialisation administrateur d'une réinitialisation
+ *      refusée (admin_identifiant, admin_email), à représenter
  * @var string $jeton
  */
 $e = function ($texte) {
@@ -17,6 +20,10 @@ $e = function ($texte) {
 $actif = $declaration['statut'] === 'actif';
 $secondaires = array_slice($declaration['adresses'], 1);
 $base = $declaration['base'];
+$reinit = isset($saisie_reinitialisation) ? $saisie_reinitialisation : array();
+$valeur = function ($cle) use ($reinit, $e) {
+    return isset($reinit[$cle]) ? $e($reinit[$cle]) : '';
+};
 ?>
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
@@ -69,6 +76,74 @@ $base = $declaration['base'];
             </div>
             <button type="submit" class="btn btn-primary"><?= $e($this->lang->line('plateforme_enregistrer_adresses')) ?></button>
         <?= form_close() ?>
+    </div>
+</div>
+
+<div class="card mb-3 border-danger" id="reinitialisation_club">
+    <div class="card-header text-danger"><?= $e($this->lang->line('plateforme_reinitialisation_titre')) ?></div>
+    <div class="card-body">
+        <p class="small"><?= $e($this->lang->line('plateforme_reinitialisation_aide')) ?></p>
+        <?= form_open('plateforme/reinitialiser_club/' . $club, array('id' => 'form_reinitialiser_club', 'autocomplete' => 'off')) ?>
+            <input type="hidden" name="jeton" value="<?= $e($jeton) ?>">
+            <div class="row g-2">
+                <div class="col-sm-6">
+                    <label for="reinit_admin_identifiant" class="form-label"><?= $e($this->lang->line('plateforme_champ_identifiant_admin')) ?></label>
+                    <input type="text" class="form-control" id="reinit_admin_identifiant" name="admin_identifiant" value="<?= $valeur('admin_identifiant') ?>" required>
+                </div>
+                <div class="col-sm-6">
+                    <label for="reinit_admin_email" class="form-label"><?= $e($this->lang->line('plateforme_champ_email')) ?></label>
+                    <input type="email" class="form-control" id="reinit_admin_email" name="admin_email" value="<?= $valeur('admin_email') ?>" required>
+                </div>
+                <div class="col-sm-6">
+                    <label for="reinit_admin_mot_de_passe" class="form-label"><?= $e($this->lang->line('plateforme_champ_mdp_admin')) ?></label>
+                    <input type="password" class="form-control" id="reinit_admin_mot_de_passe" name="admin_mot_de_passe" autocomplete="new-password" required>
+                </div>
+                <div class="col-sm-6">
+                    <label for="reinit_admin_confirmation" class="form-label"><?= $e($this->lang->line('plateforme_champ_confirmation')) ?></label>
+                    <input type="password" class="form-control" id="reinit_admin_confirmation" name="admin_confirmation" autocomplete="new-password" required>
+                </div>
+                <div class="col-sm-6">
+                    <label for="reinit_confirmation" class="form-label"><?= $e($this->lang->line('plateforme_supprimer_confirmation')) ?></label>
+                    <input type="text" class="form-control" id="reinit_confirmation" name="confirmation" required>
+                </div>
+                <div class="col-sm-6 d-flex align-items-end">
+                    <button type="submit" class="btn btn-danger"><?= $e($this->lang->line('plateforme_reinitialiser_club')) ?></button>
+                </div>
+            </div>
+        <?= form_close() ?>
+    </div>
+</div>
+
+<div class="card mb-3 border-danger" id="retrait_club">
+    <div class="card-header text-danger"><?= $e($this->lang->line('plateforme_retrait_titre')) ?></div>
+    <div class="card-body">
+        <p class="small"><?= $e($this->lang->line('plateforme_retrait_aide')) ?></p>
+        <?= form_open('plateforme/preparer_retrait/' . $club, array('id' => 'form_preparer_retrait')) ?>
+            <input type="hidden" name="jeton" value="<?= $e($jeton) ?>">
+            <p class="text-muted small mb-2"><?= $e($this->lang->line('plateforme_preparer_aide')) ?></p>
+            <button type="submit" class="btn btn-outline-danger"><?= $e($this->lang->line('plateforme_preparer_retrait')) ?></button>
+        <?= form_close() ?>
+
+        <?php if ($remises): ?>
+            <?php $this->load->view('plateforme/bs_remises', array('remises' => $remises, 'avec_club' => false)); ?>
+            <?php if (!$actif): ?>
+                <?= form_open('plateforme/supprimer_club/' . $club, array('id' => 'form_supprimer_club', 'class' => 'mt-3')) ?>
+                    <input type="hidden" name="jeton" value="<?= $e($jeton) ?>">
+                    <p class="text-muted small"><?= $e($this->lang->line('plateforme_supprimer_aide')) ?></p>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-sm-6">
+                            <label for="confirmation" class="form-label"><?= $e($this->lang->line('plateforme_supprimer_confirmation')) ?></label>
+                            <input type="text" class="form-control" id="confirmation" name="confirmation" autocomplete="off" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="submit" class="btn btn-danger"><?= $e($this->lang->line('plateforme_supprimer_club')) ?></button>
+                        </div>
+                    </div>
+                <?= form_close() ?>
+            <?php endif; ?>
+        <?php else: ?>
+            <p class="text-muted small mt-3 mb-0" id="suppression_impossible"><?= $e($this->lang->line('plateforme_supprimer_impossible')) ?></p>
+        <?php endif; ?>
     </div>
 </div>
 

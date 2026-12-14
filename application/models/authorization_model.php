@@ -39,6 +39,13 @@ class Authorization_model extends CI_Model {
         }
 
         $query = $this->db->get();
+        if ($query === FALSE) {
+            // Base sans rôles par section (antérieure à la migration 42) :
+            // aucun rôle plutôt qu'une erreur fatale.
+            gvv_error('get_user_roles : lecture des rôles impossible ('
+                . $this->db->_error_message() . ')');
+            return array();
+        }
         return $query->result_array();
     }
 

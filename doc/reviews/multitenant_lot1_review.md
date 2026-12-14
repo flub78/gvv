@@ -120,5 +120,5 @@ Sans fusion, si la copie de `uploads/` dans `backups/` échouait (disque plein, 
 - [x] R8 — `attachment()` : repli retiré, URL échappées, `svg` retiré des images
 - [x] R10 — restauration des fichiers sans toucher aux attributs de `uploads/` (`--no-overwrite-dir`)
 - [x] R11 — restauration des fichiers annulée si la copie de sécurité échoue
-- [ ] R10/R11 — test automatique de la restauration des fichiers sur un club de test (lot 4)
+- [x] R10/R11 — test automatique de la restauration des fichiers sur un club de test (lot 4, `multi-clubs-restauration.spec.js`, 2026-12-14)
 - [x] R9 — détails : nom de fichier UTF-8, `canonique()` sur une installation étrangère, sorties d'`openssl_enc_run()`

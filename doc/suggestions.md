@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-12-07. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-14. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -42,6 +42,7 @@ Modèle de fiche :
 | S-010 | Transverses | Refuser l'accès web à `tmp/` sous la racine du code | notes et fichiers de travail non publiés | S | élevé | proposée |
 | S-007 | Transverses | Détecter l'échec de chaque requête d'une migration | migrations fiables, prérequis multi-clubs | S | élevé | proposée |
 | S-009 | Transverses | Journaliser les requêtes bloquées par les règles nginx de protection des fichiers | tentatives d'accès visibles en cas d'incident | S | élevé | proposée |
+| S-014 | Transverses | Supprimer les tables de formation de 2016, inutilisées | schéma allégé, plus de tables à recréer pour les vieilles sauvegardes | S | moyen | proposée |
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | faite |
 | S-012 | Paiements en ligne | Approvisionner en ligne le compte d'une section où l'on n'est plus actif | dettes des anciens membres réglables en ligne | M | moyen | proposée |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
@@ -242,6 +243,16 @@ Performances, sécurité, qualité, documentation.
 - **Coûts** : S. Une règle de serveur web, hors application ; aucun risque fonctionnel, l'application ne sert rien depuis `tmp/`.
 - **Rapport** : élevé.
 - **Premier pas** : ajouter la règle sur gvv.net, vérifier un 403 sur `/tmp/…`, puis vérifier si `tmp/` existe en production.
+- **Décision** :
+
+### S-014 · Supprimer les tables de formation de 2016, inutilisées
+- **Statut** : proposée · **Date** : 2026-12-14 · **Origine** : au fil de l'eau (restauration d'une ancienne sauvegarde de Troyes)
+- **Constat** : la migration 18 (2016) crée `formation_chapitres`, `formation_item` et `formation_progres`. Aucun contrôleur, modèle ni vue ne les lit plus : la formation actuelle repose sur les tables de la migration 63 et suivantes. Elles ne servent qu'à la migration 94, qui leur ajoute les colonnes d'audit, et la restauration d'une ancienne sauvegarde doit les recréer vides pour que les migrations passent.
+- **Proposition** : une migration qui les supprime (et les recrée vides en `down()`), puis retirer de la migration 94 et de `Database::$tables_non_sauvegardees` ce qui les concerne si cela simplifie.
+- **Bénéfices** : schéma sans tables mortes, moins de confusion avec la formation actuelle.
+- **Coûts** : S. Vérifier qu'aucun club n'y a de données à garder avant de les supprimer ; la migration 94 doit rester passable sur une base où elles existent encore.
+- **Rapport** : moyen.
+- **Premier pas** : compter les lignes de ces tables dans les bases des clubs.
 - **Décision** :
 
 ## 7. Idées pour d'autres projets

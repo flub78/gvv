@@ -3,7 +3,7 @@
  * Ajout d'un club à l'hébergement commun, par la ligne de commande de la
  * plateforme (lot 4 multi-clubs, étape 5) et par la console (étape 7) : le
  * club ajouté est servi à son adresse et son premier administrateur s'y
- * connecte.
+ * connecte. Retrait complet d'un club ajouté (étape 6).
  *
  * S'exécute sur une installation en hébergement commun qui dispose d'une base
  * de test vide et d'une adresse de test servie par le site des clubs
@@ -17,49 +17,14 @@
  * @feature Hébergement multi-clubs
  */
 const { test, expect } = require('@playwright/test');
-const { spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { GVV_ROOT, isHostedClub, includePhp } = require('./helpers/gvvPaths');
-const { CONSOLE, reglages, operateurProvisoire, seConnecter } = require('./helpers/platformConsole');
+const { CONSOLE, operateurProvisoire, seConnecter } = require('./helpers/platformConsole');
+const { CLUB_DE_TEST: T, php, retirerClubDeTest: retirer } = require('./helpers/clubDeTest');
 
-const PHP = path.join(GVV_ROOT, 'bin/php8');
 const CLUB = 'test-ajout';
-
-/** Configuration du club de test, ou une raison de ne pas tester */
-function clubDeTest() {
-  if (!isHostedClub() || !reglages) return { raison: "pas d'hébergement commun avec une console configurée" };
-  const fichier = path.join(GVV_ROOT, 'application/config/club_test.php');
-  if (!fs.existsSync(fichier)) return { raison: 'pas de base de test : créer application/config/club_test.php' };
-  const c = includePhp(fichier);
-  const paths = includePhp(path.join(GVV_ROOT, 'application/config/paths.php'));
-  return { ...c, dataRoot: paths.data_root };
-}
-
-const T = clubDeTest();
-
-/** Lance une commande PHP sans GVV_TENANT, avec une entrée standard */
-function php(args, entree = '') {
-  const env = { ...process.env };
-  delete env.GVV_TENANT;
-  const r = spawnSync(PHP, args, { cwd: GVV_ROOT, encoding: 'utf8', input: entree, env });
-  return { code: r.status, sortie: r.stdout + r.stderr };
-}
-
-/** Retire le club de test, quel que soit l'état où l'ajout l'a laissé */
-function retirerClubDeTest() {
-  const repertoire = path.join(T.dataRoot, 'clubs', CLUB);
-  fs.rmSync(repertoire, { recursive: true, force: true });
-  php([path.join(GVV_ROOT, 'bin/gvv_index_adresses.php')]);
-  const vider = php(['-r', `
-    define('BASEPATH', true);
-    require 'application/libraries/Schema_initial.php';
-    $b = (include 'application/config/club_test.php')['base'];
-    $c = new mysqli($b['hostname'], $b['username'], $b['password'], $b['database']);
-    Schema_initial::vider($c);`]);
-  expect(vider.code, vider.sortie).toBe(0);
-}
+const retirerClubDeTest = () => retirer(CLUB);
 
 test.describe('Ajout d\'un club', () => {
   test.skip(!!T.raison, T.raison || '');
@@ -120,6 +85,53 @@ test.describe('Ajout d\'un club', () => {
       await verifierClubAjoute(page, nom, motDePasse);
     } finally {
       retablir();
+    }
+  });
+
+  /**
+   * Scénario: L'opérateur retire un club depuis la console, jusqu'à sa suppression
+   *   Étant donné un club ajouté par l'opérateur, en service à son adresse
+   *   Quand l'opérateur prépare son retrait depuis la console
+   *   Alors le club est désactivé et son archive de remise est produite
+   *   Quand il confirme la suppression en saisissant l'identifiant du club
+   *   Alors la console annonce le club supprimé et nomme la base et l'utilisateur à supprimer sur le serveur
+   *   Et le club ne figure plus dans la liste
+   *   Et son adresse ne mène plus à aucun club
+   *   Et son archive de remise reste disponible
+   */
+  test('the operator removes a club from the console, down to its deletion', async ({ page, request }) => {
+    test.setTimeout(180000);
+    const motDePasse = 'pw-' + crypto.randomBytes(8).toString('hex');
+    const saisie = [T.adresse, '', 'CAR', 'Club à retirer', T.base.hostname, T.base.database, T.base.username,
+      T.base.password, 'premier.admin', 'premier.admin@example.org', motDePasse].join('\n') + '\n';
+    const ajout = php(['index.php', 'plateforme', 'club', CLUB, 'ajouter'], saisie);
+    expect(ajout.code, ajout.sortie).toBe(0);
+    const remises = path.join(T.dataRoot, 'plateforme/remises');
+    const avant = new Set(fs.existsSync(remises) ? fs.readdirSync(remises) : []);
+
+    const { motDePasse: operateur, retablir } = await operateurProvisoire(request);
+    try {
+      await seConnecter(page, operateur);
+      await page.goto(CONSOLE + '/index.php/plateforme/fiche/' + CLUB);
+      await page.click('#form_preparer_retrait button[type=submit]');
+      await expect(page.locator('#message_console')).toHaveClass(/alert-success/, { timeout: 150000 });
+      const archive = await page.locator('#retrait_club tr[data-archive]').first().getAttribute('data-archive') || '';
+
+      await page.fill('#confirmation', CLUB);
+      await page.click('#form_supprimer_club button[type=submit]');
+      await expect(page.locator('#message_console')).toHaveClass(/alert-success/);
+      await expect(page.locator('#message_console')).toContainText(T.base.database);
+      await expect(page.locator('#message_console')).toContainText(T.base.username);
+      await expect(page.locator(`#clubs tr[data-club="${CLUB}"]`)).toHaveCount(0);
+      await expect(page.locator(`tr[data-archive="${archive}"]`)).toHaveCount(1);
+      expect(fs.existsSync(path.join(T.dataRoot, 'clubs', CLUB))).toBe(false);
+      await expect.poll(async () => (await request.get(T.adresse, { maxRedirects: 0 })).status(),
+        { timeout: 10000 }).not.toBe(200);
+    } finally {
+      retablir();
+      for (const n of fs.existsSync(remises) ? fs.readdirSync(remises) : []) {
+        if (!avant.has(n)) fs.unlinkSync(path.join(remises, n));
+      }
     }
   });
 });

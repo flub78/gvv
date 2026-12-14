@@ -326,13 +326,62 @@ class Admin extends MY_Controller {
         $sql = file_get_contents($sqlfiles[0]);
         unlink($sqlfiles[0]);
 
-        $this->db->query('SET FOREIGN_KEY_CHECKS = 0');
-        $this->database->drop_all();
-        $this->database->sql($sql);
-        $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
+        try {
+            $data = $this->_importer_sauvegarde($sql, TRUE);
+        } catch (Throwable $e) {
+            gvv_error("restore_from_backup: échec de la restauration - "
+                . $e->getMessage());
+            $error = array(
+                'error' => 'La restauration a échoué : '
+                    . html_escape($e->getMessage())
+                    . ' Consultez les logs applicatifs pour le détail complet.',
+                'erase_db' => 1
+            );
+            load_last_view('admin/restore_form', $error);
+            return;
+        }
 
-        $data = array('file_name' => $filename);
+        $data['file_name'] = $filename;
         load_last_view('admin/restore_success', $data);
+    }
+
+    /**
+     * Charge le SQL d'une sauvegarde dans la base du club, en supprimant
+     * d'abord toutes ses tables si demandé, puis recrée vides les tables que
+     * l'ancien format de sauvegarde n'exportait pas.
+     *
+     * @param string $sql contenu SQL de la sauvegarde
+     * @param bool $effacer supprimer les tables existantes avant l'import
+     * @return array données de la page de succès : tables_perdues, niveau
+     *         de la base restaurée et niveau attendu par le programme
+     * @throws Throwable si l'import échoue
+     */
+    private function _importer_sauvegarde($sql, $effacer) {
+        $this->db->query('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            if ($effacer) {
+                $this->database->drop_all();
+            }
+            $this->database->sql($sql);
+            $perdues = $this->database->recreer_tables_non_sauvegardees();
+        } finally {
+            $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
+            // La base vient d'être remplacée : ce qui a été lu de son schéma
+            // pendant la requête (liste des tables, rôles par section) ne
+            // vaut plus, et la page de résultat en dépend (menu).
+            $this->db->data_cache = array();
+            $this->dx_auth->oublier_schema();
+        }
+
+        $this->config->load('migration');
+        $row = $this->db->query('SELECT MAX(version) AS v FROM migrations')
+            ->row();
+        return array(
+            'tables_perdues' => $perdues,
+            'niveau_base' => $row ? (int) $row->v : 0,
+            'niveau_programme' =>
+                (int) $this->config->item('migration_version'),
+        );
     }
 
     /**
@@ -539,21 +588,13 @@ class Admin extends MY_Controller {
             // remove the zip file
             $this->unlink_zip($filename);
 
-            // disable foreign key checks before restoring
-            $this->db->query('SET FOREIGN_KEY_CHECKS = 0');
-
-            if ($erase_db) {
-                $this->database->drop_all();
-            }
-
             try {
-                $this->database->sql($sql);
-                $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
-            } catch (Exception $e) {
-                $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
+                $data = array_merge($data,
+                    $this->_importer_sauvegarde($sql, (bool) $erase_db));
+            } catch (Throwable $e) {
                 gvv_error("do_restore: échec de la restauration - " . $e->getMessage());
                 $error = array(
-                    'error' => 'La restauration a échoué : ' . $e->getMessage() . ' Consultez les logs applicatifs pour le détail complet.',
+                    'error' => 'La restauration a échoué : ' . html_escape($e->getMessage()) . ' Consultez les logs applicatifs pour le détail complet.',
                     'erase_db' => 1
                 );
                 load_last_view('admin/restore_form', $error);
@@ -744,7 +785,10 @@ class Admin extends MY_Controller {
                     // dans le répertoire des sauvegardes, puis vidage. La
                     // copie est supprimée si la restauration réussit.
                     $backup_existing = gvv_backup_path() . 'uploads_backup_' . date('Y_m_d_H_i_s');
-                    $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing);
+                    // Copie accessible au groupe du serveur web : l'opérateur
+                    // doit pouvoir la supprimer quand elle est conservée.
+                    $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing)
+                        . " && chmod -R g+rwX " . escapeshellarg($backup_existing);
                     exec($command_backup . ' 2>&1', $backup_output, $backup_return);
                     if ($backup_return !== 0) {
                         // Sans copie, on ne remplace rien : les fichiers en place restent intacts
