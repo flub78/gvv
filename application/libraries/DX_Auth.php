@@ -506,6 +506,14 @@ class DX_Auth {
     private $_roles_par_section_disponibles = NULL;
 
     /**
+     * Oublie ce qui a été lu du schéma de la base : à appeler quand la base
+     * vient d'être remplacée dans la requête (restauration d'une sauvegarde).
+     */
+    function oublier_schema() {
+        $this->_roles_par_section_disponibles = NULL;
+    }
+
+    /**
      * La base a-t-elle les rôles par section ? Non pour une base antérieure
      * à la migration 42, par exemple une ancienne sauvegarde restaurée et pas
      * encore migrée.

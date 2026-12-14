@@ -366,6 +366,11 @@ class Admin extends MY_Controller {
             $perdues = $this->database->recreer_tables_non_sauvegardees();
         } finally {
             $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
+            // La base vient d'être remplacée : ce qui a été lu de son schéma
+            // pendant la requête (liste des tables, rôles par section) ne
+            // vaut plus, et la page de résultat en dépend (menu).
+            $this->db->data_cache = array();
+            $this->dx_auth->oublier_schema();
         }
 
         $this->config->load('migration');
