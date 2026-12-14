@@ -5,6 +5,12 @@
  * operateurProvisoire() définit un mot de passe tiré au hasard par la
  * commande du serveur, après avoir mémorisé les réglages de la plateforme et
  * les compteurs d'échecs de connexion ; la fonction renvoyée les rétablit.
+ *
+ * Tant qu'un mot de passe provisoire est en place, une trace le signale dans
+ * le répertoire de la plateforme. Si un test n'a pas pu rétablir les réglages,
+ * la trace reste, et les tests suivants refusent de démarrer : sinon ils
+ * prendraient le mot de passe provisoire pour celui de l'opérateur, et le
+ * rétabliraient à sa place.
  */
 const { execFileSync, spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -31,7 +37,11 @@ function fichiersPlateforme() {
   const pointeur = JSON.parse(execFileSync(PHP, ['-r',
     'echo json_encode(include $argv[1]);', path.join(GVV_ROOT, 'application/config/paths.php')]).toString());
   const dir = path.join(pointeur.data_root, 'plateforme');
-  return { reglages: path.join(dir, 'plateforme.php'), securite: path.join(dir, 'securite') };
+  return {
+    reglages: path.join(dir, 'plateforme.php'),
+    securite: path.join(dir, 'securite'),
+    trace: path.join(dir, 'mot_de_passe_provisoire.test'),
+  };
 }
 
 /**
@@ -41,24 +51,47 @@ function fichiersPlateforme() {
  */
 async function operateurProvisoire(request) {
   const f = fichiersPlateforme();
+  if (fs.existsSync(f.trace)) {
+    throw new Error(`Le mot de passe de la console est un mot de passe provisoire laissé par un test `
+      + `(${fs.readFileSync(f.trace, 'utf8').trim()}) qui n'a pas pu rétablir les réglages. `
+      + `Redéfinissez-le avec « bin/gvvctl mot-de-passe », puis supprimez ${f.trace}.`);
+  }
   const reglagesAvant = fs.readFileSync(f.reglages);
   const lister = () => (fs.existsSync(f.securite) ? fs.readdirSync(f.securite) : []);
   const compteursAvant = new Map(lister().map((n) => [n, fs.readFileSync(path.join(f.securite, n))]));
+  let retabli = false;
+  /** Rétablit tout ce qui peut l'être, les réglages d'abord, puis signale les erreurs */
   const retablir = () => {
-    fs.writeFileSync(f.reglages, reglagesAvant);
+    if (retabli) return;
+    retabli = true;
+    const erreurs = [];
+    const essayer = (etape) => { try { etape(); } catch (e) { erreurs.push(e.message); } };
+    essayer(() => {
+      remplacerFichier(f.reglages, reglagesAvant);
+      fs.unlinkSync(f.trace);
+    });
     for (const n of lister()) {
-      if (!compteursAvant.has(n)) fs.unlinkSync(path.join(f.securite, n));
+      if (!compteursAvant.has(n)) essayer(() => fs.unlinkSync(path.join(f.securite, n)));
     }
-    for (const [n, contenu] of compteursAvant) fs.writeFileSync(path.join(f.securite, n), contenu);
+    for (const [n, contenu] of compteursAvant) {
+      essayer(() => remplacerFichier(path.join(f.securite, n), contenu, 0o660));
+    }
+    if (erreurs.length) throw new Error('Rétablissement de la console incomplet :\n' + erreurs.join('\n'));
   };
+  fs.writeFileSync(f.trace, `pid ${process.pid}, ${new Date().toISOString()}\n`, { mode: 0o640 });
   const motDePasse = 'Console-' + crypto.randomBytes(12).toString('hex');
-  const r = commandePlateforme(['mot_de_passe'], motDePasse + '\n');
-  expect(r.code, r.sortie).toBe(0);
-  // Le cache PHP du serveur web peut garder un instant l'ancien mot de passe :
-  // attendre qu'il accepte le nouveau. Une connexion réussie efface les
-  // échecs comptés entre-temps.
-  await expect.poll(() => connexionAcceptee(request, motDePasse),
-    { timeout: 10000, intervals: [1000] }).toBe(true);
+  try {
+    const r = commandePlateforme(['mot_de_passe'], motDePasse + '\n');
+    expect(r.code, r.sortie).toBe(0);
+    // Le cache PHP du serveur web peut garder un instant l'ancien mot de passe :
+    // attendre qu'il accepte le nouveau. Une connexion réussie efface les
+    // échecs comptés entre-temps.
+    await expect.poll(() => connexionAcceptee(request, motDePasse),
+      { timeout: 10000, intervals: [1000] }).toBe(true);
+  } catch (e) {
+    retablir();
+    throw e;
+  }
   return { motDePasse, retablir };
 }
 
@@ -78,9 +111,10 @@ async function connexionAcceptee(request, motDePasse) {
  * peut pas être ouverte en écriture par le lanceur des tests ; le répertoire,
  * lui, est accessible en écriture au groupe.
  */
-function remplacerFichier(fichier, contenu) {
+function remplacerFichier(fichier, contenu, mode = 0o640) {
   const provisoire = fichier + '.test-' + process.pid;
-  fs.writeFileSync(provisoire, contenu, { mode: 0o640 });
+  fs.writeFileSync(provisoire, contenu, { mode });
+  fs.chmodSync(provisoire, mode);
   fs.renameSync(provisoire, fichier);
 }
 

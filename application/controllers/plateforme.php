@@ -31,6 +31,8 @@ require_once APPPATH . 'libraries/Console_acces.php';
 require_once APPPATH . 'libraries/Registre_clubs.php';
 require_once APPPATH . 'libraries/Ajout_club.php';
 require_once APPPATH . 'libraries/Etat_plateforme.php';
+require_once APPPATH . 'libraries/Retrait_club.php';
+require_once APPPATH . 'libraries/Reinitialisation_club.php';
 
 class Plateforme extends CI_Controller {
 
@@ -207,12 +209,52 @@ class Plateforme extends CI_Controller {
     }
 
     /**
+     * Commandes : archives de remise des clubs retirés.
+     *   remises                     liste, la plus récente en premier
+     *   remise <archive> supprimer  supprime une archive remise au club
+     */
+    public function remises() {
+        if (!$this->input->is_cli_request()) {
+            show_404();
+        }
+        $archives = $this->retrait_club()->archives();
+        if (!$archives) {
+            echo $this->lang->line('plateforme_aucune_remise') . "\n";
+            return;
+        }
+        foreach ($archives as $a) {
+            printf("%-20s %10s  %s\n", $a['club'], Retrait_club::taille_lisible($a['taille']), $a['chemin']);
+        }
+    }
+
+    public function remise($nom = '', $action = '') {
+        if (!$this->input->is_cli_request()) {
+            show_404();
+        }
+        if ($nom === '' || $action !== 'supprimer') {
+            $this->echec_commande($this->lang->line('plateforme_cli_remise_usage'));
+        }
+        try {
+            $this->retrait_club()->supprimer_archive($nom);
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser('cli', 'remise_supprimer', 'refusee ' . $nom);
+            $this->echec_commande(sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage()));
+        }
+        $this->acces->journaliser('cli', 'remise_supprimer', 'reussie ' . $nom);
+        echo sprintf($this->lang->line('plateforme_remise_supprimee'), $nom) . "\n";
+    }
+
+    /**
      * Commande : affiche un club, ou le modifie.
      *   club <id>
      *   club <id> desactiver | activer
      *   club <id> adresses <adresse principale> [<adresse secondaire> …]
      *   club <id> ajouter
      *   club <id> admin <identifiant>
+     *   club <id> retirer : désactive et produit l'archive de remise
+     *   club <id> supprimer : supprime le club retiré (identifiant à ressaisir)
+     *   club <id> reinitialiser : remet la base du club à neuf, avec un
+     *     nouveau premier administrateur (identifiant à ressaisir)
      * Chaque modification régénère l'index des adresses et est inscrite au
      * journal. L'ajout demande ses valeurs une à une (voir saisie_ajout()).
      */
@@ -254,6 +296,25 @@ class Plateforme extends CI_Controller {
                 case 'admin':
                     $this->acces_administrateur($club, $registre->lire($club));
                     return;
+                case 'retirer':
+                    set_time_limit(0);
+                    $r = $this->retrait_club()->preparer($club, $this->version_code());
+                    $this->acces->journaliser('cli', 'club_retirer', 'archive ' . $r['archive'], $club);
+                    echo sprintf($this->lang->line('plateforme_retrait_prepare'), $club, $r['chemin'], Retrait_club::taille_lisible($r['taille'])) . "\n";
+                    return;
+                case 'reinitialiser':
+                    $confirmation = $this->lire_ligne('plateforme_cli_confirmer_reinitialisation');
+                    $a = $this->saisie_administrateur();
+                    set_time_limit(0);
+                    $base = $this->reinitialisation_club()->reinitialiser($club, $confirmation, $a);
+                    $this->acces->journaliser('cli', 'club_reinitialiser', 'administrateur ' . $a['identifiant'], $club);
+                    echo sprintf($this->lang->line('plateforme_club_reinitialise'), $club, $base['database'], $a['identifiant']) . "\n";
+                    return;
+                case 'supprimer':
+                    $base = $this->retrait_club()->supprimer($club, $this->lire_ligne('plateforme_cli_confirmer_suppression'));
+                    $this->acces->journaliser('cli', 'club_supprimer', 'reussie', $club);
+                    echo sprintf($this->lang->line('plateforme_club_supprime'), $club, $base['database'], $base['username'], $base['hostname']) . "\n";
+                    return;
                 default:
                     $this->echec_commande($this->lang->line('plateforme_cli_club_usage'));
                     return;
@@ -262,7 +323,9 @@ class Plateforme extends CI_Controller {
             if ($action !== '') {
                 $this->acces->journaliser('cli', 'club_' . $action, 'refusee', $club);
             }
-            $this->echec_commande(sprintf($this->lang->line($action === 'ajouter' ? 'plateforme_cli_ajout_refus' : 'plateforme_cli_club_refus'),
+            $refus = array('ajouter' => 'plateforme_cli_ajout_refus', 'retirer' => 'plateforme_retrait_refus',
+                'reinitialiser' => 'plateforme_reinitialisation_refus');
+            $this->echec_commande(sprintf($this->lang->line(isset($refus[$action]) ? $refus[$action] : 'plateforme_cli_club_refus'),
                 $e->getMessage()));
             return;
         }
@@ -321,7 +384,6 @@ class Plateforme extends CI_Controller {
      * passe ne s'affichent pas et ne passent jamais sur la ligne de commande.
      */
     private function saisie_ajout() {
-        $terminal = stream_isatty(STDIN);
         $d = array(
             'adresse_principale' => $this->lire_ligne('plateforme_cli_ajout_adresse'),
             'adresses_secondaires' => preg_split('/[\s,]+/', $this->lire_ligne('plateforme_cli_ajout_secondaires'), -1, PREG_SPLIT_NO_EMPTY),
@@ -334,16 +396,24 @@ class Plateforme extends CI_Controller {
                 'password' => $this->lire_secret('plateforme_cli_ajout_mdp_base'),
             ),
         );
+        $d['administrateur'] = $this->saisie_administrateur();
+        return $d;
+    }
+
+    /**
+     * Premier administrateur d'un club ajouté ou réinitialisé : identifiant,
+     * email, mot de passe sans écho, confirmé au terminal.
+     */
+    private function saisie_administrateur() {
         $a = array(
             'identifiant' => $this->lire_ligne('plateforme_cli_ajout_admin'),
             'email' => $this->lire_ligne('plateforme_cli_ajout_admin_email'),
             'mot_de_passe' => $this->lire_secret('plateforme_cli_ajout_admin_mdp'),
         );
-        if ($terminal && $a['mot_de_passe'] !== $this->lire_secret('plateforme_cli_mdp_confirmation')) {
+        if (stream_isatty(STDIN) && $a['mot_de_passe'] !== $this->lire_secret('plateforme_cli_mdp_confirmation')) {
             $this->echec_commande($this->lang->line('plateforme_cli_ajout_mdp_differents'));
         }
-        $d['administrateur'] = $a;
-        return $d;
+        return $a;
     }
 
     /**
@@ -544,18 +614,159 @@ class Plateforme extends CI_Controller {
             array('entrees' => $this->acces->journal(self::JOURNAL_LIGNES), 'nombre' => self::JOURNAL_LIGNES));
     }
 
+    /**
+     * Action : prépare le retrait d'un club, qui le désactive et produit son
+     * archive de remise.
+     */
+    public function preparer_retrait($club = '') {
+        $this->exiger_web();
+        $this->exiger_action();
+        set_time_limit(0);
+        ignore_user_abort(true);
+        try {
+            $r = $this->retrait_club()->preparer($club, $this->version_code());
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser($this->ip(), 'club_retirer', 'refusee', $club);
+            $this->afficher_fiche($club, array('danger', sprintf($this->lang->line('plateforme_retrait_refus'), $e->getMessage())));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'club_retirer', 'archive ' . $r['archive'], $club);
+        $this->afficher_fiche($club, array('success',
+            sprintf($this->lang->line('plateforme_retrait_prepare_web'), $club, $r['archive'], Retrait_club::taille_lisible($r['taille']))));
+    }
+
+    /**
+     * Action : supprime un club retiré, sur saisie de son identifiant.
+     */
+    public function supprimer_club($club = '') {
+        $this->exiger_web();
+        $this->exiger_action();
+        try {
+            $base = $this->retrait_club()->supprimer($club, trim((string) $this->input->post('confirmation')));
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser($this->ip(), 'club_supprimer', 'refusee', $club);
+            $this->afficher_fiche($club, array('danger', sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage())));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'club_supprimer', 'reussie', $club);
+        $this->afficher_accueil(array('success', sprintf($this->lang->line('plateforme_club_supprime'),
+            $club, $base['database'], $base['username'], $base['hostname'])));
+    }
+
+    /**
+     * Action : remet la base du club à neuf, avec un nouveau premier
+     * administrateur, sur saisie de l'identifiant du club.
+     */
+    public function reinitialiser_club($club = '') {
+        $this->exiger_web();
+        $this->exiger_action();
+        $a = array(
+            'identifiant' => trim((string) $this->input->post('admin_identifiant')),
+            'email' => trim((string) $this->input->post('admin_email')),
+            'mot_de_passe' => (string) $this->input->post('admin_mot_de_passe'),
+        );
+        $confirmation = trim((string) $this->input->post('confirmation'));
+        $erreurs = array();
+        if ($a['mot_de_passe'] !== (string) $this->input->post('admin_confirmation')) {
+            $erreurs[] = $this->lang->line('plateforme_cli_ajout_mdp_differents');
+        }
+        $reinitialisation = $this->reinitialisation_club();
+        $erreurs = array_merge($erreurs, $reinitialisation->erreurs($club, $confirmation, $a));
+        if (!$erreurs) {
+            set_time_limit(300);
+            try {
+                $base = $reinitialisation->reinitialiser($club, $confirmation, $a);
+            } catch (RuntimeException $e) {
+                $erreurs[] = $e->getMessage();
+            }
+        }
+        if ($erreurs) {
+            $this->acces->journaliser($this->ip(), 'club_reinitialiser', 'refusee', $club);
+            $this->afficher_fiche($club, array('danger', sprintf($this->lang->line('plateforme_reinitialisation_refus'),
+                implode(' ; ', $erreurs))), null,
+                array('admin_identifiant' => $a['identifiant'], 'admin_email' => $a['email']));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'club_reinitialiser', 'administrateur ' . $a['identifiant'], $club);
+        $this->afficher_fiche($club, array('success', sprintf($this->lang->line('plateforme_club_reinitialise'),
+            $club, $base['database'], $a['identifiant'])));
+    }
+
+    /**
+     * Téléchargement d'une archive de remise.
+     */
+    public function telecharger_remise($nom = '') {
+        $this->exiger_web();
+        $this->exiger_operateur();
+        try {
+            $chemin = $this->retrait_club()->chemin_archive($nom);
+        } catch (RuntimeException $e) {
+            $this->afficher_accueil(array('danger', $e->getMessage()));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'remise_telecharger', $nom);
+        $this->load->helper('gvv_paths');
+        $this->load->library('file_response');
+        if (!$this->file_response->send('remises', basename($chemin), array('inline' => false))) {
+            $this->afficher_accueil(array('danger', sprintf($this->lang->line('plateforme_cli_club_refus'), $nom)));
+            return;
+        }
+        exit;
+    }
+
+    /**
+     * Action : supprime une archive de remise, une fois remise au club.
+     */
+    public function supprimer_remise($nom = '') {
+        $this->exiger_web();
+        $this->exiger_action();
+        if ($this->input->post('remise_confirmee') !== '1') {
+            $this->afficher_accueil(array('warning', $this->lang->line('plateforme_remise_a_confirmer')));
+            return;
+        }
+        try {
+            $this->retrait_club()->supprimer_archive($nom);
+        } catch (RuntimeException $e) {
+            $this->acces->journaliser($this->ip(), 'remise_supprimer', 'refusee ' . $nom);
+            $this->afficher_accueil(array('danger', sprintf($this->lang->line('plateforme_cli_club_refus'), $e->getMessage())));
+            return;
+        }
+        $this->acces->journaliser($this->ip(), 'remise_supprimer', 'reussie ' . $nom);
+        $this->afficher_accueil(array('success', sprintf($this->lang->line('plateforme_remise_supprimee'), $nom)));
+    }
+
     /** Entrées du journal affichées par la console */
     const JOURNAL_LIGNES = 200;
 
     private function afficher_accueil($message) {
-        $this->afficher($this->lang->line('plateforme_titre'), 'plateforme/bs_accueil',
-            array('clubs' => $this->registre()->clubs(), 'message' => $message));
+        $this->config->load('migration', true);
+        $clubs = $this->registre()->clubs();
+        foreach ($clubs as &$c) {
+            $c['niveau_base'] = null;
+            $c['erreur_base'] = null;
+            if ($c['erreur'] === null) {
+                try {
+                    $c['niveau_base'] = Base_club::niveau_migration($this->registre()->lire($c['club'])['base']);
+                } catch (RuntimeException $e) {
+                    $c['erreur_base'] = $e->getMessage();
+                }
+            }
+        }
+        unset($c);
+        $this->afficher($this->lang->line('plateforme_titre'), 'plateforme/bs_accueil', array(
+            'clubs' => $clubs,
+            'niveau_code' => (int) $this->config->item('migration_version', 'migration'),
+            'remises' => $this->retrait_club()->archives(),
+            'message' => $message,
+        ));
     }
 
     /**
      * @param array|null $saisie adresses saisies refusées, à représenter
+     * @param array $saisie_reinitialisation administrateur saisi pour une
+     *        réinitialisation refusée, sans mot de passe
      */
-    private function afficher_fiche($club, $message, $saisie = null) {
+    private function afficher_fiche($club, $message, $saisie = null, array $saisie_reinitialisation = array()) {
         try {
             $declaration = $this->registre()->lire($club);
         } catch (RuntimeException $e) {
@@ -567,7 +778,9 @@ class Plateforme extends CI_Controller {
                 'adresses_secondaires' => implode(' ', array_slice($declaration['adresses'], 1)));
         }
         $this->afficher(sprintf($this->lang->line('plateforme_fiche_titre'), $club), 'plateforme/bs_fiche',
-            array('club' => $club, 'declaration' => $declaration, 'message' => $message, 'saisie' => $saisie));
+            array('club' => $club, 'declaration' => $declaration, 'message' => $message, 'saisie' => $saisie,
+                'saisie_reinitialisation' => $saisie_reinitialisation,
+                'remises' => $this->retrait_club()->archives($club)));
     }
 
     private function afficher_informations($message) {
@@ -615,10 +828,25 @@ class Plateforme extends CI_Controller {
         }
     }
 
+    private function retrait_club() {
+        $this->config->load('migration', true);
+        return new Retrait_club(Contexte_club::actuel()->data_root(),
+            $this->config->item('migration_version', 'migration'));
+    }
+
     private function ajout_club() {
         $this->config->load('migration', true);
         $this->config->load('dx_auth', true);
         return new Ajout_club(Contexte_club::actuel()->data_root(),
+            Gvv_storage::racine_code() . '/install/gvv_init.sql',
+            $this->config->item('migration_version', 'migration'),
+            (string) $this->config->item('DX_salt', 'dx_auth'));
+    }
+
+    private function reinitialisation_club() {
+        $this->config->load('migration', true);
+        $this->config->load('dx_auth', true);
+        return new Reinitialisation_club(Contexte_club::actuel()->data_root(),
             Gvv_storage::racine_code() . '/install/gvv_init.sql',
             $this->config->item('migration_version', 'migration'),
             (string) $this->config->item('DX_salt', 'dx_auth'));

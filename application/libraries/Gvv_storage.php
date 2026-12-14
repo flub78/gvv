@@ -54,7 +54,14 @@ class Gvv_storage {
     );
 
     /** Types de fichiers du contexte plateforme */
-    const TYPES_PLATEFORME = array('logs', 'tmp');
+    const TYPES_PLATEFORME = array('logs', 'tmp', 'remises');
+
+    /**
+     * Types qui n'existent que dans le contexte plateforme : archives de
+     * remise des clubs retirés (Retrait_club). Ni emplacement historique, ni
+     * place dans le répertoire d'un club.
+     */
+    const TYPES_PLATEFORME_SEULS = array('remises');
 
     /** Pointeur lu ou imposé ; false = pas encore lu */
     private static $pointeur = false;
@@ -152,6 +159,7 @@ class Gvv_storage {
      */
     public static function historique($type) {
         self::valider_type($type);
+        self::refuser_hors_plateforme($type);
         return $type === 'tmp' ? self::$historique['uploads'] . '/restore' : self::$historique[$type];
     }
 
@@ -164,6 +172,9 @@ class Gvv_storage {
     public static function racine($type) {
         self::valider_type($type);
         $pointeur = self::pointeur();
+        if (($pointeur === null || empty($pointeur['plateforme'])) && in_array($type, self::TYPES_PLATEFORME_SEULS, true)) {
+            self::refuser_hors_plateforme($type);
+        }
         if ($pointeur === null) {
             if ($type === 'tmp') {
                 // Les fichiers temporaires restent là où ils étaient avant le
@@ -222,6 +233,11 @@ class Gvv_storage {
         if ($reference === '' || strpos($reference, "\0") !== false) {
             throw new InvalidArgumentException('Gvv_storage: référence vide ou invalide');
         }
+        if (in_array($type, self::TYPES_PLATEFORME_SEULS, true)) {
+            // Aucune forme historique : la référence est relative à la racine du type
+            self::valider_relatif($reference);
+            return $reference;
+        }
         $historique = self::$historique[$type] . '/';
 
         if ($reference[0] === '/') {
@@ -276,8 +292,14 @@ class Gvv_storage {
     }
 
     private static function valider_type($type) {
-        if (!is_string($type) || !isset(self::$historique[$type])) {
+        if (!is_string($type) || (!isset(self::$historique[$type]) && !in_array($type, self::TYPES_PLATEFORME_SEULS, true))) {
             throw new InvalidArgumentException('Gvv_storage: type de fichier inconnu');
+        }
+    }
+
+    private static function refuser_hors_plateforme($type) {
+        if (in_array($type, self::TYPES_PLATEFORME_SEULS, true)) {
+            throw new LogicException("Gvv_storage: les fichiers « $type » n'existent que dans le contexte plateforme");
         }
     }
 

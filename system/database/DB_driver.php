@@ -359,6 +359,15 @@ class CI_DB_driver {
 			return TRUE;
 		}
 
+		// PHP 8 : une requête sans jeu de résultats que is_write_type() ne
+		// reconnaît pas (RENAME, START TRANSACTION, COMMIT, requête précédée
+		// d'un commentaire « # »...) renvoie TRUE ; construire un objet
+		// résultat dessus lève une TypeError dans mysqli_num_rows().
+		if ($this->result_id === TRUE)
+		{
+			return TRUE;
+		}
+
 		// Return TRUE if we don't need to create a result object
 		// Currently only the Oracle driver uses this when stored
 		// procedures are used

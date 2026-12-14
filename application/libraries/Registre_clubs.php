@@ -170,6 +170,45 @@ class Registre_clubs {
         });
     }
 
+    /**
+     * Retire la déclaration d'un club désactivé, puis exécute la suppression
+     * de ses fichiers, le verrou étant tenu. L'index est réécrit sans le club
+     * avant toute suppression : s'il ne peut pas l'être, la déclaration est
+     * remise en place et rien n'est supprimé.
+     *
+     * @param callable $supprimer suppression du répertoire du club, appelée
+     *        une fois le club retiré de l'index
+     * @return array déclaration retirée
+     * @throws RuntimeException club non déclaré ou encore actif, index
+     *         impossible à écrire (rien n'a changé), ou échec de $supprimer
+     *         (le club n'est plus déclaré)
+     */
+    public function retirer($club, callable $supprimer) {
+        return $this->sous_verrou(function () use ($club, $supprimer) {
+            $d = $this->lire_brut($club);
+            if (!isset($d['statut']) || $d['statut'] !== 'desactive') {
+                throw new RuntimeException("le club $club doit être désactivé avant d'être retiré");
+            }
+            $fichier = Plateforme_clubs::fichier_declaration($this->data_root, $club);
+            $mise_de_cote = $fichier . '.retrait';
+            if (!@rename($fichier, $mise_de_cote)) {
+                throw new RuntimeException("impossible de retirer la déclaration $fichier");
+            }
+            try {
+                $r = Plateforme_clubs::construire_index($this->data_root);
+                if ($r['erreurs']) {
+                    throw new RuntimeException(implode(' ; ', $r['erreurs']));
+                }
+                Plateforme_clubs::ecrire_index($this->data_root, $r['index']);
+            } catch (RuntimeException $e) {
+                @rename($mise_de_cote, $fichier);
+                throw $e;
+            }
+            $supprimer();
+            return $d;
+        });
+    }
+
     private function changer_statut($club, $statut) {
         return $this->sous_verrou(function () use ($club, $statut) {
             $d = $this->lire_brut($club);

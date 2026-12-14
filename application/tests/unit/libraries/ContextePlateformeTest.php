@@ -206,13 +206,13 @@ class ContextePlateformeTest extends TestCase
     }
 
     /**
-     * Scénario: La plateforme n'écrit que ses journaux et ses fichiers temporaires, hors des clubs
+     * Scénario: La plateforme n'écrit que ses journaux, ses fichiers temporaires et ses archives de remise, hors des clubs
      *   Étant donné la console de la plateforme
-     *   Quand elle écrit un journal ou un fichier temporaire
+     *   Quand elle écrit un journal, un fichier temporaire ou l'archive de remise d'un club retiré
      *   Alors il est rangé dans le répertoire de la plateforme, dans aucun club
      *   Et elle ne peut atteindre aucun autre type de fichiers, comme les pièces jointes des clubs
      */
-    public function testPlatformStorage_OnlyLogsAndTemporaryFiles()
+    public function testPlatformStorage_OnlyLogsTemporaryFilesAndHandoverArchives()
     {
         $paths = $this->installation();
         Gvv_storage::configurer($paths);
@@ -220,6 +220,11 @@ class ContextePlateformeTest extends TestCase
 
         $this->assertSame($this->racine . '/plateforme/logs/', Gvv_storage::chemin('logs'));
         $this->assertSame($this->racine . '/plateforme/tmp/x', Gvv_storage::chemin('tmp', 'x'));
+        $archive = Gvv_storage::chemin('remises', 'alpha_remise_20261213_101500.tar.gz');
+        $this->assertSame($this->racine . '/plateforme/remises/alpha_remise_20261213_101500.tar.gz', $archive);
+        file_put_contents($archive, 'archive');
+        $this->assertSame(realpath($archive), Gvv_storage::resoudre('remises', 'alpha_remise_20261213_101500.tar.gz'));
+        $this->assertNull(gvv_file_path('remises', '../plateforme.php'));
         foreach (array('uploads', 'backups', 'config', 'public', 'storage') as $type) {
             try {
                 Gvv_storage::racine($type);
@@ -228,5 +233,27 @@ class ContextePlateformeTest extends TestCase
                 $this->assertStringContainsString($type, $e->getMessage());
             }
         }
+    }
+
+    /**
+     * Scénario: Un club n'atteint pas les archives de remise des clubs retirés
+     *   Étant donné un club hébergé et la plateforme qui garde les archives de remise des clubs retirés
+     *   Quand le club demande un fichier de ces archives
+     *   Alors la demande est refusée
+     *   Et les types de fichiers d'un club ne comprennent pas ces archives
+     */
+    public function testClubStorage_NoHandoverArchives()
+    {
+        $paths = $this->installation();
+        Gvv_storage::configurer($paths);
+        Contexte_club::installer(Resolveur_club::resoudre_requete('alpha.example.org', '/', $paths)['contexte']);
+
+        try {
+            Gvv_storage::racine('remises');
+            $this->fail('archives de remise atteintes depuis un club');
+        } catch (LogicException $e) {
+            $this->assertStringContainsString('remises', $e->getMessage());
+        }
+        $this->assertNotContains('remises', Gvv_storage::types());
     }
 }

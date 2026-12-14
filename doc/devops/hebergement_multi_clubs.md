@@ -27,9 +27,15 @@ Commandes :
   club <id> adresses <principale> [<secondaire> …]
                                            remplace les adresses d'un club
   club <id> admin <identifiant>            accès administrateur pour investiguer
+  club <id> reinitialiser                  remet la base du club à neuf (confirmation demandée)
+  club <id> retirer                        désactive le club, produit son archive de remise
+  club <id> supprimer                      supprime le club retiré (confirmation demandée)
+  remises                                  archives de remise des clubs retirés
+  remise <archive> supprimer               supprime une archive remise au club
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
   info                                     installation, données et état de la plateforme
+  help [<commande>]                        aide détaillée d'une commande
 ```
 
 `bin/gvvctl info` est le point de départ : il résume l'installation (répertoire du code, version, PHP, racine des données) et l'état de la plateforme (console, mot de passe, clubs, index des adresses). Chaque problème y est marqué `[!]` avec la commande qui le corrige ; la commande sort alors en erreur, ce qui permet de l'utiliser comme vérification dans un script.
@@ -48,11 +54,63 @@ La console, à son adresse propre (`adresse_console` de `plateforme/plateforme.p
 | Fiche d'un club : déclaration sans secret, désactivation ou réactivation, changement des adresses | `club <id>`, `club <id> desactiver`, `activer`, `adresses` |
 | Ajouter un club : formulaire, refus détaillé sans rien créer | `club <id> ajouter` |
 | Informations : code, données, plateforme ; régénération de l'index des adresses | `info`, `index` |
+| Fiche d'un club, « Réinitialisation de la base » : base remise à neuf, nouveau premier administrateur | `club <id> reinitialiser` |
+| Fiche d'un club, « Retrait du club » : préparation du retrait, suppression ; accueil : archives de remise (téléchargement, suppression) | `club <id> retirer`, `club <id> supprimer`, `remises`, `remise <archive> supprimer` |
 | Journal : les 200 dernières entrées de `plateforme/logs/console.log`, à l'heure locale | — |
 
 Deux opérations restent réservées au serveur, pour qu'une session de console volée ne suffise pas à les obtenir : la définition du mot de passe de l'opérateur (`gvvctl mot-de-passe`) et l'accès administrateur à un club (`gvvctl club <id> admin`, §7). La fiche d'un club rappelle cette commande.
 
 Le serveur web écrit les déclarations et l'index qu'il modifie : ils lui appartiennent ensuite, en lecture pour le groupe. `gvvctl` peut toujours les remplacer, puisque le registre écrit par renommage dans des répertoires accessibles au groupe.
+
+
+### Mettre en place la console
+
+1. **Réglages** : copier `application/config/plateforme.example.php` en
+   `plateforme/plateforme.php` (droits `0640`, groupe du serveur web) et y
+   indiquer `adresse_console`, une adresse qui n'est celle d'aucun club. Sans
+   ce fichier, l'installation n'a pas de console.
+2. **Adresse** : l'ajouter au site web des clubs, comme l'adresse d'un club
+   (alias du domaine sous Hestia, `ServerAlias` du vhost Apache, `server_name`
+   pour nginx), au DNS, et lui obtenir un certificat (Let's Encrypt sous
+   Hestia, certbot ailleurs). Un certificat commun à plusieurs alias ne se
+   renouvelle pas si le DNS de l'un d'eux est faux.
+3. **Mot de passe** : `bin/gvvctl mot-de-passe`, sur le serveur.
+4. **Vérification** : `bin/gvvctl info` ne signale plus rien pour la console.
+
+**Restriction facultative par le serveur web.** Le mot de passe de
+l'opérateur suffit. Le serveur web peut ajouter une seconde barrière,
+indépendante de PHP : une liste d'adresses IP autorisées ou une
+authentification basique. L'adresse de la console a alors son propre site,
+qui sert le même code, et n'est plus un alias du site des clubs.
+
+Apache :
+
+```apache
+<VirtualHost *:443>
+    ServerName console.monhebergement.fr
+    DocumentRoot /var/www/gvv
+    # Même configuration PHP et SSL que le site des clubs
+    <Directory /var/www/gvv>
+        AllowOverride All
+        Require ip 203.0.113.10
+        # ou : AuthType Basic, AuthName, AuthUserFile, Require valid-user
+    </Directory>
+</VirtualHost>
+```
+
+nginx (et Hestia, par un modèle nginx personnalisé appliqué à un domaine web
+distinct dont la racine est le code de GVV) :
+
+```nginx
+server {
+    server_name console.monhebergement.fr;
+    root /var/www/gvv;
+    # Même configuration PHP et SSL que le site des clubs
+    allow 203.0.113.10;
+    deny all;
+    # ou : auth_basic "Console"; auth_basic_user_file /etc/nginx/console.htpasswd;
+}
+```
 
 ---
 
@@ -134,6 +192,30 @@ bin/gvvctl club monclub adresses https://gestion.monclub.fr/ www.monclub.fr
 Un club désactivé garde ses adresses, qui répondent 503, sans donnée. Il reste accessible en ligne de commande, pour faire une dernière sauvegarde. Une adresse déjà prise par un autre club, ou celle de la console, est refusée sans rien écrire. Pour une adresse principale donnée comme simple nom d'hôte, le protocole actuel est gardé. Chaque changement est inscrit dans `plateforme/logs/console.log`.
 
 Le serveur web peut voir le changement avec un léger retard, le temps que son cache PHP relise le fichier (2 secondes par défaut).
+
+## 4 bis. Réinitialiser la base d'un club
+
+Remet la base d'un club dans l'état d'un club qui vient d'être ajouté : pour un club de recette, ou une base qu'une restauration a laissée inutilisable. Depuis la fiche du club dans la console, ou :
+
+```bash
+bin/gvvctl club monclub reinitialiser
+```
+
+La commande demande de ressaisir l'identifiant du club, puis l'identifiant, l'email et le mot de passe du nouveau premier administrateur. La base est vidée, le schéma initial chargé (refusé s'il n'est pas au niveau du code), puis l'administrateur créé : c'est le seul compte. **Aucune sauvegarde n'est faite** : faites-en une avant si les données comptent. L'adresse, le statut, la configuration, les clés et les fichiers du club ne changent pas ; les membres connectés sont déconnectés. En cas d'échec, la base est vide ou incomplète : relancez la commande. Chaque réinitialisation est inscrite dans `plateforme/logs/console.log`.
+
+## 4 ter. Retirer un club
+
+Le retrait se fait en deux temps, depuis la fiche du club dans la console ou en ligne de commande.
+
+1. **Préparer** : `bin/gvvctl club monclub retirer`. Le club est désactivé, puis son archive de remise est écrite dans `/var/lib/gvv/plateforme/remises/monclub_remise_<date>.tar.gz` : dump de la base, `config/` avec les clés de données, `uploads/`, `backups/`, `storage/`, `public/`, un `manifeste.json` et un `LISEZMOI.txt` (versions, réinstallation, déchiffrement). Rien n'est supprimé ; si la préparation échoue, le club reste désactivé et peut être réactivé. Pour un club qui a beaucoup de fichiers, l'archive prend plusieurs minutes.
+2. **Remettre l'archive au club** : téléchargement depuis la console, ou copie depuis le serveur. Elle contient toutes ses données en clair, clés comprises.
+3. **Supprimer le club** : `bin/gvvctl club monclub supprimer`, qui demande de ressaisir l'identifiant. Refusé si le club est actif, s'il n'a pas d'archive de remise, ou si des fichiers ne peuvent pas être supprimés par l'utilisateur qui lance la commande (les répertoires en cause sont nommés) : lancez alors la suppression depuis la console, ou corrigez les droits. Le club disparaît de l'index, puis son répertoire est supprimé.
+4. **Supprimer la base et son utilisateur** indiqués par la commande, avec les outils du serveur (panneau Hestia, ou `DROP DATABASE` et `DROP USER`).
+5. **Supprimer l'archive de remise** une fois que le club l'a reçue : `bin/gvvctl remise monclub_remise_<date>.tar.gz supprimer`, ou depuis l'accueil de la console, en cochant « Remise au club ».
+
+Les sauvegardes hors site du club ne sont pas encore dans l'archive : elles s'y ajouteront avec les sauvegardes par club.
+
+Chaque étape est inscrite dans `plateforme/logs/console.log`.
 
 ## 5. Ligne de commande et tâches planifiées
 
