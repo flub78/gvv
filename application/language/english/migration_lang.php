@@ -13,6 +13,17 @@ $lang['migration_program_level'] = 'Program level';
 $lang['migration_base_level'] = 'Database level';
 $lang['migration_target_level'] = 'Target level';
 $lang['migration_uptodate'] = 'The database is up to date.';
+$lang['migration_doublons_title'] = "Duplicate email addresses";
+$lang['migration_doublons_explain'] = "%d email address(es) are shared by several member records. Migrating to level %d requires one address per record: choose for each one the record that keeps it. It will be cleared from the other records, which you can complete later.";
+$lang['migration_doublons_garde'] = "Keeps the address";
+$lang['migration_doublons_membre'] = "Member";
+$lang['migration_doublons_identifiant'] = "Login";
+$lang['migration_doublons_actif'] = "Active";
+$lang['migration_doublons_oui'] = "yes";
+$lang['migration_doublons_non'] = "no";
+$lang['migration_doublons_appliquer'] = "Apply these choices";
+$lang['migration_doublons_annuler'] = "Cancel";
+$lang['migration_doublons_corriges'] = "Duplicate addresses fixed: address cleared from %d record(s). You can now run the migration.";
 
 // Error messages required by system/libraries/Migration.php. This file fully
 // replaces (does not merge with) the system file of the same name: any key

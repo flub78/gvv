@@ -909,5 +909,7 @@ $lang['gvv_menu_carnets_route']   = "Carnets de route";
 
 $lang['gvv_csrf_error_title'] = "Requête refusée";
 $lang['gvv_csrf_error_text']  = "La page a expiré ou la demande n'a pas pu être vérifiée. Revenez à la page précédente, rechargez-la, puis recommencez.";
+$lang['gvv_base_a_migrer_title'] = "Base du club en cours de mise à jour";
+$lang['gvv_base_a_migrer_text'] = "La base du club doit être migrée par un administrateur avant de pouvoir être utilisée. Réessayez plus tard.";
 $lang['gvv_post_required_title'] = "Action refusée";
 $lang['gvv_post_required_text']  = "Cette action ne peut être lancée que depuis un bouton de GVV. Aucune donnée n'a été modifiée. Revenez à la page précédente et utilisez le bouton prévu.";

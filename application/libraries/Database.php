@@ -413,13 +413,95 @@ class Database {
 		return $dirname . $zipname;
 	}
 
-	/*
-	 * Drop all the GVV tables
-	*/
+	/**
+	 * Supprime toutes les tables et vues de la base du club, pas seulement
+	 * celles de $gvv_tables : une table plus récente laissée en place
+	 * entrerait en conflit avec la migration qui la crée après la
+	 * restauration d'une ancienne sauvegarde. La base est dédiée au club.
+	 */
 	public function drop_all() {
-		foreach ($this->gvv_tables as $table) {
-			$this->CI->dbforge->drop_table($table);
+		$db = $this->CI->db;
+		$fk = $db->query('SELECT @@FOREIGN_KEY_CHECKS AS fk')->row()->fk;
+		$db->query('SET FOREIGN_KEY_CHECKS = 0');
+		$objets = $db->query('SHOW FULL TABLES')->result_array();
+		foreach ($objets as $objet) {
+			$valeurs = array_values($objet);
+			$genre = ($valeurs[1] === 'VIEW') ? 'VIEW' : 'TABLE';
+			$db->query("DROP $genre IF EXISTS "
+				. $db->_escape_identifiers($valeurs[0]));
 		}
+		$db->query('SET FOREIGN_KEY_CHECKS = ' . (int) $fk);
+	}
+
+	/**
+	 * Tables qu'une migration crée depuis un fichier SQL et que les
+	 * sauvegardes à l'ancien format (liste figée de tables, avant mai 2025)
+	 * n'exportaient pas : niveau de la migration, fichier qui les crée,
+	 * données perdues ou non avec l'ancienne sauvegarde.
+	 */
+	protected $tables_non_sauvegardees = array(
+		array('niveau' => 18, 'fichier' => 'formation.sql',
+			'tables' => array('formation_chapitres', 'formation_item',
+				'formation_progres'),
+			'donnees_perdues' => FALSE),
+		array('niveau' => 20, 'fichier' => 'calendar.sql',
+			'tables' => array('calendar'),
+			'donnees_perdues' => TRUE),
+	);
+
+	/**
+	 * Après la restauration d'une sauvegarde, recrée vides les tables que
+	 * son niveau de schéma suppose mais que l'ancien format de sauvegarde
+	 * n'exportait pas, pour que les migrations suivantes puissent passer.
+	 *
+	 * @return string[] tables recréées dont les données ont été perdues
+	 */
+	public function recreer_tables_non_sauvegardees() {
+		$db = $this->CI->db;
+		if (!$this->table_presente('migrations')) {
+			return array();
+		}
+		$niveau = (int) $db->query('SELECT MAX(version) AS v FROM migrations')
+			->row()->v;
+		$perdues = array();
+		foreach ($this->tables_non_sauvegardees as $groupe) {
+			if ($niveau < $groupe['niveau']) {
+				continue;
+			}
+			$manquantes = array();
+			foreach ($groupe['tables'] as $table) {
+				if (!$this->table_presente($table)) {
+					$manquantes[] = $table;
+				}
+			}
+			if (empty($manquantes)) {
+				continue;
+			}
+			// Les fichiers créent toutes leurs tables : à rejouer seulement
+			// quand toutes manquent (CREATE TABLE sans IF NOT EXISTS).
+			if (count($manquantes) !== count($groupe['tables'])) {
+				throw new Exception('Tables partiellement présentes : '
+					. implode(', ', $manquantes) . ' manquent.');
+			}
+			$this->sqlfile(APPPATH . 'migrations/' . $groupe['fichier']);
+			gvv_info('Restauration : tables recréées vides (non sauvegardées'
+				. ' par l\'ancien format) : ' . implode(', ', $manquantes));
+			if ($groupe['donnees_perdues']) {
+				$perdues = array_merge($perdues, $manquantes);
+			}
+		}
+		return $perdues;
+	}
+
+	/**
+	 * La table existe-t-elle ? Interroge la base à chaque appel :
+	 * table_exists() garde en cache la liste lue plus tôt dans la requête,
+	 * fausse après une suppression ou un import.
+	 */
+	private function table_presente($table) {
+		$db = $this->CI->db;
+		return $db->query('SHOW TABLES LIKE '
+			. $db->escape($db->escape_like_str($table)))->num_rows() > 0;
 	}
 
 	public function sql($sql, $return_result = false) {
