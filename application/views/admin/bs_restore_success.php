@@ -39,6 +39,26 @@ if (isset($restore_type) && $restore_type === 'media') {
     echo '<i class="fas fa-check-circle"></i> ';
     echo $this->lang->line("gvv_admin_db_success") . " " . $file_name;
     echo '</div>';
+    if (!empty($tables_perdues)) {
+        echo '<div class="alert alert-warning alert-dismissible fade show">';
+        echo '<i class="fas fa-exclamation-triangle"></i> ';
+        echo sprintf($this->lang->line("gvv_admin_restore_tables_perdues"),
+            html_escape(implode(', ', $tables_perdues)));
+        echo '<button type="button" class="btn-close"'
+            . ' data-bs-dismiss="alert" aria-label="Close"></button>';
+        echo '</div>';
+    }
+    if (isset($niveau_base, $niveau_programme)
+        && $niveau_base < $niveau_programme) {
+        echo '<div class="alert alert-info">';
+        echo '<i class="fas fa-info-circle"></i> ';
+        echo sprintf($this->lang->line("gvv_admin_restore_migration_requise"),
+            $niveau_base, $niveau_programme);
+        echo ' <a href="' . controller_url('migration') . '"'
+            . ' class="btn btn-sm btn-primary ms-2">'
+            . $this->lang->line("gvv_admin_restore_migrer") . '</a>';
+        echo '</div>';
+    }
 }
 
 echo '<div class="mt-3">';

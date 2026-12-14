@@ -495,8 +495,48 @@ class DX_Auth {
             $section = $this->ci->session->userdata('section');
             $section_id = ((int) $section > 0) ? (int) $section : NULL;
         }
+        if (!$this->roles_par_section_disponibles()) {
+            return $this->_roles_avant_roles_par_section();
+        }
         $this->ci->load->library('Gvv_Authorization');
         return array_column($this->ci->gvv_authorization->get_user_roles($this->get_user_id(), $section_id), 'role_name');
+    }
+
+    /** @var bool|null mémo de roles_par_section_disponibles() */
+    private $_roles_par_section_disponibles = NULL;
+
+    /**
+     * La base a-t-elle les rôles par section ? Non pour une base antérieure
+     * à la migration 42, par exemple une ancienne sauvegarde restaurée et pas
+     * encore migrée.
+     */
+    function roles_par_section_disponibles() {
+        if ($this->_roles_par_section_disponibles === NULL) {
+            $this->_roles_par_section_disponibles = $this->ci->db
+                ->query("SHOW TABLES LIKE 'user\\_roles\\_per\\_section'")
+                ->num_rows() > 0;
+        }
+        return $this->_roles_par_section_disponibles;
+    }
+
+    /**
+     * Rôles d'une base antérieure aux rôles par section, d'après l'ancien
+     * rôle DX_Auth de l'utilisateur : « admin », le plus élevé, vaut
+     * club-admin ; tout autre rôle, user. Lu dans la base à chaque requête,
+     * pas dans la session, ouverte peut-être sur une autre base.
+     *
+     * @return string[] noms des rôles
+     */
+    private function _roles_avant_roles_par_section() {
+        $query = $this->ci->db->query(
+            'SELECT r.name FROM users u JOIN roles r ON r.id = u.role_id'
+            . ' WHERE u.id = ?', array((int) $this->get_user_id()));
+        $row = $query ? $query->row() : NULL;
+        if (!$row) {
+            return array();
+        }
+        return ($row->name === 'admin')
+            ? array('club-admin', 'user') : array('user');
     }
 
     /**
