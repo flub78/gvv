@@ -125,12 +125,12 @@ Situation actuelle, gains de sécurité, arborescence cible, mécanisme, exemple
 * **Mot de passe.** Il se définit, se change et se réinitialise uniquement par `php index.php plateforme mot_de_passe`, exécutée sur le serveur. La console n'offre aucun écran de récupération : l'accès au serveur est la preuve d'identité.
 * **Essais répétés.** Les échecs sont comptés par adresse IP dans `plateforme/securite/`. Au-delà d'un seuil, les tentatives sont refusées pendant un délai croissant, et l'écran de connexion indique que l'accès est temporairement bloqué. Le décompte n'est pas en base, une restauration ne peut donc pas le remettre à zéro.
 * **Session.** Cookie au nom distinct de celui des clubs, sans attribut `Domain` (il n'est envoyé qu'à l'adresse de la console), avec `Secure`, `HttpOnly` et `SameSite=Strict`. Identifiant régénéré à la connexion. Expiration après inactivité et durée maximale. Un cookie posé par un club sur un domaine parent n'est jamais pris pour une session de console.
-* **Requêtes forgées.** Toute action qui modifie un état (ajout, retrait, migration, changement d'adresse) est faite en POST, avec un jeton lié à la session. Les actions irréversibles demandent en plus une confirmation explicite (EF20).
+* **Requêtes forgées.** Toute action qui modifie un état (ajout, réinitialisation, retrait, migration, changement d'adresse) est faite en POST, avec un jeton lié à la session. Les actions irréversibles demandent en plus une confirmation explicite (EF20).
 * **Journal.** Les connexions, les échecs et chaque action de l'opérateur (date, adresse IP, action, club concerné, résultat) sont écrits dans `plateforme/logs/`. La console les affiche.
 
 Limite : tous les clubs tournent sous le même utilisateur PHP (§1). Une exécution de code arbitraire dans un club permettrait de lire `plateforme.php`, donc l'empreinte du mot de passe. La barrière du serveur web, qui ne dépend pas de PHP, garde alors son effet sur l'accès à la console. Un second facteur (TOTP) n'apporterait rien contre ce scénario, puisque son secret serait dans le même fichier. Il est reporté à l'auto-inscription.
 
-## 8. Ajout et retrait d'un club
+## 8. Ajout, réinitialisation et retrait d'un club
 
 GVV ne crée ni ne supprime les bases de données. L'opérateur crée la base d'un club et son utilisateur avec les outils de son serveur : le panneau d'hébergement (Hestia, la référence), ou MySQL / MariaDB à la main. Il indique leurs accès à l'ajout du club. La plateforme ne détient ainsi aucun secret capable de créer ou de supprimer des bases, et le panneau reste maître de ce qui existe sur le serveur (quotas, sauvegardes, suppression).
 
@@ -151,16 +151,21 @@ GVV ne crée ni ne supprime les bases de données. L'opérateur crée la base d'
 * **Configuration et clés.** Le répertoire de configuration du club ne reçoit que ce qui lui est propre : son identité (sigle, nom) et ses clés, générées (§5). Le reste vient des fichiers communs, comme pour tout club hébergé : une copie complète des modèles figerait chaque club sur les valeurs du jour de sa création. La clé de sauvegarde est affichée une fois à l'opérateur (§10).
 * **Échec en cours d'ajout.** Ce qui a été créé est défait : tables chargées dans la base fournie, qui redevient vide, et répertoire du club. Rien n'est déclaré ; l'opérateur peut recommencer avec la même base.
 
-**Retrait d'un club (EF20, EF31).**
+**Réinitialisation de la base d'un club (EF48).** La base du club repart de l'état qu'elle avait juste après l'ajout, sans rien changer d'autre : la déclaration (statut, adresses, accès à la base), la configuration propre, les clés et les fichiers du club restent en place. L'opérateur confirme en ressaisissant l'identifiant du club et saisit le nouveau premier administrateur. La séquence est celle de l'ajout pour sa partie base : connexion avec les accès de la déclaration, base vidée, schéma initial chargé (refusé s'il n'est pas au niveau du code), comptes du schéma initial retirés, premier administrateur créé. Les sessions des membres, rangées en base, disparaissent avec elle.
 
-1. Désactivation : l'adresse ne répond plus.
-2. Dernière sauvegarde complète.
-3. Remise au club de ce qui lui permet de réinstaller une instance indépendante ailleurs, ou de reprendre ses données dans un autre système :
-   * le contenu de son dossier hors site, avec toutes les sauvegardes conservées ; chaque sauvegarde de la base contient sa configuration et ses clés de données (§5) ;
-   * sa clé de sauvegarde ;
-   * le niveau de version de GVV et de sa base, pour installer une version compatible ;
-   * une procédure de déchiffrement avec des outils standard (`openssl`) : déchiffrement des sauvegardes, puis des secrets chiffrés en base avec les clés de données.
-4. Sur confirmation explicite de l'opérateur : suppression des fichiers et du dossier hors site. GVV indique à l'opérateur la base et l'utilisateur à supprimer avec les outils de son serveur.
+Aucune sauvegarde n'est faite : l'opération sert surtout aux clubs de recette et aux bases qu'une restauration a laissées inutilisables, où il n'y a rien à garder. L'opérateur qui veut garder les données fait une sauvegarde avant. Les fichiers du club (documents, photos, pièces jointes) restent, sans les lignes de la base qui les décrivaient. Un échec après le vidage laisse une base vide ou incomplète, ce qui est annoncé ; relancer la réinitialisation la remet en état, puisqu'elle commence par vider la base.
+
+**Retrait d'un club (EF20, EF31).** En deux temps, depuis la console ou en ligne de commande.
+
+1. **Préparation.** Le club est désactivé : son adresse ne répond plus. Puis son archive de remise est produite dans `plateforme/remises/`, hors de la racine web, lisible du seul serveur et de ses administrateurs. Elle contient ce qui permet au club de réinstaller une instance indépendante ailleurs, ou de reprendre ses données dans un autre système :
+   * un dump complet de sa base, fait avec les accès de sa déclaration ;
+   * ses répertoires `config/` (dont ses clés de données), `uploads/`, `backups/` (ses sauvegardes conservées sur le serveur), `storage/` et `public/` ; ni ses journaux, ni ses fichiers temporaires, ni sa déclaration sur la plateforme ;
+   * un manifeste et une notice : version de GVV et niveau de sa base, pour installer une version compatible ; réinstallation ; déchiffrement des sauvegardes chiffrées avec `openssl`, et des secrets chiffrés en base avec PHP seul, hors de GVV. `openssl enc` ne connaît ni AES-GCM (secrets HelloAsso) ni sodium (jetons de l'agenda) : la notice donne pour chacun une commande `php -r` qui n'utilise que les extensions standard.
+
+   L'archive contient les données du club en clair. Les archives de remise sont un type de fichiers propre à la plateforme (`remises`), qu'aucun club n'atteint ; la console les envoie par le service commun d'envoi de fichiers. L'opérateur supprime une archive une fois remise, en le confirmant.
+2. **Suppression**, sur confirmation explicite de l'opérateur, qui ressaisit l'identifiant du club. Elle n'est possible que pour un club désactivé dont une archive de remise existe, et seulement si tous ses fichiers peuvent être supprimés par le serveur : sinon elle est refusée en nommant les répertoires en cause, sans rien toucher. La déclaration est retirée et l'index réécrit sous le verrou du registre, avant la suppression du répertoire : si l'index ne peut pas être écrit, rien n'est supprimé. Les archives de remise sont gardées. GVV indique à l'opérateur la base et l'utilisateur à supprimer avec les outils de son serveur.
+
+La remise des sauvegardes hors site et de la clé de sauvegarde du club s'ajoute à l'archive avec les sauvegardes par club (§10, lot 5 du plan) ; la suppression du dossier hors site, sur confirmation, aussi.
 
 ## 9. Migrations multi-clubs
 

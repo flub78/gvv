@@ -21,6 +21,11 @@ Commandes :
   club <id> adresses <principale> [<secondaire> …]
                                            remplace les adresses d'un club
   club <id> admin <identifiant>            accès administrateur pour investiguer
+  club <id> reinitialiser                  remet la base du club à neuf (confirmation demandée)
+  club <id> retirer                        désactive le club, produit son archive de remise
+  club <id> supprimer                      supprime le club retiré (confirmation demandée)
+  remises                                  archives de remise des clubs retirés
+  remise <archive> supprimer               supprime une archive remise au club
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
   info                                     installation, données et état de la plateforme
@@ -81,6 +86,30 @@ Usage : $PROG club <id> [action]
       que » permet de prendre la session d'un membre.
       Supprimez le compte créé après l'investigation.
 
+  $PROG club <id> reinitialiser
+      Efface toutes les données de la base du club et la remet dans l'état
+      d'un club qui vient d'être ajouté : schéma initial, puis premier
+      administrateur. Demande de ressaisir l'identifiant du club, puis
+      l'identifiant, l'email et le mot de passe de l'administrateur (sans
+      écho, confirmé). Aucune sauvegarde n'est faite. L'adresse, la
+      configuration, les clés et les fichiers du club ne changent pas.
+      En cas d'échec, la base est vide ou incomplète : relancez la commande.
+
+  $PROG club <id> retirer
+      Première étape du retrait : désactive le club, puis produit son
+      archive de remise dans <racine>/plateforme/remises/ : dump de la base,
+      config/ (clés de données comprises), uploads/, backups/, storage/,
+      public/, et un LISEZMOI.txt (versions, réinstallation, déchiffrement).
+      Rien n'est supprimé. L'archive contient les données en clair : à
+      remettre au club seulement.
+
+  $PROG club <id> supprimer
+      Seconde étape, une fois l'archive remise : demande de ressaisir
+      l'identifiant, puis retire le club de l'index et supprime son
+      répertoire. Refusé si le club est actif, sans archive de remise, ou
+      si des fichiers ne peuvent pas être supprimés (la liste est donnée).
+      Indique la base et l'utilisateur à supprimer avec les outils du serveur.
+
 Chaque modification régénère l'index des adresses.
 EOF
 }
@@ -92,6 +121,16 @@ Usage : $PROG clubs
 Liste les clubs déclarés : identifiant, statut, adresse principale et,
 entre parenthèses, adresses secondaires. Une déclaration invalide est
 signalée avec la cause de l'erreur.
+EOF
+}
+
+aide_remises() {
+    cat <<EOF
+Usage : $PROG remises
+        $PROG remise <archive> supprimer
+
+Liste les archives de remise des clubs retirés (club, taille, chemin), ou
+supprime l'une d'elles, désignée par son nom, une fois remise au club.
 EOF
 }
 
@@ -170,6 +209,7 @@ aide_commande() {
         '')            aide_courte ;;
         club)          aide_club ;;
         clubs)         aide_clubs ;;
+        remises|remise) aide_remises ;;
         mot-de-passe)  aide_mot_de_passe ;;
         index)         aide_index ;;
         info)          aide_info ;;
@@ -232,17 +272,25 @@ case "$commande" in
             admin)
                 [ $# -eq 3 ] || usage_erreur "usage : club <id> admin <identifiant>."
                 ;;
-            ''|ajouter|desactiver|activer)
+            ''|ajouter|desactiver|activer|reinitialiser|retirer|supprimer)
                 [ $# -le 2 ] || usage_erreur "trop d'arguments pour « club $1 $2 »."
                 ;;
             adresses)
                 [ $# -ge 3 ] || usage_erreur "adresse principale manquante."
                 ;;
             *)
-                usage_erreur "action inconnue : $2 (ajouter, desactiver, activer, adresses, admin)."
+                usage_erreur "action inconnue : $2 (ajouter, desactiver, activer, adresses, admin, reinitialiser, retirer, supprimer)."
                 ;;
         esac
         exec "$PHP" index.php plateforme club "$@"
+        ;;
+    remises)
+        [ $# -eq 0 ] || usage_erreur "« remises » ne prend pas d'argument."
+        exec "$PHP" index.php plateforme remises
+        ;;
+    remise)
+        [ $# -eq 2 ] && [ "$2" = supprimer ] || usage_erreur "usage : remise <archive> supprimer."
+        exec "$PHP" index.php plateforme remise "$1" supprimer
         ;;
     mot-de-passe)
         [ $# -eq 0 ] || usage_erreur "« mot-de-passe » ne prend pas d'argument."

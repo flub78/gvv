@@ -132,6 +132,26 @@ class Base_club {
     }
 
     /**
+     * Niveau de migration de la base d'un club en service.
+     *
+     * @return int 0 si la table des migrations est vide
+     * @throws RuntimeException base inaccessible ou illisible
+     */
+    public static function niveau_migration(array $base) {
+        $cnx = self::connecter_club($base);
+        try {
+            $res = $cnx->query('SELECT MAX(version) FROM migrations');
+            if ($res === false) {
+                throw new RuntimeException("niveau de la base illisible : {$cnx->error}");
+            }
+            $ligne = $res->fetch_row();
+            return $ligne ? (int) $ligne[0] : 0;
+        } finally {
+            $cnx->close();
+        }
+    }
+
+    /**
      * Première colonne du résultat d'une requête.
      *
      * @throws RuntimeException erreur SQL

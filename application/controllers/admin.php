@@ -744,7 +744,10 @@ class Admin extends MY_Controller {
                     // dans le répertoire des sauvegardes, puis vidage. La
                     // copie est supprimée si la restauration réussit.
                     $backup_existing = gvv_backup_path() . 'uploads_backup_' . date('Y_m_d_H_i_s');
-                    $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing);
+                    // Copie accessible au groupe du serveur web : l'opérateur
+                    // doit pouvoir la supprimer quand elle est conservée.
+                    $command_backup = "cp -r " . escapeshellarg(rtrim($uploads_path, '/')) . " " . escapeshellarg($backup_existing)
+                        . " && chmod -R g+rwX " . escapeshellarg($backup_existing);
                     exec($command_backup . ' 2>&1', $backup_output, $backup_return);
                     if ($backup_return !== 0) {
                         // Sans copie, on ne remplace rien : les fichiers en place restent intacts
