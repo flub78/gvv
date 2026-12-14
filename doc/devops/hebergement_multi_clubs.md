@@ -149,11 +149,31 @@ Droits : répertoires `2770` et fichiers `0640` ou `0660`, groupe du serveur web
      CREATE USER 'gvv_monclub'@'localhost' IDENTIFIED BY '<mot de passe>';
      GRANT ALL PRIVILEGES ON gvv_monclub.* TO 'gvv_monclub'@'localhost';
      ```
+   * avec phpMyAdmin, connecté avec un compte d'administration :
+     1. onglet Bases de données : créer la base, interclassement `utf8mb4_general_ci` ;
+
+        ![Création de la base du club dans phpMyAdmin](images/phpmyadmin_create_db.png)
+
+     2. dans la base créée, onglet Privilèges : « Ajouter un compte d'utilisateur » ;
+
+        ![Utilisateurs ayant accès à la base, lien d'ajout d'un compte](images/php_myadmin_privileges.png)
+
+     3. saisir le nom d'utilisateur et son mot de passe, et cocher « Donner tous les privilèges sur la base de données » du club, et seulement celle-là. Pour le nom d'hôte, `localhost` suffit quand la base est sur le même serveur que GVV ;
+
+        ![Création du compte de l'utilisateur de la base](images/phpmyadmin_user_create.png)
+
+     4. phpMyAdmin confirme la création et affiche les privilèges sur la base du club : tous, sauf `GRANT`.
+
+        ![Privilèges de l'utilisateur sur la base du club](images/phpmyadmin_user_privileges.png)
+
 2. **Adresse** : ajouter le nom d'hôte au serveur web (alias du domaine sous Hestia, `ServerAlias` du vhost, ou `server_name` pour nginx) et au DNS, puis recharger le serveur web.
 3. **Ajout**, une fois `plateforme/plateforme.php` créé :
    ```bash
    bin/gvvctl club monclub ajouter
    ```
+
+   ![Ajout du club cpta en ligne de commande](images/cli_create_tenant.png)
+
    La commande demande l'adresse principale, les adresses secondaires, le sigle et le nom du club, l'accès à sa base, puis l'identifiant, l'email et le mot de passe du premier administrateur ; les mots de passe ne s'affichent pas. Elle refuse, sans rien écrire, un identifiant ou une adresse déjà pris, un schéma initial qui n'est pas au niveau du code, et une base inaccessible, non vide ou dont l'utilisateur voit d'autres bases. Sinon elle charge `install/gvv_init.sql`, qui ne contient aucun compte, crée le premier administrateur, écrit dans `clubs/monclub/config/` l'identité du club et ses clés de chiffrement (HelloAsso, agenda Google), puis déclare le club et régénère l'index des adresses. Si une étape échoue, tout est défait : la base redevient vide et l'ajout peut être relancé. L'ajout est inscrit dans `plateforme/logs/console.log`.
 4. **Premier administrateur** : lui transmettre son identifiant et son mot de passe.
 5. **Comptes d'envoi** : l'administrateur du club règle son compte d'envoi d'e-mails (utilisateur et mot de passe SMTP) et de SMS (clé et expéditeur Brevo) dans l'onglet Messagerie de la page Configuration. Ces identifiants ne sont jamais pris dans les fichiers communs : un club qui ne les a pas réglés n'envoie pas. Des clubs d'accord pour partager un compte y saisissent chacun les mêmes identifiants. Le reste des réglages d'envoi (serveur, port…) peut rester commun.
