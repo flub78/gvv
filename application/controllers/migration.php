@@ -75,6 +75,17 @@ class Migration extends CI_Controller {
         gvv_info ("Migration: depuis $base_level vers $target_level");
 
         if ($target_level != $base_level) {
+            // Choix à faire par l'administrateur avant de migrer
+            $this->load->library('migration_prealables');
+            $doublons = $this->migration_prealables->doublons_email(
+                (int) $this->migration->get_version(), (int) $target_level);
+            if (!empty($doublons)) {
+                load_last_view('migration/doublons_email', array(
+                    'doublons' => $doublons,
+                    'target_level' => $target_level,
+                ));
+                return;
+            }
             try {
                 # TRUE if already latest, FALSE if failed, int if upgraded
                 if (! $this->migration->version($target_level)) {
@@ -100,6 +111,40 @@ class Migration extends CI_Controller {
     }
     
     
+    /**
+     * Adresses email partagées : garde chaque adresse sur la fiche choisie
+     * et l'efface des autres, puis revient à la page de migration.
+     */
+    public function doublons_email() {
+        if (strtoupper($this->input->server('REQUEST_METHOD')) !== 'POST') {
+            redirect(controller_url($this->controller));
+        }
+        $emails = (array) $this->input->post('email');
+        $gardes = (array) $this->input->post('garde');
+        $this->load->library('migration_prealables');
+        $effacees = 0;
+        $erreurs = array();
+        foreach ($emails as $i => $email) {
+            if (!isset($gardes[$i]) || $gardes[$i] === '') {
+                continue;
+            }
+            try {
+                $effacees += $this->migration_prealables->garder_email(
+                    $email, $gardes[$i]);
+            } catch (Exception $e) {
+                $erreurs[] = $e->getMessage();
+            }
+        }
+        $this->lang->load('migration');
+        $message = sprintf($this->lang->line('migration_doublons_corriges'),
+            $effacees);
+        if ($erreurs) {
+            $message .= ' ' . implode(' ', $erreurs);
+        }
+        $this->session->set_flashdata('migration_doublons', $message);
+        redirect(controller_url($this->controller));
+    }
+
     public function index() {
         $program_level = $this->config->item('migration_version');
         $data ['program_level'] = $program_level;

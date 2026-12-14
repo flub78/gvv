@@ -43,10 +43,14 @@ class Migration_Replace_compte_with_membre_payeur extends CI_Migration
             log_message('info', 'Migration 053: Added membre_payeur field');
 
             // Step 2: Populate membre_payeur from comptes.pilote
-            // For members who have a compte set, find the pilote of that compte
+            // For members who have a compte set, find the pilote of that compte.
+            // Only an existing member can be the payer: an account without
+            // pilote (e.g. a shared 411 account) leaves membre_payeur NULL,
+            // otherwise the FK added in step 4 fails.
             $query = "
                 UPDATE membres m
                 INNER JOIN comptes c ON m.compte = c.id
+                INNER JOIN membres p ON p.mlogin = c.pilote
                 SET m.membre_payeur = c.pilote
                 WHERE m.compte IS NOT NULL
                 AND m.compte > 0

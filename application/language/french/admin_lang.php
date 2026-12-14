@@ -59,6 +59,9 @@ $lang['gvv_admin_db_warning'] = "Attention, par défaut la restauration de la ba
 $lang['gvv_admin_db_select'] = "Choisissez la sauvegarde que vous voulez recharger.";
 $lang['gvv_admin_db_overwrite'] = "Ecraser la base actuelle";
 $lang['gvv_admin_db_success'] = "La base a été rechargée depuis la sauvegarde";
+$lang['gvv_admin_restore_tables_perdues'] = "Ces tables n'étaient pas dans l'ancien format de sauvegarde : elles ont été recréées vides et leurs données sont perdues : %s.";
+$lang['gvv_admin_restore_migration_requise'] = "La base restaurée est au niveau de schéma %d, le programme attend le niveau %d : migrez la base avant de l'utiliser.";
+$lang['gvv_admin_restore_migrer'] = "Migrer la base";
 
 // Media backup/restore
 $lang['gvv_admin_media_backup_title'] = "Sauvegarde des médias";

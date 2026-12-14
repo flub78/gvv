@@ -54,6 +54,13 @@ if ($migration_errors) {
 	$txt .= br();
 	echo p('<div class="error">' . $txt . '</div>');
 }
+$doublons_message = $this->session->flashdata('migration_doublons');
+if ($doublons_message) {
+	echo '<div class="alert alert-info alert-dismissible fade show">'
+		. html_escape($doublons_message)
+		. '<button type="button" class="btn-close" data-bs-dismiss="alert"'
+		. ' aria-label="Close"></button></div>';
+}
 echo form_open_multipart('migration/to_level');
 
 echo form_hidden('program_level', $program_level, '');

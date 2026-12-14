@@ -13,6 +13,17 @@ $lang['migration_program_level'] = 'Versie toepassing';
 $lang['migration_base_level'] = 'Oorspronkelijke versie';
 $lang['migration_target_level'] = 'Doelversie';
 $lang['migration_uptodate'] = 'De database is bijgewerkt';
+$lang['migration_doublons_title'] = "Dubbele e-mailadressen";
+$lang['migration_doublons_explain'] = "%d e-mailadres(sen) worden door meerdere ledenfiches gedeeld. De migratie naar niveau %d vereist één adres per fiche: kies voor elk adres de fiche die het behoudt. Het wordt van de andere fiches gewist, die u daarna kunt aanvullen.";
+$lang['migration_doublons_garde'] = "Behoudt het adres";
+$lang['migration_doublons_membre'] = "Lid";
+$lang['migration_doublons_identifiant'] = "Gebruikersnaam";
+$lang['migration_doublons_actif'] = "Actief";
+$lang['migration_doublons_oui'] = "ja";
+$lang['migration_doublons_non'] = "nee";
+$lang['migration_doublons_appliquer'] = "Deze keuzes toepassen";
+$lang['migration_doublons_annuler'] = "Annuleren";
+$lang['migration_doublons_corriges'] = "Dubbele adressen gecorrigeerd: adres gewist van %d fiche(s). U kunt de migratie nu starten.";
 
 // Foutmeldingen vereist door system/libraries/Migration.php. Dit bestand
 // vervangt het systeembestand met dezelfde naam volledig (geen samenvoeging):
