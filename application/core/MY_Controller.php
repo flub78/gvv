@@ -104,6 +104,12 @@ class MY_Controller extends CI_Controller
 
         $this->user_id = $this->dx_auth->get_user_id();
 
+        if (!$this->dx_auth->roles_par_section_disponibles()) {
+            // Les contrôles suivants lisent des tables encore absentes
+            $this->_base_a_migrer();
+            return;
+        }
+
         // Ensure section_selector is always available in session
         if (!$this->session->userdata('section_selector')) {
             $this->load->model('sections_model');
@@ -113,6 +119,32 @@ class MY_Controller extends CI_Controller
 
         $this->_check_login_permission();
         $this->_check_mandatory_acceptance();
+    }
+
+    /**
+     * Base antérieure aux rôles par section (ancienne sauvegarde restaurée,
+     * pas encore migrée) : l'application ne peut pas fonctionner.
+     * L'administrateur peut restaurer une autre sauvegarde ; toute autre
+     * page l'envoie sur la page de migration. Les autres membres sont
+     * prévenus. Termine la requête, sauf pour la restauration.
+     *
+     * @return void
+     */
+    private function _base_a_migrer()
+    {
+        if ($this->dx_auth->is_admin()) {
+            $restauration = array('restore', 'do_restore',
+                'restore_from_backup');
+            if (strtolower($this->router->fetch_class()) === 'admin'
+                && in_array(strtolower($this->router->fetch_method()),
+                    $restauration, TRUE)) {
+                return;
+            }
+            redirect('migration');
+        }
+        $this->lang->load('gvv');
+        show_error($this->lang->line('gvv_base_a_migrer_text'), 503,
+            $this->lang->line('gvv_base_a_migrer_title'));
     }
 
     /**

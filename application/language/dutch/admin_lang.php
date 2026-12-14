@@ -59,6 +59,9 @@ $lang['gvv_admin_db_warning'] = "Opgelet, terug naar standaardinstellingen zette
 $lang['gvv_admin_db_select'] = "Selecteer de backup die u wil inladen.";
 $lang['gvv_admin_db_overwrite'] = "Overschrijf de huidige database";
 $lang['gvv_admin_db_success'] = "De opgeladen database werd weggeschreven in het systeem";
+$lang['gvv_admin_restore_tables_perdues'] = "Deze tabellen zaten niet in het oude back-upformaat: ze zijn leeg opnieuw aangemaakt en hun gegevens zijn verloren: %s.";
+$lang['gvv_admin_restore_migration_requise'] = "De herstelde database staat op schemaniveau %d, het programma verwacht niveau %d: migreer de database voordat u ze gebruikt.";
+$lang['gvv_admin_restore_migrer'] = "De database migreren";
 
 // Media backup/restore
 $lang['gvv_admin_media_backup_title'] = "Media backup";
