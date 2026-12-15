@@ -1055,7 +1055,8 @@ class MockConfig {
     public function load($file, $use_sections = FALSE, $fail_gracefully = FALSE) {
         // Load the actual config file
         $config_file = APPPATH . 'config/' . $file . '.php';
-        if (file_exists($config_file)) {
+        $commun = file_exists($config_file);
+        if ($commun) {
             $config = array(); // Initialize to capture config from included file
             include($config_file);
             if (isset($config) && is_array($config)) {
@@ -1065,7 +1066,9 @@ class MockConfig {
                     $this->config = array_merge($this->config, $config);
                 }
             }
-            $this->load_club($file, $use_sections);
+        }
+        // Le fichier du club peut exister sans fichier commun de même nom
+        if ($this->load_club($file, $use_sections) || $commun) {
             return TRUE;
         }
         return $fail_gracefully ? FALSE : TRUE;
@@ -1076,29 +1079,32 @@ class MockConfig {
      * clé par clé, le fichier commun, comme dans l'application (MY_Config) :
      * les tests voient la configuration réelle du club (module de
      * facturation…).
+     *
+     * @return bool TRUE si le club a ce fichier de configuration
      */
     private function load_club($file, $use_sections) {
         if (!class_exists('Contexte_club', false)) {
-            return;
+            return FALSE;
         }
         $contexte = Contexte_club::actuel();
         if (!$contexte->est_heberge() || !preg_match('/^[a-z0-9_]+$/', $file)) {
-            return;
+            return FALSE;
         }
         $fichier = $contexte->repertoire_club() . 'config/' . $file . '.php';
         if (!is_file($fichier)) {
-            return;
+            return FALSE;
         }
         $config = NULL;
         include $fichier;
         if (!is_array($config)) {
-            return;
+            return FALSE;
         }
         if ($use_sections) {
             $this->config[$file] = array_merge($this->config[$file] ?? array(), $config);
         } else {
             $this->config = array_merge($this->config, $config);
         }
+        return TRUE;
     }
 
     public function set_item($item, $value) {

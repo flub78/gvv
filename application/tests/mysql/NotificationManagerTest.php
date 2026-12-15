@@ -73,7 +73,7 @@ class NotificationManagerTest extends TestCase
         $this->saved_sms_enabled = $this->CI->config->item('alarm_sms_enabled');
         $this->CI->config->set_item('alarm_sms_enabled', TRUE);
 
-        $this->section_id = (int) $this->CI->db->query("SELECT id FROM sections WHERE id <> 0 ORDER BY id LIMIT 1")->row_array()['id'];
+        $this->section_id = GvvTestClub::premiere_section($this->CI->db);
         $this->cleanup();
 
         foreach (array(self::PILOT, self::SUPERVISOR) as $login) {

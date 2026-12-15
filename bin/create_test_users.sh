@@ -241,6 +241,10 @@ create_gaulois_user() {
     local adresse=$5
     local roles_bits=$6
     local is_admin=$7
+    # 1 si membre de la section Avion : seuls ceux-là y reçoivent les rôles
+    # d'instructeur avion et de remorqueur (dans un club qui a ses propres
+    # sections, la section Avion est aussi celle des autres membres)
+    local avion=${8:?create_gaulois_user: membre de la section Avion (0/1) manquant}
     # sections and section_roles passed via global arrays:
     #   USER_SECTIONS      - array of section IDs the user belongs to
     #   SECTION_ROLES_MAP  - associative array: section_N => "role_id ..."
@@ -297,12 +301,12 @@ create_gaulois_user() {
         # Instructor roles for avion section
         # (seulement pour un membre de la section Avion : dans un club qui a ses
         # propres sections, la section Avion est aussi celle des autres)
-        if [ $((roles_bits & BIT_FI_AVION)) -ne 0 ] && [ "$AVION" -eq 1 ] && [ "$section_id" -eq $AVION_SECTION ]; then
+        if [ $((roles_bits & BIT_FI_AVION)) -ne 0 ] && [ "$avion" -eq 1 ] && [ "$section_id" -eq $AVION_SECTION ]; then
             roles="$roles $TR_INSTRUCTEUR"
         fi
 
         # Remorqueur for avion section
-        if [ $((roles_bits & BIT_REMORQUEUR)) -ne 0 ] && [ "$AVION" -eq 1 ] && [ "$section_id" -eq $AVION_SECTION ]; then
+        if [ $((roles_bits & BIT_REMORQUEUR)) -ne 0 ] && [ "$avion" -eq 1 ] && [ "$section_id" -eq $AVION_SECTION ]; then
             roles="$roles $TR_INSTRUCTEUR"
         fi
 
@@ -343,11 +347,10 @@ roles_section() {
 
 # --- Asterix ---
 # Sections: Planeur, Général — roles: user only
-AVION=0  # membre de la section Avion
 declare -a USER_SECTIONS=($PLANEUR_SECTION $GENERAL_SECTION)
 declare -A SECTION_ROLES_MAP=()
 declare -a CA_SECTIONS=()
-create_gaulois_user "asterix" "Asterix" "Le Gaulois" "asterix@gmail.com" "12 rue de Babaorum" 0 0
+create_gaulois_user "asterix" "Asterix" "Le Gaulois" "asterix@gmail.com" "12 rue de Babaorum" 0 0 0
 
 # --- Obelix ---
 # Sections: Planeur, ULM, Général — roles: planchiste + mecano (Planeur), auto_planchiste + mecano (ULM), user (Général)
@@ -356,32 +359,29 @@ create_gaulois_user "asterix" "Asterix" "Le Gaulois" "asterix@gmail.com" "12 rue
 # Maintenance module's e2e smoke test (playwright/tests/maintenance-smoke.spec.js)
 # has a real second aircraft available to exercise the equipment transfer feature —
 # Planeur alone only has one active aircraft in the test fixtures.
-AVION=0  # membre de la section Avion
 declare -a USER_SECTIONS=($PLANEUR_SECTION $ULM_SECTION $GENERAL_SECTION)
 declare -A SECTION_ROLES_MAP=()
 roles_section $PLANEUR_SECTION "$TR_PLANCHISTE $TR_MECANO"
 roles_section $ULM_SECTION "$TR_AUTO_PLANCHISTE $TR_MECANO"
 declare -a CA_SECTIONS=()
-create_gaulois_user "obelix" "Obelix" "Le Gaulois" "obelix@gmail.com" "27 rue du Menhir" $BIT_REMORQUEUR 0
+create_gaulois_user "obelix" "Obelix" "Le Gaulois" "obelix@gmail.com" "27 rue du Menhir" $BIT_REMORQUEUR 0 0
 
 # --- Abraracourcix ---
 # Sections: Planeur, Avion, ULM, Général
 # Roles: user (all) + CA (Avion only) + instructeur (Avion only, from BIT_FI_AVION + BIT_REMORQUEUR)
 # CA_SECTIONS restricts CA role to Avion section only — mirrors admin.php 'ca_sections' parameter
-AVION=1  # membre de la section Avion
 declare -a USER_SECTIONS=($PLANEUR_SECTION $AVION_SECTION $ULM_SECTION $GENERAL_SECTION)
 declare -A SECTION_ROLES_MAP=()
 declare -a CA_SECTIONS=($AVION_SECTION)
-create_gaulois_user "abraracourcix" "Abraracourcix" "Le Gaulois" "abraracourcix@gmail.com" "3 rue du Menhir" $((BIT_REMORQUEUR + BIT_FI_AVION + BIT_CA)) 0
+create_gaulois_user "abraracourcix" "Abraracourcix" "Le Gaulois" "abraracourcix@gmail.com" "3 rue du Menhir" $((BIT_REMORQUEUR + BIT_FI_AVION + BIT_CA)) 0 1
 
 # --- Goudurix ---
 # Sections: Avion, Général — roles: user + trésorier (all) + auto_planchiste (Avion)
-AVION=1  # membre de la section Avion
 declare -a USER_SECTIONS=($AVION_SECTION $GENERAL_SECTION)
 declare -A SECTION_ROLES_MAP=()
 roles_section $AVION_SECTION "$TR_AUTO_PLANCHISTE"
 declare -a CA_SECTIONS=()
-create_gaulois_user "goudurix" "Goudurix" "Le Gaulois" "goudurix@gmail.com" "3 rue du Menhir" $BIT_TRESORIER 0
+create_gaulois_user "goudurix" "Goudurix" "Le Gaulois" "goudurix@gmail.com" "3 rue du Menhir" $BIT_TRESORIER 0 1
 
 # --- Assurancetourix ---
 # Sections: ULM, Général — role: auto_planchiste (ULM), user (Général)
@@ -390,12 +390,11 @@ create_gaulois_user "goudurix" "Goudurix" "Le Gaulois" "goudurix@gmail.com" "3 r
 #   0.5h F-JHRV (126 €/h) = 63 € ≤ 76.60 € → accepted individually
 #   54 + 63 = 117 € > 76.60 € → refused (multi-aircraft cumulative check)
 #   1h  F-JTVA = 108 € > 76.60 € → refused
-AVION=0  # membre de la section Avion
 declare -a USER_SECTIONS=($ULM_SECTION $GENERAL_SECTION)
 declare -A SECTION_ROLES_MAP=()
 roles_section $ULM_SECTION "$TR_AUTO_PLANCHISTE"
 declare -a CA_SECTIONS=()
-create_gaulois_user "assurancetourix" "Assurancetourix" "Le Gaulois" "assurancetourix@village-gaulois.fr" "5 rue de la potion magique" 0 0
+create_gaulois_user "assurancetourix" "Assurancetourix" "Le Gaulois" "assurancetourix@village-gaulois.fr" "5 rue de la potion magique" 0 0 0
 
 # Set opening balance of 76.60 € for the ULM 411 account via an ecritures entry
 COMPTE_AT=$(mysql_query "SELECT id FROM comptes WHERE pilote='assurancetourix' AND codec=411 AND club=$ULM_SECTION LIMIT 1")

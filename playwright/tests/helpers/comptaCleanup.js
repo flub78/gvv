@@ -62,14 +62,24 @@ async function retirerEcritures(connection, releve, where, params = []) {
     const [ecritures] = await connection.query(
         `SELECT id, compte1, compte2, montant FROM ecritures WHERE ${where}`,
         params);
+    // Soldes et suppression ensemble ou pas du tout : interrompu entre les
+    // deux, le nettoyage suivant retirerait le montant une seconde fois
     for (const e of ecritures) {
-        await connection.query(
-            'UPDATE comptes SET debit = debit - ? WHERE id = ?',
-            [e.montant, e.compte1]);
-        await connection.query(
-            'UPDATE comptes SET credit = credit - ? WHERE id = ?',
-            [e.montant, e.compte2]);
-        await connection.query('DELETE FROM ecritures WHERE id = ?', [e.id]);
+        await connection.beginTransaction();
+        try {
+            await connection.query(
+                'UPDATE comptes SET debit = debit - ? WHERE id = ?',
+                [e.montant, e.compte1]);
+            await connection.query(
+                'UPDATE comptes SET credit = credit - ? WHERE id = ?',
+                [e.montant, e.compte2]);
+            await connection.query('DELETE FROM ecritures WHERE id = ?',
+                [e.id]);
+            await connection.commit();
+        } catch (err) {
+            await connection.rollback();
+            throw err;
+        }
     }
     await remettreSuivi(connection, releve,
         new Set(ecritures.flatMap((e) => [e.compte1, e.compte2])));

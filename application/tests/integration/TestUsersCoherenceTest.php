@@ -92,13 +92,9 @@ class TestUsersCoherenceTest extends TestCase
         if ($ids) {
             return $ids;
         }
-        $principale = $this->CI->db->query(
-            'SELECT id FROM sections WHERE id <> 0
-              ORDER BY ordre_affichage IS NULL, ordre_affichage, id LIMIT 1')
-            ->row_array();
+        $principale = GvvTestClub::section_principale($this->CI->db);
         $this->assertNotEmpty($principale, 'Aucune section dans le club');
-        return array_fill_keys(array_keys(self::SECTIONS_DE_TEST),
-            (int) $principale['id']);
+        return array_fill_keys(array_keys(self::SECTIONS_DE_TEST), $principale);
     }
 
     /** Identifiant d'un rôle, retrouvé par son nom comme le fait le script */

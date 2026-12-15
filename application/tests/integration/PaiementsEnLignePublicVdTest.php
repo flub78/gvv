@@ -307,12 +307,10 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $CI->load->helper('rate_limit');
         // Unique prefix per test run so parallel runs don't collide
         $this->test_paiement_prefix = 'phpunit-quota-' . uniqid() . '-';
-        $section = $this->db->query(
-            'SELECT id FROM sections WHERE id <> 0 ORDER BY id LIMIT 1')->row();
-        if (!$section) {
+        $this->test_section = GvvTestClub::premiere_section($this->db);
+        if (!$this->test_section) {
             $this->markTestSkipped('Aucune section dans la base du club');
         }
-        $this->test_section = (int) $section->id;
     }
 
     /**

@@ -136,8 +136,7 @@ class ReferencesFichiersConfigurationMigrationTest extends TestCase
 
         // Bon créé par le test, supprimé dans tearDown() : le club testé n'en
         // a pas forcément
-        $section = $this->db->query(
-            "SELECT id FROM sections WHERE id <> 0 ORDER BY id LIMIT 1")->row_array();
+        $section = array('id' => GvvTestClub::premiere_section($this->db));
         $this->db->insert('vols_decouverte', array(
             'date_vente' => date('Y-m-d'), 'club' => (int) $section['id'],
             'product' => 'TEST188', 'saisie_par' => 'phpunit',

@@ -90,6 +90,20 @@ class Common_Model extends CI_Model {
     }
 
     /**
+     * Vrai si la valeur désigne une section du club. Seul un identifiant
+     * numérique en désigne une : MySQL convertirait une valeur comme
+     * « toutes » en 0, l'identifiant d'une section dans certains clubs.
+     *
+     * @param mixed $section_id
+     * @return bool
+     */
+    public function section_existe($section_id) {
+        return ctype_digit((string) $section_id)
+            && $this->db->where('id', (int) $section_id)
+                ->count_all_results('sections') > 0;
+    }
+
+    /**
      * 
      * [id => "2", nom => "ULM", description => "Section ULM de l'aéroclub d'Abbeville"]
      */

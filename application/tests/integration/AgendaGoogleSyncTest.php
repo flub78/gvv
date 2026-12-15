@@ -124,7 +124,7 @@ class AgendaGoogleSyncTest extends TransactionalTestCase
             'last_login' => '2000-01-01 00:00:00', 'created' => date('Y-m-d H:i:s'),
         ));
         $user_id = (int) $this->CI->db->insert_id();
-        $section = $this->CI->db->select('id')->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
+        $section = array('id' => GvvTestClub::premiere_section($this->CI->db));
         foreach ($roles as $role) {
             $type = $this->CI->db->get_where('types_roles', array('nom' => $role))->row_array();
             $this->CI->db->insert('user_roles_per_section', array(

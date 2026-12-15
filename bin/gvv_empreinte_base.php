@@ -14,8 +14,16 @@
  *   ... test ...
  *   php bin/gvv_empreinte_base.php | diff avant.txt -
  *
- * Les tables qui changent à chaque connexion (sessions, tentatives de
- * connexion, journaux d'accès) sont ignorées.
+ * Les tables que toute connexion remplit (sessions, tentatives de
+ * connexion, journaux d'accès) sont ignorées. Celles dont une connexion
+ * modifie les lignes (comptes de connexion) ne sont comparées que par leur
+ * nombre de lignes : un compte créé et laissé par un test reste visible,
+ * une date de dernière connexion ne l'est pas.
+ *
+ * La somme de contrôle dépend aussi de la représentation physique des
+ * lignes : une table recréée par un test (migration annulée puis
+ * réappliquée) peut changer de somme avec un contenu identique. Comparer
+ * alors son contenu avant de conclure à une fuite.
  *
  * Code de retour 0 en cas de succès, 1 sinon.
  */
@@ -28,9 +36,14 @@ define('APPPATH', __DIR__ . '/../application/');
 /** Tables modifiées par toute connexion ou navigation, sans être des données */
 $ignorees = array(
     'ci_sessions', 'sessions', 'login_attempts', 'user_autologin',
-    'authorization_audit_log', 'users', 'user_profile', 'motd_user_prefs',
-    'acceptance_records', 'attempts',
+    'authorization_audit_log', 'motd_user_prefs', 'attempts',
 );
+
+/**
+ * Tables dont une connexion modifie les lignes (date de dernière connexion,
+ * dernière adresse) : nombre de lignes seulement
+ */
+$comptees = array('users', 'user_profile', 'acceptance_records');
 
 require_once APPPATH . 'libraries/Resolveur_club.php';
 require_once APPPATH . 'libraries/Contexte_club.php';
@@ -59,7 +72,8 @@ try {
             continue;
         }
         $n = $c->query("SELECT COUNT(*) FROM `$table`")->fetch_row()[0];
-        $somme = $c->query("CHECKSUM TABLE `$table`")->fetch_row()[1];
+        $somme = in_array($table, $comptees, true)
+            ? '-' : $c->query("CHECKSUM TABLE `$table`")->fetch_row()[1];
         echo "$table $n $somme\n";
     }
 } catch (Throwable $e) {
