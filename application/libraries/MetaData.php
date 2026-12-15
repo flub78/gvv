@@ -2238,7 +2238,9 @@ abstract class Metadata {
     function post2database($table, $field, $value = '') {
         $type = $this->field_type($table, $field);
         $subtype = $this->field_subtype($table, $field);
-        $may_be_null = $this->field_attr($table, $field, 'Null');
+        // 'YES' ou 'NO' (SHOW FULL FIELDS) : une chaîne non vide, toujours
+        // vraie en PHP, d'où la comparaison explicite
+        $may_be_null = ($this->field_attr($table, $field, 'Null') === 'YES');
 
         if ('date' == $type) {
             $formated = date_ht2db($value);
@@ -2259,6 +2261,13 @@ abstract class Metadata {
                 return null;
             }
             return $value;
+        } elseif (in_array($type, array('int', 'tinyint', 'smallint',
+                'mediumint', 'bigint'), true)
+            && ($value === '' || $value === null) && $may_be_null) {
+            // Nombre entier facultatif laissé vide : pas de valeur. Une
+            // chaîne vide est refusée par MySQL en mode strict (erreur 1366).
+            // Les cases à cocher n'envoient jamais de chaîne vide.
+            return null;
         }
         return $value;
     }
