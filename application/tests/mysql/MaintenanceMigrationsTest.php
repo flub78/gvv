@@ -448,7 +448,96 @@ class MaintenanceMigrationsTest extends TestCase
     // Roundtrip down()/up() de l'ensemble des 9 migrations
     // ---------------------------------------------------------------
 
+    /** Types de documents propres à la maintenance */
+    const CODES_MAINTENANCE = "'maintenance_programme', 'maintenance_bulletin', 'maintenance_compte_rendu'";
+
+    /** Prochain identifiant d'une table (null si la table n'en a pas) */
+    private function autoIncrement($table)
+    {
+        $create = array_values($this->db->query("SHOW CREATE TABLE `$table`")->row_array())[1];
+        return preg_match('/AUTO_INCREMENT=(\d+)/', $create, $m) ? (int) $m[1] : null;
+    }
+
+    /**
+     * Relève tout ce que l'aller-retour des migrations supprime : le contenu
+     * des tables de maintenance, les types de documents de maintenance et
+     * leurs documents archivés, et les compteurs d'identifiants.
+     */
+    private function releverMaintenance()
+    {
+        $releve = array('tables' => array(), 'auto_increment' => array());
+        $tables = array_column($this->db->query(
+            "SELECT TABLE_NAME FROM information_schema.TABLES
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'maintenance\\_%'")
+            ->result_array(), 'TABLE_NAME');
+        foreach ($tables as $table) {
+            $releve['tables'][$table] = $this->db->get($table)->result_array();
+        }
+        $releve['document_types'] = $this->db->query(
+            'SELECT * FROM document_types WHERE code IN (' . self::CODES_MAINTENANCE . ')')
+            ->result_array();
+        $releve['archived_documents'] = $this->db->query(
+            'SELECT ad.* FROM archived_documents ad
+               JOIN document_types dt ON dt.id = ad.document_type_id
+              WHERE dt.code IN (' . self::CODES_MAINTENANCE . ')')->result_array();
+        foreach (array_merge($tables, array('document_types', 'archived_documents')) as $table) {
+            $releve['auto_increment'][$table] = $this->autoIncrement($table);
+        }
+        return $releve;
+    }
+
+    /** Remet ce que releverMaintenance() a relevé, migrations réappliquées */
+    private function remettreMaintenance(array $releve)
+    {
+        $this->applyAllUp();
+        $this->db->query('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            // Les types recréés par les migrations ont de nouveaux identifiants
+            $this->db->query('DELETE FROM document_types WHERE code IN ('
+                . self::CODES_MAINTENANCE . ')');
+            foreach ($releve['document_types'] as $ligne) {
+                $this->db->insert('document_types', $ligne);
+            }
+            foreach ($releve['archived_documents'] as $ligne) {
+                $this->db->replace('archived_documents', $ligne);
+            }
+            foreach ($releve['tables'] as $table => $lignes) {
+                $this->db->query("DELETE FROM `$table`");
+                foreach ($lignes as $ligne) {
+                    $this->db->insert($table, $ligne);
+                }
+            }
+            foreach ($releve['auto_increment'] as $table => $valeur) {
+                if ($valeur !== null) {
+                    $this->db->query("ALTER TABLE `$table` AUTO_INCREMENT = $valeur");
+                }
+            }
+        } finally {
+            $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
+        }
+    }
+
+    /**
+     * @feature Maintenance des aéronefs
+     * Scénario: Annuler puis réappliquer le module de maintenance ne perd rien
+     *   Étant donné une base où le module de maintenance est installé, avec ses données
+     *   Quand toutes les évolutions du module sont annulées
+     *   Alors le module et ses types de documents disparaissent
+     *   Quand elles sont réappliquées
+     *   Alors le module est de nouveau complet
+     *   Et les données de maintenance d'avant sont toutes là
+     */
     public function testDownUpRoundtripAllMigrations()
+    {
+        $releve = $this->releverMaintenance();
+        try {
+            $this->roundtrip();
+        } finally {
+            $this->remettreMaintenance($releve);
+        }
+    }
+
+    private function roundtrip()
     {
         // Defensive: archived_documents rows left behind by other test suites
         // (e.g. the Playwright maintenance smoke tests, which upload fixtures

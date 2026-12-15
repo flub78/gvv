@@ -32,9 +32,8 @@ class AcceptanceItemRolesModelTest extends TestCase
             $this->role_ids[] = $r['id'];
         }
 
-        $sections = $this->db->query("SELECT id FROM sections LIMIT 1")->result_array();
-        foreach ($sections as $s) {
-            $this->section_ids[] = $s['id'];
+        foreach (GvvTestClub::sections_ids($this->db, 1) as $id) {
+            $this->section_ids[] = $id;
         }
 
         $this->db->insert('acceptance_items', array(

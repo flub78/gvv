@@ -38,12 +38,11 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->CI->load->model('alarm_subscriptions_model');
         $this->CI->load->library('Alarm_aggregator');
 
-        $sections = $this->CI->db->query("SELECT id FROM sections ORDER BY id LIMIT 2")->result_array();
+        $sections = GvvTestClub::sections_ids($this->CI->db, 2);
         if (count($sections) < 2) {
             $this->markTestSkipped('Deux sections sont nécessaires');
         }
-        $this->section_id = (int) $sections[0]['id'];
-        $this->other_section_id = (int) $sections[1]['id'];
+        list($this->section_id, $this->other_section_id) = $sections;
 
         $this->cleanup();
 

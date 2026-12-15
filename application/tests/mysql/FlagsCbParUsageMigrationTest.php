@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 class FlagsCbParUsageMigrationTest extends TestCase
 {
     private $db;
+    private $flags = array();
+    private $sections_creees = array();
 
     protected function setUp(): void
     {
@@ -23,6 +25,13 @@ class FlagsCbParUsageMigrationTest extends TestCase
             require_once BASEPATH . 'libraries/Migration.php';
         }
         require_once APPPATH . 'migrations/100_flags_cb_par_usage.php';
+
+        // Indicateurs relevés avant le test, remis tels quels après : un
+        // administrateur a pu les régler à la main depuis la migration
+        $this->flags = $this->columnExists('sections', 'has_vd_par_cb')
+            ? $this->db->query("SELECT id, has_vd_par_cb, has_approvisio_par_cb
+                                  FROM sections")->result_array()
+            : array();
 
         // État propre avant le test : supprimer les colonnes si elles existent déjà
         if ($this->columnExists('sections', 'has_vd_par_cb')) {
@@ -47,15 +56,42 @@ class FlagsCbParUsageMigrationTest extends TestCase
             );
         }
 
-        // Réappliquer la data migration pour laisser la base dans un état cohérent
-        $this->db->query("
-            UPDATE sections s
-            INNER JOIN paiements_en_ligne_config c ON c.club = s.id
-            SET s.has_vd_par_cb = 1, s.has_approvisio_par_cb = 1
-            WHERE c.plateforme = 'helloasso'
-              AND c.param_key = 'enabled'
-              AND c.param_value = '1'
-        ");
+        // Sections et réglages de paiement créés par le test
+        foreach ($this->sections_creees as $id) {
+            $this->db->query("DELETE FROM paiements_en_ligne_config WHERE club = ?",
+                array($id));
+            $this->db->query("DELETE FROM sections WHERE id = ?", array($id));
+        }
+        $this->sections_creees = array();
+
+        foreach ($this->flags as $row) {
+            $this->db->query("UPDATE sections SET has_vd_par_cb = ?,
+                                     has_approvisio_par_cb = ?
+                               WHERE id = ?", array((int) $row['has_vd_par_cb'],
+                (int) $row['has_approvisio_par_cb'], (int) $row['id']));
+        }
+    }
+
+    /**
+     * Section créée par le test, avec le paiement en ligne activé ou non :
+     * le club testé n'en a pas forcément
+     */
+    private function section_paiement($enabled)
+    {
+        $this->db->insert('sections', array('nom' => 'Test CB ' . uniqid()));
+        $id = (int) $this->db->insert_id();
+        $this->sections_creees[] = $id;
+        $this->db->insert('paiements_en_ligne_config', array(
+            'plateforme' => 'helloasso', 'param_key' => 'enabled',
+            'param_value' => $enabled, 'club' => $id));
+        return $id;
+    }
+
+    /** Indicateurs de paiement par carte d'une section */
+    private function flags_section($id)
+    {
+        return $this->db->query("SELECT has_vd_par_cb, has_approvisio_par_cb
+                                   FROM sections WHERE id = ?", array($id))->row_array();
     }
 
     private function columnExists($table, $column)
@@ -126,75 +162,42 @@ class FlagsCbParUsageMigrationTest extends TestCase
         $this->assertEquals('NO', $col['IS_NULLABLE']);
     }
 
+    /**
+     * @feature Paiements en ligne
+     * Scénario: Une section qui payait déjà en ligne garde le paiement par carte
+     *   Étant donné une section où le paiement en ligne était activé
+     *   Quand la base est mise à jour
+     *   Alors le paiement par carte est proposé pour les vols de découverte
+     *   Et pour l'approvisionnement du compte pilote
+     */
     public function testDataMigrationSetsFlags()
     {
-        // Vérifier que la data migration a activé les flags pour les sections
-        // qui avaient enabled = '1' dans paiements_en_ligne_config.
-        // Si aucune section n'est configurée, le test vérifie simplement
-        // que les colonnes ont été créées sans erreur.
+        $id = $this->section_paiement('1');
+
         $migration = new Migration_Flags_Cb_Par_Usage();
         $migration->up();
 
-        // Récupérer les sections attendues (celles avec enabled = '1')
-        $expected = $this->db->query(
-            "SELECT DISTINCT club FROM paiements_en_ligne_config
-             WHERE plateforme = 'helloasso' AND param_key = 'enabled' AND param_value = '1'"
-        )->result_array();
-
-        foreach ($expected as $row) {
-            $section = $this->db->query(
-                "SELECT has_vd_par_cb, has_approvisio_par_cb FROM sections WHERE id = ?",
-                array((int) $row['club'])
-            )->row_array();
-
-            $this->assertNotEmpty($section,
-                "Section {$row['club']} doit exister dans sections");
-            $this->assertEquals(1, (int) $section['has_vd_par_cb'],
-                "has_vd_par_cb doit être 1 pour section {$row['club']} (avait enabled=1)");
-            $this->assertEquals(1, (int) $section['has_approvisio_par_cb'],
-                "has_approvisio_par_cb doit être 1 pour section {$row['club']} (avait enabled=1)");
-        }
+        $this->assertEquals(array('has_vd_par_cb' => '1',
+            'has_approvisio_par_cb' => '1'), $this->flags_section($id));
     }
 
+    /**
+     * @feature Paiements en ligne
+     * Scénario: Une section sans paiement en ligne n'en reçoit pas
+     *   Étant donné une section où le paiement en ligne était désactivé
+     *   Quand la base est mise à jour
+     *   Alors le paiement par carte n'est proposé ni pour les vols de découverte
+     *   Ni pour l'approvisionnement du compte pilote
+     */
     public function testDataMigrationDoesNotAffectDisabledSections()
     {
-        // Les sections avec enabled = '0' (ou sans config) doivent garder les flags à 0
+        $id = $this->section_paiement('0');
+
         $migration = new Migration_Flags_Cb_Par_Usage();
         $migration->up();
 
-        // Sections explicitement désactivées (peut être vide sur certaines BDD de test)
-        $disabled = $this->db->query(
-            "SELECT DISTINCT club FROM paiements_en_ligne_config
-             WHERE plateforme = 'helloasso' AND param_key = 'enabled' AND param_value = '0'"
-        )->result_array();
-
-        if (empty($disabled)) {
-            $this->markTestSkipped('Aucune section avec enabled=0 dans paiements_en_ligne_config — test non applicable sur cette base.');
-        }
-
-        foreach ($disabled as $row) {
-            // Vérifier que cette section n'était pas aussi dans enabled = '1'
-            $is_enabled = $this->db->query(
-                "SELECT COUNT(*) AS cnt FROM paiements_en_ligne_config
-                 WHERE plateforme = 'helloasso' AND param_key = 'enabled' AND param_value = '1'
-                 AND club = ?",
-                array((int) $row['club'])
-            )->row_array();
-
-            if ((int) $is_enabled['cnt'] === 0) {
-                $section = $this->db->query(
-                    "SELECT has_vd_par_cb, has_approvisio_par_cb FROM sections WHERE id = ?",
-                    array((int) $row['club'])
-                )->row_array();
-
-                if ($section) {
-                    $this->assertEquals(0, (int) $section['has_vd_par_cb'],
-                        "has_vd_par_cb doit rester 0 pour section {$row['club']} (avait enabled=0)");
-                    $this->assertEquals(0, (int) $section['has_approvisio_par_cb'],
-                        "has_approvisio_par_cb doit rester 0 pour section {$row['club']} (avait enabled=0)");
-                }
-            }
-        }
+        $this->assertEquals(array('has_vd_par_cb' => '0',
+            'has_approvisio_par_cb' => '0'), $this->flags_section($id));
     }
 
     // ── down() ───────────────────────────────────────────────────────────────

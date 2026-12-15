@@ -76,11 +76,7 @@ class Maintenance_programme_model extends Common_Model {
      * @return array List of programs
      */
     public function get_by_section($section_id = null) {
-        $section_exists = false;
-        if ($section_id !== null && $section_id !== '') {
-            $query = $this->db->where('id', $section_id)->get('sections');
-            $section_exists = $query->num_rows() > 0;
-        }
+        $section_exists = $this->section_existe($section_id);
 
         $this->db->select('*');
         $this->db->from($this->table);
@@ -115,11 +111,7 @@ class Maintenance_programme_model extends Common_Model {
      * @return array List of programs
      */
     public function get_by_section_admin($section_id = null) {
-        $section_exists = false;
-        if ($section_id !== null && $section_id !== '') {
-            $query = $this->db->where('id', $section_id)->get('sections');
-            $section_exists = $query->num_rows() > 0;
-        }
+        $section_exists = $this->section_existe($section_id);
 
         $this->db->select('p.*, s.nom as section_nom')
             ->from($this->table . ' p')

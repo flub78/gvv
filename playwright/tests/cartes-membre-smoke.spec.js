@@ -1,5 +1,10 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { clubPath } = require('./helpers/gvvPaths');
+const { releverLignes, remettreLignes } = require('./helpers/dbSnapshot');
 
 /**
  * Smoke tests — Impression des cartes de membre (Lot 1)
@@ -172,19 +177,43 @@ test.describe('Cartes de membre — smoke tests', () => {
         await expect(page.locator('button[data-bs-target="#importModal"]')).toBeVisible();
     });
 
+    /**
+     * @feature Cartes de membre
+     * Scénario: L'administrateur enregistre la mise en page des cartes de l'année
+     *   Étant donné l'administrateur sur la configuration des cartes de membre
+     *   Quand il enregistre la mise en page
+     *   Alors un message confirme l'enregistrement, sans erreur
+     */
     test('should save layout and show confirmation', async ({ page }) => {
-        await page.goto('/index.php/cartes_membre/config');
-        await page.waitForLoadState('networkidle');
+        // Mise en page de l'année telle que trouvée (réglage et fichier),
+        // remise à la fin même si le test échoue
+        const annee = new Date().getFullYear();
+        const cle = `carte_layout_${annee}`;
+        const fichier = clubPath('uploads', 'configuration', `${cle}.json`);
+        const contenuAvant = fs.existsSync(fichier) ? fs.readFileSync(fichier) : null;
+        const db = await mysql.createConnection(DB_CONFIG_EXACT);
+        const reglageAvant = await releverLignes(db, 'configuration', 'cle = ?', [cle]);
+        try {
+            await page.goto('/index.php/cartes_membre/config');
+            await page.waitForLoadState('networkidle');
 
-        // Submit the layout save form by button text (upload buttons also have btn-primary)
-        await page.click('button[type="submit"]:has-text("Enregistrer la mise en page")');
-        await page.waitForLoadState('networkidle');
+            // Submit the layout save form by button text (upload buttons also have btn-primary)
+            await page.click('button[type="submit"]:has-text("Enregistrer la mise en page")');
+            await page.waitForLoadState('networkidle');
 
-        const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toContain('PHP Error was encountered');
-        expect(bodyText).not.toContain('404 Not Found');
-        const alert = page.locator('.alert-success');
-        await expect(alert).toBeVisible();
+            const bodyText = await page.locator('body').textContent();
+            expect(bodyText).not.toContain('PHP Error was encountered');
+            expect(bodyText).not.toContain('404 Not Found');
+            const alert = page.locator('.alert-success');
+            await expect(alert).toBeVisible();
+        } finally {
+            await remettreLignes(db, 'configuration', 'cle = ?', [cle], reglageAvant);
+            await db.end();
+            // Le fichier écrit par le serveur web n'est pas modifiable par le
+            // test, mais il peut le supprimer puis le recréer
+            if (fs.existsSync(fichier)) fs.unlinkSync(fichier);
+            if (contenuAvant !== null) fs.writeFileSync(fichier, contenuAvant);
+        }
     });
 
     // -----------------------------------------------------------------------

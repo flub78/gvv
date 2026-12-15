@@ -14,6 +14,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('../helpers/clubDonnees');
 const LoginPage = require('../helpers/LoginPage');
 
 // Test configuration
@@ -30,6 +31,7 @@ const ALL = '5';
 test.describe('GVV Filtering Tests (Migrated from Dusk)', () => {
 
   test('should test balance filtering with Planeur section', async ({ page }) => {
+    test.skip(...await sansSections('Planeur'));
     const loginPage = new LoginPage(page);
 
     // Login with Planeur section
@@ -104,6 +106,7 @@ test.describe('GVV Filtering Tests (Migrated from Dusk)', () => {
   });
 
   test('should verify section filtering works for different sections', async ({ page }) => {
+    test.skip(...await sansSections('Planeur'));
     const loginPage = new LoginPage(page);
 
     // Test with Planeur section

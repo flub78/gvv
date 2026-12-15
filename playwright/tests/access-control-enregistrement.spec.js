@@ -27,6 +27,8 @@ const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost, deleteViaApp } = require('./helpers/csrf');
+const { creerAvionTest } = require('./helpers/avionTest');
+const { sectionOuPremiere } = require('./helpers/clubDonnees');
 
 const CREATION = 1;
 const MODIFICATION = 2;
@@ -271,6 +273,21 @@ test.describe('Enregistrement des formulaires : les rôles gardent leurs saisies
 });
 
 test.describe('Saisie réelle de ses propres vols avion', () => {
+    // Un seul worker pour le fichier : un relevé pris par un worker pendant
+    // qu'un autre modifie les mêmes données remettrait ses modifications
+    test.describe.configure({ mode: 'serial' });
+    // Avion facturable créé par le test dans la section de goudurix
+    let avion;
+
+    test.beforeAll(async () => {
+        // Section Avion (3) quand le club l'a, sinon sa première section
+        USERS.goudurix.section = String(await sectionOuPremiere(3));
+        avion = await creerAvionTest(USERS.goudurix.section, { tarif: true });
+    });
+
+    test.afterAll(async () => {
+        if (avion) await avion.retirer();
+    });
 
     /**
      * @feature Authentification et autorisations
@@ -282,7 +299,7 @@ test.describe('Saisie réelle de ses propres vols avion', () => {
      */
     test('auto_planchiste records then corrects his own airplane flight', async ({ page }) => {
         const marker = `PW_SEC_AUTO_${Date.now()}`;
-        const machine = 'F-GSRP';
+        const machine = avion.immat;
         const db = await mysql.createConnection(DB_CONFIG);
         let vaid = null;
         try {

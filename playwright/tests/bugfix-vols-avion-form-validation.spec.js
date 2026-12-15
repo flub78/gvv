@@ -2,7 +2,7 @@
  * Playwright tests — BugFix : Formulaire vols_avion, trois anomalies
  *
  * Bug 1 : Repopulation horamètres (mode minutes) après erreur de validation
- *   - La machine F-GSRP utilise le mode minutes (horametre_mode=1).
+ *   - Un avion créé par le test utilise le mode minutes (horametre_mode=1).
  *   - Après une erreur de validation, le widget JS relit la valeur hidden
  *     en la traitant comme des centièmes, ce qui donne une conversion double.
  *   - Ex : 19 minutes saisis → hidden "840.19" → JS calcule 0.19×60=11 → affiche 11min ❌
@@ -21,35 +21,32 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { creerAvionTest } = require('./helpers/avionTest');
+const { sectionOuPremiere } = require('./helpers/clubDonnees');
+const LoginPage = require('./helpers/LoginPage');
 
-const LOGIN_URL  = '/index.php/auth/login';
 const CREATE_URL = '/index.php/vols_avion/create';
 
 const ADMIN = { username: 'testadmin', password: 'password' };
 
-// F-GSRP : DR400, horametre_mode=1 (minutes)
-const MACHINE_MINUTES = 'F-GSRP';
+// Avion créé par le test, à horamètre en heures et minutes (mode 1), dans la
+// section Avion (3) quand le club l'a, sinon dans sa première section
+let MACHINE_MINUTES;
+let avion;
+let SECTION_AVION;
 
 async function login(page, user) {
-    await page.goto(LOGIN_URL);
-    await page.waitForLoadState('networkidle');
-    await page.fill('input[name="username"]', user.username);
-    await page.fill('input[name="password"]', user.password);
-    await page.click('button[type="submit"], input[type="submit"]');
-    await page.waitForLoadState('networkidle');
+    const loginPage = new LoginPage(page);
+    await loginPage.open();
+    await loginPage.login(user.username, user.password, String(SECTION_AVION));
 }
 
-// Change la section active (section_id : 1=Planeur, 2=ULM, 3=Avion, 4=Général)
-async function switchSection(page, sectionId) {
-    await page.evaluate(async (sid) => {
-        const fd = new FormData();
-        fd.append('section', String(sid));
-        await fetch('/index.php/user_roles_per_section/set_section', {
-            method: 'POST', body: fd, credentials: 'include'
-        });
-    }, sectionId);
-    // courte pause pour que la session soit écrite
-    await page.waitForTimeout(300);
+// Messages d'erreur de validation affichés en tête du formulaire et sous les
+// champs ; la page entière contient aussi les noms des membres, qui peuvent
+// contenir les mots recherchés
+async function messagesErreur(page) {
+    const textes = await page.locator('#body > p, .error').allInnerTexts();
+    return textes.join('\n');
 }
 
 // Sélectionne une valeur dans un <select> (compatible Select2)
@@ -69,6 +66,18 @@ async function selectValue(page, name, value) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe('BugFix : Formulaire vols_avion — validation et repopulation', () => {
+    // Un seul avion de test pour tout le fichier
+    test.describe.configure({ mode: 'serial' });
+
+    test.beforeAll(async () => {
+        SECTION_AVION = await sectionOuPremiere(3);
+        avion = await creerAvionTest(SECTION_AVION, { horametreMode: 1, modele: 'Validation' });
+        MACHINE_MINUTES = avion.immat;
+    });
+
+    test.afterAll(async () => {
+        if (avion) await avion.retirer();
+    });
 
     test.beforeEach(async ({ page }) => {
         await login(page, ADMIN);
@@ -76,6 +85,13 @@ test.describe('BugFix : Formulaire vols_avion — validation et repopulation', (
 
     // ── Bug 2 ────────────────────────────────────────────────────────────────
 
+    /**
+     * @feature Saisie des vols
+     * Scénario: Le carburant d'un vol peut être saisi avec des décimales
+     *   Étant donné un administrateur qui saisit un vol avion
+     *   Quand il indique 5,5 litres de carburant
+     *   Alors cette quantité n'est pas refusée comme n'étant pas un nombre entier
+     */
     test('Bug2 : champ essence doit accepter les décimales (ex: 5.50)', async ({ page }) => {
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
@@ -89,14 +105,22 @@ test.describe('BugFix : Formulaire vols_avion — validation et repopulation', (
 
         // Après correction : aucune erreur "entier" pour le champ Essence
         // Avant correction : "Le champ Essence doit contenir un entier."
-        const body = await page.locator('body').textContent();
-        const hasEssenceIntegerError = /Essence[^.]*entier/i.test(body);
+        const erreurs = await messagesErreur(page);
+        expect(erreurs, 'le formulaire incomplet est refusé avec des messages').not.toBe('');
+        const hasEssenceIntegerError = /Essence[^.\n]*entier/i.test(erreurs);
         expect(hasEssenceIntegerError,
             'Le champ essence ne doit pas rejeter les décimales').toBe(false);
     });
 
     // ── Bug 3 ────────────────────────────────────────────────────────────────
 
+    /**
+     * @feature Saisie des vols
+     * Scénario: Le numéro d'un bon de découverte peut compter 64 caractères
+     *   Étant donné un administrateur qui saisit un vol de découverte en avion
+     *   Quand il indique un numéro de bon de 64 caractères
+     *   Alors ce numéro n'est pas refusé comme trop long
+     */
     test('Bug3 : champ vanumvi doit accepter jusqu\'à 64 caractères', async ({ page }) => {
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
@@ -115,22 +139,27 @@ test.describe('BugFix : Formulaire vols_avion — validation et repopulation', (
 
         // Après correction : pas d'erreur "20 caractères" pour vanumvi
         // Avant correction : "ne peut contenir plus de 20 caractères"
-        const body = await page.locator('body').textContent();
-        const hasLengthError = /20\s*caract/i.test(body);
+        const erreurs = await messagesErreur(page);
+        const hasLengthError = /20\s*caract/i.test(erreurs);
         expect(hasLengthError,
             'Le champ vanumvi doit accepter 64 caractères sans erreur de longueur').toBe(false);
     });
 
     // ── Bug 1 ────────────────────────────────────────────────────────────────
 
+    /**
+     * @feature Saisie des vols
+     * Scénario: Les minutes d'horamètre saisies sont conservées après une erreur
+     *   Étant donné un avion dont l'horamètre se lit en heures et minutes
+     *   Et un vol saisi avec un horamètre de début de 840 heures 19 minutes
+     *   Quand le formulaire est refusé pour une autre raison
+     *   Alors l'horamètre de début affiche toujours 19 minutes
+     */
     test('Bug1 : horamètres (mode minutes) repopulés correctement après erreur de validation', async ({ page }) => {
-        // F-GSRP est dans la section Avion (club=3)
-        await switchSection(page, 3);
-
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
 
-        // Vérifier que la machine F-GSRP (mode minutes) est disponible
+        // Vérifier que l'avion du test (mode minutes) est disponible
         const hasMachine = await page.locator(
             `select[name="vamacid"] option[value="${MACHINE_MINUTES}"]`
         ).count();

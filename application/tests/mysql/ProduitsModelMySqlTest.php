@@ -101,17 +101,31 @@ class ProduitsModelMySqlTest extends TestCase
         $this->assertEquals($reference, $this->model->image($id));
     }
 
+    /**
+     * @feature Facturation et tarifs
+     * Scénario: La liste des produits proposés est celle de la section active
+     *   Étant donné un produit de la section active
+     *   Quand on affiche la liste de choix des produits
+     *   Alors ce produit y figure sous sa référence
+     *   Et la liste compte exactement les produits de la section
+     */
     public function testSelectorReturnsReferenceKeyedArray()
     {
         // La session de test (MockSession) est positionnée sur la section 1 :
-        // le selector doit donc être filtré sur club=1 et ne renvoyer que des
-        // références existant réellement dans cette section (créées par la
-        // migration 146 depuis les tarifs existants).
+        // le selector doit donc être filtré sur club=1. Le produit attendu est
+        // créé par le test : aucun produit du club n'est supposé exister.
+        $reference = 'TEST_SELECTOR_' . uniqid();
+        $this->createdIds[] = $this->model->create(array(
+            'reference' => $reference,
+            'description' => 'Produit de test du sélecteur',
+            'compte' => 107,
+            'club' => 1,
+        ));
         $selector = $this->model->selector();
 
         $this->assertIsArray($selector);
         $this->assertNotEmpty($selector, "selector() should return known section-1 products");
-        $this->assertArrayHasKey('Treuillé', $selector, "selector() keys should be the product reference");
+        $this->assertArrayHasKey($reference, $selector, "selector() keys should be the product reference");
 
         $produits_club1 = $this->CI->db->query(
             "SELECT COUNT(*) AS n FROM produits WHERE club = 1"

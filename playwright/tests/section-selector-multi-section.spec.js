@@ -21,6 +21,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('./helpers/clubDonnees');
 const LoginPage = require('./helpers/LoginPage');
 
 const ASTERIX = { username: 'asterix', password: 'password' };
@@ -35,6 +36,9 @@ const ALLOWED_SECTIONS = [
 const FORBIDDEN_SECTIONS = ['ULM', 'Avion'];
 
 test.describe('Section selector - utilisateur multi-sections (nouveau système)', () => {
+    test.beforeAll(async () => {
+        test.skip(...await sansSections('Planeur', 'ULM', 'Avion', 'Général'));
+    });
 
     test('le sélecteur de section ne contient que les sections de l\'utilisateur', async ({ page }) => {
         console.log('=== Test: contenu du sélecteur de section ===');

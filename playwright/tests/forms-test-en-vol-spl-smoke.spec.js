@@ -21,6 +21,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansFormulaire } = require('./helpers/clubDonnees');
 const mysql = require('mysql2/promise');
 
 const SLUG = 'test-en-vol-spl';
@@ -48,6 +49,11 @@ async function fillAllInitials(page, value) {
         await inputs.nth(i).fill(value);
     }
 }
+
+// Formulaire propre à certains clubs : tests sautés sans lui
+test.beforeAll(async () => {
+    test.skip(...await sansFormulaire('test_en_vol_spl'));
+});
 
 test('walk the 7-page test-en-vol-spl form end to end and submit it', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);

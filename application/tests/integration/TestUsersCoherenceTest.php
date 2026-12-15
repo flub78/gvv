@@ -23,60 +23,106 @@ class TestUsersCoherenceTest extends TestCase
     /** @var CI_Controller */
     private $CI;
 
-    // Section IDs (standard test database layout)
-    const PLANEUR_SECTION  = 1;
-    const ULM_SECTION      = 2;
-    const AVION_SECTION    = 3;
-    const GENERAL_SECTION  = 4;
-
-    // types_roles IDs
+    // types_roles IDs (rôles de base, mêmes numéros partout)
     const ROLE_USER            = 1;
-    const ROLE_AUTO_PLANCHISTE = 2;
-    const ROLE_PLANCHISTE      = 5;
-    const ROLE_CA              = 6;
-    const ROLE_TRESORIER       = 8;
     const ROLE_CLUB_ADMIN      = 10;
-    const ROLE_INSTRUCTEUR     = 11;
-    const ROLE_MECANO          = 12;
+
+    /** Sections de test, retrouvées par leur nom comme le fait le script */
+    const SECTIONS_DE_TEST = array(
+        'planeur' => 'Planeur', 'ulm' => 'ULM', 'avion' => 'Avion',
+        'general' => 'Général',
+    );
 
     /**
      * Canonical expected roles for each Gaulois test user.
-     * Each entry: [section_id, types_roles_id]
+     * Each entry: [section de test, nom du rôle]
      * This is the single source of truth — both creation scripts must match this.
      */
     private static function expected_roles(): array
     {
         return [
             'asterix' => [
-                [self::PLANEUR_SECTION,  self::ROLE_USER],
-                [self::GENERAL_SECTION,  self::ROLE_USER],
+                ['planeur', 'user'],
+                ['general', 'user'],
             ],
             'obelix' => [
-                [self::PLANEUR_SECTION,  self::ROLE_USER],
-                [self::PLANEUR_SECTION,  self::ROLE_PLANCHISTE],
-                [self::PLANEUR_SECTION,  self::ROLE_MECANO],
-                [self::ULM_SECTION,      self::ROLE_USER],
-                [self::ULM_SECTION,      self::ROLE_AUTO_PLANCHISTE],
-                [self::ULM_SECTION,      self::ROLE_MECANO],
-                [self::GENERAL_SECTION,  self::ROLE_USER],
+                ['planeur', 'user'],
+                ['planeur', 'planchiste'],
+                ['planeur', 'mecano'],
+                ['ulm',     'user'],
+                ['ulm',     'auto_planchiste'],
+                ['ulm',     'mecano'],
+                ['general', 'user'],
             ],
             'abraracourcix' => [
                 // CA is restricted to Avion section only
-                [self::PLANEUR_SECTION,  self::ROLE_USER],
-                [self::AVION_SECTION,    self::ROLE_USER],
-                [self::AVION_SECTION,    self::ROLE_CA],
-                [self::AVION_SECTION,    self::ROLE_INSTRUCTEUR],
-                [self::ULM_SECTION,      self::ROLE_USER],
-                [self::GENERAL_SECTION,  self::ROLE_USER],
+                ['planeur', 'user'],
+                ['avion',   'user'],
+                ['avion',   'ca'],
+                ['avion',   'instructeur'],
+                ['ulm',     'user'],
+                ['general', 'user'],
             ],
             'goudurix' => [
-                [self::AVION_SECTION,    self::ROLE_USER],
-                [self::AVION_SECTION,    self::ROLE_TRESORIER],
-                [self::AVION_SECTION,    self::ROLE_AUTO_PLANCHISTE],
-                [self::GENERAL_SECTION,  self::ROLE_USER],
-                [self::GENERAL_SECTION,  self::ROLE_TRESORIER],
+                ['avion',   'user'],
+                ['avion',   'tresorier'],
+                ['avion',   'auto_planchiste'],
+                ['general', 'user'],
+                ['general', 'tresorier'],
             ],
         ];
+    }
+
+    /**
+     * Identifiant de chaque section de test. Dans un club qui a ses propres
+     * sections, sans celles des tests (club réel restauré), les comptes de
+     * test ont tous leurs rôles dans la section principale du club : les
+     * quatre sections de test la désignent.
+     */
+    private function sections_de_test(): array
+    {
+        $ids = array();
+        foreach (self::SECTIONS_DE_TEST as $cle => $nom) {
+            $row = $this->CI->db->get_where('sections', array('nom' => $nom))
+                ->row_array();
+            if ($row) {
+                $ids[$cle] = (int) $row['id'];
+            }
+        }
+        if ($ids) {
+            return $ids;
+        }
+        $principale = GvvTestClub::section_principale($this->CI->db);
+        $this->assertNotEmpty($principale, 'Aucune section dans le club');
+        return array_fill_keys(array_keys(self::SECTIONS_DE_TEST), $principale);
+    }
+
+    /** Identifiant d'un rôle, retrouvé par son nom comme le fait le script */
+    private function role_id(string $nom): int
+    {
+        $row = $this->CI->db->get_where('types_roles', array('nom' => $nom))
+            ->row_array();
+        $this->assertNotEmpty($row, "Rôle $nom absent du club");
+        return (int) $row['id'];
+    }
+
+    /**
+     * Paires [section_id, types_roles_id] attendues pour un compte de test,
+     * une seule fois chacune quand plusieurs sections de test sont la même.
+     */
+    private function expected_pairs(string $username): array
+    {
+        $sections = $this->sections_de_test();
+        $pairs = array();
+        foreach (self::expected_roles()[$username] as list($section, $role)) {
+            $this->assertArrayHasKey($section, $sections,
+                "Section de test $section absente du club");
+            $pair = [$sections[$section], $this->role_id($role)];
+            if (!in_array($pair, $pairs, true)) {
+                $pairs[] = $pair;
+            }
+        }
+        return $pairs;
     }
 
     public function setUp(): void
@@ -155,7 +201,7 @@ class TestUsersCoherenceTest extends TestCase
         }
 
         $actual   = $this->sort_roles($this->get_actual_roles($username));
-        $expected = $this->sort_roles($expected[$username]);
+        $expected = $this->sort_roles($this->expected_pairs($username));
 
         $this->assertEquals(
             $expected,
@@ -238,12 +284,16 @@ class TestUsersCoherenceTest extends TestCase
             $this->markTestSkipped('abraracourcix not found in database');
         }
 
-        $non_avion_sections = [self::PLANEUR_SECTION, self::ULM_SECTION, self::GENERAL_SECTION];
+        $sections = $this->sections_de_test();
+        $avion = $sections['avion'];
+        $ca = $this->role_id('ca');
+        $non_avion_sections = array_diff(array_unique(array_values($sections)),
+            array($avion));
         foreach ($non_avion_sections as $section_id) {
             $ca_role = $this->CI->db
                 ->where('user_id', $user->id)
                 ->where('section_id', $section_id)
-                ->where('types_roles_id', self::ROLE_CA)
+                ->where('types_roles_id', $ca)
                 ->get('user_roles_per_section')
                 ->row();
             $this->assertNull(
@@ -256,8 +306,8 @@ class TestUsersCoherenceTest extends TestCase
         // And confirm CA IS present in Avion section
         $ca_avion = $this->CI->db
             ->where('user_id', $user->id)
-            ->where('section_id', self::AVION_SECTION)
-            ->where('types_roles_id', self::ROLE_CA)
+            ->where('section_id', $avion)
+            ->where('types_roles_id', $ca)
             ->get('user_roles_per_section')
             ->row();
         $this->assertNotNull(

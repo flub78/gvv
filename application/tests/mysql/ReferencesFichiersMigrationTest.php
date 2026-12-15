@@ -42,6 +42,17 @@ class ReferencesFichiersMigrationTest extends TestCase
                 }
             }
         }
+        // Date de modification relevée en dernier, donc remise en dernier :
+        // remettre les autres colonnes la change.
+        foreach (array_keys($this->snapshot) as $table) {
+            if ($this->db->field_exists('updated_at', $table)
+                && !isset($this->snapshot[$table]['updated_at'])) {
+                $key = key(reset($this->snapshot[$table]));
+                foreach ($this->db->query("SELECT `$key` AS k, `updated_at` AS v FROM `$table`")->result_array() as $row) {
+                    $this->snapshot[$table]['updated_at'][$key][$row['k']] = $row['v'];
+                }
+            }
+        }
         $backup = Migration_References_fichiers_relatives::BACKUP_TABLE;
         if ($this->db->table_exists($backup)) {
             $this->backup_rows = $this->db->query("SELECT * FROM `$backup`")->result_array();

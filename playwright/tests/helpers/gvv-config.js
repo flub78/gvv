@@ -1,10 +1,12 @@
 /**
  * Reads GVV PHP configuration values for use in Playwright tests.
  *
- * DB_CONFIG holds the MySQL connection settings of the 'default' group in
- * application/config/database.php (not tracked by git), in the format
- * expected by mysql2.createConnection(). Tests must use it instead of
- * hard-coding database credentials.
+ * DB_CONFIG holds the MySQL connection settings of the tested club, in the
+ * format expected by mysql2.createConnection(): in shared hosting, the
+ * database declared for the club (clubs/<club>/club_plateforme.php) ;
+ * otherwise the 'default' group of application/config/database.php. Both
+ * files are not tracked by git. Tests must use it instead of hard-coding
+ * database credentials.
  */
 
 const fs = require('fs');
@@ -30,6 +32,25 @@ function readDbConfig() {
   };
 }
 
-const DB_CONFIG = readDbConfig();
+/** Base du club testé en hébergement commun, sinon celle de database.php */
+function testedDbConfig() {
+  const { testedClubDeclaration } = require('./gvvPaths');
+  const d = testedClubDeclaration();
+  if (!d) {
+    return readDbConfig();
+  }
+  return {
+    host: d.base.hostname,
+    user: d.base.username,
+    password: d.base.password,
+    database: d.base.database,
+  };
+}
 
-module.exports = { DB_CONFIG };
+const DB_CONFIG = testedDbConfig();
+
+// Pour relever des lignes puis les remettre telles quelles : les dates
+// restent des chaînes, sans quoi une date nulle (0000-00-00) reviendrait NULL
+const DB_CONFIG_EXACT = { ...DB_CONFIG, dateStrings: true };
+
+module.exports = { DB_CONFIG, DB_CONFIG_EXACT };

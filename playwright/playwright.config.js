@@ -1,5 +1,14 @@
 // @ts-check
 import { defineConfig, devices } from '@playwright/test';
+import { siteUrl, testedClub } from './tests/helpers/gvvPaths.js';
+
+// Site testé : BASE_URL, ou l'adresse du club GVV_TENANT en hébergement
+// commun, ou gvv.net. Fixé ici pour que les tests, et les commandes PHP
+// qu'ils lancent, visent tous le même club.
+process.env.BASE_URL = siteUrl();
+if (testedClub() && !process.env.GVV_TENANT) {
+  process.env.GVV_TENANT = testedClub();
+}
 
 /**
  * Read environment variables from file.
@@ -38,7 +47,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: process.env.BASE_URL || 'http://gvv.net',
+    baseURL: process.env.BASE_URL,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',

@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
  * everything typed on it, since only the last page's POST ever reached
  * form_submissions. See doc/design_notes for the forms module.
  *
- * Exerce le vrai endpoint HTTP public sur le serveur de dev (http://gvv.net),
+ * Exerce le vrai endpoint HTTP public sur le serveur de dev (site du club testé),
  * comme FormsUploadSubmitTest — ce contrôleur ne peut pas être appelé
  * directement en PHPUnit sans harnais HTTP. À la différence de
  * FormsUploadSubmitTest, cette suite doit conserver la session (cookie

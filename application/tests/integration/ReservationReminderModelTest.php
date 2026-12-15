@@ -19,7 +19,7 @@ class ReservationReminderModelTest extends TestCase
     private $model;
 
     private $test_reservation_id = 51;
-    private $test_member_login   = '9992';
+    private $test_member_login;  // membre créé par le test
 
     protected function setUp(): void
     {
@@ -34,6 +34,15 @@ class ReservationReminderModelTest extends TestCase
 
         $this->CI->db->trans_start();
         $this->model = new Reservation_reminder_model();
+
+        // Membre créé par le test (annulé avec la transaction) : aucun
+        // membre du club testé n'est supposé exister
+        $this->test_member_login = 'trr_' . getmypid();
+        $this->CI->db->insert('membres', array(
+            'mlogin' => $this->test_member_login, 'mnom' => 'Rappel',
+            'mprenom' => 'Membre', 'msexe' => 'M', 'actif' => 1,
+            'ext' => 0, 'm25ans' => 0,
+        ));
     }
 
     protected function tearDown(): void

@@ -15,6 +15,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('./helpers/clubDonnees');
 const LoginPage = require('./helpers/LoginPage');
 
 const TEST_USER     = 'testadmin';
@@ -116,6 +117,7 @@ test.describe('Résultat avant et après dépréciations', () => {
     // ── Section Général ───────────────────────────────────────────────────────
 
     test('Général — résultat après dépréciations identique à comptes/resultat (N et N-1)', async ({ page }) => {
+        test.skip(...await sansSections('Général'));
         const loginPage = new LoginPage(page);
 
         // Basculer vers la section Général

@@ -106,22 +106,65 @@ test.describe('Formation – Séances théoriques', () => {
 test.describe('Formation – Pièces jointes aux séances théoriques', () => {
 
     const path = require('path');
+    const fs = require('fs');
+    const mysql = require('mysql2/promise');
+    const { DB_CONFIG } = require('../helpers/gvv-config');
+    const { refPath } = require('../helpers/gvvPaths');
     const TEST_FILE = path.resolve(__dirname, '../../test-data/test_cours.txt');
 
-    // Helper: find the first existing seance theorique ID from the list page
-    async function getFirstSeanceId(page) {
-        await page.goto('/index.php/formation_seances_theoriques');
-        const detailLink = page.locator('a[href*="/formation_seances_theoriques/detail/"]').first();
-        await expect(detailLink).toBeVisible();
-        const href = await detailLink.getAttribute('href');
-        const match = href.match(/\/detail\/(\d+)/);
-        return match ? match[1] : null;
+    // Séance théorique créée par le test ; elle est supprimée à la fin avec
+    // ses pièces jointes et leurs fichiers, même si un test échoue
+    test.describe.configure({ mode: 'serial' });
+    let seanceCreee = null;
+
+    test.beforeAll(async () => {
+        const db = await mysql.createConnection(DB_CONFIG);
+        try {
+            const [[type]] = await db.query(
+                `SELECT id FROM formation_types_seance
+                 WHERE nature = 'theorique' AND actif = 1 ORDER BY id LIMIT 1`);
+            expect(type, 'un type de séance théorique actif').toBeTruthy();
+            const [res] = await db.query(
+                `INSERT INTO formation_seances (type_seance_id, seance_theorique,
+                     date_seance, commentaires, created_by, created_at)
+                 VALUES (?, 1, CURDATE(), ?, 'playwright', NOW())`,
+                [type.id, `PW séance théorique ${Date.now()}`]);
+            seanceCreee = String(res.insertId);
+        } finally {
+            await db.end();
+        }
+    });
+
+    test.afterAll(async () => {
+        if (!seanceCreee) return;
+        const db = await mysql.createConnection(DB_CONFIG);
+        try {
+            const [pieces] = await db.query(
+                `SELECT id, file FROM attachments
+                 WHERE referenced_table = 'formation_seances' AND referenced_id = ?`,
+                [seanceCreee]);
+            for (const piece of pieces) {
+                if (piece.file) fs.rmSync(refPath('uploads', piece.file), { force: true });
+            }
+            await db.query(
+                `DELETE FROM attachments
+                 WHERE referenced_table = 'formation_seances' AND referenced_id = ?`,
+                [seanceCreee]);
+            await db.query('DELETE FROM formation_seances WHERE id = ?', [seanceCreee]);
+        } finally {
+            await db.end();
+        }
+    });
+
+    // La séance théorique du test
+    async function getFirstSeanceId() {
+        return seanceCreee;
     }
 
     test('Peut attacher un document à une séance théorique', async ({ page }) => {
         await login(page, ADMIN_USER);
 
-        const seanceId = await getFirstSeanceId(page);
+        const seanceId = await getFirstSeanceId();
         expect(seanceId).not.toBeNull();
 
         await page.goto(`/index.php/formation_seances_theoriques/detail/${seanceId}`);
@@ -157,7 +200,7 @@ test.describe('Formation – Pièces jointes aux séances théoriques', () => {
     test('Peut supprimer un document d\'une séance théorique', async ({ page }) => {
         await login(page, ADMIN_USER);
 
-        const seanceId = await getFirstSeanceId(page);
+        const seanceId = await getFirstSeanceId();
         expect(seanceId).not.toBeNull();
 
         await page.goto(`/index.php/formation_seances_theoriques/detail/${seanceId}`);

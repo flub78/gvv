@@ -952,6 +952,12 @@ Décisions du §6.2, ajustement de la conception §8 en conséquence ; préparat
 
 Suites complètes dans les deux modes ; PRD, conception et guide d'exploitation à jour ; `/code-review`.
 
+**Avancement (2026-12-15) — suites exécutables sur n'importe quel club.** Les suites tournent sur un club réel restauré (`cpta`, une seule section, section 0 « Toutes sections », facturation `cpta`) comme sur gvv.net, et laissent la base identique (empreinte `bin/gvv_empreinte_base.php` avant et après).
+- Tests : chacun crée ses données (membres, sections, produits, séances, bons de vol de découverte, écritures) au lieu de supposer celles de gvv.net ; la section 0 est exclue ; un test qui ne s'applique qu'à certains clubs est sauté avec un motif lisible (`GvvTestClub`, `helpers/clubDonnees.js`) ; documents obligatoires du club fournis aux membres de test (`GvvTestDocuments`) ; remises en état complétées (comptes, suivi des modifications, migrations d'alarmes et de paiement en ligne). Le bootstrap PHPUnit lit la configuration du club testé, comme l'application.
+- Défauts de l'application corrigés : signe du solde des comptes de gestion selon l'ordre des écritures ; années de cotisation en double (cartes de membre) ; filtre « toutes » des programmes de formation et de maintenance pris pour la section 0 ; colonnes de section limitées à 127 (migration 193), la section n'étant plus validée d'après le type de colonne.
+- `create_test_users.sh` : rôles avion réservés aux membres de la section Avion.
+- Résultats : PHPUnit 0 échec sur `cpta` et gvv.net ; Playwright sur `cpta` : échecs restants dus aux données du club, à traiter.
+
 #### Étape 11 — Administration et diagnostic d'un club sans statut de développeur (1,5 j)
 
 Décision (2026-12-13) : le statut de développeur (`dev_users`) n'apporte pas de sécurité, puisqu'un administrateur du club l'obtient en prenant la session d'un développeur (`login_as`), et il prive un club hébergé d'outils de diagnostic légitimes. Il est supprimé ; l'administrateur du club le remplace, en instance comme en hébergement commun (EF16 révisée). Branche `feature/multitenant-autorisations`, avec la fin de l'ancien système d'autorisation (`2025_authorization_refactoring_plan.md`, phase 14).

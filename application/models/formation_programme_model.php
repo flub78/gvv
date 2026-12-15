@@ -72,11 +72,7 @@ class Formation_programme_model extends Common_Model {
         // Vérifier si la section_id correspond à une section existante
         // Si section_id est NULL, vide, ou ne correspond pas à une section réelle (comme l'index "Toutes")
         // alors on affiche TOUS les programmes
-        $section_exists = false;
-        if ($section_id !== null && $section_id !== '') {
-            $query = $this->db->where('id', $section_id)->get('sections');
-            $section_exists = $query->num_rows() > 0;
-        }
+        $section_exists = $this->section_existe($section_id);
 
         $this->db->select('*');
         $this->db->from($this->table);
