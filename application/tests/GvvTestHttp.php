@@ -1,7 +1,9 @@
 <?php
 
 /**
- * Client HTTP des tests PHPUnit qui interrogent gvv.net (suite mysql).
+ * Client HTTP des tests PHPUnit qui interrogent le site du club testé
+ * (suite mysql) : en hébergement commun, l'adresse principale du club
+ * désigné par GVV_TENANT ; en instance, http://gvv.net.
  *
  * Remplace les fonctions de connexion et de requête que chaque test
  * recopiait. Toutes les requêtes portent le jeton CSRF du test
@@ -16,11 +18,41 @@
  */
 class GvvTestHttp
 {
-    const BASE_URL = 'http://gvv.net/index.php/';
+    /** Site testé en instance (un seul club) */
+    const SITE_INSTANCE = 'http://gvv.net/';
 
+    /** @var string|null adresse du site testé, lue une fois */
+    private static $site = null;
+
+    /**
+     * Adresse du site testé, avec / final : celle du club du contexte en
+     * hébergement commun, sinon celle de l'instance.
+     */
+    public static function site()
+    {
+        if (self::$site === null) {
+            self::$site = self::SITE_INSTANCE;
+            require_once APPPATH . 'libraries/Contexte_club.php';
+            $contexte = Contexte_club::actuel();
+            if ($contexte->est_heberge()) {
+                self::$site = rtrim($contexte->adresse_principale(), '/') . '/';
+            }
+        }
+        return self::$site;
+    }
+
+    /** Origine du site testé (schéma et hôte), pour l'en-tête Origin */
+    public static function origine()
+    {
+        $u = parse_url(self::site());
+        return $u['scheme'] . '://' . $u['host']
+            . (isset($u['port']) ? ':' . $u['port'] : '');
+    }
+
+    /** Adresse des pages du site testé (…/index.php/) */
     public static function base_url()
     {
-        return self::BASE_URL;
+        return self::site() . 'index.php/';
     }
 
     /**
@@ -43,7 +75,7 @@ class GvvTestHttp
      */
     public static function login($username = 'testadmin', $password = 'password')
     {
-        $response = self::post(self::BASE_URL . 'auth/login',
+        $response = self::post(self::base_url() . 'auth/login',
             array('username' => $username, 'password' => $password));
         return self::session_cookie($response['headers']);
     }

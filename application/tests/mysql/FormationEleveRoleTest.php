@@ -34,7 +34,7 @@ class FormationEleveRoleTest extends TestCase
         if (!$this->CI->db->where('nom', 'eleve')->count_all_results('types_roles')) {
             $this->markTestSkipped('Rôle eleve absent (migration 177)');
         }
-        $this->section_id = (int) $this->CI->db->query("SELECT id FROM sections ORDER BY id LIMIT 1")->row_array()['id'];
+        $this->section_id = GvvTestClub::premiere_section($this->CI->db);
         $this->cleanup();
 
         $this->CI->db->insert('membres', array('mlogin' => self::PILOT, 'mnom' => 'Test', 'mprenom' => 'Eleve', 'actif' => 1));

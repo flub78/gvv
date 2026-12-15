@@ -14,9 +14,43 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { releverComptes, retirerEcritures } = require('./helpers/comptaCleanup');
 
-// All tests in this file use legacy test users — skip when new auth is active.
-test.beforeEach(async ({}) => {
+// Les vols sont saisis pour ce compte de test, en 2035, et les écritures
+// portent MARQUE : ce que le fichier crée est retiré à la fin, comptes remis
+// comme avant, même en cas d'échec. Il ne modifie aucun vol du club.
+const PILOTE = 'testplanchiste';
+const ANNEE_VOLS = 2035;
+const MARQUE = `PW navigation ${Date.now()}`;
+
+// Le nettoyage de fin vaut pour tout le fichier : ses tests tournent dans un
+// seul processus, l'un après l'autre.
+test.describe.configure({ mode: 'default' });
+
+let db;
+let comptesAvant;
+
+test.beforeAll(async () => {
+    db = await mysql.createConnection(DB_CONFIG_EXACT);
+    comptesAvant = await releverComptes(db);
+});
+
+test.afterAll(async () => {
+    const [vols] = await db.query(
+        'SELECT vaid FROM volsa WHERE vapilid = ? AND YEAR(vadate) = ?',
+        [PILOTE, ANNEE_VOLS]);
+    const ids = vols.map((v) => v.vaid);
+    if (ids.length > 0) {
+        await retirerEcritures(db, comptesAvant,
+            'achat IN (SELECT id FROM achats WHERE vol_avion IN (?))', [ids]);
+        await db.query('DELETE FROM tickets WHERE achat IN (SELECT id FROM achats WHERE vol_avion IN (?))', [ids]);
+        await db.query('DELETE FROM achats WHERE vol_avion IN (?)', [ids]);
+        await db.query('DELETE FROM volsa WHERE vaid IN (?)', [ids]);
+    }
+    await retirerEcritures(db, comptesAvant, 'description = ?', [MARQUE]);
+    await db.end();
 });
 
 const LOGIN_URL       = '/index.php/auth/login';
@@ -54,6 +88,53 @@ async function fillDate(page, name, value) {
     await page.waitForTimeout(200);
 }
 
+/**
+ * Remplit le formulaire de création de vol avion ouvert : premier avion, le
+ * pilote de test, une date de 2035 et une heure uniques par seconde.
+ */
+async function remplirVolAvion(page) {
+    const seed = Math.floor(Date.now() / 1000);
+    const testDay   = String((seed % 28) + 1).padStart(2, '0');   // 01-28
+    const testMonth = String((seed % 12) + 1).padStart(2, '0');   // 01-12
+    const testHour  = String(seed % 23).padStart(2, '0');         // 00-22
+
+    await fillDate(page, 'vadate', `${testDay}/${testMonth}/${ANNEE_VOLS}`);
+    await selectNthOption(page, 'vamacid', 0);
+    await selectValue(page, 'vapilid', PILOTE);
+    await page.fill('input[name="vahdeb"]', `${testHour}:00`);
+    await page.fill('input[name="vahfin"]', `${String((seed % 23) + 1).padStart(2, '0')}:00`);
+
+    // Fixer horamètre début < fin pour que la durée soit calculée
+    await page.evaluate(() => {
+        const cdeb  = document.querySelector('input[name="vacdeb"]');
+        const cfin  = document.querySelector('input[name="vacfin"]');
+        const duree = document.querySelector('input[name="vaduree"]');
+        if (cdeb)  { cdeb.value  = '999000'; cdeb.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (cfin)  { cfin.value  = '999001'; cfin.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (duree) { duree.value = '1';   duree.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+}
+
+/** Donne à l'écriture saisie le libellé MARQUE (champ visible ou non) */
+async function marquerEcriture(page) {
+    await page.locator('textarea[name="description"]').evaluate((el, v) => {
+        el.value = v;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, MARQUE);
+}
+
+/** Choisit une valeur d'un <select> (visible ou caché) */
+async function selectValue(page, name, value) {
+    const ok = await page.evaluate(([fieldName, v]) => {
+        const sel = document.querySelector(`select[name="${fieldName}"]`);
+        if (!sel || ![...sel.options].some((o) => o.value === v)) return false;
+        sel.value = v;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+    }, [name, value]);
+    expect(ok, `${value} doit être proposé dans ${name}`).toBe(true);
+}
+
 async function selectNthOption(page, name, skip = 0) {
     return page.evaluate(([fieldName, skipCount]) => {
         const sel = document.querySelector(`select[name="${fieldName}"]`);
@@ -80,15 +161,6 @@ async function selectNthOption(page, name, skip = 0) {
 test('Vol avion créé depuis le dashboard : retour au dashboard', async ({ page }) => {
     await login(page, 'testplanchiste');
 
-    // Date+heure unique par seconde pour éviter les conflits entre exécutions successives
-    const seed = Math.floor(Date.now() / 1000);
-    const testDay   = String((seed % 28) + 1).padStart(2, '0');   // 01-28
-    const testMonth = String((seed % 12) + 1).padStart(2, '0');   // 01-12
-    const testDate  = `${testDay}/${testMonth}/2035`;
-    const testHour  = String(seed % 23).padStart(2, '0');         // 00-22
-    const testHdeb  = `${testHour}:00`;
-    const testHfin  = `${String((seed % 23) + 1).padStart(2, '0')}:00`;
-
     // Visiter le dashboard — doit pousser l'URL dans la pile (après correctif)
     await page.goto(WELCOME_URL);
     await page.waitForLoadState('networkidle');
@@ -100,22 +172,8 @@ test('Vol avion créé depuis le dashboard : retour au dashboard', async ({ page
     await page.waitForLoadState('networkidle');
     await checkNoPhpErrors(page);
 
-    // Remplir les champs requis — date+heure unique par seconde pour éviter les conflits
-    await fillDate(page, 'vadate', testDate);
-    await selectNthOption(page, 'vamacid', 0);
-    await selectNthOption(page, 'vapilid', 0);
-    await page.fill('input[name="vahdeb"]', testHdeb);
-    await page.fill('input[name="vahfin"]', testHfin);
-
-    // Fixer horamètre début < fin pour que la durée soit calculée
-    await page.evaluate(() => {
-        const cdeb  = document.querySelector('input[name="vacdeb"]');
-        const cfin  = document.querySelector('input[name="vacfin"]');
-        const duree = document.querySelector('input[name="vaduree"]');
-        if (cdeb)  { cdeb.value  = '999000'; cdeb.dispatchEvent(new Event('change', { bubbles: true })); }
-        if (cfin)  { cfin.value  = '999001'; cfin.dispatchEvent(new Event('change', { bubbles: true })); }
-        if (duree) { duree.value = '1';   duree.dispatchEvent(new Event('change', { bubbles: true })); }
-    });
+    // Remplir les champs requis
+    await remplirVolAvion(page);
 
     // Soumettre avec "Créer" (id="validate")
     await page.click('#validate');
@@ -154,6 +212,7 @@ test('Écriture comptable créée depuis le dashboard : retour au dashboard', as
     await selectNthOption(page, 'compte1', 0);
     await selectNthOption(page, 'compte2', 1);
     await page.fill('input[name="montant"]', '1.00');
+    await marquerEcriture(page);
 
     // Soumettre avec "Créer"
     await page.click('#validate');
@@ -191,6 +250,7 @@ test('Écriture créée depuis le grand journal : retour au grand journal', asyn
     await selectNthOption(page, 'compte1', 0);
     await selectNthOption(page, 'compte2', 1);
     await page.fill('input[name="montant"]', '1.00');
+    await marquerEcriture(page);
 
     await page.click('#validate');
     await page.waitForLoadState('networkidle');
@@ -212,21 +272,25 @@ test('Écriture créée depuis le grand journal : retour au grand journal', asyn
 test('Modification depuis la liste de vols : retour à la même page', async ({ page }) => {
     await login(page, 'testplanchiste');
 
+    // Le vol à modifier est celui du test, jamais un vol du club
+    await page.goto('/index.php/vols_avion/create');
+    await page.waitForLoadState('networkidle');
+    await remplirVolAvion(page);
+    await page.click('#validate');
+    await page.waitForLoadState('networkidle');
+    await checkNoPhpErrors(page);
+    const [[vol]] = await db.query(
+        'SELECT MAX(vaid) AS vaid FROM volsa WHERE vapilid = ? AND YEAR(vadate) = ?',
+        [PILOTE, ANNEE_VOLS]);
+    expect(vol.vaid, 'le vol du test doit être enregistré').toBeTruthy();
+
     await page.goto(VOLS_AVION_PAGE);
     await page.waitForLoadState('networkidle');
     await checkNoPhpErrors(page);
     expect(page.url()).toContain('vols_avion/page');
 
-    // Vérifier qu'il y a des vols à modifier
-    const editLinks = page.locator('a[href*="vols_avion/edit"]');
-    const count = await editLinks.count();
-    if (count === 0) {
-        test.skip('Aucun vol avion en base de données');
-        return;
-    }
-
-    // Cliquer sur le premier lien d'édition
-    await editLinks.first().click();
+    // Ouvrir le vol depuis la liste
+    await page.goto(`/index.php/vols_avion/edit/${vol.vaid}`);
     await page.waitForLoadState('networkidle');
     await checkNoPhpErrors(page);
     expect(page.url()).toContain('vols_avion/edit');
@@ -274,6 +338,7 @@ test('Erreur de validation puis succès : retour à la page d\'origine', async (
     // Corriger et soumettre
     await fillDate(page, 'date_op', '19/04/2026');
     await page.fill('input[name="montant"]', '1.00');
+    await marquerEcriture(page);
 
     await page.click('#validate');
     await page.waitForLoadState('networkidle');

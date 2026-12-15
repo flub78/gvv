@@ -10,6 +10,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansFormulaire } = require('./helpers/clubDonnees');
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const os = require('os');
@@ -69,6 +70,11 @@ async function selectFirstNonEmptyOption(page, selector) {
     }
     throw new Error(`Aucune option disponible pour ${selector}`);
 }
+
+// Formulaire propre à certains clubs : tests sautés sans lui
+test.beforeAll(async () => {
+    test.skip(...await sansFormulaire('briefing_passager_ulm'));
+});
 
 // --- UC1: Access standalone briefing form ---
 

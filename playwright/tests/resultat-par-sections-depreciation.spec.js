@@ -15,6 +15,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansPlusieursSections } = require('./helpers/clubDonnees');
 const LoginPage = require('./helpers/LoginPage');
 
 const TEST_USER     = 'testadmin';
@@ -202,6 +203,7 @@ test.describe('Cohérence avant/après dépréciations entre resultat_par_sectio
     // ── Comparaison par section ───────────────────────────────────────────────
 
     test('boucle sur chaque section : avant/après dépréciations identiques sur les deux pages', async ({ page }) => {
+        test.skip(...await sansPlusieursSections());
         test.setTimeout(180000); // 3 min — boucle sur toutes les sections
         const loginPage = new LoginPage(page);
 

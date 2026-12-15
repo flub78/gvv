@@ -28,10 +28,17 @@ $_SERVER['QUERY_STRING'] = '';
 $_SERVER['PHP_SELF'] = '/index.php';
 
 // Real database configuration from application/config/database.php
-// (not tracked by git: credentials must never be hard-coded here)
+// (not tracked by git: credentials must never be hard-coded here). En
+// hébergement commun, la base est celle du club désigné par GVV_TENANT,
+// comme pour l'application (MY_Loader::database()).
 function gvv_test_app_db_config() {
     $db = array();
     include APPPATH . 'config/database.php';
+    require_once APPPATH . 'libraries/Contexte_club.php';
+    $contexte = Contexte_club::actuel();
+    if ($contexte->est_heberge()) {
+        return array_merge($db['default'], $contexte->base());
+    }
     return $db['default'];
 }
 $app_db_config = gvv_test_app_db_config();
@@ -1048,7 +1055,8 @@ class MockConfig {
     public function load($file, $use_sections = FALSE, $fail_gracefully = FALSE) {
         // Load the actual config file
         $config_file = APPPATH . 'config/' . $file . '.php';
-        if (file_exists($config_file)) {
+        $commun = file_exists($config_file);
+        if ($commun) {
             $config = array(); // Initialize to capture config from included file
             include($config_file);
             if (isset($config) && is_array($config)) {
@@ -1058,9 +1066,45 @@ class MockConfig {
                     $this->config = array_merge($this->config, $config);
                 }
             }
+        }
+        // Le fichier du club peut exister sans fichier commun de même nom
+        if ($this->load_club($file, $use_sections) || $commun) {
             return TRUE;
         }
         return $fail_gracefully ? FALSE : TRUE;
+    }
+
+    /**
+     * En hébergement commun, le fichier du club testé complète et remplace,
+     * clé par clé, le fichier commun, comme dans l'application (MY_Config) :
+     * les tests voient la configuration réelle du club (module de
+     * facturation…).
+     *
+     * @return bool TRUE si le club a ce fichier de configuration
+     */
+    private function load_club($file, $use_sections) {
+        if (!class_exists('Contexte_club', false)) {
+            return FALSE;
+        }
+        $contexte = Contexte_club::actuel();
+        if (!$contexte->est_heberge() || !preg_match('/^[a-z0-9_]+$/', $file)) {
+            return FALSE;
+        }
+        $fichier = $contexte->repertoire_club() . 'config/' . $file . '.php';
+        if (!is_file($fichier)) {
+            return FALSE;
+        }
+        $config = NULL;
+        include $fichier;
+        if (!is_array($config)) {
+            return FALSE;
+        }
+        if ($use_sections) {
+            $this->config[$file] = array_merge($this->config[$file] ?? array(), $config);
+        } else {
+            $this->config = array_merge($this->config, $config);
+        }
+        return TRUE;
     }
 
     public function set_item($item, $value) {
@@ -1386,3 +1430,13 @@ if (!function_exists('gvv_test_csrf_headers')) {
 
 // Client HTTP commun des tests qui interrogent gvv.net
 require_once APPPATH . 'tests/GvvTestHttp.php';
+
+// Relevé et remise de colonnes pour les tests de migration
+require_once APPPATH . 'tests/GvvTestColonnes.php';
+require_once APPPATH . 'tests/GvvTestLignes.php';
+
+// Documents obligatoires des membres créés par les tests d'alarmes
+require_once APPPATH . 'tests/GvvTestDocuments.php';
+
+// Ce que le club testé a ou n'a pas (sections, données)
+require_once APPPATH . 'tests/GvvTestClub.php';

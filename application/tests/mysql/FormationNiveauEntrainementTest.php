@@ -44,10 +44,8 @@ class FormationNiveauEntrainementTest extends TestCase
 
         // Section de test gérant des avions : volsa filtré sur cette section,
         // pilotes actifs = rôle 'user' non révoqué dans cette section
-        // (volsa.club est un tinyint : une section créée pour le test aurait
-        // un id hors limites, on utilise donc une section existante)
         $section = $this->CI->db->where('gestion_planeurs', 0)->where('gestion_avions', 1)
-            ->where('id <', 128)->limit(1)->get('sections')->row_array();
+            ->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
         if (!$section) {
             $this->markTestSkipped('Aucune section avion sans planeurs');
         }

@@ -28,6 +28,7 @@ const path = require('path');
 const { csrfPost } = require('./helpers/csrf');
 const { CONSOLE, operateurProvisoire, seConnecter } =
   require('./helpers/platformConsole');
+const { hostedClubPath } = require('./helpers/gvvPaths');
 const { CLUB_DE_TEST: T, ajouterClubDeTest, retirerClubDeTest } =
   require('./helpers/clubDeTest');
 
@@ -38,9 +39,9 @@ const ADMIN = {
 };
 const marqueur = 'pwrest' + Date.now().toString(36);
 
-const repertoireClub = T.raison ? '' : path.join(T.dataRoot, 'clubs', CLUB);
-const uploads = path.join(repertoireClub, 'uploads');
-const backups = path.join(repertoireClub, 'backups');
+// Répertoires du club de test, pas du club testé
+const uploads = T.raison ? '' : hostedClubPath(CLUB, 'uploads');
+const backups = T.raison ? '' : hostedClubPath(CLUB, 'backups');
 const URL_CLUB = T.raison ? '' : T.adresse.replace(/\/$/, '');
 
 /** Répertoire du club créé par le lanceur des tests, comme par l'opérateur */
@@ -115,7 +116,8 @@ test.describe('Restaurations dans un club hébergé', () => {
    */
   test('files are restored into an upload directory the web server does not own',
     async ({ page }) => {
-      expect(fs.statSync(uploads).uid, 'uploads/ créé par le lanceur des tests')
+      expect(fs.statSync(uploads).uid,
+        'répertoire des fichiers créé par le lanceur des tests')
         .toBe(process.getuid?.());
       const ancien = path.join(uploads, marqueur + '_ancien.txt');
       const temoin = marqueur + '_restaure.txt';

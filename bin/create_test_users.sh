@@ -70,10 +70,30 @@ echo ""
 echo "========================================="
 echo "Sections and roles"
 echo "========================================="
-PLANEUR_SECTION=$(section_id "Planeur" "Section planeur" "PLA" "#bdd3ff" 2) || exit 1
-ULM_SECTION=$(section_id "ULM" "Section ULM" "ULM" "#f7ca97" 3) || exit 1
-AVION_SECTION=$(section_id "Avion" "Section avion" "AVI" "#d1f4c8" 1) || exit 1
-GENERAL_SECTION=$(section_id "Général" "Compte général" "GEN" "#c9c9c9" 4) || exit 1
+# Club qui a ses propres sections, sans celles des tests (club réel restauré,
+# comme cpta) : les comptes de test reçoivent leurs rôles dans la section
+# principale du club, là où sont ses données, au lieu de sections de test
+# vides. Sinon (club de recette, club neuf) : sections Planeur, ULM, Avion et
+# Général, créées si elles manquent.
+NOMS_TEST="'Planeur', 'ULM', 'Avion', 'Général'"
+SECTIONS_TEST=$(mysql_query "SELECT COUNT(*) FROM sections WHERE nom IN ($NOMS_TEST)")
+SECTIONS_PROPRES=$(mysql_query "SELECT COUNT(*) FROM sections WHERE id <> 0 AND nom NOT IN ($NOMS_TEST)")
+SECTIONS_DU_CLUB=0
+if [ "$SECTIONS_TEST" -eq 0 ] && [ "$SECTIONS_PROPRES" -gt 0 ]; then
+    SECTIONS_DU_CLUB=1
+    PRINCIPALE=$(mysql_query "SELECT id FROM sections WHERE id <> 0
+        ORDER BY ordre_affichage IS NULL, ordre_affichage, id LIMIT 1")
+    echo "Club avec ses propres sections : rôles de test dans la section $PRINCIPALE"
+    PLANEUR_SECTION=$PRINCIPALE
+    ULM_SECTION=$PRINCIPALE
+    AVION_SECTION=$PRINCIPALE
+    GENERAL_SECTION=$PRINCIPALE
+else
+    PLANEUR_SECTION=$(section_id "Planeur" "Section planeur" "PLA" "#bdd3ff" 2) || exit 1
+    ULM_SECTION=$(section_id "ULM" "Section ULM" "ULM" "#f7ca97" 3) || exit 1
+    AVION_SECTION=$(section_id "Avion" "Section avion" "AVI" "#d1f4c8" 1) || exit 1
+    GENERAL_SECTION=$(section_id "Général" "Compte général" "GEN" "#c9c9c9" 4) || exit 1
+fi
 
 TR_USER=$(role_id "user") || exit 1
 TR_AUTO_PLANCHISTE=$(role_id "auto_planchiste") || exit 1
@@ -221,6 +241,10 @@ create_gaulois_user() {
     local adresse=$5
     local roles_bits=$6
     local is_admin=$7
+    # 1 si membre de la section Avion : seuls ceux-là y reçoivent les rôles
+    # d'instructeur avion et de remorqueur (dans un club qui a ses propres
+    # sections, la section Avion est aussi celle des autres membres)
+    local avion=${8:?create_gaulois_user: membre de la section Avion (0/1) manquant}
     # sections and section_roles passed via global arrays:
     #   USER_SECTIONS      - array of section IDs the user belongs to
     #   SECTION_ROLES_MAP  - associative array: section_N => "role_id ..."
@@ -243,8 +267,12 @@ create_gaulois_user() {
         VALUES ('$username', '$nom', '$prenom', '$email', '$adresse', 22000, 'Village gaulois', 'France', 'M', 0, 1, '$username', '0');
     "
 
-    # 3. Create 411 accounts and roles for each section
+    # 3. Create 411 accounts and roles for each section (once per section:
+    #    in a club with its own sections, they all are its main section)
+    local faites=""
     for section_id in "${USER_SECTIONS[@]}"; do
+        [[ " $faites " =~ " $section_id " ]] && continue
+        faites="$faites $section_id"
         # Create 411 account
         local existing=$(mysql_query "SELECT COUNT(*) FROM comptes WHERE pilote='$username' AND codec=411 AND club=$section_id")
         if [ "$existing" -eq 0 ]; then
@@ -271,12 +299,14 @@ create_gaulois_user() {
         fi
 
         # Instructor roles for avion section
-        if [ $((roles_bits & BIT_FI_AVION)) -ne 0 ] && [ "$section_id" -eq $AVION_SECTION ]; then
+        # (seulement pour un membre de la section Avion : dans un club qui a ses
+        # propres sections, la section Avion est aussi celle des autres)
+        if [ $((roles_bits & BIT_FI_AVION)) -ne 0 ] && [ "$avion" -eq 1 ] && [ "$section_id" -eq $AVION_SECTION ]; then
             roles="$roles $TR_INSTRUCTEUR"
         fi
 
         # Remorqueur for avion section
-        if [ $((roles_bits & BIT_REMORQUEUR)) -ne 0 ] && [ "$section_id" -eq $AVION_SECTION ]; then
+        if [ $((roles_bits & BIT_REMORQUEUR)) -ne 0 ] && [ "$avion" -eq 1 ] && [ "$section_id" -eq $AVION_SECTION ]; then
             roles="$roles $TR_INSTRUCTEUR"
         fi
 
@@ -308,27 +338,33 @@ echo "========================================="
 echo "Creating Gaulois test users (new auth)"
 echo "========================================="
 
+# Rôles propres à une section, ajoutés à ceux déjà donnés dans la même section
+# (plusieurs sections de test peuvent être la même section du club)
+roles_section() {
+    local key="section_$1"
+    SECTION_ROLES_MAP[$key]="${SECTION_ROLES_MAP[$key]} $2"
+}
+
 # --- Asterix ---
 # Sections: Planeur, Général — roles: user only
 declare -a USER_SECTIONS=($PLANEUR_SECTION $GENERAL_SECTION)
 declare -A SECTION_ROLES_MAP=()
 declare -a CA_SECTIONS=()
-create_gaulois_user "asterix" "Asterix" "Le Gaulois" "asterix@gmail.com" "12 rue de Babaorum" 0 0
+create_gaulois_user "asterix" "Asterix" "Le Gaulois" "asterix@gmail.com" "12 rue de Babaorum" 0 0 0
 
 # --- Obelix ---
 # Sections: Planeur, ULM, Général — roles: planchiste + mecano (Planeur), auto_planchiste + mecano (ULM), user (Général)
-# Note: BIT_REMORQUEUR is set in mniveaux but does not add a types_role (no Avion section)
+# Note: BIT_REMORQUEUR is set in mniveaux but does not add a types_role (not in Avion section)
 # mecano is also granted on ULM (which has several active aircraft) so the
 # Maintenance module's e2e smoke test (playwright/tests/maintenance-smoke.spec.js)
 # has a real second aircraft available to exercise the equipment transfer feature —
 # Planeur alone only has one active aircraft in the test fixtures.
 declare -a USER_SECTIONS=($PLANEUR_SECTION $ULM_SECTION $GENERAL_SECTION)
-declare -A SECTION_ROLES_MAP=(
-    ["section_${PLANEUR_SECTION}"]="$TR_PLANCHISTE $TR_MECANO"
-    ["section_${ULM_SECTION}"]="$TR_AUTO_PLANCHISTE $TR_MECANO"
-)
+declare -A SECTION_ROLES_MAP=()
+roles_section $PLANEUR_SECTION "$TR_PLANCHISTE $TR_MECANO"
+roles_section $ULM_SECTION "$TR_AUTO_PLANCHISTE $TR_MECANO"
 declare -a CA_SECTIONS=()
-create_gaulois_user "obelix" "Obelix" "Le Gaulois" "obelix@gmail.com" "27 rue du Menhir" $BIT_REMORQUEUR 0
+create_gaulois_user "obelix" "Obelix" "Le Gaulois" "obelix@gmail.com" "27 rue du Menhir" $BIT_REMORQUEUR 0 0
 
 # --- Abraracourcix ---
 # Sections: Planeur, Avion, ULM, Général
@@ -337,16 +373,15 @@ create_gaulois_user "obelix" "Obelix" "Le Gaulois" "obelix@gmail.com" "27 rue du
 declare -a USER_SECTIONS=($PLANEUR_SECTION $AVION_SECTION $ULM_SECTION $GENERAL_SECTION)
 declare -A SECTION_ROLES_MAP=()
 declare -a CA_SECTIONS=($AVION_SECTION)
-create_gaulois_user "abraracourcix" "Abraracourcix" "Le Gaulois" "abraracourcix@gmail.com" "3 rue du Menhir" $((BIT_REMORQUEUR + BIT_FI_AVION + BIT_CA)) 0
+create_gaulois_user "abraracourcix" "Abraracourcix" "Le Gaulois" "abraracourcix@gmail.com" "3 rue du Menhir" $((BIT_REMORQUEUR + BIT_FI_AVION + BIT_CA)) 0 1
 
 # --- Goudurix ---
 # Sections: Avion, Général — roles: user + trésorier (all) + auto_planchiste (Avion)
 declare -a USER_SECTIONS=($AVION_SECTION $GENERAL_SECTION)
-declare -A SECTION_ROLES_MAP=(
-    ["section_${AVION_SECTION}"]="$TR_AUTO_PLANCHISTE"
-)
+declare -A SECTION_ROLES_MAP=()
+roles_section $AVION_SECTION "$TR_AUTO_PLANCHISTE"
 declare -a CA_SECTIONS=()
-create_gaulois_user "goudurix" "Goudurix" "Le Gaulois" "goudurix@gmail.com" "3 rue du Menhir" $BIT_TRESORIER 0
+create_gaulois_user "goudurix" "Goudurix" "Le Gaulois" "goudurix@gmail.com" "3 rue du Menhir" $BIT_TRESORIER 0 1
 
 # --- Assurancetourix ---
 # Sections: ULM, Général — role: auto_planchiste (ULM), user (Général)
@@ -356,22 +391,27 @@ create_gaulois_user "goudurix" "Goudurix" "Le Gaulois" "goudurix@gmail.com" "3 r
 #   54 + 63 = 117 € > 76.60 € → refused (multi-aircraft cumulative check)
 #   1h  F-JTVA = 108 € > 76.60 € → refused
 declare -a USER_SECTIONS=($ULM_SECTION $GENERAL_SECTION)
-declare -A SECTION_ROLES_MAP=(
-    ["section_${ULM_SECTION}"]="$TR_AUTO_PLANCHISTE"
-)
+declare -A SECTION_ROLES_MAP=()
+roles_section $ULM_SECTION "$TR_AUTO_PLANCHISTE"
 declare -a CA_SECTIONS=()
-create_gaulois_user "assurancetourix" "Assurancetourix" "Le Gaulois" "assurancetourix@village-gaulois.fr" "5 rue de la potion magique" 0 0
+create_gaulois_user "assurancetourix" "Assurancetourix" "Le Gaulois" "assurancetourix@village-gaulois.fr" "5 rue de la potion magique" 0 0 0
 
 # Set opening balance of 76.60 € for the ULM 411 account via an ecritures entry
 COMPTE_AT=$(mysql_query "SELECT id FROM comptes WHERE pilote='assurancetourix' AND codec=411 AND club=$ULM_SECTION LIMIT 1")
-COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION LIMIT 1")
+# Dans un club qui a ses propres sections, jamais l'un de ses comptes de banque
+# réels : le compte de banque de test
+if [ "$SECTIONS_DU_CLUB" -eq 1 ]; then
+    COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION AND nom='Banque ULM (test)' LIMIT 1")
+else
+    COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION LIMIT 1")
+fi
 if [ -z "$COMPTE_512" ]; then
     # Club neuf : pas encore de compte de banque dans la section ULM
     mysql_exec -e "
         INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par)
         VALUES ('Banque ULM (test)', '', 'Compte de banque créé par create_test_users.sh', 512, 1, 0.0, 0.0, $ULM_SECTION, 'testadmin');
     "
-    COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION LIMIT 1")
+    COMPTE_512=$(mysql_query "SELECT id FROM comptes WHERE codec=512 AND club=$ULM_SECTION AND nom='Banque ULM (test)' LIMIT 1")
     echo "  Compte 512 créé dans la section ULM (id $COMPTE_512)"
 fi
 TODAY=$(date '+%Y-%m-%d')

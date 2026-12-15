@@ -11,13 +11,19 @@
  *   testadmin / password — admin (role_id=2)
  *   asterix   / password — regular user (role_id=1, section 1 Planeur)
  *
+ * La configuration de la section testée est relevée avant les tests et
+ * remise telle quelle à la fin, même en cas d'échec. Le compte de passage
+ * choisi est un compte créé par le test, supprimé à la fin, avec le code 467
+ * du plan comptable si le test a dû l'ajouter.
+ *
  * Usage:
  *   cd playwright
  *   npx playwright test tests/paiements-en-ligne-admin-config.spec.js --reporter=line
  */
 
 const { test, expect } = require('@playwright/test');
-const { execSync } = require('child_process');
+const mysql = require('mysql2/promise');
+const { releverLignes, remettreLignes } = require('./helpers/dbSnapshot');
 
 // ─── Serial mode ──────────────────────────────────────────────────────────────
 test.describe.configure({ mode: 'serial' });
@@ -27,11 +33,14 @@ test.describe.configure({ mode: 'serial' });
 const ADMIN_USER     = 'testadmin';
 const PILOT_USER     = 'asterix';
 const PASSWORD       = 'password';
-const SECTION_ID     = 4;   // Général (has compte 467 required for save)
+// Section Général (4) quand le club l'a, sinon sa première section
+let SECTION_ID = null;
 const ADMIN_CONFIG_URL = '/index.php/paiements_en_ligne/admin_config';
 
-// DB access : paramètres lus dans application/config/database.php (non suivi par git)
-const { DB_CONFIG } = require('./helpers/gvv-config');
+// DB access : paramètres de la base du club testé (fichiers non suivis par git)
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+
+const MARQUE = `PW passage ${Date.now()}`;
 
 // Test config values written during save test
 const TEST_CLIENT_ID  = 'test_client_playwright';
@@ -39,20 +48,12 @@ const TEST_SLUG       = 'aeroclub-playwright-test';
 
 // ─── DB helpers ───────────────────────────────────────────────────────────────
 
-function runSql(sql) {
-    return execSync(
-        `mysql -h${DB_CONFIG.host} -u${DB_CONFIG.user} ${DB_CONFIG.database} -se "${sql}"`,
-        { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, MYSQL_PWD: DB_CONFIG.password } }
-    ).trim();
-}
+let db;
+let releve = [];
+let comptePassageId = null;
+let codeAjoute = false;   // code 467 ajouté au plan comptable par le test
 
-function cleanupTestConfig() {
-    runSql(
-        `DELETE FROM paiements_en_ligne_config ` +
-        `WHERE club=${SECTION_ID} AND plateforme='helloasso' ` +
-        `AND param_key IN ('client_id','account_slug')`
-    );
-}
+const CONFIG_SECTION = 'club = ? AND plateforme = \'helloasso\'';
 
 // ─── Login helpers ────────────────────────────────────────────────────────────
 
@@ -66,7 +67,9 @@ async function loginAs(page, username, section = null) {
     await page.fill('input[name="password"]', PASSWORD);
 
     const sectionSelect = page.locator('select[name="section"]');
-    if (section && await sectionSelect.count() > 0) {
+    // Section choisie seulement si le club l'a (sinon celle proposée)
+    if (section && await sectionSelect.count() > 0
+        && await sectionSelect.locator(`option[value="${section}"]`).count() > 0) {
         await sectionSelect.selectOption(String(section));
     }
     await page.click('input[type="submit"], button[type="submit"]');
@@ -86,9 +89,39 @@ async function loginAs(page, username, section = null) {
 
 test.describe('EF5 — Admin config HelloAsso', () => {
 
-    test.afterAll(() => {
-        // Remove test-only config entries to leave DB clean
-        cleanupTestConfig();
+    test.beforeAll(async () => {
+        db = await mysql.createConnection(DB_CONFIG_EXACT);
+        const [[section]] = await db.query(
+            'SELECT id FROM sections WHERE id <> 0 ORDER BY id = 4 DESC, id LIMIT 1');
+        SECTION_ID = section.id;
+        releve = await releverLignes(db, 'paiements_en_ligne_config',
+            CONFIG_SECTION, [SECTION_ID]);
+        // Le compte de passage doit être un 467 : code ajouté au plan
+        // comptable du club s'il ne l'a pas
+        const [code] = await db.query("SELECT pcode FROM planc WHERE pcode = '467'");
+        if (code.length === 0) {
+            await db.query("INSERT INTO planc (pcode, pdesc) VALUES ('467', ?)", [MARQUE]);
+            codeAjoute = true;
+        }
+        const [r] = await db.query(
+            `INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par)
+             VALUES (?, '', ?, '467', 1, 0, 0, ?, 'testadmin')`,
+            [MARQUE, MARQUE, SECTION_ID]);
+        comptePassageId = r.insertId;
+    });
+
+    test.afterAll(async () => {
+        if (!db) return;
+        try {
+            await remettreLignes(db, 'paiements_en_ligne_config',
+                CONFIG_SECTION, [SECTION_ID], releve);
+            await db.query('DELETE FROM comptes WHERE `desc` = ?', [MARQUE]);
+            if (codeAjoute) {
+                await db.query("DELETE FROM planc WHERE pcode = '467' AND pdesc = ?", [MARQUE]);
+            }
+        } finally {
+            await db.end();
+        }
     });
 
     // ── Access control ───────────────────────────────────────────────────────
@@ -166,10 +199,16 @@ test.describe('EF5 — Admin config HelloAsso', () => {
 
     // ── Save and reload ───────────────────────────────────────────────────────
 
+    /**
+     * @feature Paiements en ligne
+     * Scénario: L'administrateur enregistre la configuration HelloAsso d'une section
+     *   Étant donné un administrateur sur la configuration des paiements d'une section
+     *   Quand il saisit l'identifiant client, le nom du compte HelloAsso et le compte de passage
+     *   Et qu'il enregistre
+     *   Alors l'enregistrement est confirmé
+     *   Et les valeurs saisies sont retrouvées en rouvrant la configuration
+     */
     test('saving config shows success and values are reloaded', async ({ page }) => {
-        // Ensure clean state before writing
-        cleanupTestConfig();
-
         await loginAs(page, ADMIN_USER);
 
         await page.goto(`${ADMIN_CONFIG_URL}?section=${SECTION_ID}`);
@@ -179,18 +218,9 @@ test.describe('EF5 — Admin config HelloAsso', () => {
         await page.fill('input[name="client_id"]', TEST_CLIENT_ID);
         await page.fill('input[name="account_slug"]', TEST_SLUG);
 
-        // compte_passage is mandatory — select first non-empty option (codec 467 account)
-        const compteSelect = page.locator('select[name="compte_passage"]');
-        if (await compteSelect.count() > 0) {
-            const options = await compteSelect.locator('option').all();
-            for (const opt of options) {
-                const val = await opt.getAttribute('value');
-                if (val && val !== '0' && val !== '') {
-                    await compteSelect.selectOption(val);
-                    break;
-                }
-            }
-        }
+        // compte_passage is mandatory : the test's own 467 account
+        await page.locator('select[name="compte_passage"]')
+            .selectOption(String(comptePassageId));
 
         // Submit
         await page.click('button[value="save"]');

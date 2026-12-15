@@ -17,7 +17,7 @@ class ArchivedDocumentsEmailTest extends TestCase
     /** @var Archived_documents_model */
     private $model;
 
-    private $pilot_login = '9992'; // existing test user with known FK constraint
+    private $pilot_login; // pilote créé par le test
     private $type_id;
     private $doc_id;
 
@@ -52,6 +52,15 @@ class ArchivedDocumentsEmailTest extends TestCase
     private function _create_fixtures()
     {
         $ts = time();
+
+        // Pilote créé par le test (annulé avec la transaction) : aucun
+        // membre du club testé n'est supposé exister
+        $this->pilot_login = 'tad_' . getmypid();
+        $this->CI->db->insert('membres', [
+            'mlogin' => $this->pilot_login, 'mnom' => 'Archive',
+            'mprenom' => 'Pilote', 'memail' => $this->pilot_login . '@test.invalid',
+            'msexe' => 'M', 'actif' => 1, 'ext' => 0, 'm25ans' => 0,
+        ]);
 
         $this->CI->db->insert('document_types', [
             'code'           => 'email_test_' . $ts,

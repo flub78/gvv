@@ -16,33 +16,24 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { creerAvionTest } = require('./helpers/avionTest');
+const { sectionOuPremiere } = require('./helpers/clubDonnees');
+const LoginPage = require('./helpers/LoginPage');
 
-const LOGIN_URL  = '/index.php/auth/login';
 const CREATE_URL = '/index.php/vols_avion/create';
 
 const ADMIN = { username: 'testadmin', password: 'password' };
 
-// Machine active en section Avion (club=3), mode=1 (minutes)
-const MACHINE_AVION = 'F-GSRP';
+// Avion créé par le test, actif, à horamètre en heures et minutes (mode 1),
+// dans la section Avion (3) quand le club l'a, sinon dans sa première section
+let MACHINE_AVION;
+let avion;
+let SECTION_AVION;
 
 async function login(page, user) {
-    await page.goto(LOGIN_URL);
-    await page.waitForLoadState('networkidle');
-    await page.fill('input[name="username"]', user.username);
-    await page.fill('input[name="password"]', user.password);
-    await page.click('button[type="submit"], input[type="submit"]');
-    await page.waitForLoadState('networkidle');
-}
-
-async function switchSection(page, sectionId) {
-    await page.evaluate(async (sid) => {
-        const fd = new FormData();
-        fd.append('section', String(sid));
-        await fetch('/index.php/user_roles_per_section/set_section', {
-            method: 'POST', body: fd, credentials: 'include'
-        });
-    }, sectionId);
-    await page.waitForTimeout(300);
+    const loginPage = new LoginPage(page);
+    await loginPage.open();
+    await loginPage.login(user.username, user.password, String(SECTION_AVION));
 }
 
 // Déclenche le changement de sélection Select2
@@ -62,15 +53,32 @@ async function selectMachine(page, machineId) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe('Widget horamètre — vols_avion/create', () => {
+    // Un seul avion de test pour tout le fichier
+    test.describe.configure({ mode: 'serial' });
+
+    test.beforeAll(async () => {
+        SECTION_AVION = await sectionOuPremiere(3);
+        avion = await creerAvionTest(SECTION_AVION, { horametreMode: 1, modele: 'Horamètre' });
+        MACHINE_AVION = avion.immat;
+    });
+
+    test.afterAll(async () => {
+        if (avion) await avion.retirer();
+    });
 
     test.beforeEach(async ({ page }) => {
         await login(page, ADMIN);
-        // Section Avion (club=3) pour avoir accès à F-GSRP
-        await switchSection(page, 3);
     });
 
     // ── Comportement 1 ───────────────────────────────────────────────────────
 
+    /**
+     * @feature Saisie des vols
+     * Scénario: Sans avion choisi, aucun horamètre n'est proposé
+     *   Étant donné un pilote qui ouvre la saisie d'un vol avion
+     *   Quand il n'a pas encore choisi d'avion
+     *   Alors aucun horamètre de début ni de fin n'est proposé
+     */
     test('Comp1 : sans machine sélectionnée, les widgets horamètre sont vides', async ({ page }) => {
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
@@ -104,12 +112,20 @@ test.describe('Widget horamètre — vols_avion/create', () => {
 
     // ── Comportement 2 ───────────────────────────────────────────────────────
 
+    /**
+     * @feature Saisie des vols
+     * Scénario: Choisir un avion propose son dernier horamètre
+     *   Étant donné un avion dont l'horamètre se lit en heures et minutes
+     *   Quand le pilote le choisit pour saisir un vol
+     *   Alors les horamètres de début et de fin valent son dernier horamètre
+     *   Et les minutes vont jusqu'à 59
+     */
     test('Comp2 : sélection d\'une machine initialise les horamètres avec le dernier vol', async ({ page }) => {
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(300);
 
-        // Vérifier que F-GSRP est disponible dans le sélecteur
+        // Vérifier que l'avion du test est disponible dans le sélecteur
         const optionCount = await page.locator(
             `select[name="vamacid"] option[value="${MACHINE_AVION}"]`
         ).count();
@@ -132,10 +148,10 @@ test.describe('Widget horamètre — vols_avion/create', () => {
             'La valeur cachée #debut doit être initialisée après sélection machine'
         ).not.toBe('');
 
-        // F-GSRP est en mode minutes : le sélecteur doit aller jusqu'à 59
+        // l'avion du test est en mode minutes : le sélecteur doit aller jusqu'à 59
         const maxOption = await page.locator('#debut_dec option').last().getAttribute('value');
         expect(parseInt(maxOption),
-            'F-GSRP en mode minutes doit avoir un sélecteur jusqu\'à 59'
+            "L'avion du test en mode minutes doit avoir un sélecteur jusqu'à 59"
         ).toBe(59);
 
         // Même chose pour fin
@@ -152,6 +168,13 @@ test.describe('Widget horamètre — vols_avion/create', () => {
 
     // ── Comportement 3 ───────────────────────────────────────────────────────
 
+    /**
+     * @feature Saisie des vols
+     * Scénario: Retirer l'avion choisi retire les horamètres
+     *   Étant donné un pilote qui a choisi un avion pour saisir un vol
+     *   Quand il retire ce choix
+     *   Alors les horamètres ne sont plus proposés
+     */
     test('Comp3 : désélection de la machine vide les widgets horamètre', async ({ page }) => {
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
@@ -182,12 +205,19 @@ test.describe('Widget horamètre — vols_avion/create', () => {
         ).toBe('');
     });
 
+    /**
+     * @feature Saisie des vols
+     * Scénario: Changer d'avion remet son dernier horamètre
+     *   Étant donné un pilote qui a modifié l'horamètre proposé pour un avion
+     *   Quand il change d'avion puis le choisit à nouveau
+     *   Alors l'horamètre proposé redevient le dernier horamètre de l'avion
+     */
     test('Comp3 : changement de machine met à jour les horamètres', async ({ page }) => {
         await page.goto(CREATE_URL);
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(300);
 
-        // Sélectionner F-GSRP (mode minutes)
+        // Sélectionner l'avion du test (mode minutes)
         await selectMachine(page, MACHINE_AVION);
         await page.waitForSelector('#debut_int', { timeout: 3000 });
         await page.waitForTimeout(200);

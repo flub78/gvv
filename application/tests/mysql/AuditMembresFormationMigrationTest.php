@@ -13,6 +13,9 @@ class AuditMembresFormationMigrationTest extends TestCase
     /** @var CI_DB_driver */
     private $db;
 
+    /** Colonnes de suivi relevées au début du test, remises à la fin */
+    private $releve = array();
+
     protected function setUp(): void
     {
         $CI = &get_instance();
@@ -27,6 +30,14 @@ class AuditMembresFormationMigrationTest extends TestCase
         if (!class_exists('Migration_Audit_formation')) {
             require_once APPPATH . 'migrations/094_audit_formation.php';
         }
+        // Relevé avant toute migration : up() remplit les dates de suivi
+        // laissées vides, il ne doit pas modifier les lignes du club testé
+        $this->releve = $this->releverSuivi();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->remettreSuivi($this->releve);
     }
 
     // -------------------------------------------------------------------------
@@ -68,6 +79,92 @@ class AuditMembresFormationMigrationTest extends TestCase
         $migration->down();
     }
 
+    /** Tables auxquelles les migrations 093 et 094 ajoutent les colonnes de suivi */
+    const TABLES_093 = array('membres', 'licences', 'machinesa', 'machinesp',
+        'terrains', 'planc', 'pompes');
+    const TABLES_094 = array('formation_chapitres', 'formation_evaluations',
+        'formation_inscriptions', 'formation_item', 'formation_lecons',
+        'formation_progres', 'formation_seances', 'formation_seances_participants',
+        'formation_sujets', 'formation_types_seance',
+        'formation_autorisations_solo', 'formation_programmes');
+    const COLONNES_SUIVI = array('created_by', 'created_at', 'updated_by', 'updated_at');
+
+    /**
+     * Relève les valeurs des colonnes de suivi de chaque ligne, par clé
+     * primaire : l'annulation des migrations supprime ces colonnes et ce
+     * qu'elles contiennent.
+     */
+    private function releverSuivi()
+    {
+        $releve = array();
+        foreach (array_merge(self::TABLES_093, self::TABLES_094) as $table) {
+            if (!$this->db->table_exists($table)) {
+                continue;
+            }
+            $colonnes = array_values(array_filter(self::COLONNES_SUIVI,
+                function ($c) use ($table) { return $this->columnExists($table, $c); }));
+            $cles = array_column($this->db->query(
+                "SELECT COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
+                    AND CONSTRAINT_NAME = 'PRIMARY'", array($table))->result_array(),
+                'COLUMN_NAME');
+            if (!$colonnes || !$cles) {
+                continue;
+            }
+            $lignes = $this->db->select(implode(", ", array_merge($cles, $colonnes)))
+                ->get($table)->result_array();
+            $releve[$table] = array('cles' => $cles, 'lignes' => $lignes,
+                'places' => $this->placesDesColonnes($table, $colonnes));
+        }
+        return $releve;
+    }
+
+    /**
+     * Définition et colonne précédente de chaque colonne de suivi : la
+     * migration réappliquée les ajoute en fin de table, elles sont remises à
+     * leur place.
+     */
+    private function placesDesColonnes($table, array $colonnes)
+    {
+        $create = $this->db->query("SHOW CREATE TABLE `$table`")->row_array();
+        $lignes = explode("\n", array_values($create)[1]);
+        $places = array();
+        $precedente = null;
+        foreach ($lignes as $ligne) {
+            if (!preg_match('/^\s*`([^`]+)`/', $ligne, $m)) {
+                continue;
+            }
+            if (in_array($m[1], $colonnes, true)) {
+                $places[] = array('definition' => rtrim(trim($ligne), ','),
+                    'apres' => $precedente);
+            }
+            $precedente = $m[1];
+        }
+        return $places;
+    }
+
+    /**
+     * Réapplique les migrations (colonnes supprimées par un test
+     * d'annulation) puis remet les valeurs relevées et la place des
+     * colonnes : la base est rendue telle que le test l'a trouvée.
+     */
+    private function remettreSuivi(array $releve)
+    {
+        $this->runUp093();
+        $this->runUp094();
+        foreach ($releve as $table => $r) {
+            foreach ($r['places'] as $place) {
+                $position = $place['apres'] === null ? 'FIRST' : "AFTER `{$place['apres']}`";
+                $this->db->query("ALTER TABLE `$table` MODIFY COLUMN {$place['definition']} $position");
+            }
+            foreach ($r['lignes'] as $ligne) {
+                $cle = array_intersect_key($ligne, array_flip($r['cles']));
+                $valeurs = array_diff_key($ligne, $cle);
+                $this->db->where($cle)->update($table, $valeurs);
+            }
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Migration 093 — membres & fleet
     // -------------------------------------------------------------------------
@@ -98,13 +195,21 @@ class AuditMembresFormationMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('membres', 'created_by'), 'created_by still present after idempotent re-run');
     }
 
+    /**
+     * @feature Sauvegarde et migrations
+     * Scénario: Annuler l'évolution qui trace les modifications des membres et de la flotte
+     *   Étant donné une base où les membres, licences, machines, terrains, comptes et pompes
+     *     gardent qui les a créés et modifiés, et quand
+     *   Quand cette évolution est annulée
+     *   Alors ces informations de suivi disparaissent de ces tables
+     *   Et une fois l'évolution réappliquée, chaque ligne retrouve son suivi
+     */
     public function testMigration093Rollback()
     {
         $this->runUp093();
         $this->runDown093();
 
-        $tables = array('membres', 'licences', 'machinesa', 'machinesp', 'terrains', 'planc', 'pompes');
-        foreach ($tables as $table) {
+        foreach (self::TABLES_093 as $table) {
             $this->assertFalse(
                 $this->columnExists($table, 'created_by'),
                 "created_by should be removed from $table after migration 093 rollback"
@@ -167,6 +272,15 @@ class AuditMembresFormationMigrationTest extends TestCase
         );
     }
 
+    /**
+     * @feature Sauvegarde et migrations
+     * Scénario: Annuler l'évolution qui trace les modifications de la formation
+     *   Étant donné une base où la formation, les membres et la flotte gardent
+     *     qui les a créés et modifiés, et quand
+     *   Quand les deux évolutions de suivi sont annulées
+     *   Alors ces informations de suivi disparaissent
+     *   Et une fois les évolutions réappliquées, chaque ligne retrouve son suivi
+     */
     public function testMigration094Rollback()
     {
         $this->runUp093();

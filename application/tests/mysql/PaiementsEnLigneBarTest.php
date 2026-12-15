@@ -45,12 +45,34 @@ class PaiementsEnLigneBarTest extends TestCase {
         $this->comptes_model   = self::$CI->comptes_model;
         $this->sections_model  = self::$CI->sections_model;
         $this->created_ecriture_ids = [];
+        $this->comptes_avant = [];
+    }
+
+    /** Comptes touchés par le test, tels qu'avant lui (soldes, dates) */
+    private $comptes_avant = [];
+
+    private function releverCompte($id) {
+        $this->comptes_avant[$id] = $this->db->where('id', $id)->get('comptes')->row_array();
     }
 
     protected function tearDown(): void {
-        // Nettoyer les écritures créées pendant le test
+        // Nettoyer les écritures créées pendant le test, et remettre les
+        // comptes qu'elles ont mis à jour, même si le test a échoué
         foreach ($this->created_ecriture_ids as $id) {
             $this->db->where('id', $id)->delete('ecritures');
+        }
+        foreach ($this->comptes_avant as $id => $compte) {
+            if ($compte) {
+                // Noms de colonnes protégés (`desc` est un mot réservé) et
+                // valeurs échappées sans paramètres : une valeur peut
+                // contenir un point d'interrogation
+                $colonnes = array();
+                foreach ($compte as $c => $v) {
+                    $colonnes[] = "`$c` = " . ($v === null ? 'NULL' : $this->db->escape($v));
+                }
+                $this->db->query('UPDATE comptes SET ' . implode(', ', $colonnes)
+                    . ' WHERE id = ' . (int) $id);
+            }
         }
     }
 
@@ -84,13 +106,14 @@ class PaiementsEnLigneBarTest extends TestCase {
     // -------------------------------------------------------------------------
 
     /**
-     * Récupère un compte pilote (codec 411) existant en base pour les tests.
+     * Compte pilote (codec 411) du compte de test testuser, jamais celui
+     * d'un membre du club.
      */
     private function getPilotAccount() {
         $q = $this->db->query("
             SELECT c.id, c.club
             FROM comptes c
-            WHERE c.codec = '411'
+            WHERE c.codec = '411' AND c.pilote = 'testuser'
             LIMIT 1
         ");
         return $q->row_array();
@@ -116,6 +139,8 @@ class PaiementsEnLigneBarTest extends TestCase {
             $this->markTestSkipped('Données de test insuffisantes (pas de compte 411 ou 7xx)');
         }
 
+        $this->releverCompte($compte_pilote['id']);
+        $this->releverCompte($compte_bar['id']);
         $solde_avant = $this->ecritures_model->solde_compte($compte_pilote['id']);
         $montant = 5.00;
 

@@ -103,6 +103,13 @@ class PaiementsEnLignePublicVdTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Annuler puis réappliquer l'évolution des tarifs ne perd rien
+     *   Étant donné des tarifs qui fixent un nombre maximal de passagers
+     *   Quand l'évolution qui a ajouté ce nombre est annulée puis réappliquée
+     *   Alors le nombre maximal de passagers disparaît puis revient
+     *   Et chaque tarif retrouve le nombre qu'il avait
+     */
     public function testMigration101_Up_Down_Cycle()
     {
         if (!$this->columnExists('tarifs', 'nb_personnes_max')) {
@@ -114,19 +121,32 @@ class PaiementsEnLignePublicVdTest extends TestCase
             'Migration_Tarifs_nb_personnes_max'
         );
 
-        // down() removes the column
-        $migration->down();
-        $this->assertFalse(
-            $this->columnExists('tarifs', 'nb_personnes_max'),
-            'Column nb_personnes_max should be absent after down()'
-        );
+        // down() supprime la colonne et ses valeurs : on les remet ensuite
+        $valeurs = $this->db->query(
+            'SELECT id, nb_personnes_max FROM tarifs')->result_array();
+        try {
+            // down() removes the column
+            $migration->down();
+            $this->assertFalse(
+                $this->columnExists('tarifs', 'nb_personnes_max'),
+                'Column nb_personnes_max should be absent after down()'
+            );
 
-        // up() re-adds it
-        $migration->up();
-        $this->assertTrue(
-            $this->columnExists('tarifs', 'nb_personnes_max'),
-            'Column nb_personnes_max should exist after up()'
-        );
+            // up() re-adds it
+            $migration->up();
+            $this->assertTrue(
+                $this->columnExists('tarifs', 'nb_personnes_max'),
+                'Column nb_personnes_max should exist after up()'
+            );
+        } finally {
+            if (!$this->columnExists('tarifs', 'nb_personnes_max')) {
+                $migration->up();
+            }
+            foreach ($valeurs as $v) {
+                $this->db->where('id', $v['id'])->update('tarifs',
+                    array('nb_personnes_max' => $v['nb_personnes_max']));
+            }
+        }
     }
 
     // =========================================================================
@@ -154,6 +174,13 @@ class PaiementsEnLignePublicVdTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Annuler puis réappliquer la limitation des demandes publiques
+     *   Étant donné des compteurs de demandes publiques en cours
+     *   Quand l'évolution qui a créé ces compteurs est annulée puis réappliquée
+     *   Alors les compteurs disparaissent puis reviennent
+     *   Et ceux qui existaient avant sont toujours là
+     */
     public function testMigration102_Up_Down_Cycle()
     {
         if (!$this->tableExists('public_rate_limit')) {
@@ -165,17 +192,28 @@ class PaiementsEnLignePublicVdTest extends TestCase
             'Migration_Public_rate_limit'
         );
 
-        $migration->down();
-        $this->assertFalse(
-            $this->tableExists('public_rate_limit'),
-            'Table public_rate_limit should be absent after down()'
-        );
+        // down() supprime la table et ses compteurs : on les remet ensuite
+        $lignes = $this->db->get('public_rate_limit')->result_array();
+        try {
+            $migration->down();
+            $this->assertFalse(
+                $this->tableExists('public_rate_limit'),
+                'Table public_rate_limit should be absent after down()'
+            );
 
-        $migration->up();
-        $this->assertTrue(
-            $this->tableExists('public_rate_limit'),
-            'Table public_rate_limit should exist after up()'
-        );
+            $migration->up();
+            $this->assertTrue(
+                $this->tableExists('public_rate_limit'),
+                'Table public_rate_limit should exist after up()'
+            );
+        } finally {
+            if (!$this->tableExists('public_rate_limit')) {
+                $migration->up();
+            }
+            foreach ($lignes as $ligne) {
+                $this->db->insert('public_rate_limit', $ligne);
+            }
+        }
     }
 
     // =========================================================================
@@ -253,11 +291,12 @@ class PaiementsEnLignePublicVdTest extends TestCase
     // =========================================================================
 
     /**
-     * Section 4 (Général) — exists in all test environments.
+     * A section of the tested club, read from the database: section numbers
+     * differ from one club to another.
      * We identify our test rows by a unique paiement prefix so we never
      * touch real data even if the section already has bons.
      */
-    private $test_section = 4;
+    private $test_section;
     private $test_paiement_prefix;
 
     protected function setUp(): void
@@ -268,6 +307,21 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $CI->load->helper('rate_limit');
         // Unique prefix per test run so parallel runs don't collide
         $this->test_paiement_prefix = 'phpunit-quota-' . uniqid() . '-';
+        $this->test_section = GvvTestClub::premiere_section($this->db);
+        if (!$this->test_section) {
+            $this->markTestSkipped('Aucune section dans la base du club');
+        }
+    }
+
+    /**
+     * Les bons et le quota du test sont retirés même quand le test échoue.
+     */
+    protected function tearDown(): void
+    {
+        if ($this->test_section !== null) {
+            $this->cleanFakeVd();
+            $this->restoreQuotaConfig();
+        }
     }
 
     /**
@@ -283,7 +337,8 @@ class PaiementsEnLignePublicVdTest extends TestCase
             'date_vente'   => $date,
             'club'         => $this->test_section,
             'product'      => 'PHPUNIT-TEST',
-            'beneficiaire' => 'Test Quota PHPUnit',
+            // Unique : un bénéficiaire, un produit et une date ne font qu'un bon
+            'beneficiaire' => 'Test Quota PHPUnit ' . $paiement,
             'paiement'     => $paiement,
             'participation'=> 'test',
             'saisie_par'   => 'phpunit',
@@ -303,9 +358,14 @@ class PaiementsEnLignePublicVdTest extends TestCase
      * Override quota config for test_section, storing original to restore.
      */
     private $quota_original = null;
+    private $quota_modifie = false;
 
     private function setQuotaConfig($value)
     {
+        if ($this->quota_modifie) {
+            $this->restoreQuotaConfig();
+        }
+        $this->quota_modifie = true;
         $row = $this->db
             ->where('plateforme', 'helloasso')
             ->where('club', $this->test_section)
@@ -338,6 +398,10 @@ class PaiementsEnLignePublicVdTest extends TestCase
 
     private function restoreQuotaConfig()
     {
+        if (!$this->quota_modifie) {
+            return;
+        }
+        $this->quota_modifie = false;
         if ($this->quota_original === null) {
             // Was not present before — delete our insert
             $this->db

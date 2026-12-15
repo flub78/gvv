@@ -15,7 +15,7 @@ const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
 
 const COTISATION_URL = '/index.php/paiements_en_ligne/cotisation';
-const BASE_URL       = 'http://gvv.net';
+const BASE_URL       = process.env.BASE_URL;
 
 const PILOT = { username: 'asterix', password: 'password', section: '1' };
 

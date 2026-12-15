@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 192.
+-- Schéma initial de GVV, niveau de migration 193.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -181,7 +181,7 @@ CREATE TABLE `achats` (
   `pilote` varchar(25) NOT NULL COMMENT 'Pilote',
   `facture` int(11) DEFAULT 0 COMMENT 'Numéro de facture',
   `saisie_par` varchar(25) NOT NULL COMMENT 'Opérateur',
-  `club` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) NOT NULL DEFAULT 0 COMMENT 'Gestion multi-club',
   `machine` varchar(10) DEFAULT NULL COMMENT 'Machine pour stats (planeur ou avion)',
   `vol_planeur` int(11) DEFAULT NULL COMMENT 'Vol planeur',
   `vol_avion` int(11) DEFAULT NULL COMMENT 'Vol avion',
@@ -565,7 +565,7 @@ CREATE TABLE `attachments` (
   `filename` varchar(128) DEFAULT NULL,
   `description` varchar(124) DEFAULT NULL,
   `file` varchar(255) DEFAULT NULL,
-  `club` tinyint(4) DEFAULT 0 COMMENT 'Commentaire gestion multi-section',
+  `club` int(11) DEFAULT 0 COMMENT 'Commentaire gestion multi-section',
   `file_backup` varchar(255) DEFAULT NULL COMMENT 'Backup of original file path before section reorganization',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
   `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
@@ -696,7 +696,7 @@ DROP TABLE IF EXISTS `clotures`;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `clotures` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `section` tinyint(1) DEFAULT NULL,
+  `section` int(11) DEFAULT NULL,
   `date` date DEFAULT NULL,
   `description` varchar(124) DEFAULT NULL,
   PRIMARY KEY (`id`)
@@ -720,7 +720,7 @@ CREATE TABLE `comptes` (
   `debit` decimal(14,2) NOT NULL DEFAULT 0.00 COMMENT 'Débit',
   `credit` decimal(14,2) NOT NULL DEFAULT 0.00 COMMENT 'Crédit',
   `saisie_par` varchar(25) NOT NULL DEFAULT '""' COMMENT 'Créateur',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) DEFAULT 0 COMMENT 'Gestion multi-club',
   `masked` tinyint(1) NOT NULL DEFAULT 0,
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
   `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
@@ -760,7 +760,7 @@ CREATE TABLE `configuration` (
   `valeur` text DEFAULT NULL,
   `lang` varchar(10) DEFAULT NULL,
   `categorie` varchar(64) DEFAULT NULL,
-  `club` tinyint(1) DEFAULT NULL,
+  `club` int(11) DEFAULT NULL,
   `description` varchar(128) DEFAULT NULL,
   `file` varchar(255) DEFAULT NULL COMMENT 'Fichier de configuration',
   `created_at` datetime DEFAULT NULL,
@@ -911,7 +911,7 @@ CREATE TABLE `ecritures` (
   `num_cheque` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT NULL COMMENT 'Numéro de piéce comptable',
   `saisie_par` varchar(25) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL COMMENT 'Opérateur',
   `gel` int(11) DEFAULT 0 COMMENT 'Vérifié',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) DEFAULT 0 COMMENT 'Gestion multi-club',
   `achat` int(11) DEFAULT NULL COMMENT 'Achat correspondant',
   `quantite` varchar(11) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT '0' COMMENT 'Quantitè de l''achat',
   `prix` decimal(8,2) DEFAULT -1.00 COMMENT 'Prix de l''achat',
@@ -1680,7 +1680,7 @@ CREATE TABLE `machinesa` (
   `macplaces` tinyint(1) DEFAULT 2 COMMENT 'Nombre de places',
   `macrem` tinyint(1) DEFAULT NULL COMMENT 'Avion remorqueur',
   `maprive` tinyint(4) NOT NULL DEFAULT 0 COMMENT 'Machine privée',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) DEFAULT 0 COMMENT 'Gestion multi-club',
   `actif` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'Machine active',
   `comment` varchar(250) DEFAULT NULL COMMENT 'Description',
   `maprix` varchar(32) NOT NULL COMMENT 'prix de l''heure',
@@ -1717,7 +1717,7 @@ CREATE TABLE `machinesp` (
   `mpautonome` tinyint(1) DEFAULT NULL COMMENT 'Autonome',
   `mptreuil` tinyint(1) DEFAULT NULL COMMENT 'Treuillable',
   `mpprive` tinyint(4) NOT NULL DEFAULT 0 COMMENT 'Propriétaire',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) DEFAULT 0 COMMENT 'Gestion multi-club',
   `mprix` varchar(32) DEFAULT NULL COMMENT 'Prix de l''heure',
   `mprix_forfait` varchar(32) DEFAULT NULL COMMENT 'Prix de l''heure au forfait',
   `mprix_moteur` varchar(32) DEFAULT NULL COMMENT 'Prix de l''heure moteur',
@@ -2069,7 +2069,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (192);
+INSERT INTO `migrations` VALUES (193);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -2655,7 +2655,7 @@ CREATE TABLE `produits` (
   `reference` varchar(32) NOT NULL COMMENT 'Référence du produit',
   `description` varchar(80) DEFAULT NULL COMMENT 'Description',
   `compte` int(11) NOT NULL DEFAULT 0 COMMENT 'Numéro de compte associé',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) DEFAULT 0 COMMENT 'Gestion multi-club',
   `is_cotisation` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Produit de cotisation',
   `nb_personnes_max` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `public` tinyint(4) DEFAULT 1 COMMENT 'Permet le filtrage sur l''impression',
@@ -2917,7 +2917,7 @@ CREATE TABLE `tickets` (
   `quantite` decimal(11,2) NOT NULL DEFAULT 0.00 COMMENT 'Incrément',
   `description` varchar(120) DEFAULT NULL COMMENT 'Commentaire',
   `saisie_par` varchar(25) NOT NULL COMMENT 'Opérateur',
-  `club` tinyint(4) NOT NULL COMMENT 'Gestion multi-club',
+  `club` int(11) NOT NULL COMMENT 'Gestion multi-club',
   `type` int(11) NOT NULL DEFAULT 0 COMMENT 'Type de ticket',
   `vol` int(11) DEFAULT NULL COMMENT 'Vol associé',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
@@ -3101,7 +3101,7 @@ CREATE TABLE `vols_decouverte` (
   `date_vente` date NOT NULL,
   `date_validite` date DEFAULT NULL,
   `pdf_path` varchar(255) DEFAULT NULL COMMENT 'Chemin du PDF stocké, généré à la vente/modification',
-  `club` tinyint(1) NOT NULL,
+  `club` int(11) NOT NULL,
   `product` varchar(64) NOT NULL,
   `saisie_par` varchar(32) NOT NULL,
   `beneficiaire` varchar(64) DEFAULT NULL,
@@ -3207,7 +3207,7 @@ CREATE TABLE `volsa` (
   `facture` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Facturé',
   `payeur` varchar(25) DEFAULT NULL COMMENT 'Payeur si ce n''est pas le pilote',
   `pourcentage` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Pourcentage payé par le payeur, unité = 50%',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) DEFAULT 0 COMMENT 'Gestion multi-club',
   `gel` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Modification interdites',
   `saisie_par` varchar(25) DEFAULT NULL COMMENT 'Planchard',
   `vaatt` int(11) NOT NULL DEFAULT 1 COMMENT 'Nombre d''atterrissages',
@@ -3256,7 +3256,7 @@ CREATE TABLE `volsp` (
   `facture` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Vrai quand le vol a été facturé',
   `payeur` varchar(25) DEFAULT NULL COMMENT 'Payeur du vol quand ce n''est pas le pilote',
   `pourcentage` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Pourcentage du vol pour le payeur, unité = 50%',
-  `club` tinyint(1) DEFAULT 0 COMMENT 'Gestion multi-club',
+  `club` int(11) DEFAULT 0 COMMENT 'Gestion multi-club',
   `saisie_par` varchar(25) CHARACTER SET utf8mb3 COLLATE utf8mb3_bin DEFAULT NULL COMMENT 'Planchard',
   `remorqueur` varchar(10) DEFAULT NULL COMMENT 'Avion remorqueur',
   `pilote_remorqueur` varchar(25) DEFAULT NULL COMMENT 'Pilote remorqueur',

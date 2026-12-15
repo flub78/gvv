@@ -39,6 +39,16 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
         self::$CI->load->model('ecritures_model');
         self::$CI->load->model('comptes_model');
         self::$CI->load->model('licences_model');
+
+        // Section du compte 411 du pilote de test : la section Général (4)
+        // s'il y en a un, sinon la sienne (club d'une seule section)
+        $row = self::$CI->db->query(
+            "SELECT club FROM comptes WHERE pilote = ? AND codec = '411'
+              ORDER BY club = 4 DESC, club LIMIT 1",
+            array(self::$pilote_login))->row_array();
+        if ($row) {
+            self::$club_id = (int) $row['club'];
+        }
     }
 
     protected function setUp(): void
@@ -74,7 +84,7 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
 
     private function _get_compte_pilote()
     {
-        // Compte 411 de asterix dans club=4
+        // Compte 411 du pilote de test dans la section du test
         $section = array('id' => self::$club_id);
         return $this->comptes_model->compte_pilote(self::$pilote_login, $section);
     }
@@ -105,7 +115,7 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
     {
         $compte = $this->_get_compte_tarif();
         if (!$compte) {
-            $this->markTestSkipped('Aucun compte 7xx dans club=4');
+            $this->markTestSkipped('Aucun compte 7xx dans la section ' . self::$club_id);
         }
         $this->db->insert('produits', array(
             'reference'     => 'COT-PHPUNIT-' . uniqid(),
@@ -189,7 +199,7 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
     {
         $compte = $this->_get_compte_tarif();
         if (!$compte) {
-            $this->markTestSkipped('Aucun compte 7xx dans club=4');
+            $this->markTestSkipped('Aucun compte 7xx dans la section ' . self::$club_id);
         }
 
         // tarifs.produit_id est NOT NULL (migration 148) : il faut un produit.
@@ -260,11 +270,11 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
     {
         $cpilote = $this->_get_compte_pilote();
         if (!$cpilote) {
-            $this->markTestSkipped('Compte 411 asterix introuvable dans club=4');
+            $this->markTestSkipped('Compte 411 asterix introuvable dans la section ' . self::$club_id);
         }
         $ccot = $this->_get_compte_cotisation();
         if (!$ccot) {
-            $this->markTestSkipped('Compte cotisation (417/708) introuvable dans club=4');
+            $this->markTestSkipped('Compte cotisation (417/708) introuvable dans la section ' . self::$club_id);
         }
 
         $annee   = 2091;   // Année fictive, pas de cotisation existante attendue
@@ -328,7 +338,7 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
     {
         $cpilote = $this->_get_compte_pilote();
         if (!$cpilote) {
-            $this->markTestSkipped('Compte 411 asterix introuvable dans club=4');
+            $this->markTestSkipped('Compte 411 asterix introuvable dans la section ' . self::$club_id);
         }
 
         $solde = (float) $this->ecritures_model->solde_compte($cpilote['id']);

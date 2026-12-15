@@ -14,6 +14,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSectionDeVol } = require('../helpers/clubDonnees');
 
 const LOGIN_URL = '/index.php/auth/login';
 const INSTRUCTOR_USER = { username: 'abraracourcix', password: 'password' };
@@ -36,6 +37,7 @@ function toMinutes(text) {
 test.describe("Formation – Niveau d'entraînement", () => {
 
     test('La carte du tableau de bord mène à la page', async ({ page }) => {
+        test.skip(...await sansSectionDeVol());
         await login(page, INSTRUCTOR_USER);
         await page.goto('/index.php/welcome/section/formation');
 

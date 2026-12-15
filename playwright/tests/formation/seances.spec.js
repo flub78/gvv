@@ -27,6 +27,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { creerProgrammeFormation } = require('../helpers/formationProgramme');
 
 // Test configuration
 const LOGIN_URL = '/index.php/auth/login';
@@ -67,6 +68,15 @@ test.describe('Formation Seances Workflow', () => {
   // Shared state across serial tests
   let libreSeanceId = null;
   let inscriptionSeanceId = null;
+
+  // Programme actif créé par le test, supprimé à la fin avec ses séances
+  let programme;
+  test.beforeAll(async () => {
+    programme = await creerProgrammeFormation();
+  });
+  test.afterAll(async () => {
+    if (programme) await programme.retirer();
+  });
 
   test('Step 1: should access seances list page', async ({ page }) => {
     await login(page);
@@ -114,9 +124,9 @@ test.describe('Formation Seances Workflow', () => {
     await piloteSelect.selectOption('asterix', { force: true }); // force: Select2 hides the native select
     await page.waitForTimeout(300);
 
-    // Select first available programme
+    // Select the programme created by the test
     const programmeSelect = page.locator('select#programme_id');
-    await programmeSelect.selectOption({ index: 1 });
+    await programmeSelect.selectOption(String(programme.id));
     await page.waitForTimeout(1000); // Wait for AJAX programme structure load
 
     // Fill date

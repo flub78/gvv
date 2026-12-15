@@ -15,6 +15,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('./helpers/clubDonnees');
 const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
@@ -89,6 +90,9 @@ async function createFormerMemberAccount(db, club) {
 }
 
 test.describe('Espace personnel - comptes par section', () => {
+    test.beforeAll(async () => {
+        test.skip(...await sansSections('Planeur', 'ULM', 'Avion', 'Général'));
+    });
 
     /**
      * @feature Tableau de bord

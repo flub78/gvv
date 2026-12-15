@@ -22,7 +22,15 @@
  * @note Some tests may be skipped depending on application state
  */
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { releverComptes, retirerEcritures } = require('./helpers/comptaCleanup');
+
+// La cotisation est enregistrée pour ce compte de test, jamais pour un membre
+// du club : ses licences et les comptes touchés sont remis comme avant.
+const PILOTE = 'testuser';
+const MARQUE = `Cotisation test ${Date.now()}`;
 
 /**
  * Helper function to select option or skip readonly input field
@@ -72,11 +80,39 @@ async function selectOrFillField(page, fieldName, value) {
  * Tests the new membership fee entry feature
  */
 test.describe('Membership Fee Entry (Saisie Cotisation)', () => {
+    // Un seul worker pour le fichier : un relevé pris par un worker pendant
+    // qu'un autre modifie les mêmes données remettrait ses modifications
+    test.describe.configure({ mode: 'serial' });
+    let db;
+    let comptesAvant;
+    let licencesAvant = [];
+    let section;
+
+    test.beforeAll(async () => {
+        db = await mysql.createConnection(DB_CONFIG_EXACT);
+        comptesAvant = await releverComptes(db);
+        [licencesAvant] = await db.query('SELECT * FROM licences WHERE pilote = ?', [PILOTE]);
+        // Section où le compte de test a son compte pilote
+        const [[compte]] = await db.query(
+            "SELECT club FROM comptes WHERE pilote = ? AND codec = '411' ORDER BY club LIMIT 1",
+            [PILOTE]);
+        section = String(compte.club);
+    });
+
+    test.afterAll(async () => {
+        await retirerEcritures(db, comptesAvant, 'description = ?', [MARQUE]);
+        await db.query('DELETE FROM licences WHERE pilote = ?', [PILOTE]);
+        for (const licence of licencesAvant) {
+            await db.query('INSERT INTO licences SET ?', [licence]);
+        }
+        await db.end();
+    });
+
     test.beforeEach(async ({ page }) => {
-        // Login as testadmin (tresorier role) in General section
+        // Login as testadmin (tresorier role) in the section of the test account
         const loginPage = new LoginPage(page);
         await loginPage.open();
-        await loginPage.login('testadmin', 'password', '4'); // '4' = General section
+        await loginPage.login('testadmin', 'password', section);
     });
 
     test('should display membership fee entry form', async ({ page }) => {
@@ -118,92 +154,55 @@ test.describe('Membership Fee Entry (Saisie Cotisation)', () => {
         console.log('✓ Membership fee entry form displayed correctly');
     });
 
+    /**
+     * @feature Cotisations et licences
+     * Scénario: Le trésorier enregistre la cotisation d'un membre
+     *   Étant donné un membre sans cotisation pour l'année en cours
+     *   Quand le trésorier saisit sa cotisation, ses comptes et son paiement
+     *   Alors la cotisation est enregistrée et confirmée
+     *   Et le formulaire ne peut pas être validé une seconde fois tel quel
+     */
     test('should create membership fee successfully', async ({ page }) => {
-        // Navigate to membership fee entry page
+        const year = new Date().getFullYear();
+        await db.query('DELETE FROM licences WHERE pilote = ? AND year = ? AND type = 0',
+            [PILOTE, year]);
+
         await page.goto('/index.php/compta/saisie_cotisation');
 
-        // Fill in the form
-        const timestamp = Date.now();
+        // Selecting a pilote triggers an async AJAX call (ajax_get_compte_pilote)
+        // that rebuilds the #compte_pilote field's DOM (select -> readonly input,
+        // or a fresh select2). Wait for that response before touching the field,
+        // otherwise it can get detached mid-interaction.
+        await Promise.all([
+            page.waitForResponse(resp => resp.url().includes('ajax_get_compte_pilote'), { timeout: 5000 }).catch(() => null),
+            selectOrFillField(page, 'pilote', PILOTE),
+        ]);
 
-        // Try to find a member without a subscription for this year
-        // We'll attempt the submission and handle validation errors gracefully
-        // Start by selecting the first available member
-        const piloteSelect = page.locator('select#pilote');
-        const options = page.locator('select#pilote option');
-        const optionCount = await options.count();
-        
-        // Skip the first empty option and try members until one works
-        let memberSelected = false;
-        for (let i = 1; i < optionCount && !memberSelected; i++) {
-            // Selecting a pilote triggers an async AJAX call (ajax_get_compte_pilote)
-            // that rebuilds the #compte_pilote field's DOM (select -> readonly input,
-            // or a fresh select2). Wait for that response before touching the field,
-            // otherwise it can get detached mid-interaction.
-            await Promise.all([
-                page.waitForResponse(resp => resp.url().includes('ajax_get_compte_pilote'), { timeout: 5000 }).catch(() => null),
-                selectOrFillField(page, 'pilote', i),
-            ]);
+        // Year is the current year by default
+        await expect(page.locator('input[name="annee_cotisation"]')).toHaveValue(year.toString());
 
-            // Set year (should have current year by default)
-            const year = new Date().getFullYear();
-            await expect(page.locator('input[name="annee_cotisation"]')).toHaveValue(year.toString());
+        // Select account fields using helper (handles both select and readonly input)
+        await selectOrFillField(page, 'compte_banque', 1);
+        await selectOrFillField(page, 'compte_pilote', 1);
+        await selectOrFillField(page, 'compte_recette', 1);
 
-            // Select account fields using helper (handles both select and readonly input)
-            await selectOrFillField(page, 'compte_banque', 1);
-            await selectOrFillField(page, 'compte_pilote', 1);
-            await selectOrFillField(page, 'compte_recette', 1);
+        // Fill payment details
+        const today = new Date();
+        const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+        await page.fill('input[name="date_op"]', dateStr);
+        await page.fill('input[name="montant"]', '150.00');
+        await page.fill('input[name="description"]', MARQUE);
+        await page.fill('input[name="num_cheque"]', 'CHQ-PW');
 
-            // Fill payment details
-            const today = new Date();
-            const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
-            await page.fill('input[name="date_op"]', dateStr);
+        // Submit the form
+        await page.click('button#btnValidate');
+        await page.waitForLoadState('domcontentloaded');
 
-            await page.fill('input[name="montant"]', '150.00');
-            await page.fill('input[name="description"]', `Cotisation test ${timestamp}`);
-            await page.fill('input[name="num_cheque"]', `CHQ${timestamp}`);
+        const successAlert = page.locator('.alert-success, .alert.alert-success');
+        await expect(successAlert).toContainText(/Cotisation enregistrée|enregistré avec succès/i);
 
-            // Submit the form
-            await page.click('button#btnValidate');
-
-            // Wait for page reload
-            await page.waitForLoadState('domcontentloaded');
-
-            // Check if submission was successful or if we got a validation error
-            const successAlert = page.locator('.alert-success, .alert.alert-success');
-            const errorAlert = page.locator('.alert-danger, .alert.alert-danger');
-            
-            const hasSuccess = await successAlert.isVisible().catch(() => false);
-            const hasError = await errorAlert.isVisible().catch(() => false);
-            
-            if (hasSuccess) {
-                // Verify success message
-                await expect(successAlert).toContainText(/Cotisation enregistrée|enregistré avec succès/i);
-                
-                // Verify button is disabled after success
-                const submitButton = page.locator('button#btnValidate');
-                await expect(submitButton).toBeDisabled();
-                
-                memberSelected = true;
-                console.log(`✓ Membership fee created successfully for member ${i}`);
-            } else if (hasError) {
-                // Check if it's a duplicate subscription error
-                const errorText = await errorAlert.textContent();
-                if (errorText && (errorText.includes('existe déjà') || errorText.includes('déjà une cotisation'))) {
-                    // Member already has subscription, try next one
-                    console.log(`Member ${i} already has a subscription, trying next...`);
-                    // Reload page to reset form
-                    await page.reload();
-                    await page.waitForLoadState('domcontentloaded');
-                } else {
-                    // Different error, fail the test
-                    throw new Error(`Unexpected error: ${errorText}`);
-                }
-            }
-        }
-        
-        if (!memberSelected) {
-            throw new Error('Could not find a member without existing subscription for this year');
-        }
+        // Verify button is disabled after success
+        await expect(page.locator('button#btnValidate')).toBeDisabled();
     });
 
     test('should re-enable submit button when form is modified', async ({ page }) => {

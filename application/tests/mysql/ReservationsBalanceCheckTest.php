@@ -43,8 +43,7 @@ class ReservationsBalanceCheckTest extends TransactionalTestCase
         $this->CI->load->model('comptes_model');
 
         // Use first available section
-        $row = $this->CI->db->select('id')->from('sections')->limit(1)->get()->row_array();
-        $this->section_id = $row ? (int)$row['id'] : 1;
+        $this->section_id = GvvTestClub::premiere_section($this->CI->db) ?: 1;
 
         // Insert three produits + tarifs for this section. tarifs.produit_id is
         // NOT NULL (migration 148) : chaque tarif de test doit référencer un

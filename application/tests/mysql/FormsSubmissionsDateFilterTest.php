@@ -111,7 +111,7 @@ class FormsSubmissionsDateFilterTest extends TestCase
         $cookie = GvvTestHttp::login();
         $this->assertNotNull($cookie);
 
-        $base = 'http://gvv.net/index.php/forms_admin/submissions/' . $this->form_id;
+        $base = GvvTestHttp::base_url() . 'forms_admin/submissions/' . $this->form_id;
 
         $all = GvvTestHttp::get($base, $cookie)['body'];
         $this->assertStringContainsString('2021-01-10', $all);
@@ -129,7 +129,7 @@ class FormsSubmissionsDateFilterTest extends TestCase
     {
         $cookie = GvvTestHttp::login();
         $body = GvvTestHttp::get(
-            'http://gvv.net/index.php/forms_admin/submissions/' . $this->form_id . '?date_from=pas-une-date',
+            GvvTestHttp::base_url() . 'forms_admin/submissions/' . $this->form_id . '?date_from=pas-une-date',
             $cookie
         )['body'];
         // pas de plantage, les 3 lignes restent visibles

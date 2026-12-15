@@ -17,6 +17,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('../helpers/clubDonnees');
 const LoginPage = require('../helpers/LoginPage');
 
 // Test configuration
@@ -64,6 +65,9 @@ async function switchSection(page, loginPage, section) {
 }
 
 test.describe('GVV Sections Tests (Migrated from Dusk)', () => {
+  test.beforeAll(async () => {
+    test.skip(...await sansSections('Planeur', 'ULM', 'Général'));
+  });
 
   test('should allow user to login with section and switch between sections', async ({ page }) => {
     const loginPage = new LoginPage(page);

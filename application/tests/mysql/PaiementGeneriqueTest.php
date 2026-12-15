@@ -78,9 +78,21 @@ class PaiementGeneriqueTest extends TestCase
         $this->created_transaction_ids = array();
         $this->created_ecriture_ids    = array();
 
+        // Comptes de la section (soldes mis à jour par les écritures du test)
+        // et réglage du compte de passage, remis tels quels dans tearDown
+        $this->releves = array(
+            GvvTestLignes::relever($this->db, 'comptes',
+                'club = ' . (int) self::$club_id),
+            GvvTestLignes::relever($this->db, 'paiements_en_ligne_config',
+                'club = ' . (int) self::$club_id),
+        );
+
         $this->model->upsert_config('helloasso', 'compte_passage',
             (string) self::$compte_passage_id, self::$club_id, 'phpunit');
     }
+
+    /** @var array Lignes relevées avant le test, remises dans tearDown */
+    protected $releves = array();
 
     protected function tearDown(): void
     {
@@ -94,6 +106,11 @@ class PaiementGeneriqueTest extends TestCase
         foreach ($this->created_ecriture_ids as $id) {
             $this->db->where('id', $id)->delete('ecritures');
         }
+        foreach ($this->releves as $releve) {
+            GvvTestLignes::remettre($this->db, $releve,
+                $releve['table'] === 'paiements_en_ligne_config');
+        }
+        $this->releves = array();
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

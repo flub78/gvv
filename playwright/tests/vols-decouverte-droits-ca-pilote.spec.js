@@ -29,30 +29,23 @@
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
 const { deleteTestVds } = require('./helpers/vdCleanup');
+const { creerProduitVd } = require('./helpers/vdProduit');
+const { sectionOuPremiere } = require('./helpers/clubDonnees');
 
 const VD_LIST_URL   = '/index.php/vols_decouverte/page';
 const VD_CREATE_URL = '/index.php/vols_decouverte/create';
 
-const AVION_SECTION   = '3';
-const PLANEUR_SECTION = '1';
+// Sections Avion (3) et Planeur (1) quand le club les a, sinon sa première
+// section ; un produit de vol de découverte est créé dans chacune
+let AVION_SECTION;
+let PLANEUR_SECTION;
+let produitAvion;
+let produitPlaneur;
 
 async function loginAs(page, username, section) {
     const lp = new LoginPage(page);
     await lp.open();
     await lp.login(username, 'password', section);
-}
-
-async function selectFirstNonEmptyOption(page, selector) {
-    const options = page.locator(`${selector} option`);
-    const count = await options.count();
-    for (let i = 0; i < count; i++) {
-        const value = (await options.nth(i).getAttribute('value')) || '';
-        if (value.trim() !== '') {
-            await page.selectOption(selector, value);
-            return value;
-        }
-    }
-    throw new Error(`Aucune option disponible pour ${selector}`);
 }
 
 test.describe('VD — trois niveaux de droits', () => {
@@ -72,9 +65,16 @@ test.describe('VD — trois niveaux de droits', () => {
 
     test.afterAll(async () => {
         await deleteTestVds(benefPrefixes);
+        if (produitAvion) await produitAvion.retirer();
+        if (produitPlaneur) await produitPlaneur.retirer();
     });
 
     test.beforeAll(async ({ browser }) => {
+        AVION_SECTION = String(await sectionOuPremiere(3));
+        PLANEUR_SECTION = String(await sectionOuPremiere(1));
+        produitAvion = await creerProduitVd(AVION_SECTION);
+        produitPlaneur = await creerProduitVd(PLANEUR_SECTION);
+
         // --- VD section Avion créé par goudurix (trésorier) ---
         const pageAvion = await browser.newPage();
         await loginAs(pageAvion, 'goudurix', AVION_SECTION);
@@ -87,7 +87,7 @@ test.describe('VD — trois niveaux de droits', () => {
         await pageAvion.waitForLoadState('domcontentloaded');
         await expect(pageAvion.locator('form[name="saisie"]')).toBeVisible({ timeout: 10000 });
 
-        await selectFirstNonEmptyOption(pageAvion, 'select[name="product"]');
+        await pageAvion.selectOption('select[name="product"]', produitAvion.reference);
         await pageAvion.fill('input[name="beneficiaire"]', benefAvion);
         await pageAvion.fill('input[name="de_la_part"]',  'Test droits VD');
         await pageAvion.fill('input[name="beneficiaire_email"]', `pw-droits-avion-${ts}@example.test`);
@@ -116,7 +116,7 @@ test.describe('VD — trois niveaux de droits', () => {
 
         await pagePlaneur.goto(VD_CREATE_URL);
         await pagePlaneur.waitForLoadState('domcontentloaded');
-        await selectFirstNonEmptyOption(pagePlaneur, 'select[name="product"]');
+        await pagePlaneur.selectOption('select[name="product"]', produitPlaneur.reference);
         await pagePlaneur.fill('input[name="beneficiaire"]', benefPlaneur);
         await pagePlaneur.fill('input[name="de_la_part"]', 'Test pilote_vd');
         await pagePlaneur.fill('input[name="beneficiaire_email"]', `pw-droits-planeur-${ts}@example.test`);

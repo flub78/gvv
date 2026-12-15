@@ -125,9 +125,12 @@ class AlarmesLot1MigrationTest extends TestCase
     {
         $this->up();
 
+        $dismissals = $this->db->table_exists('alarm_dismissals')
+            ? $this->countSql("SELECT COUNT(*) FROM alarm_dismissals") : 0;
         $user_data = $this->countSql("SELECT COUNT(*) FROM alarm_subscriptions")
             + $this->countSql("SELECT COUNT(*) FROM alarm_member_settings")
             + $this->countSql("SELECT COUNT(*) FROM notification_history")
+            + $dismissals
             + $this->countSql("SELECT COUNT(*) FROM user_roles_per_section WHERE types_roles_id = " . $this->eleveRoleId());
         if ($user_data > 0) {
             $this->markTestSkipped('Des données d\'alarme réelles existent : aller-retour down/up non exécuté');
@@ -137,16 +140,21 @@ class AlarmesLot1MigrationTest extends TestCase
             "SELECT id, required FROM document_types ORDER BY id"
         )->result_array();
         // Sauvegarde pour restauration à l'identique : catalogue complet (y compris
-        // les alarmes des lots suivants, dans la même table) et colonnes ajoutées
-        // à document_types ; le rôle élève est recréé avec un autre identifiant
-        $old_eleve = $this->eleveRoleId();
-        $definitions = $this->db->get('alarm_definitions')->result_array();
+        // les alarmes des lots suivants, dans la même table), colonnes ajoutées à
+        // document_types et rôle élève, recréé par up() avec un autre identifiant
+        $eleve = $this->db->get_where('types_roles', array('nom' => 'eleve'))->row_array();
+        $definitions = $this->db->order_by('id')->get('alarm_definitions')->result_array();
         $type_columns = $this->db->query(
             "SELECT id, alarm_enabled, required_role_id FROM document_types ORDER BY id"
         )->result_array();
 
+        // Les désactivations (migration 180) dépendent du catalogue : une
+        // descente de version les retire d'abord, et les remet après
+        require_once APPPATH . 'migrations/180_alarmes_lot4.php';
+        $lot4 = new Migration_Alarmes_lot4();
         $migration = new Migration_Alarmes_lot1();
         try {
+            $this->assertTrue($lot4->down(), 'Migration 180 down() doit réussir');
             $this->assertTrue($migration->down(), 'Migration 177 down() doit réussir');
             $this->assertFalse($this->db->table_exists('alarm_definitions'));
             $this->assertFalse($this->db->field_exists('required_role_id', 'document_types'));
@@ -154,49 +162,45 @@ class AlarmesLot1MigrationTest extends TestCase
             $this->assertEquals(0, $this->eleveRoleId());
         } finally {
             $this->up();
-            $this->restore($definitions, $type_columns, $old_eleve);
+            $this->restore($definitions, $type_columns, $eleve);
+            $this->assertTrue($lot4->up(), 'Migration 180 up() doit réussir');
         }
 
         $this->assertEquals($types_before, $this->db->query(
             "SELECT id, required FROM document_types ORDER BY id"
         )->result_array(), 'document_types identique après down/up');
-        $this->assertEquals($this->remapped($type_columns, $old_eleve), $this->db->query(
+        $this->assertEquals($type_columns, $this->db->query(
             "SELECT id, alarm_enabled, required_role_id FROM document_types ORDER BY id"
         )->result_array(), 'alarm_enabled et required_role_id restaurés');
-        $this->assertEquals(count($definitions), $this->countSql("SELECT COUNT(*) FROM alarm_definitions"));
+        $this->assertEquals($definitions,
+            $this->db->order_by('id')->get('alarm_definitions')->result_array(),
+            'catalogue des alarmes restauré à l\'identique');
+        $this->assertEquals($eleve,
+            $this->db->get_where('types_roles', array('nom' => 'eleve'))->row_array(),
+            'rôle élève restauré avec son identifiant');
     }
 
-    /** Restaure le catalogue (par code) et les colonnes de document_types */
-    private function restore($definitions, $type_columns, $old_eleve)
+    /**
+     * Restaure le rôle élève avec son identifiant, le catalogue avec ses
+     * identifiants et les colonnes de document_types. Le catalogue recréé
+     * par up() et le rôle de document qu'il référence sont retirés d'abord :
+     * l'identifiant du rôle ne peut changer tant qu'il est référencé.
+     */
+    private function restore($definitions, $type_columns, $eleve)
     {
-        $new_eleve = $this->eleveRoleId();
-        $map = function ($role_id) use ($old_eleve, $new_eleve) {
-            return ($role_id !== null && (int) $role_id === $old_eleve) ? $new_eleve : $role_id;
-        };
-        foreach ($type_columns as $row) {
-            $this->db->where('id', $row['id'])->update('document_types', array(
-                'alarm_enabled' => $row['alarm_enabled'], 'required_role_id' => $map($row['required_role_id'])));
+        $this->db->query("DELETE FROM alarm_definitions");
+        $this->db->query("UPDATE document_types SET required_role_id = NULL");
+        if ($eleve) {
+            $this->db->where('nom', 'eleve')->update('types_roles', $eleve);
         }
         foreach ($definitions as $row) {
-            unset($row['id']);
-            $row['target_role_id'] = $map($row['target_role_id']);
-            if ($this->db->where('code', $row['code'])->count_all_results('alarm_definitions')) {
-                $this->db->where('code', $row['code'])->update('alarm_definitions', $row);
-            } else {
-                $this->db->insert('alarm_definitions', $row);
-            }
+            $this->db->insert('alarm_definitions', $row);
+        }
+        foreach ($type_columns as $row) {
+            $this->db->where('id', $row['id'])->update('document_types', array(
+                'alarm_enabled' => $row['alarm_enabled'],
+                'required_role_id' => $row['required_role_id']));
         }
     }
 
-    /** Colonnes attendues après restauration : rôle élève remappé */
-    private function remapped($type_columns, $old_eleve)
-    {
-        $new_eleve = (string) $this->eleveRoleId();
-        foreach ($type_columns as &$row) {
-            if ($row['required_role_id'] !== null && (int) $row['required_role_id'] === $old_eleve) {
-                $row['required_role_id'] = $new_eleve;
-            }
-        }
-        return $type_columns;
-    }
 }

@@ -56,9 +56,36 @@ class FormsUploadResponseMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('forms', 'allow_upload_response'));
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: Annuler puis réappliquer la réponse par fichier garde les réglages et les réponses
+     *   Étant donné des formulaires dont certains acceptent une réponse envoyée en fichier
+     *   Et des réponses déjà reçues, en ligne ou par fichier
+     *   Quand l'évolution qui permet la réponse par fichier est annulée puis réappliquée
+     *   Alors un nouveau formulaire n'accepte pas de fichier par défaut
+     *   Et les formulaires et les réponses existants retrouvent leurs réglages
+     */
     public function testMigration139DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();
+        $releves = array(
+            GvvTestColonnes::relever($this->db, 'forms',
+                array('allow_upload_response')),
+            GvvTestColonnes::relever($this->db, 'form_submissions',
+                array('submission_method', 'upload_comment')),
+        );
+        try {
+            $this->roundtrip139();
+        } finally {
+            $this->runMigrationUp();
+            foreach ($releves as $releve) {
+                GvvTestColonnes::remettre($this->db, $releve);
+            }
+        }
+    }
+
+    private function roundtrip139()
+    {
 
         // Nouveau formulaire : allow_upload_response doit valoir 0 par défaut.
         $this->db->insert('forms', array(

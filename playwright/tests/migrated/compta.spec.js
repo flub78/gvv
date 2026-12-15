@@ -13,6 +13,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('../helpers/clubDonnees');
 const LoginPage = require('../helpers/LoginPage');
 
 // Test configuration
@@ -62,6 +63,7 @@ async function switchSection(page, loginPage, section) {
 test.describe('GVV Accounting (Compta) Tests (Migrated from Dusk)', () => {
 
   test('should verify account and codec counts across sections', async ({ page }) => {
+    test.skip(...await sansSections('Planeur', 'Avion'));
     const loginPage = new LoginPage(page);
 
     // Login with Planeur section

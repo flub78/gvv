@@ -44,9 +44,14 @@ function plateforme() {
 
 const P = plateforme();
 
-/** Lance une commande de la plateforme ; renvoie son code de retour et ses sorties */
+/**
+ * Lance une commande de la plateforme, hors de tout club (sans GVV_TENANT) ;
+ * renvoie son code de retour et ses sorties
+ */
 function commande(...args) {
-  const r = spawnSync(PHP, ['index.php', 'plateforme', ...args], { cwd: GVV_ROOT, encoding: 'utf8' });
+  const env = { ...process.env };
+  delete env.GVV_TENANT;
+  const r = spawnSync(PHP, ['index.php', 'plateforme', ...args], { cwd: GVV_ROOT, encoding: 'utf8', env });
   return { code: r.status, sortie: r.stdout + r.stderr };
 }
 

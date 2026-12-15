@@ -73,7 +73,7 @@ class NotificationManagerTest extends TestCase
         $this->saved_sms_enabled = $this->CI->config->item('alarm_sms_enabled');
         $this->CI->config->set_item('alarm_sms_enabled', TRUE);
 
-        $this->section_id = (int) $this->CI->db->query("SELECT id FROM sections ORDER BY id LIMIT 1")->row_array()['id'];
+        $this->section_id = GvvTestClub::premiere_section($this->CI->db);
         $this->cleanup();
 
         foreach (array(self::PILOT, self::SUPERVISOR) as $login) {
@@ -84,6 +84,8 @@ class NotificationManagerTest extends TestCase
             $this->user_ids[$login] = (int) $this->CI->db->insert_id();
             $this->grant($login, 'user');
         }
+        // Un document obligatoire du club manquerait aux membres du test
+        GvvTestDocuments::couvrir_obligatoires($this->CI->db, array(self::PILOT, self::SUPERVISOR));
         $this->grant(self::SUPERVISOR, 'ca');
 
         $this->CI->db->insert('document_types', array('code' => self::TYPE_CODE, 'name' => 'Type notification test',

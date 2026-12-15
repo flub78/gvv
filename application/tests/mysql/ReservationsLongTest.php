@@ -71,7 +71,7 @@ class ReservationsLongTest extends TestCase
             'end_datetime' => $fin,
             'status' => $status,
             'notes' => 'ReservationsLongTest',
-            'section_id' => (int) $this->CI->db->query('SELECT MIN(id) AS id FROM sections')->row()->id,
+            'section_id' => GvvTestClub::premiere_section($this->CI->db),
             'created_by' => 'phpunit',
         ));
         $id = (int) $this->CI->db->insert_id();

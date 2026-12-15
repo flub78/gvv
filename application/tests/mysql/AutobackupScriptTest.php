@@ -46,10 +46,8 @@ class AutobackupScriptTest extends TestCase
      */
     public function testSauvegarde_SansDivulgationDuMotDePasse()
     {
-        // Paramètres de connexion de l'instance (fichier non suivi par git)
-        $active_group = 'default';
-        include APPPATH . 'config/database.php';
-        $db = (object) $db[$active_group];
+        // Paramètres de connexion de la base testée (fichier non suivi par git)
+        $db = (object) gvv_test_app_db_config();
         $options_avant = $this->fichiers_options();
 
         $env = 'BACKUP_DIR=' . escapeshellarg($this->dir)

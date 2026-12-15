@@ -58,9 +58,29 @@ class FormsExportTargetMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('forms', 'target_label'));
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: Annuler puis réappliquer le bouton d'export garde les réglages
+     *   Étant donné des formulaires dont certains proposent de créer une fiche à partir d'une réponse
+     *   Quand l'évolution qui ajoute ce bouton est annulée puis réappliquée
+     *   Alors un nouveau formulaire n'a pas de bouton d'export
+     *   Et les formulaires existants retrouvent leur bouton et son libellé
+     */
     public function testMigration145DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();
+        $releve = GvvTestColonnes::relever($this->db, 'forms',
+            array('target_url', 'target_label'));
+        try {
+            $this->roundtrip145();
+        } finally {
+            $this->runMigrationUp();
+            GvvTestColonnes::remettre($this->db, $releve);
+        }
+    }
+
+    private function roundtrip145()
+    {
 
         $this->db->insert('forms', array(
             'code'        => 'mig145_test_' . time(),

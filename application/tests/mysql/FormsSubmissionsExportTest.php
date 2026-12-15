@@ -66,7 +66,7 @@ class FormsSubmissionsExportTest extends TestCase
 
     private function base()
     {
-        return 'http://gvv.net/index.php/forms_admin/';
+        return GvvTestHttp::base_url() . 'forms_admin/';
     }
 
     // ---- CSV ----

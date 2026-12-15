@@ -63,7 +63,7 @@ class AcceptanceItemRolesMigrationTest extends TestCase
 
         $login = $this->db->query("SELECT mlogin FROM membres LIMIT 1")->row_array();
         $role = $this->db->query("SELECT id FROM types_roles LIMIT 1")->row_array();
-        $section = $this->db->query("SELECT id FROM sections LIMIT 1")->row_array();
+        $section = array('id' => GvvTestClub::premiere_section($this->db));
         $this->assertNotNull($login, 'Au moins un membre est requis pour ce test');
         $this->assertNotNull($role, 'Au moins un role est requis pour ce test');
 

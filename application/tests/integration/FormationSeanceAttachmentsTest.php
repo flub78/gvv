@@ -49,6 +49,18 @@ class FormationSeanceAttachmentsTest extends TestCase
         $this->CI->db->trans_rollback();
     }
 
+    /**
+     * Séance théorique créée par le test (annulée avec la transaction) :
+     * le club testé n'a pas forcément de séance.
+     */
+    private function _seance()
+    {
+        $this->CI->db->insert('formation_seances', array(
+            'seance_theorique' => 1, 'date_seance' => date('Y-m-d'),
+            'commentaires' => 'Séance du test des justificatifs'));
+        return (int) $this->CI->db->insert_id();
+    }
+
     // ── 1. Upload directory ──────────────────────────────────────────────────
 
     /**
@@ -92,11 +104,7 @@ class FormationSeanceAttachmentsTest extends TestCase
      */
     public function testAttachmentInsertAndRetrieve()
     {
-        // Find a real seance to link to (use any existing row)
-        $seance = $this->CI->db->select('id')->from('formation_seances')
-            ->limit(1)->get()->row_array();
-        $this->assertNotEmpty($seance, 'Il doit exister au moins une séance en base');
-        $seance_id = (int)$seance['id'];
+        $seance_id = $this->_seance();
 
         // Create a physical dummy file in the upload directory
         $year     = date('Y');
@@ -141,10 +149,7 @@ class FormationSeanceAttachmentsTest extends TestCase
      */
     public function testGetAttachmentsBySeanceId()
     {
-        $seance = $this->CI->db->select('id')->from('formation_seances')
-            ->limit(1)->get()->row_array();
-        $this->assertNotEmpty($seance);
-        $seance_id = (int)$seance['id'];
+        $seance_id = $this->_seance();
 
         $year = date('Y');
         $dir  = Gvv_storage::racine('uploads') . '/formation/' . $year . '/';
@@ -189,10 +194,7 @@ class FormationSeanceAttachmentsTest extends TestCase
      */
     public function testDeleteAttachmentRemovesRecordAndFile()
     {
-        $seance = $this->CI->db->select('id')->from('formation_seances')
-            ->limit(1)->get()->row_array();
-        $this->assertNotEmpty($seance);
-        $seance_id = (int)$seance['id'];
+        $seance_id = $this->_seance();
 
         $year     = date('Y');
         $dir      = Gvv_storage::racine('uploads') . '/formation/' . $year . '/';
@@ -233,11 +235,7 @@ class FormationSeanceAttachmentsTest extends TestCase
 
     public function testAttachmentReferencesValidSeance()
     {
-        $seance = $this->CI->db->select('id')->from('formation_seances')
-            ->limit(1)->get()->row_array();
-        $this->assertNotEmpty($seance, 'Il doit exister au moins une séance pour valider le référencement');
-
-        $seance_id = (int)$seance['id'];
+        $seance_id = $this->_seance();
 
         // Verify the seance actually exists
         $found = $this->CI->db->where('id', $seance_id)->get('formation_seances')->row_array();
