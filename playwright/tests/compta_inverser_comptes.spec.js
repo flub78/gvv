@@ -19,7 +19,8 @@ const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const { deleteViaApp } = require('./helpers/csrf');
 
-const { DB_CONFIG } = require('./helpers/gvv-config');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { releverComptes, remettreSuivi } = require('./helpers/comptaCleanup');
 
 const SECTION_ID = 1;
 
@@ -68,8 +69,21 @@ async function soldes(connection, ids) {
 test.describe('Compta - bouton Inverser', () => {
     test.describe.configure({ mode: 'serial' });
 
+    /**
+     * @feature Comptabilité
+     * Scénario: Le trésorier inverse les comptes d'une dépense avant de l'enregistrer
+     *   Étant donné le trésorier sur la saisie d'une dépense, un compte de charge et un compte de banque choisis
+     *   Quand il inverse les comptes
+     *   Alors les deux comptes et leurs listes s'échangent, et un repère signale l'inversion
+     *   Quand il inverse de nouveau
+     *   Alors le formulaire revient à son état de départ
+     *   Et une écriture enregistrée après inversion porte les comptes échangés
+     */
     test('inverse, revient à l\'état initial et crée une écriture inversée', async ({ page }) => {
-        const connection = await mysql.createConnection(DB_CONFIG);
+        const connection = await mysql.createConnection(DB_CONFIG_EXACT);
+        // Comptes tels que trouvés : l'application en note la date de
+        // modification, que la suppression de l'écriture ne remet pas
+        const comptesAvant = await releverComptes(connection);
         const description = `PW INVERSER ${Date.now()}`;
         let ecritureId = null;
         let comptes = [];
@@ -174,6 +188,9 @@ test.describe('Compta - bouton Inverser', () => {
             if (soldesAvant) {
                 expect(await soldes(connection, comptes)).toEqual(soldesAvant);
             }
+            // Soldes rétablis par l'application (vérifié ci-dessus) : seuls
+            // la date et l'auteur de modification sont remis
+            await remettreSuivi(connection, comptesAvant, comptes);
             await connection.end();
         }
     });

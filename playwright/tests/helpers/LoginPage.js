@@ -51,7 +51,16 @@ class LoginPage extends BasePage {
 
     // Handle section selection
     const sectionSelect = this.page.locator('select[name="section"]');
-    const hasSectionSelector = await sectionSelect.count() > 0;
+    const hasSectionSelector = await sectionSelect.count() > 0
+      && await sectionSelect.isVisible();
+    // Club à une seule section (liste cachée), ou dont les sections ne sont
+    // pas celles d'Abbeville : la section demandée n'existe pas, on garde
+    // celle que la page propose.
+    if (section !== null && section !== undefined && section !== '' && hasSectionSelector
+        && await sectionSelect.locator(`option[value="${section}"]`).count() === 0) {
+      console.log(`Section ${section} absente de la liste : section proposée gardée`);
+      section = null;
+    }
 
     // Select section only if explicitly provided — when null, leave the HTML default
     // (which is remembered_section=1/Planeur) so _check_login_permission() can auto-assign

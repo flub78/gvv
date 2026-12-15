@@ -2902,8 +2902,19 @@ array (size=2)
             return 0;
         }
 
+        // Charge ou recette : d'après le compte ou la plage demandés. Le
+        // premier compte de la première écriture peut être sa contrepartie
+        // (banque au débit d'un avoir), et l'ordre des lignes n'est pas fixé.
         $first_row = $result->row();
-        $codec_ref = $first_row->codec1 ?: $first_row->codec2;
+        if (!empty($compte)) {
+            $row = $this->db->select('codec')->where('id', intval($compte))
+                ->get('comptes')->row();
+            $codec_ref = $row ? $row->codec : '';
+        } elseif (!empty($codec_min) && !empty($codec_max)) {
+            $codec_ref = $codec_min;
+        } else {
+            $codec_ref = $first_row->codec1 ?: $first_row->codec2;
+        }
         $is_charge = (intval(substr($codec_ref, 0, 1)) === 6);
 
         // Réinitialiser la requête pour le calcul du solde

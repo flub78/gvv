@@ -49,6 +49,9 @@
  * @returns {Promise<void>}
  */
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { releverLignes, remettreParCle } = require('./helpers/dbSnapshot');
 
 // Use a fixed section ID so tests are deterministic regardless of table ordering.
 const TEST_SECTION_ID = 1;
@@ -102,28 +105,38 @@ test.describe('Sections ordre affichage', () => {
         expect(headers).toContain('Ordre');
     });
 
+    /**
+     * @feature Sections
+     * Scénario: L'administrateur change l'ordre d'affichage d'une section
+     *   Étant donné une section du club
+     *   Quand l'administrateur modifie son ordre d'affichage
+     *   Alors la modification est enregistrée sans erreur
+     */
     test('should be able to edit a section and set ordre_affichage', async ({ page }) => {
-        // Navigate directly to the edit form of a known section.
-        await page.goto(`/index.php/sections/edit/${TEST_SECTION_ID}`);
-        await page.waitForLoadState('networkidle');
+        // The form saves every field of the section (empty values, default
+        // colour): the section is put back exactly as found, even on failure.
+        const db = await mysql.createConnection(DB_CONFIG_EXACT);
+        const avant = await releverLignes(db, 'sections', 'id = ?', [TEST_SECTION_ID]);
+        try {
+            // Navigate directly to the edit form of a known section.
+            await page.goto(`/index.php/sections/edit/${TEST_SECTION_ID}`);
+            await page.waitForLoadState('networkidle');
 
-        const ordreField = page.locator('input[name="ordre_affichage"]');
-        await expect(ordreField).toBeVisible();
+            const ordreField = page.locator('input[name="ordre_affichage"]');
+            await expect(ordreField).toBeVisible();
 
-        // Remember the original value so we can restore it afterwards.
-        const originalValue = await ordreField.inputValue();
+            // Change the value.
+            await ordreField.fill('10');
+            await page.click('button[type="submit"], input[type="submit"]');
+            await page.waitForLoadState('networkidle');
 
-        // Change the value.
-        await ordreField.fill('10');
-        await page.click('button[type="submit"], input[type="submit"]');
-        await page.waitForLoadState('networkidle');
-
-        // Restore the original value.
-        await page.goto(`/index.php/sections/edit/${TEST_SECTION_ID}`);
-        await page.waitForLoadState('networkidle');
-        await page.locator('input[name="ordre_affichage"]').fill(originalValue);
-        await page.click('button[type="submit"], input[type="submit"]');
-        await page.waitForLoadState('networkidle');
+            const [[section]] = await db.query(
+                'SELECT ordre_affichage FROM sections WHERE id = ?', [TEST_SECTION_ID]);
+            expect(section.ordre_affichage).toBe(10);
+        } finally {
+            await remettreParCle(db, 'sections', 'id', avant);
+            await db.end();
+        }
     });
 
     test('should create a new section with ordre_affichage', async ({ page }) => {

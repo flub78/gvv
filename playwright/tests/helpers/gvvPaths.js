@@ -153,6 +153,41 @@ function platformSettings() {
   return fs.existsSync(file) ? includePhp(file) : null;
 }
 
+/** Identifiant du club testé en hébergement commun, ou null en instance */
+function testedClub() {
+  const p = readPointer();
+  return p && p.hosted ? p.club : null;
+}
+
+/**
+ * Déclaration du club testé en hébergement commun (adresse, accès à sa
+ * base), ou null en instance.
+ */
+function testedClubDeclaration() {
+  const p = readPointer();
+  if (!p || !p.hosted) {
+    return null;
+  }
+  return includePhp(path.join(p.data_root, 'clubs', p.club, 'club_plateforme.php'));
+}
+
+/**
+ * Adresse du site testé, sans / final : BASE_URL ; sinon, en hébergement
+ * commun avec GVV_TENANT, l'adresse principale de ce club ; sinon gvv.net.
+ */
+function siteUrl() {
+  if (process.env.BASE_URL) {
+    return process.env.BASE_URL.replace(/\/$/, '');
+  }
+  if (process.env.GVV_TENANT) {
+    const d = testedClubDeclaration();
+    if (d) {
+      return d.adresse_principale.replace(/\/$/, '');
+    }
+  }
+  return 'http://gvv.net';
+}
+
 /** Vrai si le club testé est servi par un hébergement commun (paths.php sans club) */
 function isHostedClub() {
   const p = readPointer();
@@ -202,4 +237,5 @@ function snapshotConfigFile(name) {
 module.exports = {
   GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode,
   configWriteFile, configReadFiles, snapshotConfigFile, isHostedClub, platformIndex, platformSettings, hostedClubPath, includePhp,
+  testedClub, testedClubDeclaration, siteUrl,
 };

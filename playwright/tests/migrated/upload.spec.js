@@ -23,7 +23,7 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const LoginPage = require('../helpers/LoginPage');
-const { DB_CONFIG } = require('../helpers/gvv-config');
+const { DB_CONFIG, DB_CONFIG_EXACT } = require('../helpers/gvv-config');
 const path = require('path');
 const { clubPath } = require('../helpers/gvvPaths');
 const fs = require('fs');
@@ -212,6 +212,13 @@ test.describe('GVV Upload Image Tests (Migrated from Dusk)', () => {
     // Baseline: the exact set of the test member's photo files, and the total
     // file count. Everything the test adds must be gone by the end.
     const baselinePhotoFiles = listTestMemberPhotoFiles();
+    // Trace of the last change of the test member, put back at the end
+    const db = await mysql.createConnection(DB_CONFIG_EXACT);
+    const [[fiche]] = await db.query('SELECT * FROM membres WHERE mlogin = ?', [TEST_MEMBER]);
+    const trace = {};
+    for (const colonne of ['updated_at', 'updated_by']) {
+      if (colonne in fiche) trace[colonne] = fiche[colonne];
+    }
     const baselineCount = countPhotoFiles();
     console.log(`Baseline uploads/photos/ file count: ${baselineCount}`);
     expect(await page.locator('#delete_photo').count()).toBe(0);
@@ -271,6 +278,10 @@ test.describe('GVV Upload Image Tests (Migrated from Dusk)', () => {
       await deleteMemberPhoto(loginPage, page).catch(err =>
         console.log(`⚠️  delete_photo cleanup failed: ${err.message}`));
       removeStrayTestMemberPhotos(baselinePhotoFiles);
+      if (Object.keys(trace).length > 0) {
+        await db.query('UPDATE membres SET ? WHERE mlogin = ?', [trace, TEST_MEMBER]);
+      }
+      await db.end();
     }
 
     await loginPage.logout();

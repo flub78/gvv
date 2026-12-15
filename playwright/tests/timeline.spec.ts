@@ -45,7 +45,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Timeline Feature', () => {
     test('should access timeline page and show GVV header/menu', async ({ page }) => {
         // Navigate to timeline (will redirect to login)
-        await page.goto('http://gvv.net/reservations/timeline');
+        await page.goto(`${process.env.BASE_URL}/reservations/timeline`);
         
         // Check if we're on login page
         const loginForm = page.locator('form');
@@ -67,11 +67,11 @@ test.describe('Timeline Feature', () => {
         // (authentication will handle access control)
         
         const routes = [
-            'http://gvv.net/reservations/timeline',
-            'http://gvv.net/reservations/get_timeline_data',
-            'http://gvv.net/reservations/on_event_click',
-            'http://gvv.net/reservations/on_event_drop',
-            'http://gvv.net/reservations/on_slot_click'
+            `${process.env.BASE_URL}/reservations/timeline`,
+            `${process.env.BASE_URL}/reservations/get_timeline_data`,
+            `${process.env.BASE_URL}/reservations/on_event_click`,
+            `${process.env.BASE_URL}/reservations/on_event_drop`,
+            `${process.env.BASE_URL}/reservations/on_slot_click`
         ];
         
         for (const route of routes) {
@@ -85,7 +85,7 @@ test.describe('Timeline Feature', () => {
     
     test('should have timeline entry in Dev menu', async ({ page }) => {
         // Navigate to main page
-        await page.goto('http://gvv.net/');
+        await page.goto(`${process.env.BASE_URL}/`);
         
         // Wait for page load
         await page.waitForLoadState('networkidle');

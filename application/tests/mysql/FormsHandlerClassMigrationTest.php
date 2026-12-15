@@ -10,8 +10,8 @@ class FormsHandlerClassMigrationTest extends TestCase
     /** @var RealDatabase */
     private $db;
 
-    /** @var array [id => handler_class] configured before the test — restored in tearDown */
-    private $saved_handler_classes = array();
+    /** Colonne handler_class relevée avant le test, remise dans tearDown */
+    private $releve = null;
 
     protected function setUp(): void
     {
@@ -28,16 +28,9 @@ class FormsHandlerClassMigrationTest extends TestCase
         // handler (e.g. briefing-passager-ulm, set by migration 151). Snapshot
         // the current values so tearDown() can restore them even if a test fails
         // mid-roundtrip.
-        $this->saved_handler_classes = array();
-        if ($this->columnExists('forms', 'handler_class')) {
-            $rows = $this->db
-                ->select('id, handler_class')
-                ->where('handler_class IS NOT NULL', null, false)
-                ->get('forms')->result_array();
-            foreach ($rows as $row) {
-                $this->saved_handler_classes[(int) $row['id']] = $row['handler_class'];
-            }
-        }
+        // Its place in the table is kept too: up() would add it at the end.
+        $this->releve = GvvTestColonnes::relever($this->db, 'forms',
+            array('handler_class'));
     }
 
     protected function tearDown(): void
@@ -48,11 +41,8 @@ class FormsHandlerClassMigrationTest extends TestCase
             (new Migration_Forms_handler_class())->up();
         }
 
-        // Restore the handler_class values the roundtrip erased.
-        foreach ($this->saved_handler_classes as $id => $handler_class) {
-            $this->db->where('id', (int) $id)
-                ->update('forms', array('handler_class' => $handler_class));
-        }
+        // Restore the handler_class values and place the roundtrip erased.
+        GvvTestColonnes::remettre($this->db, $this->releve);
 
         // Drop any leftover fixture form (its INSERT/DELETE is not failure-safe).
         $this->db->query("DELETE FROM forms WHERE code LIKE 'mig141\\_test\\_%'");
@@ -91,6 +81,14 @@ class FormsHandlerClassMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('forms', 'handler_class'));
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: Annuler puis réappliquer le traitement spécifique garde les réglages
+     *   Étant donné des formulaires dont certains ont un traitement spécifique à l'envoi
+     *   Quand l'évolution qui ajoute ce traitement est annulée puis réappliquée
+     *   Alors un nouveau formulaire n'a pas de traitement spécifique
+     *   Et les formulaires existants retrouvent le leur
+     */
     public function testMigration141DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();

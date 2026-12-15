@@ -17,7 +17,8 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const LoginPage = require('../helpers/LoginPage');
-const { DB_CONFIG } = require('../helpers/gvv-config');
+const { DB_CONFIG, DB_CONFIG_EXACT } = require('../helpers/gvv-config');
+const { releverComptes, remettreComptes } = require('../helpers/comptaCleanup');
 const GliderFlightPage = require('../helpers/GliderFlightPage');
 const fs = require('fs');
 const path = require('path');
@@ -31,26 +32,73 @@ const TEST_PASSWORD = 'password';
 const fixturesPath = path.join(__dirname, '../../test-data/fixtures.json');
 const fixtures = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
 
+// Pilote remorqueur garanti : testuser reçoit le rôle dans la section du test
+// le temps du fichier s'il ne l'a pas déjà (un club peut n'avoir désigné
+// aucun pilote remorqueur)
+const SECTION = 1;
+const TOW_PILOT = 'testuser';
+
 test.describe('GVV Glider Flight Tests (Migrated from Dusk)', () => {
+  // Un seul worker pour le fichier : un relevé pris par un worker pendant
+  // qu'un autre modifie les mêmes données remettrait ses modifications
+  test.describe.configure({ mode: 'serial' });
   let loginPage, flightPage;
   let lastFlightIdBefore = 0;
+  let towRoleIds = [];
+  // Comptes relevés avant chaque test, remis après la suppression de ses vols
+  let releve;
+
+  test.beforeAll(async () => {
+    const db = await mysql.createConnection(DB_CONFIG);
+    try {
+      const [existing] = await db.query(
+        `SELECT urps.id FROM user_roles_per_section urps
+         JOIN users u ON u.id = urps.user_id
+         JOIN types_roles tr ON tr.id = urps.types_roles_id
+         WHERE u.username = ? AND tr.nom = 'pilote_rem'
+           AND urps.section_id = ? AND urps.revoked_at IS NULL`,
+        [TOW_PILOT, SECTION]);
+      if (existing.length === 0) {
+        const [res] = await db.query(
+          `INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, notes)
+           SELECT u.id, tr.id, ?, 'playwright glider-flights'
+           FROM users u, types_roles tr
+           WHERE u.username = ? AND tr.nom = 'pilote_rem'`,
+          [SECTION, TOW_PILOT]);
+        if (res.insertId) towRoleIds.push(res.insertId);
+      }
+    } finally {
+      await db.end();
+    }
+  });
+
+  test.afterAll(async () => {
+    if (towRoleIds.length === 0) return;
+    const db = await mysql.createConnection(DB_CONFIG);
+    try {
+      await db.query('DELETE FROM user_roles_per_section WHERE id IN (?)', [towRoleIds]);
+    } finally {
+      await db.end();
+    }
+  });
 
   test.beforeEach(async ({ page }) => {
     loginPage = new LoginPage(page);
     flightPage = new GliderFlightPage(page);
     
     // Flights created from here on by this test are deleted in afterEach.
-    const db = await mysql.createConnection(DB_CONFIG);
+    const db = await mysql.createConnection(DB_CONFIG_EXACT);
     try {
       const [[row]] = await db.query('SELECT COALESCE(MAX(vpid), 0) AS max_id FROM volsp');
       lastFlightIdBefore = row.max_id;
+      releve = await releverComptes(db);
     } finally {
       await db.end();
     }
 
     // Login before each test - section 1 = Planeur (glider section)
     await loginPage.open();
-    await loginPage.login(TEST_USER, TEST_PASSWORD, '1');
+    await loginPage.login(TEST_USER, TEST_PASSWORD, String(SECTION));
   });
 
   test.afterEach(async () => {
@@ -75,6 +123,14 @@ test.describe('GVV Glider Flight Tests (Migrated from Dusk)', () => {
         [lastFlightIdBefore, TEST_USER, nextDay]);
       expect(left, 'flights created by the test must be deleted').toEqual([]);
     } finally {
+      if (releve) {
+        const exact = await mysql.createConnection(DB_CONFIG_EXACT);
+        try {
+          await remettreComptes(exact, releve);
+        } finally {
+          await exact.end();
+        }
+      }
       await db.end();
     }
 

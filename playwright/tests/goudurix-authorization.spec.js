@@ -24,6 +24,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('./helpers/clubDonnees');
 const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
@@ -186,6 +187,9 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // The nav section selector must NOT show sections 1 (Planeur) or 2 (ULM).
     // ============================================================
     test.describe('Section selector - only authorized sections', () => {
+        test.beforeAll(async () => {
+            test.skip(...await sansSections('Avion', 'Général'));
+        });
 
         test('nav section selector shows Avion (3) for goudurix', async ({ page }) => {
             await loginAndGoto(page, 'welcome');

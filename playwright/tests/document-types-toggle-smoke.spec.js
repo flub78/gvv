@@ -7,7 +7,8 @@
 
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
-const { DB_CONFIG } = require('./helpers/gvv-config');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { releverLignes, remettreParCle } = require('./helpers/dbSnapshot');
 const { csrfPost } = require('./helpers/csrf');
 
 const ADMIN = { username: 'panoramix', password: 'password' };
@@ -16,6 +17,9 @@ const TYPE_CODE = 'zz_toggle_test';
 
 let db;
 let typeId;
+// L'application renumérote l'ordre d'affichage de tous les types quand elle
+// en modifie un : il est relevé avant et remis après
+let ordresAvant = [];
 
 async function login(page, user) {
     await page.goto('/index.php/auth/login');
@@ -35,8 +39,10 @@ test.describe('Types de documents – bascule en un clic', () => {
     test.describe.configure({ mode: 'serial' });
 
     test.beforeAll(async () => {
-        db = await mysql.createConnection(DB_CONFIG);
+        db = await mysql.createConnection(DB_CONFIG_EXACT);
         await db.query('DELETE FROM document_types WHERE code = ?', [TYPE_CODE]);
+        ordresAvant = await releverLignes(db, 'document_types', '1');
+        ordresAvant = ordresAvant.map((t) => ({ id: t.id, display_order: t.display_order }));
         const [result] = await db.query(
             `INSERT INTO document_types (code, name, scope, required, has_expiration, alert_days_before, alarm_enabled, active)
              VALUES (?, 'Type bascule test', 'pilot', 0, 1, 30, 1, 1)`, [TYPE_CODE]);
@@ -45,6 +51,7 @@ test.describe('Types de documents – bascule en un clic', () => {
 
     test.afterAll(async () => {
         await db.query('DELETE FROM document_types WHERE code = ?', [TYPE_CODE]); // alarmes en cascade
+        await remettreParCle(db, 'document_types', 'id', ordresAvant);
         await db.end();
     });
 

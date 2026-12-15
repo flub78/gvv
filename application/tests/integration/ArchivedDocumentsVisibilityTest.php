@@ -23,8 +23,8 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     private $type_pilot_id;
     private $type_club_id;
 
-    // Login réel d'un membre existant (contrainte FK)
-    private $pilot_login = '9992';
+    // Pilote des documents de pilote, créé par le test
+    private $pilot_login;
 
     protected function setUp(): void
     {
@@ -64,6 +64,15 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     private function _create_fixtures()
     {
         $ts = time();
+
+        // Pilote créé par le test (annulé avec la transaction) : aucun
+        // membre du club testé n'est supposé exister
+        $this->pilot_login = 'tad_' . getmypid();
+        $this->CI->db->insert('membres', [
+            'mlogin' => $this->pilot_login, 'mnom' => 'Archive',
+            'mprenom' => 'Pilote', 'memail' => $this->pilot_login . '@test.invalid',
+            'msexe' => 'M', 'actif' => 1, 'ext' => 0, 'm25ans' => 0,
+        ]);
 
         // Deux sections
         $this->CI->db->insert('sections', ['nom' => 'Section A ' . $ts, 'acronyme' => 'SA']);

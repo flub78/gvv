@@ -25,6 +25,7 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
+const { creerProgrammeFormation } = require('../helpers/formationProgramme');
 
 // Test configuration
 const LOGIN_URL = '/index.php/auth/login';
@@ -69,6 +70,16 @@ test.describe('Formation Programmes CRUD', () => {
   // Shared state across serial tests
   let programmeId = null;
   let importedProgrammeId = null;
+
+  // Un programme existe toujours dans la liste, même pour un club qui n'en a
+  // défini aucun : il est créé par le test et supprimé à la fin
+  let programmeExistant;
+  test.beforeAll(async () => {
+    programmeExistant = await creerProgrammeFormation();
+  });
+  test.afterAll(async () => {
+    if (programmeExistant) await programmeExistant.retirer();
+  });
 
   test('should access programmes list page', async ({ page }) => {
     await login(page);

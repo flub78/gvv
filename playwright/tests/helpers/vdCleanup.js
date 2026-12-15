@@ -5,20 +5,27 @@
  * avec leur débit éventuel (achat « Vol découverte n°<id> - … », tickets et
  * écritures, soldes des comptes rétablis comme le fait delete_ecriture()) et
  * leur PDF stocké.
+ *
+ * Avec un relevé des comptes pris avant le test (comptaCleanup.releverComptes,
+ * connexion DB_CONFIG_EXACT), la date et l'auteur de la dernière modification
+ * des comptes débités sont remis tels que relevés ; leurs soldes, eux, sont
+ * rétablis par différence, jamais recopiés du relevé.
  */
 
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 
-const { DB_CONFIG } = require('./gvv-config');
+const { DB_CONFIG_EXACT } = require('./gvv-config');
 const { refPath } = require('./gvvPaths');
+const { remettreSuivi } = require('./comptaCleanup');
 
 /**
  * @param {string[]} prefixes préfixes de bénéficiaire propres au test (incluant un horodatage)
+ * @param {Map<number, object>} [releve] comptes relevés avant le test
  * @returns {Promise<number>} nombre de bons supprimés
  */
-async function deleteTestVds(prefixes) {
-    const connection = await mysql.createConnection(DB_CONFIG);
+async function deleteTestVds(prefixes, releve = null) {
+    const connection = await mysql.createConnection(DB_CONFIG_EXACT);
     let count = 0;
     try {
         for (const prefix of prefixes.filter(Boolean)) {
@@ -34,6 +41,10 @@ async function deleteTestVds(prefixes) {
                         await connection.query('UPDATE comptes SET debit = debit - ? WHERE id = ?', [e.montant, e.compte1]);
                         await connection.query('UPDATE comptes SET credit = credit - ? WHERE id = ?', [e.montant, e.compte2]);
                         await connection.query('DELETE FROM ecritures WHERE id = ?', [e.id]);
+                        if (releve) {
+                            await remettreSuivi(connection, releve,
+                                [e.compte1, e.compte2]);
+                        }
                     }
                     await connection.query('DELETE FROM tickets WHERE achat = ?', [id]);
                     await connection.query('DELETE FROM achats WHERE id = ?', [id]);

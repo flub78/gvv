@@ -1,18 +1,18 @@
 const { test, expect } = require('@playwright/test');
 const { deleteTestVds } = require('./helpers/vdCleanup');
+const { creerProduitVd, premiereSection } = require('./helpers/vdProduit');
+const LoginPage = require('./helpers/LoginPage');
 
 const LOGIN_URL = '/index.php/auth/login';
 const LOGOUT_URL = '/index.php/auth/logout';
 const VD_LIST_URL = '/index.php/vols_decouverte/page';
 const VD_CREATE_URL = '/index.php/vols_decouverte/create';
 
-async function loginAs(page, username, password) {
-  await page.goto(LOGIN_URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.fill('input[name="username"]', username);
-  await page.fill('input[name="password"]', password);
-  await page.click('button[type="submit"], input[type="submit"]');
-  await page.waitForLoadState('domcontentloaded');
+// Connexion dans la section du produit de vol de découverte du test
+async function loginAs(page, username, password, section) {
+  const loginPage = new LoginPage(page);
+  await loginPage.open();
+  await loginPage.login(username, password, String(section));
 }
 
 async function checkNoPhpErrors(page) {
@@ -23,36 +23,33 @@ async function checkNoPhpErrors(page) {
   expect(bodyText).not.toContain('An uncaught Exception was encountered');
 }
 
-async function selectFirstNonEmptyOption(page, selector) {
-  const select = page.locator(selector);
-  const exists = await select.count() > 0;
-  if (!exists) return null;
-
-  const options = page.locator(`${selector} option`);
-  const count = await options.count();
-
-  for (let i = 0; i < count; i += 1) {
-    const option = options.nth(i);
-    const value = (await option.getAttribute('value')) || '';
-    if (value.trim() !== '') {
-      await page.selectOption(selector, value);
-      return value;
-    }
-  }
-
-  return null;
-}
-
 test.describe('Vols decouverte CRUD (gestionnaire)', () => {
   // Filet de sécurité : le test supprime son bon, sauf s'il échoue avant
   const benefPrefixes = [];
+  let produit;
+
+  test.beforeAll(async () => {
+    produit = await creerProduitVd(await premiereSection());
+  });
 
   test.afterAll(async () => {
     await deleteTestVds(benefPrefixes);
+    if (produit) await produit.retirer();
   });
 
+  /**
+   * @feature Vols de découverte
+   * Scénario: Le gestionnaire crée, modifie puis supprime un bon
+   *   Étant donné un gestionnaire des vols de découverte
+   *   Quand il enregistre la vente d'un bon
+   *   Alors le bon apparaît dans la liste
+   *   Quand il change le bénéficiaire
+   *   Alors la liste montre le nouveau bénéficiaire
+   *   Quand il supprime le bon
+   *   Alors le bon disparaît de la liste
+   */
   test('should create, list, edit and delete a discovery flight', async ({ page }) => {
-    await loginAs(page, 'testadmin', 'password');
+    await loginAs(page, 'testadmin', 'password', produit.section);
 
     const timestamp = Date.now();
     const beneficiaire = `PW VD ${timestamp}`;
@@ -67,7 +64,7 @@ test.describe('Vols decouverte CRUD (gestionnaire)', () => {
     await expect(page.locator('form[name="saisie"]')).toBeVisible();
     await expect(page.locator('input[name="beneficiaire"]')).toBeVisible();
 
-    await selectFirstNonEmptyOption(page, 'select[name="product"]');
+    await page.selectOption('select[name="product"]', produit.reference);
     await page.fill('input[name="beneficiaire"]', beneficiaire);
     await page.fill('input[name="de_la_part"]', 'Playwright');
     await page.fill('input[name="beneficiaire_email"]', `pw-vd-${timestamp}@example.test`);
@@ -138,22 +135,25 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   let vdPreFlightUrl;
   let vdDoneUrl;
   let beneficiaire;
+  let produit;
 
   test.afterAll(async () => {
     await deleteTestVds([beneficiaire]);
+    if (produit) await produit.retirer();
   });
 
   // Create a fresh non-expired VD as admin for pilot tests
   test.beforeAll(async ({ browser }) => {
+    produit = await creerProduitVd(await premiereSection());
     const page = await browser.newPage();
-    await loginAs(page, 'testadmin', 'password');
+    await loginAs(page, 'testadmin', 'password', produit.section);
 
     const timestamp = Date.now();
     beneficiaire = `PW PILOT ${timestamp}`;
 
     await page.goto(VD_CREATE_URL);
     await page.waitForLoadState('domcontentloaded');
-    await selectFirstNonEmptyOption(page, 'select[name="product"]');
+    await page.selectOption('select[name="product"]', produit.reference);
     await page.fill('input[name="beneficiaire"]', beneficiaire);
     await page.fill('input[name="de_la_part"]', 'Test pilote');
     await page.fill('input[name="beneficiaire_email"]', `pw-pilot-${timestamp}@example.test`);
@@ -178,7 +178,7 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   });
 
   test('pilote_vd voit la liste et les liens action mais pas les boutons créer/modifier/supprimer', async ({ page }) => {
-    await loginAs(page, 'agecanonix', 'password');
+    await loginAs(page, 'agecanonix', 'password', produit.section);
 
     await page.goto(VD_LIST_URL);
     await page.waitForLoadState('domcontentloaded');
@@ -199,7 +199,7 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   });
 
   test('pilote_vd accède au menu action avec boutons pré-vol et post-vol', async ({ page }) => {
-    await loginAs(page, 'agecanonix', 'password');
+    await loginAs(page, 'agecanonix', 'password', produit.section);
 
     await page.goto(vdActionUrl);
     await page.waitForLoadState('domcontentloaded');
@@ -211,7 +211,7 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   });
 
   test('pilote_vd peut modifier le contact urgence (pre_flight)', async ({ page }) => {
-    await loginAs(page, 'agecanonix', 'password');
+    await loginAs(page, 'agecanonix', 'password', produit.section);
 
     await page.goto(vdPreFlightUrl);
     await page.waitForLoadState('domcontentloaded');
@@ -227,7 +227,7 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   });
 
   test('pilote_vd peut enregistrer les infos du vol (done)', async ({ page }) => {
-    await loginAs(page, 'agecanonix', 'password');
+    await loginAs(page, 'agecanonix', 'password', produit.section);
 
     await page.goto(vdDoneUrl);
     await page.waitForLoadState('domcontentloaded');
@@ -248,7 +248,7 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   });
 
   test('pilote_vd peut accéder à vols_decouverte/create pour payer par CB', async ({ page }) => {
-    await loginAs(page, 'agecanonix', 'password');
+    await loginAs(page, 'agecanonix', 'password', produit.section);
 
     const response = await page.goto(VD_CREATE_URL);
     await page.waitForLoadState('domcontentloaded');
@@ -261,7 +261,7 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   });
 
   test('pilote_vd peut accéder au briefing passager', async ({ page }) => {
-    await loginAs(page, 'agecanonix', 'password');
+    await loginAs(page, 'agecanonix', 'password', produit.section);
 
     // Get VD ID from the action URL
     const obfuscatedId = vdActionUrl.split('/action/')[1];
@@ -275,7 +275,7 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
   });
 
   test('pilote_vd: date_vol dans le futur est rejetée avec message d\'erreur', async ({ page }) => {
-    await loginAs(page, 'agecanonix', 'password');
+    await loginAs(page, 'agecanonix', 'password', produit.section);
 
     await page.goto(vdDoneUrl);
     await page.waitForLoadState('domcontentloaded');

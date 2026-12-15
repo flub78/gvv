@@ -63,7 +63,7 @@ class AlarmesLot4Test extends TestCase
         $this->CI->load->model('alarm_member_settings_model');
         $this->CI->load->model('alarm_dismissals_model');
 
-        $this->section_id = (int) $this->CI->db->query("SELECT id FROM sections ORDER BY id LIMIT 1")->row_array()['id'];
+        $this->section_id = (int) $this->CI->db->query("SELECT id FROM sections WHERE id <> 0 ORDER BY id LIMIT 1")->row_array()['id'];
         $this->cleanup();
 
         foreach (array(self::PILOT, self::SUPERVISOR, self::OTHER) as $login) {
@@ -74,6 +74,8 @@ class AlarmesLot4Test extends TestCase
             $this->user_ids[$login] = (int) $this->CI->db->insert_id();
             $this->grant($login, 'user');
         }
+        // Un document obligatoire du club manquerait aux membres du test
+        GvvTestDocuments::couvrir_obligatoires($this->CI->db, array(self::PILOT, self::SUPERVISOR, self::OTHER));
         $this->grant(self::SUPERVISOR, 'ca');
         $this->grant(self::OTHER, 'ca');
 

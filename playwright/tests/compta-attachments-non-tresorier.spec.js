@@ -10,162 +10,111 @@
  *  - asterix  : rôle "user" uniquement (non trésorier) en sections Planeur(1) et Général(4)
  *  - panoramix: club-admin (trésorier de fait) dans toutes les sections
  *
- * Données de test :
- *  - beforeAll résout l'ID du compte 411 d'asterix (section Planeur=1) depuis le
- *    sélecteur du formulaire — cet ID est un auto-increment qui dérive au fil des
- *    resets de données, donc il n'est pas codé en dur — puis crée une écriture
- *    via l'interface panoramix, et supprime l'écriture en afterAll.
- *  - SFRISON_ECRITURE_ID (25035) : écriture appartenant à sfrison — pas à asterix.
+ * Données de test : le test crée en base, dans la section du compte 411
+ * d'asterix, un compte de produits et un compte 411 qui n'appartient à
+ * personne, puis deux écritures : l'une sur le compte d'asterix, l'autre sur
+ * le compte de personne. Il supprime le tout à la fin, même en cas d'échec.
+ * Passant par la base et non par l'application, les écritures ne changent
+ * pas les soldes des comptes.
  *
  * Usage :
  *   cd playwright && npx playwright test tests/compta-attachments-non-tresorier.spec.js --reporter=line
  */
 
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
-const { deleteViaApp } = require('./helpers/csrf');
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
-const PLANEUR_SECTION     = '1';
-const SFRISON_ECRITURE_ID = 25035; // écriture sfrison (compte 323) — PAS asterix
-const TEST_DESCRIPTION    = 'TEST-non-tresorier-justificatifs';
+const MARQUE = `PW justif ${Date.now()}`;
 
+let db;
+let section;
 let asterixEcritureId = null;
+let autreEcritureId = null;
 
 test.describe.configure({ mode: 'serial' });
 
+/** Crée un compte de test dans la section ; renvoie son identifiant */
+async function creerCompte(codec, nom) {
+    const [r] = await db.query(
+        `INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par)
+         VALUES (?, '', ?, ?, 1, 0, 0, ?, 'testadmin')`,
+        [nom, MARQUE, codec, section]);
+    return r.insertId;
+}
+
+/** Crée une écriture de test ; renvoie son identifiant */
+async function creerEcriture(compte1, compte2) {
+    const annee = new Date().getFullYear();
+    const [r] = await db.query(
+        `INSERT INTO ecritures (annee_exercise, date_creation, date_op, compte1, compte2,
+                                montant, description, type, saisie_par, gel, club, categorie)
+         VALUES (?, CURDATE(), CURDATE(), ?, ?, 1.00, ?, 0, 'testadmin', 0, ?, 0)`,
+        [annee, compte1, compte2, MARQUE, section]);
+    return r.insertId;
+}
+
 test.describe('Justificatifs — accès non trésorier', () => {
 
-    // ── Setup : créer une écriture de test pour asterix ──────────────────────
-    test.beforeAll(async ({ browser }) => {
-        const page = await browser.newPage();
-        try {
-            // Connexion en tant que panoramix (admin, section Planeur)
-            await page.goto('/auth/login');
-            await page.fill('input[name="username"]', 'panoramix');
-            await page.fill('input[name="password"]', 'password');
-            const sectionSelect = page.locator('select[name="section"]');
-            if (await sectionSelect.count() > 0) {
-                await sectionSelect.selectOption(PLANEUR_SECTION);
-            }
-            await page.click('input[type="submit"], button[type="submit"]');
-            await page.waitForLoadState('networkidle');
+    test.beforeAll(async () => {
+        db = await mysql.createConnection(DB_CONFIG);
+        const [[asterix]] = await db.query(
+            `SELECT id, club FROM comptes
+              WHERE pilote = 'asterix' AND codec = '411' AND actif = 1
+              ORDER BY club LIMIT 1`);
+        expect(asterix, 'compte 411 d\'asterix (bin/create_test_users.sh)').toBeTruthy();
+        section = asterix.club;
+        const produits = await creerCompte('706', `${MARQUE} prod`);
+        const personne = await creerCompte('411', `${MARQUE} autre`);
+        asterixEcritureId = await creerEcriture(asterix.id, produits);
+        autreEcritureId = await creerEcriture(personne, produits);
+    });
 
-            // Formulaire de création d'écriture (compta/create → formValidation/1)
-            await page.goto('/index.php/compta/create');
-            await page.waitForLoadState('networkidle');
-
-            // compte1 = asterix (411) — résolu par libellé, l'ID auto-increment n'étant pas stable
-            const asterixOption = page.locator('select[name="compte1"] option', { hasText: 'Asterix' }).first();
-            await asterixOption.waitFor({ state: 'attached' });
-            const asterixCompteId = await asterixOption.getAttribute('value');
-            if (!asterixCompteId) {
-                throw new Error('Compte asterix (411) introuvable dans le sélecteur compte1');
-            }
-
-            // Remplir le formulaire
-            // compte2 = "Remorqués" (706, ID 168)
-            await page.selectOption('select[name="compte1"]', asterixCompteId, { force: true });
-            await page.selectOption('select[name="compte2"]', '168', { force: true });
-            await page.fill('input[name="montant"]', '1.00');
-            await page.fill('input[name="date_op"]', '01/07/2026');
-            const descInput = page.locator('input[name="description"], textarea[name="description"]');
-            if (await descInput.count() > 0) {
-                await descInput.fill(TEST_DESCRIPTION);
-            }
-
-            // Soumettre et attendre la redirection vers le journal
-            await Promise.all([
-                page.waitForNavigation({ waitUntil: 'networkidle' }),
-                page.click('button[type="submit"], input[type="submit"]'),
-            ]);
-
-            // Après redirection vers journal_compte/1532, récupérer l'ID via l'endpoint AJAX du journal
-            // Le journal utilise une DataTable chargée en AJAX — les liens ne sont pas dans le DOM initial.
-            await page.waitForLoadState('networkidle');
-            console.log(`URL après soumission: ${page.url()}`);
-
-            // Appel direct à l'endpoint datatable pour récupérer les écritures du compte asterix
-            const response = await page.request.get(
-                `/index.php/compta/datatable_journal_compte/${asterixCompteId}`,
-                { params: { sEcho: '1', iDisplayStart: '0', iDisplayLength: '10' } }
-            );
-
-            if (response.ok()) {
-                try {
-                    const json = await response.json();
-                    const rows = json.aaData || [];
-                    // Trouver la ligne correspondant à notre description de test
-                    for (const row of rows) {
-                        const rowStr = row.join ? row.join('|') : String(row);
-                        if (rowStr.includes(TEST_DESCRIPTION)) {
-                            // Extraire l'ID depuis le lien d'édition dans la première cellule
-                            const idMatch = String(row[0]).match(/\/compta\/edit\/(\d+)/);
-                            if (idMatch) {
-                                asterixEcritureId = idMatch[1];
-                                break;
-                            }
-                        }
-                    }
-                    console.log(`JSON du journal reçu — ${rows.length} lignes, ID extrait: ${asterixEcritureId}`);
-                } catch (e) {
-                    console.warn('Erreur parsing JSON datatable:', e.message);
-                }
-            }
-
-            if (!asterixEcritureId) {
-                console.warn('Impossible de récupérer l\'ID de l\'écriture de test depuis le journal');
-            }
-        } finally {
-            await page.close();
+    test.afterAll(async () => {
+        if (db) {
+            await db.query('DELETE FROM ecritures WHERE description = ?', [MARQUE]);
+            await db.query('DELETE FROM comptes WHERE `desc` = ?', [MARQUE]);
+            await db.end();
         }
     });
 
-    // ── Nettoyage : supprimer l'écriture de test ─────────────────────────────
-    test.afterAll(async ({ browser }) => {
-        if (!asterixEcritureId) return;
-        const page = await browser.newPage();
-        try {
-            await page.goto('/auth/login');
-            await page.fill('input[name="username"]', 'panoramix');
-            await page.fill('input[name="password"]', 'password');
-            const sectionSelect = page.locator('select[name="section"]');
-            if (await sectionSelect.count() > 0) {
-                await sectionSelect.selectOption(PLANEUR_SECTION);
-            }
-            await page.click('input[type="submit"], button[type="submit"]');
-            await page.waitForLoadState('networkidle');
-
-            await deleteViaApp(page, 'compta', asterixEcritureId);
-            await page.waitForLoadState('networkidle');
-            console.log(`Écriture de test supprimée — ID: ${asterixEcritureId}`);
-        } finally {
-            await page.close();
-        }
-    });
-
-    // ── Test 1 : Accès refusé sur le compte d'un autre membre ────────────────
-    // Ce test PASSE avant ET après la correction (refus pour la bonne raison après fix).
-    test('refus accès aux justificatifs d\'un autre compte', async ({ page }) => {
+    /** Connexion d'asterix dans la section de son compte */
+    async function connecterAsterix(page) {
         const loginPage = new LoginPage(page);
         await loginPage.open();
-        await loginPage.login('asterix', 'password', PLANEUR_SECTION);
+        await loginPage.login('asterix', 'password', String(section));
+    }
 
-        await page.goto(`/index.php/compta/get_attachments_section/${SFRISON_ECRITURE_ID}`);
+    /**
+     * @feature Comptabilité
+     * Scénario: Un membre ne voit pas les justificatifs du compte d'un autre
+     *   Étant donné un membre qui n'est pas trésorier
+     *   Et une écriture qui ne concerne pas son compte
+     *   Quand il demande les justificatifs de cette écriture
+     *   Alors l'accès lui est refusé
+     */
+    test('refus accès aux justificatifs d\'un autre compte', async ({ page }) => {
+        await connecterAsterix(page);
+
+        await page.goto(`/index.php/compta/get_attachments_section/${autreEcritureId}`);
         await page.waitForLoadState('networkidle');
 
         const content = await page.content();
         expect(content).toContain('Accès non autorisé');
     });
 
-    // ── Test 2 : Accès autorisé sur son propre compte — ÉCHOUE AVANT LE FIX ─
+    /**
+     * @feature Comptabilité
+     * Scénario: Un membre voit les justificatifs de ses propres écritures
+     *   Étant donné un membre qui n'est pas trésorier
+     *   Et une écriture sur son compte, sans justificatif
+     *   Quand il demande les justificatifs de cette écriture
+     *   Alors l'accès lui est accordé
+     *   Et il lui est indiqué qu'il n'y a aucun justificatif
+     */
     test('accès autorisé aux justificatifs de son propre compte', async ({ page }) => {
-        if (!asterixEcritureId) {
-            test.skip(true, 'Écriture de test non créée en beforeAll — vérifier les logs');
-        }
-
-        const loginPage = new LoginPage(page);
-        await loginPage.open();
-        await loginPage.login('asterix', 'password', PLANEUR_SECTION);
+        await connecterAsterix(page);
 
         await page.goto(`/index.php/compta/get_attachments_section/${asterixEcritureId}`);
         await page.waitForLoadState('networkidle');
@@ -178,15 +127,16 @@ test.describe('Justificatifs — accès non trésorier', () => {
         expect(content).toContain('Aucun justificatif');
     });
 
-    // ── Test 3 : Bouton Créer absent pour un non-trésorier ───────────────────
+    /**
+     * @feature Comptabilité
+     * Scénario: Un membre ne peut pas ajouter de justificatif
+     *   Étant donné un membre qui n'est pas trésorier
+     *   Et une écriture sur son compte
+     *   Quand il consulte les justificatifs de cette écriture
+     *   Alors aucun moyen d'en ajouter ne lui est proposé
+     */
     test('bouton Créer absent pour un non-trésorier', async ({ page }) => {
-        if (!asterixEcritureId) {
-            test.skip(true, 'Écriture de test non créée en beforeAll — vérifier les logs');
-        }
-
-        const loginPage = new LoginPage(page);
-        await loginPage.open();
-        await loginPage.login('asterix', 'password', PLANEUR_SECTION);
+        await connecterAsterix(page);
 
         await page.goto(`/index.php/compta/get_attachments_section/${asterixEcritureId}`);
         await page.waitForLoadState('networkidle');

@@ -73,8 +73,10 @@ class Formation_programme_model extends Common_Model {
         // Si section_id est NULL, vide, ou ne correspond pas à une section réelle (comme l'index "Toutes")
         // alors on affiche TOUS les programmes
         $section_exists = false;
-        if ($section_id !== null && $section_id !== '') {
-            $query = $this->db->where('id', $section_id)->get('sections');
+        // Seul un identifiant numérique désigne une section : MySQL
+        // convertirait "toutes" en 0, l'id d'une section dans certains clubs
+        if (ctype_digit((string) $section_id)) {
+            $query = $this->db->where('id', (int) $section_id)->get('sections');
             $section_exists = $query->num_rows() > 0;
         }
 

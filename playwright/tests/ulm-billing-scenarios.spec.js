@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('./helpers/clubDonnees');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -336,6 +337,10 @@ const COMBINATIONS = MACHINES.flatMap((machine) =>
 );
 
 test.describe('ULM billing scenarios on all machines', () => {
+  test.beforeAll(async () => {
+    test.skip(...await sansSections('ULM'));
+  });
+
   // Serial mode is required: tests share the pilot 411 account balance.
   // Parallel execution would corrupt before/after delta measurements.
   test.describe.configure({ mode: 'serial' });

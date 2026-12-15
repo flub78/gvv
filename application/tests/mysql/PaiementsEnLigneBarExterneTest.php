@@ -48,6 +48,15 @@ class PaiementsEnLigneBarExterneTest extends TestCase
         $this->created_transaction_ids = array();
         $this->created_ecriture_ids    = array();
 
+        // Comptes de la section (soldes mis à jour par les écritures du test)
+        // et réglage du compte de passage, remis tels quels dans tearDown
+        $this->releves = array(
+            GvvTestLignes::relever($this->db, 'comptes',
+                'club = ' . (int) self::$club_id),
+            GvvTestLignes::relever($this->db, 'paiements_en_ligne_config',
+                'club = ' . (int) self::$club_id),
+        );
+
         // Configurer compte_passage pour club=4
         $c467 = $this->db->where('club', self::$club_id)->where('codec', '467')
             ->order_by('id', 'ASC')->get('comptes')->row_array();
@@ -64,6 +73,9 @@ class PaiementsEnLigneBarExterneTest extends TestCase
         }
     }
 
+    /** @var array Lignes relevées avant le test, remises dans tearDown */
+    protected $releves = array();
+
     protected function tearDown(): void
     {
         if (!empty($this->created_ecriture_ids)) {
@@ -76,6 +88,11 @@ class PaiementsEnLigneBarExterneTest extends TestCase
         foreach ($this->created_ecriture_ids as $id) {
             $this->db->where('id', $id)->delete('ecritures');
         }
+        foreach ($this->releves as $releve) {
+            GvvTestLignes::remettre($this->db, $releve,
+                $releve['table'] === 'paiements_en_ligne_config');
+        }
+        $this->releves = array();
     }
 
     // ── Tests ────────────────────────────────────────────────────────────────

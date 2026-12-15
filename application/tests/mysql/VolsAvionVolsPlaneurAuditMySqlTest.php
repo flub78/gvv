@@ -28,6 +28,46 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
         }
     }
 
+    /** @var int[] Vols créés par le test : la création facture et valide
+     *  sa propre transaction, l'annulation de fin de test ne suffit pas */
+    private $vols_avion = array();
+    private $vols_planeur = array();
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        $db = $this->ci->db;
+        $achats = array();
+        foreach ($this->vols_avion as $id) {
+            $achats = array_merge($achats, array_column($db->query(
+                'SELECT id FROM achats WHERE vol_avion = ' . (int) $id)->result_array(), 'id'));
+        }
+        foreach ($this->vols_planeur as $id) {
+            $achats = array_merge($achats, array_column($db->query(
+                'SELECT id FROM achats WHERE vol_planeur = ' . (int) $id)->result_array(), 'id'));
+        }
+        // Écritures de facturation retirées, soldes des comptes remis
+        foreach ($achats as $achat) {
+            foreach ($db->query('SELECT compte1, compte2, montant FROM ecritures WHERE achat = '
+                . (int) $achat)->result_array() as $e) {
+                $db->query('UPDATE comptes SET debit = debit - ' . $db->escape($e['montant'])
+                    . ', updated_at = updated_at WHERE id = ' . (int) $e['compte1']);
+                $db->query('UPDATE comptes SET credit = credit - ' . $db->escape($e['montant'])
+                    . ', updated_at = updated_at WHERE id = ' . (int) $e['compte2']);
+            }
+            $db->query('DELETE FROM ecritures WHERE achat = ' . (int) $achat);
+            $db->query('DELETE FROM achats WHERE id = ' . (int) $achat);
+        }
+        foreach ($this->vols_avion as $id) {
+            $db->query('DELETE FROM volsa WHERE vaid = ' . (int) $id);
+        }
+        foreach ($this->vols_planeur as $id) {
+            $db->query('DELETE FROM volsp WHERE vpid = ' . (int) $id);
+        }
+        $this->vols_avion = array();
+        $this->vols_planeur = array();
+    }
+
     public function testVolsAvionCreateInjectsAuditFieldsWhenFalseValuesPresent(): void
     {
         $pilot = $this->activePilot();
@@ -64,6 +104,7 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
         // machine dont le tarif existe réellement pour éviter ce cas ici.
         try {
             $id = $this->ci->gvv_model->create($data);
+            $this->vols_avion[] = (int) $id;
         } catch (\Throwable $e) {
             $this->markTestSkipped('Facturation impossible pour cette machine/session de test: ' . $e->getMessage());
         }
@@ -115,6 +156,7 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
         // réellement pour que cette création préalable réussisse normalement.
         try {
             $id = $this->ci->gvv_model->create($data);
+            $this->vols_avion[] = (int) $id;
         } catch (\Throwable $e) {
             $this->markTestSkipped('Facturation impossible pour cette machine/session de test: ' . $e->getMessage());
         }
@@ -173,6 +215,7 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
 
         try {
             $id = $this->ci->vols_planeur_model->create($data);
+            $this->vols_planeur[] = (int) $id;
         } catch (\Throwable $e) {
             $this->markTestSkipped('Facturation impossible pour ce pilote/session de test: ' . $e->getMessage());
         }
@@ -187,7 +230,9 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
 
     private function activePilot()
     {
-        $row = $this->ci->db->select('mlogin')->from('membres')->where('actif', 1)->limit(1)->get()->row_array();
+        // Compte de test, jamais un membre du club
+        $row = $this->ci->db->select('mlogin')->from('membres')->where('actif', 1)
+            ->where('mlogin', 'testuser')->get()->row_array();
         return isset($row['mlogin']) ? $row['mlogin'] : null;
     }
 

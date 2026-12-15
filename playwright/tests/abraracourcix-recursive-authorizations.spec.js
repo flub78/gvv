@@ -23,7 +23,7 @@ const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
 
 const ABRARACOURCIX = { username: 'abraracourcix', password: 'password', section: '1' };
-const BASE_URL = 'http://gvv.net';
+const BASE_URL = process.env.BASE_URL;
 
 /**
  * URL patterns to skip during crawling (matched against pathname).

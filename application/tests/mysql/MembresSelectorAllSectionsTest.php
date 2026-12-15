@@ -33,6 +33,14 @@ class MembresSelectorAllSectionsTest extends TestCase
         $this->CI->load->model('membres_model');
         $this->model = $this->CI->membres_model;
 
+        // Les comptes de test ne sont répartis entre plusieurs sections que
+        // dans un club qui a les sections de test
+        $motif = GvvTestClub::sans_sections($this->CI->db,
+            'Planeur', 'ULM', 'Avion', 'Général');
+        if ($motif) {
+            $this->markTestSkipped($motif);
+        }
+
         $required = array('asterix', 'obelix', 'abraracourcix');
         $found = $this->CI->db->select('mlogin')
             ->where_in('mlogin', $required)

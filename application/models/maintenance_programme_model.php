@@ -77,8 +77,10 @@ class Maintenance_programme_model extends Common_Model {
      */
     public function get_by_section($section_id = null) {
         $section_exists = false;
-        if ($section_id !== null && $section_id !== '') {
-            $query = $this->db->where('id', $section_id)->get('sections');
+        // Seul un identifiant numérique désigne une section : MySQL
+        // convertirait "toutes" en 0, l'id d'une section dans certains clubs
+        if (ctype_digit((string) $section_id)) {
+            $query = $this->db->where('id', (int) $section_id)->get('sections');
             $section_exists = $query->num_rows() > 0;
         }
 
@@ -116,8 +118,10 @@ class Maintenance_programme_model extends Common_Model {
      */
     public function get_by_section_admin($section_id = null) {
         $section_exists = false;
-        if ($section_id !== null && $section_id !== '') {
-            $query = $this->db->where('id', $section_id)->get('sections');
+        // Seul un identifiant numérique désigne une section : MySQL
+        // convertirait "toutes" en 0, l'id d'une section dans certains clubs
+        if (ctype_digit((string) $section_id)) {
+            $query = $this->db->where('id', (int) $section_id)->get('sections');
             $section_exists = $query->num_rows() > 0;
         }
 

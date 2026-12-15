@@ -64,7 +64,13 @@ class MetadataFileRoutesTest extends TestCase
             GvvTestHttp::get(GvvTestHttp::base_url() . 'auth/logout', $cookie);
         }
         if ($this->saved_member) {
-            $this->db->where('mlogin', self::MEMBER)->update('membres', $this->saved_member);
+            // Requête explicite : update() écrirait NULL à la place d'une chaîne vide
+            $valeurs = array();
+            foreach ($this->saved_member as $colonne => $valeur) {
+                $valeurs[] = "`$colonne` = " . ($valeur === null ? 'NULL' : $this->db->escape($valeur));
+            }
+            $this->db->query('UPDATE membres SET ' . implode(', ', $valeurs)
+                . ' WHERE mlogin = ' . $this->db->escape(self::MEMBER));
         }
         if ($this->attachment_id) {
             $this->db->where('id', $this->attachment_id)->delete('attachments');

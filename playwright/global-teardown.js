@@ -12,7 +12,9 @@ const { releaseTestUsersAcceptances } = require('./tests/helpers/testUsersAccept
 const { removeTestStatements } = require('./tests/helpers/bankStatementsCleanup');
 
 const CONFIG_KEY = 'vd.email.sender_email';
-const SAVE_FILE = path.join(__dirname, '.original_sender_email.tmp');
+// Un fichier par base : deux passages sur deux clubs ne se mélangent pas
+const SAVE_FILE = path.join(__dirname,
+    `.original_sender_email.${DB_CONFIG.database}.tmp`);
 
 module.exports = async function globalTeardown() {
     const startedAt = Number(process.env.GVV_PLAYWRIGHT_STARTED_AT);

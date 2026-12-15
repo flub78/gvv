@@ -149,6 +149,7 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
 
     public function test_licence_of_another_activity_or_cotisation_does_not_count()
     {
+        $this->requireSections();
         $pilote = 'tst_vsl_' . uniqid();
         $this->add_vol_planeur($pilote, self::YEAR . '-03-01');
         $this->add_licence($pilote, 0);
@@ -160,6 +161,7 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
 
     public function test_licence_of_another_year_does_not_count()
     {
+        $this->requireSections();
         $pilote = 'tst_vsl_' . uniqid();
         $this->add_vol_planeur($pilote, self::YEAR . '-03-01');
         $this->add_licence($pilote, 1, self::YEAR - 1);

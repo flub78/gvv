@@ -1,5 +1,7 @@
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
 
 /**
  * Test pour vérifier le fonctionnement des checkboxes dans l'interface licences/per_year
@@ -9,15 +11,77 @@ const LoginPage = require('./helpers/LoginPage');
  * 2. Cocher une checkbox crée une licence (appelle licences/set)
  * 3. Décocher une checkbox supprime une licence (appelle licences/switch_it)
  * 4. Les requêtes AJAX fonctionnent correctement
+ *
+ * Les cases cochées et décochées sont celles du compte de test PILOTE, jamais
+ * celles d'un membre du club : ses licences sont relevées avant les tests et
+ * remises telles quelles après, même en cas d'échec.
  */
 
+const PILOTE = 'testuser';
+
+let db;
+let licencesAvant = [];
+
+/** Ouvre la vue globale et renvoie la première case du compte de test */
+async function caseDuPilote(page) {
+  await page.goto('/index.php/licences/per_year');
+  await page.waitForLoadState('networkidle');
+
+  // Les licence-checkbox sont dans l'onglet Vue globale, pas dans l'onglet par défaut
+  await page.click('#tab-global');
+  await page.waitForSelector('#pane-global.show.active');
+
+  // La liste est paginée : on la filtre sur le nom du compte de test
+  const [[membre]] = await db.query('SELECT mnom FROM membres WHERE mlogin = ?', [PILOTE]);
+  const table = await page.locator('table:has(input.licence-checkbox)')
+    .first().getAttribute('id');
+  const recherche = page.locator(`input[aria-controls="${table}"]`);
+  if (await recherche.count() > 0) {
+    // DataTables filtre au relâchement d'une touche
+    await recherche.first().fill(membre.mnom);
+    await recherche.first().press('End');
+  }
+  const box = page.locator(
+    `input.licence-checkbox[data-pilote="${PILOTE}"]`).first();
+  await expect(box).toBeVisible();
+  return box;
+}
+
+/** Fixe en base l'état de la licence que porte la case */
+async function fixerLicence(box, presente) {
+  const year = await box.getAttribute('data-year');
+  const type = await box.getAttribute('data-type');
+  await db.query('DELETE FROM licences WHERE pilote = ? AND year = ? AND type = ?',
+    [PILOTE, year, type]);
+  if (presente) {
+    await db.query(
+      'INSERT INTO licences (pilote, type, year, date, comment) VALUES (?, ?, ?, CURDATE(), ?)',
+      [PILOTE, type, year, 'Licence de test Playwright']);
+  }
+  return { year, type };
+}
+
 test.describe('Licences Checkbox Interface', () => {
+  // Les tests partagent les licences du compte de test : en série
+  test.describe.configure({ mode: 'serial' });
   let loginPage;
+
+  test.beforeAll(async () => {
+    db = await mysql.createConnection(DB_CONFIG_EXACT);
+    [licencesAvant] = await db.query('SELECT * FROM licences WHERE pilote = ?', [PILOTE]);
+  });
+
+  test.afterAll(async () => {
+    await db.query('DELETE FROM licences WHERE pilote = ?', [PILOTE]);
+    for (const licence of licencesAvant) {
+      await db.query('INSERT INTO licences SET ?', [licence]);
+    }
+    await db.end();
+  });
 
   test.beforeEach(async ({ page }) => {
     loginPage = new LoginPage(page);
 
-    // Login en tant qu'utilisateur admin avec accès complet
     await loginPage.open();
     await loginPage.login('testadmin', 'password', '1'); // Section Planeur
     await loginPage.verifyLoggedIn();
@@ -29,171 +93,100 @@ test.describe('Licences Checkbox Interface', () => {
     }
   });
 
+  /**
+   * @feature Cotisations et licences
+   * Scénario: Le tableau des licences présente une case par membre et par année
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la vue globale des licences
+   *   Alors chaque membre a une case par année, qui indique son année et son type de licence
+   */
   test('should display licences page with checkboxes', async ({ page }) => {
-    // Naviguer vers la page des licences par année
-    await page.goto('/index.php/licences/per_year');
-    await page.waitForLoadState('networkidle');
+    const box = await caseDuPilote(page);
 
-    // Activer l'onglet Vue globale (les licence-checkbox y sont, pas dans l'onglet par défaut)
-    await page.click('#tab-global');
-    await page.waitForSelector('#pane-global.show.active');
-
-    // Vérifier que le titre est présent
     await expect(page.locator('h3:has-text("Licences")')).toBeVisible();
-
-    // Vérifier qu'il y a des checkboxes avec la classe licence-checkbox
-    const checkboxes = page.locator('input.licence-checkbox[type="checkbox"]');
-    const count = await checkboxes.count();
-
-    console.log(`Found ${count} licence checkboxes`);
-    expect(count).toBeGreaterThan(0);
-
-    // Vérifier que les checkboxes ont les attributs data nécessaires
-    const firstCheckbox = checkboxes.first();
-    await expect(firstCheckbox).toHaveAttribute('data-pilote');
-    await expect(firstCheckbox).toHaveAttribute('data-year');
-    await expect(firstCheckbox).toHaveAttribute('data-type');
-
-    // Screenshot pour documentation
-    await page.screenshot({ path: 'playwright/screenshots/licences-checkboxes.png', fullPage: true });
+    await expect(box).toHaveAttribute('data-pilote', PILOTE);
+    await expect(box).toHaveAttribute('data-year');
+    await expect(box).toHaveAttribute('data-type');
   });
 
+  /**
+   * @feature Cotisations et licences
+   * Scénario: Cocher une case enregistre la licence
+   *   Étant donné un membre sans licence pour une année
+   *   Quand l'administrateur coche sa case pour cette année
+   *   Alors la licence est enregistrée
+   *   Et la case reste cochée
+   */
   test('should create licence when checking empty checkbox', async ({ page }) => {
-    // Naviguer vers la page des licences
-    await page.goto('/index.php/licences/per_year');
-    await page.waitForLoadState('networkidle');
+    let box = await caseDuPilote(page);
+    const { year, type } = await fixerLicence(box, false);
+    box = await caseDuPilote(page);
+    await expect(box).not.toBeChecked();
 
-    // Activer l'onglet Vue globale (les licence-checkbox y sont, pas dans l'onglet par défaut)
-    await page.click('#tab-global');
-    await page.waitForSelector('#pane-global.show.active');
-
-    // Trouver une checkbox non cochée
-    const uncheckedCheckbox = page.locator('input.licence-checkbox[type="checkbox"]:not(:checked)').first();
-
-    // Vérifier qu'elle existe
-    const isVisible = await uncheckedCheckbox.isVisible();
-    if (!isVisible) {
-      console.log('No unchecked checkbox found, skipping test');
-      test.skip();
-      return;
-    }
-
-    // Récupérer les attributs avant de cocher
-    const pilote = await uncheckedCheckbox.getAttribute('data-pilote');
-    const year = await uncheckedCheckbox.getAttribute('data-year');
-    const type = await uncheckedCheckbox.getAttribute('data-type');
-
-    console.log(`Testing licence creation for pilote=${pilote}, year=${year}, type=${type}`);
-
-    // Intercepter la requête AJAX
     const responsePromise = page.waitForResponse(
-      response => response.url().includes(`licences/set/${pilote}/${year}/${type}`)
+      response => response.url().includes(`licences/set/${PILOTE}/${year}/${type}`)
     );
+    await box.check();
+    expect((await responsePromise).status()).toBe(200);
 
-    // Cocher la checkbox
-    await uncheckedCheckbox.check();
-
-    // Attendre la réponse
-    const response = await responsePromise;
-    expect(response.status()).toBe(200);
-
-    // Vérifier que la checkbox est maintenant cochée (re-select using data attributes)
-    const verifyCheckbox = page.locator(`input.licence-checkbox[data-pilote="${pilote}"][data-year="${year}"][data-type="${type}"]`);
-    await expect(verifyCheckbox).toBeChecked();
-
-    console.log('Licence created successfully');
+    await expect(box).toBeChecked();
+    const [rows] = await db.query(
+      'SELECT id FROM licences WHERE pilote = ? AND year = ? AND type = ?',
+      [PILOTE, year, type]);
+    expect(rows.length).toBe(1);
   });
 
+  /**
+   * @feature Cotisations et licences
+   * Scénario: Décocher une case retire la licence
+   *   Étant donné un membre qui a une licence pour une année
+   *   Quand l'administrateur décoche sa case pour cette année
+   *   Alors la licence est retirée
+   *   Et la case reste décochée
+   */
   test('should delete licence when unchecking checked checkbox', async ({ page }) => {
-    // Naviguer vers la page des licences
-    await page.goto('/index.php/licences/per_year');
-    await page.waitForLoadState('networkidle');
+    let box = await caseDuPilote(page);
+    const { year, type } = await fixerLicence(box, true);
+    box = await caseDuPilote(page);
+    await expect(box).toBeChecked();
 
-    // Activer l'onglet Vue globale (les licence-checkbox y sont, pas dans l'onglet par défaut)
-    await page.click('#tab-global');
-    await page.waitForSelector('#pane-global.show.active');
-
-    // Trouver une checkbox cochée
-    const checkedCheckbox = page.locator('input.licence-checkbox[type="checkbox"]:checked').first();
-
-    // Vérifier qu'elle existe
-    const isVisible = await checkedCheckbox.isVisible();
-    if (!isVisible) {
-      console.log('No checked checkbox found, skipping test');
-      test.skip();
-      return;
-    }
-
-    // Récupérer les attributs avant de décocher
-    const pilote = await checkedCheckbox.getAttribute('data-pilote');
-    const year = await checkedCheckbox.getAttribute('data-year');
-    const type = await checkedCheckbox.getAttribute('data-type');
-
-    console.log(`Testing licence deletion for pilote=${pilote}, year=${year}, type=${type}`);
-
-    // Intercepter la requête AJAX
     const responsePromise = page.waitForResponse(
-      response => response.url().includes(`licences/switch_it/${pilote}/${year}/${type}`)
+      response => response.url().includes(`licences/switch_it/${PILOTE}/${year}/${type}`)
     );
+    await box.uncheck();
+    expect((await responsePromise).status()).toBe(200);
 
-    // Décocher la checkbox
-    await checkedCheckbox.uncheck();
-
-    // Attendre la réponse
-    const response = await responsePromise;
-    expect(response.status()).toBe(200);
-
-    // Vérifier que la checkbox est maintenant décochée (re-select using data attributes)
-    const verifyCheckbox = page.locator(`input.licence-checkbox[data-pilote="${pilote}"][data-year="${year}"][data-type="${type}"]`);
-    await expect(verifyCheckbox).not.toBeChecked();
-
-    console.log('Licence deleted successfully');
+    await expect(box).not.toBeChecked();
+    const [rows] = await db.query(
+      'SELECT id FROM licences WHERE pilote = ? AND year = ? AND type = ?',
+      [PILOTE, year, type]);
+    expect(rows.length).toBe(0);
   });
 
+  /**
+   * @feature Cotisations et licences
+   * Scénario: Cocher puis décocher une case revient à l'état de départ
+   *   Étant donné un membre sans licence pour une année
+   *   Quand l'administrateur coche puis décoche sa case pour cette année
+   *   Alors la case est décochée
+   *   Et le membre n'a pas de licence pour cette année
+   */
   test('should toggle licence multiple times', async ({ page }) => {
-    // Naviguer vers la page des licences
-    await page.goto('/index.php/licences/per_year');
-    await page.waitForLoadState('networkidle');
+    let box = await caseDuPilote(page);
+    const { year, type } = await fixerLicence(box, false);
+    box = await caseDuPilote(page);
+    await expect(box).not.toBeChecked();
 
-    // Activer l'onglet Vue globale (les licence-checkbox y sont, pas dans l'onglet par défaut)
-    await page.click('#tab-global');
-    await page.waitForSelector('#pane-global.show.active');
+    await box.check();
+    await expect(box).toBeChecked();
+    await expect.poll(async () => (await db.query(
+      'SELECT id FROM licences WHERE pilote = ? AND year = ? AND type = ?',
+      [PILOTE, year, type]))[0].length).toBe(1);
 
-    // Trouver une checkbox
-    const checkbox = page.locator('input.licence-checkbox[type="checkbox"]').first();
-
-    const pilote = await checkbox.getAttribute('data-pilote');
-    const year = await checkbox.getAttribute('data-year');
-    const type = await checkbox.getAttribute('data-type');
-
-    console.log(`Testing multiple toggles for pilote=${pilote}, year=${year}, type=${type}`);
-
-    // État initial
-    const initiallyChecked = await checkbox.isChecked();
-    console.log(`Initial state: ${initiallyChecked ? 'checked' : 'unchecked'}`);
-
-    // Premier toggle
-    if (initiallyChecked) {
-      await checkbox.uncheck();
-      await page.waitForTimeout(500);
-      await expect(checkbox).not.toBeChecked();
-    } else {
-      await checkbox.check();
-      await page.waitForTimeout(500);
-      await expect(checkbox).toBeChecked();
-    }
-
-    // Deuxième toggle (retour à l'état initial)
-    if (initiallyChecked) {
-      await checkbox.check();
-      await page.waitForTimeout(500);
-      await expect(checkbox).toBeChecked();
-    } else {
-      await checkbox.uncheck();
-      await page.waitForTimeout(500);
-      await expect(checkbox).not.toBeChecked();
-    }
-
-    console.log('Multiple toggles successful');
+    await box.uncheck();
+    await expect(box).not.toBeChecked();
+    await expect.poll(async () => (await db.query(
+      'SELECT id FROM licences WHERE pilote = ? AND year = ? AND type = ?',
+      [PILOTE, year, type]))[0].length).toBe(0);
   });
 });

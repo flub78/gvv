@@ -18,6 +18,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { sansSections } = require('./helpers/clubDonnees');
 const LoginPage = require('./helpers/LoginPage');
 
 // Test configuration - all users have same password
@@ -67,6 +68,9 @@ const GAULOIS_USERS = [
 ];
 
 test.describe('Gaulois Test Users - Account Verification', () => {
+    test.beforeAll(async () => {
+        test.skip(...await sansSections('Planeur', 'ULM', 'Avion', 'Général'));
+    });
 
     // Test each Gaulois user
     for (const user of GAULOIS_USERS) {
