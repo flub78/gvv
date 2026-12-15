@@ -19,9 +19,17 @@ const { clubPath } = require('./helpers/gvvPaths');
  * @feature Vols de découverte
  */
 
-const LOGIN_URL = '/index.php/auth/login';
 const ADMIN_USER = { username: 'testadmin', password: 'password' };
-const { DB_CONFIG } = require('./helpers/gvv-config');
+const { DB_CONFIG, DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { releverLignes, remettreLignes } = require('./helpers/dbSnapshot');
+const { creerProduitVd } = require('./helpers/vdProduit');
+const { sectionOuPremiere } = require('./helpers/clubDonnees');
+const LoginPage = require('./helpers/LoginPage');
+
+// Section Planeur (1) quand le club l'a, sinon sa première section, et le
+// produit de vol de découverte créé par le test dans cette section
+let section;
+let produit;
 
 /**
  * Chemin du PDF d'un bon à partir de sa référence en base : forme canonique,
@@ -35,13 +43,9 @@ function storedPdfPath(reference) {
 const FLAG_KEY = 'vd.new_pdf_engine.enabled';
 
 async function login(page, user) {
-    await page.goto(LOGIN_URL);
-    await page.waitForLoadState('networkidle');
-    await page.waitForSelector('input[name="username"]', { timeout: 5000 });
-    await page.fill('input[name="username"]', user.username);
-    await page.fill('input[name="password"]', user.password);
-    await page.click('button[type="submit"], input[type="submit"]');
-    await page.waitForLoadState('networkidle');
+    const loginPage = new LoginPage(page);
+    await loginPage.open();
+    await loginPage.login(user.username, user.password, String(section));
 }
 
 async function setFlag(value) {
@@ -65,8 +69,8 @@ async function query(sql, params) {
 async function createVd(beneficiaire, sectionId) {
     const rows = await query(
         `INSERT INTO vols_decouverte (date_vente, club, product, saisie_par, beneficiaire, de_la_part, occasion, beneficiaire_email, cancelled)
-         VALUES ('2026-08-03', ?, 'planeur', 'playwright', ?, 'PW Donateur', 'PW Occasion', 'pw-test@example.com', 0)`,
-        [sectionId, beneficiaire]
+         VALUES ('2026-08-03', ?, ?, 'playwright', ?, 'PW Donateur', 'PW Occasion', 'pw-test@example.com', 0)`,
+        [sectionId, produit.reference, beneficiaire]
     );
     return rows.insertId;
 }
@@ -83,12 +87,23 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
     /** @type {number[]} */
     let createdLookIds = [];
 
+    /** Réglage du moteur tel que trouvé, remis à la fin (absent compris) */
+    let reglageAvant = [];
+
     test.beforeAll(async () => {
+        const db = await mysql.createConnection(DB_CONFIG_EXACT);
+        reglageAvant = await releverLignes(db, 'configuration', 'cle = ?', [FLAG_KEY]);
+        await db.end();
         await setFlag('1');
+        section = await sectionOuPremiere(1);
+        produit = await creerProduitVd(section);
     });
 
     test.afterAll(async () => {
-        await setFlag('0');
+        const db = await mysql.createConnection(DB_CONFIG_EXACT);
+        await remettreLignes(db, 'configuration', 'cle = ?', [FLAG_KEY], reglageAvant);
+        await db.end();
+        if (produit) await produit.retirer();
     });
 
     test.afterEach(async () => {
@@ -128,7 +143,7 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
         const beneficiaire = 'PW Creation ' + Date.now();
         await page.fill('input[name="date_vente"]', '03/08/2026');
         await page.fill('input[name="date_validite"]', '03/08/2027');
-        await page.selectOption('select[name="product"]', 'planeur');
+        await page.selectOption('select[name="product"]', produit.reference);
         await page.fill('input[name="beneficiaire"]', beneficiaire);
         await page.fill('input[name="de_la_part"]', 'PW Donateur');
         await page.fill('input[name="occasion"]', 'PW Occasion');
@@ -156,7 +171,7 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
     test('editing a field regenerates the stored PDF', async ({ page }) => {
         await login(page, ADMIN_USER);
 
-        const id = await createVd('PW Edit Before ' + Date.now(), 1);
+        const id = await createVd('PW Edit Before ' + Date.now(), section);
         createdIds.push(id);
 
         // First generation, via the manual regeneration action (simulates post_create).
@@ -194,7 +209,7 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
     test('changing a section look after the sale does not alter an already-issued voucher', async ({ page }) => {
         await login(page, ADMIN_USER);
 
-        const id = await createVd('PW Stability ' + Date.now(), 1);
+        const id = await createVd('PW Stability ' + Date.now(), section);
         createdIds.push(id);
 
         const obfuscated = await transformIdViaUi(page, id);
@@ -205,7 +220,7 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
         expect(stored[0].pdf_path).toBeTruthy();
         const originalBytes = fs.readFileSync(storedPdfPath(stored[0].pdf_path));
 
-        // Configure a visually different look and associate it to section 1.
+        // Configure a visually different look and associate it to the section.
         const layout = JSON.stringify({
             version: 1,
             recto: { variable_fields: [], static_fields: [], qr_field: { enabled: true, x: 10, y: 10, size: 15 } },
@@ -222,8 +237,8 @@ test.describe.serial('Stockage du PDF des bons de vol de découverte — moteur 
         );
         createdLookIds.push(lookResult.insertId);
         await query(
-            'INSERT INTO vols_decouverte_look_sections (section_id, look_id) VALUES (1, ?)',
-            [lookResult.insertId]
+            'INSERT INTO vols_decouverte_look_sections (section_id, look_id) VALUES (?, ?)',
+            [section, lookResult.insertId]
         );
 
         // Re-print the same, already-issued voucher: must be served unchanged.

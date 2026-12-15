@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const LoginPage = require('./helpers/LoginPage');
 
 const STOP_WORDS = new Set([
     'BALANCE', 'COMPTES', 'COMPTE', 'SECTION', 'GENERAL', 'GENERALE', 'TOUS',
@@ -8,15 +9,10 @@ const STOP_WORDS = new Set([
 ]);
 
 async function loginAndOpenBalance(page) {
-    await page.goto('/index.php/auth/login');
-
-    const sectionSelect = page.locator('select[name="section"]');
-    await sectionSelect.selectOption('4'); // Général section
-
-    await page.fill('input[name="username"]', 'testadmin');
-    await page.fill('input[name="password"]', 'password');
-    await page.click('button[type="submit"], input[type="submit"]');
-    await page.waitForLoadState('networkidle');
+    // Section Général quand le club l'a, sinon celle proposée
+    const loginPage = new LoginPage(page);
+    await loginPage.open();
+    await loginPage.login('testadmin', 'password', '4');
 
     await page.goto('/index.php/comptes/balance');
     await page.waitForLoadState('networkidle');

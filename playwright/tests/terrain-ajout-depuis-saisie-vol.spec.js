@@ -18,9 +18,8 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { execSync } = require('child_process');
-const fs = require('fs');
-const path = require('path');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const LOGIN_URL = '/index.php/auth/login';
 const CREATE_AVION = '/index.php/vols_avion/create';
@@ -28,28 +27,30 @@ const CREATE_PLANEUR = '/index.php/vols_planeur/create';
 
 const ADMIN = { username: 'testadmin', password: 'password' };
 
-function dbConfig() {
-    const configPath = path.resolve(__dirname, '../../application/config/database.php');
-    const content = fs.readFileSync(configPath, 'utf8');
-    const read = (key) => {
-        const m = content.match(new RegExp(`\\$db\\['default'\\]\\['${key}'\\]\\s*=\\s*'([^']*)'`));
-        if (!m) throw new Error(`database.${key} introuvable`);
-        return m[1];
-    };
-    return { host: read('hostname'), user: read('username'), password: read('password'), database: read('database') };
-}
-
-const DB = dbConfig();
 const createdOaci = new Set();
 
-function mysql(sql) {
-    const command = `mysql -N -B -h${DB.host} -u${DB.user} -p${DB.password} ${DB.database} -e "${sql.replace(/"/g, '\\"')}"`;
-    const out = execSync(command, { encoding: 'utf8' }).trim();
-    return out ? out.split('\n').map((l) => l.split('\t')) : [];
+/** Supprime de la base du club testé les aérodromes créés par ce fichier */
+async function deleteCreatedTerrains() {
+    if (createdOaci.size === 0) return;
+    const connection = await mysql.createConnection(DB_CONFIG);
+    try {
+        await connection.query('DELETE FROM terrains WHERE oaci IN (?)',
+            [[...createdOaci]]);
+    } finally {
+        await connection.end();
+    }
 }
 
-function deleteTerrain(oaci) {
-    mysql(`DELETE FROM terrains WHERE oaci = '${oaci.replace(/'/g, "''")}'`);
+/** Aérodromes enregistrés en base sous ce code OACI */
+async function terrainsEnBase(oaci) {
+    const connection = await mysql.createConnection(DB_CONFIG);
+    try {
+        const [rows] = await connection.query(
+            'SELECT nom FROM terrains WHERE oaci = ?', [oaci]);
+        return rows;
+    } finally {
+        await connection.end();
+    }
 }
 
 function uniqueOaci() {
@@ -86,11 +87,11 @@ async function addTerrainViaModal(page, target, { oaci, nom, freq1 }) {
 }
 
 test.afterEach(async () => {
-    for (const oaci of createdOaci) deleteTerrain(oaci);
+    await deleteCreatedTerrains();
 });
 
 test.afterAll(async () => {
-    for (const oaci of createdOaci) deleteTerrain(oaci);
+    await deleteCreatedTerrains();
     createdOaci.clear();
 });
 
@@ -114,9 +115,9 @@ test('vols_planeur/create : le bouton + crée un aérodrome et le sélectionne',
     await expect(page.locator('#vplieudeco')).toHaveValue(oaci);
 
     // Persistance en base
-    const rows = mysql(`SELECT nom FROM terrains WHERE oaci = '${oaci}'`);
+    const rows = await terrainsEnBase(oaci);
     expect(rows.length).toBe(1);
-    expect(rows[0][0]).toBe(nom);
+    expect(rows[0].nom).toBe(nom);
 });
 
 test('vols_avion/create : le bouton + crée un aérodrome et le sélectionne', async ({ page }) => {
@@ -153,6 +154,5 @@ test('la modale refuse un code OACI déjà existant', async ({ page }) => {
     await expect(page.locator('#terrainModalOaciError')).not.toBeEmpty();
 
     // Une seule ligne en base
-    const rows = mysql(`SELECT COUNT(*) FROM terrains WHERE oaci = '${oaci}'`);
-    expect(rows[0][0]).toBe('1');
+    expect((await terrainsEnBase(oaci)).length).toBe(1);
 });

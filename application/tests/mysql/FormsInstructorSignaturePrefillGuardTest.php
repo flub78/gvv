@@ -83,7 +83,10 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
         // is a no-op if another file is still in it, so this never destroys data.
         @rmdir(gvv_upload_path() . 'tests');
 
-        $this->db->where('mlogin', $this->instructor_login)->update('membres', array('signature_path' => $this->previous_signature_path));
+        // Requête explicite : update() écrirait NULL à la place d'une chaîne vide
+        $this->db->query('UPDATE membres SET signature_path = '
+            . ($this->previous_signature_path === null ? 'NULL' : $this->db->escape($this->previous_signature_path))
+            . ' WHERE mlogin = ' . $this->db->escape($this->instructor_login));
     }
 
     private function form_url()

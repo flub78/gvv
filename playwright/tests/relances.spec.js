@@ -16,6 +16,8 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
 
 const LOGIN_URL      = '/index.php/auth/login';
 const RELANCES_URL   = '/index.php/relances/index';
@@ -132,26 +134,41 @@ test.describe('Relances - Phase 1 smoke tests', () => {
     expect(headers.some(h => h.includes('1 an') || h.includes('1 year'))).toBe(true);
   });
 
+  /**
+   * Scénario: Le trésorier règle les seuils de relance
+   *   Étant donné le trésorier sur la page des relances
+   *   Quand il enregistre de nouveaux seuils d'alarme et critique
+   *   Alors il revient sur la page des relances, sans erreur
+   */
   test('should update thresholds and redirect back', async ({ page }) => {
-    await loginAs(page, TRESORIER);
-    await page.goto(RELANCES_URL);
-    await page.waitForLoadState('networkidle');
+    // Seuils du club tels quels, remis même si le test échoue
+    const db = await mysql.createConnection(DB_CONFIG_EXACT);
+    const [avant] = await db.query(
+      "SELECT * FROM configuration WHERE cle IN "
+      + "('relances.seuil_alarme', 'relances.seuil_critique')");
+    try {
+      await loginAs(page, TRESORIER);
+      await page.goto(RELANCES_URL);
+      await page.waitForLoadState('networkidle');
 
-    // Set new thresholds
-    await page.fill('#seuil_alarme',   '250');
-    await page.fill('#seuil_critique', '450');
-    await page.click('button[type="submit"]');
-    await page.waitForLoadState('networkidle');
-    await checkNoPhpErrors(page);
+      // Set new thresholds
+      await page.fill('#seuil_alarme',   '250');
+      await page.fill('#seuil_critique', '450');
+      await page.click('button[type="submit"]');
+      await page.waitForLoadState('networkidle');
+      await checkNoPhpErrors(page);
 
-    // Should be back on relances page
-    expect(page.url()).toContain('relances');
-
-    // Restore defaults
-    await page.fill('#seuil_alarme',   '300');
-    await page.fill('#seuil_critique', '500');
-    await page.click('button[type="submit"]');
-    await page.waitForLoadState('networkidle');
+      // Should be back on relances page
+      expect(page.url()).toContain('relances');
+    } finally {
+      await db.query(
+        "DELETE FROM configuration WHERE cle IN "
+        + "('relances.seuil_alarme', 'relances.seuil_critique')");
+      for (const ligne of avant) {
+        await db.query('INSERT INTO configuration SET ?', [ligne]);
+      }
+      await db.end();
+    }
   });
 
   test('should show relances menu entry in Compta dropdown', async ({ page }) => {

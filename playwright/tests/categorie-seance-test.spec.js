@@ -15,6 +15,9 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG } = require('./helpers/gvv-config');
+const { creerProgrammeFormation } = require('./helpers/formationProgramme');
 
 // Configuration from environment variables or defaults
 const CONFIG = {
@@ -75,6 +78,37 @@ async function migrateToVersion(page, targetVersion) {
 }
 
 test.describe('Session Category Feature Tests', () => {
+  // Formation ouverte pour asterix sur un programme créé par le test, avec une
+  // séance : supprimées à la fin avec le programme
+  let programme;
+  let inscriptionId;
+
+  test.beforeAll(async () => {
+    programme = await creerProgrammeFormation();
+    const db = await mysql.createConnection(DB_CONFIG);
+    try {
+      const [inscription] = await db.query(
+        `INSERT INTO formation_inscriptions (pilote_id, programme_id,
+             version_programme, statut, date_ouverture, commentaires,
+             created_by, created_at)
+         VALUES ('asterix', ?, 1, 'ouverte', CURDATE(), 'PW catégorie séance',
+                 'playwright', NOW())`, [programme.id]);
+      inscriptionId = inscription.insertId;
+      await db.query(
+        `INSERT INTO formation_seances (inscription_id, pilote_id, programme_id,
+             categorie_seance, date_seance, instructeur_id, commentaires,
+             created_by, created_at)
+         VALUES (?, 'asterix', ?, 'Formation', CURDATE(), 'abraracourcix',
+                 'PW catégorie séance', 'playwright', NOW())`,
+        [inscriptionId, programme.id]);
+    } finally {
+      await db.end();
+    }
+  });
+
+  test.afterAll(async () => {
+    if (programme) await programme.retirer();
+  });
 
   test.beforeEach(async ({ page }) => {
     await login(page);
@@ -134,8 +168,9 @@ test.describe('Session Category Feature Tests', () => {
   test('should pre-check Formation when creating session with inscription', async ({ page }) => {
     console.log('\n📋 Checking Formation pre-checked with inscription_id...');
 
-    // Navigate to create session form with inscription_id=1
-    await page.goto('/index.php/formation_seances/create?inscription_id=1', { waitUntil: 'networkidle' });
+    // Navigate to create session form for the test's open training
+    await page.goto(`/index.php/formation_seances/create?inscription_id=${inscriptionId}`,
+      { waitUntil: 'networkidle' });
 
     // Check if the page loaded
     const pageContent = await page.locator('body').textContent();

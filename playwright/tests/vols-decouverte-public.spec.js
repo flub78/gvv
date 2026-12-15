@@ -17,63 +17,51 @@
  */
 
 const { test, expect, request } = require('@playwright/test');
-const { execSync } = require('child_process');
-const fs   = require('fs');
-const os   = require('os');
-const path = require('path');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+const { releverLignes, remettreLignes, remettreParCle } = require('./helpers/dbSnapshot');
+const { creerProduitVd } = require('./helpers/vdProduit');
+const { sectionOuPremiere } = require('./helpers/clubDonnees');
 
 // Force all tests in this file to run serially in one worker so that
 // beforeAll/afterAll DB setup is not duplicated or interleaved across workers.
 test.describe.configure({ mode: 'serial' });
 
 // ---------------------------------------------------------------------------
-// DB helpers — run arbitrary SQL against the test database via the mysql CLI
+// Données du test : la section Général (4) quand le club l'a, sinon sa
+// première section, ouverte à la vente en ligne des bons le temps du fichier,
+// avec un produit de vol de découverte créé par le test. La section et les
+// compteurs anti-abus de la page publique sont remis tels quels à la fin.
 // ---------------------------------------------------------------------------
-const { DB_CONFIG: DB } = require('./helpers/gvv-config');
-
-function runSQL(sql) {
-    const tmp = path.join(os.tmpdir(), `gvv_playwright_${process.pid}_${Date.now()}.sql`);
-    fs.writeFileSync(tmp, sql);
-    try {
-        execSync(`mysql -h${DB.host} -u${DB.user} ${DB.database} < ${tmp}`, { stdio: 'pipe', env: { ...process.env, MYSQL_PWD: DB.password } });
-    } finally {
-        try { fs.unlinkSync(tmp); } catch (_) {}
-    }
-}
-
-// Insert a VD tarif for section 4 so that get_sections_vd_disponibles() returns it.
-// Cleaned up in afterAll.
-const TEST_TARIF_REF = 'playwright_test_vd_section4';
+let TEST_SECTION;
+let produit;
+let sectionAvant = [];
+let compteursAvant = [];
+const COMPTEURS = "endpoint = 'vd_public_form'";
 
 test.beforeAll(async () => {
-    // tarifs.produit_id est NOT NULL (migration 148) et tarifs ne porte plus
-    // que les colonnes de prix depuis la migration 149 (étape 12) — l'identité
-    // produit (reference, description, compte...) vit uniquement sur produits.
-    runSQL(`
-        DELETE tarifs FROM tarifs JOIN produits ON produits.id = tarifs.produit_id
-            WHERE produits.reference = '${TEST_TARIF_REF}';
-        DELETE FROM produits WHERE reference = '${TEST_TARIF_REF}';
-        DELETE FROM public_rate_limit WHERE endpoint = 'vd_public_form';
-        INSERT INTO produits
-            (reference, description, compte, club, nb_personnes_max, type_ticket,
-             is_cotisation, public, created_by, created_at, updated_by, updated_at)
-        VALUES
-            ('${TEST_TARIF_REF}', 'Vol de découverte test Playwright', 726, 4, 1, 1,
-             0, 1, 'playwright', NOW(), 'playwright', NOW());
-        INSERT INTO tarifs
-            (produit_id, date, prix, nb_tickets, created_by, created_at, updated_by, updated_at)
-        VALUES
-            (LAST_INSERT_ID(), '2020-01-01', 100.00, 0,
-             'playwright', NOW(), 'playwright', NOW());
-    `);
+    TEST_SECTION = await sectionOuPremiere(4);
+    const db = await mysql.createConnection(DB_CONFIG_EXACT);
+    try {
+        sectionAvant = await releverLignes(db, 'sections', 'id = ?', [TEST_SECTION]);
+        compteursAvant = await releverLignes(db, 'public_rate_limit', COMPTEURS);
+        await db.query('UPDATE sections SET has_vd_par_cb = 1 WHERE id = ?', [TEST_SECTION]);
+        await db.query(`DELETE FROM public_rate_limit WHERE ${COMPTEURS}`);
+    } finally {
+        await db.end();
+    }
+    produit = await creerProduitVd(TEST_SECTION);
 });
 
 test.afterAll(async () => {
-    runSQL(`
-        DELETE tarifs FROM tarifs JOIN produits ON produits.id = tarifs.produit_id
-            WHERE produits.reference = '${TEST_TARIF_REF}';
-        DELETE FROM produits WHERE reference = '${TEST_TARIF_REF}';
-    `);
+    if (produit) await produit.retirer();
+    const db = await mysql.createConnection(DB_CONFIG_EXACT);
+    try {
+        await remettreParCle(db, 'sections', 'id', sectionAvant);
+        await remettreLignes(db, 'public_rate_limit', COMPTEURS, [], compteursAvant);
+    } finally {
+        await db.end();
+    }
 });
 
 // ---------------------------------------------------------------------------
@@ -82,9 +70,7 @@ const BASE            = '';
 const LOGIN_URL       = '/index.php/auth/login';
 const PUBLIC_VD_URL   = '/index.php/vols_decouverte/public_vd';
 const VD_LIST_URL     = '/index.php/vols_decouverte/page';
-const QR_URL          = '/index.php/vols_decouverte/qrcode/2'; // Section ULM has has_vd_par_cb=1
 const ADMIN_USER      = { username: 'testadmin', password: 'password' };
-const TEST_SECTION    = 4; // Section "Général" — always present in test env
 
 async function login(page, user) {
     await page.goto(LOGIN_URL);
@@ -257,11 +243,19 @@ test.describe('Public VD page — POST validation', () => {
 // QR Code endpoint
 // =============================================================================
 
-test('GET /vols_decouverte/qrcode/4 returns PNG image (authenticated)', async ({ page }) => {
+/**
+ * @feature Vols de découverte
+ * Scénario: Le gestionnaire obtient le QR code de la page publique de sa section
+ *   Étant donné une section qui vend ses bons en ligne
+ *   Quand un gestionnaire connecté demande le QR code de sa page publique
+ *   Alors il reçoit une image
+ */
+test('GET /vols_decouverte/qrcode/<section> returns PNG image (authenticated)', async ({ page }) => {
     await login(page, ADMIN_USER);
 
     // Use fetch via page context to capture response headers
-    const response = await page.request.get(QR_URL);
+    // QR code de la page publique de la section du test (ouverte à la vente)
+    const response = await page.request.get('/index.php/vols_decouverte/qrcode/' + TEST_SECTION);
 
     expect(response.status()).toBe(200);
     const contentType = response.headers()['content-type'] || '';

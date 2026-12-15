@@ -778,7 +778,17 @@ class Gvv_Controller extends MY_Controller {
                 }
             }
 
-            $this->gvvmetadata->set_rules($table, $fields_list, $this->rules, $action);
+            // La section (club) n'est pas saisie : form2database() la prend
+            // dans la section active. Seules les règles du contrôleur s'y
+            // appliquent, pas celles que les méta-données déduisent du type
+            // de la colonne (obligatoire si elle n'accepte pas NULL).
+            $champs_saisis = array_values(array_diff($fields_list, array('club')));
+            $this->gvvmetadata->set_rules($table, $champs_saisis, $this->rules, $action);
+            if (in_array('club', $fields_list) && !empty($this->rules['club'])) {
+                $this->form_validation->set_rules('club',
+                    $this->gvvmetadata->field_name($table, 'club'),
+                    $this->rules['club']);
+            }
         }
 
         if ($this->form_validation->run($this)) {

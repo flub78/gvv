@@ -10,8 +10,9 @@ use PHPUnit\Framework\TestCase;
  * qui construit leur chemin à partir du code se trompe d'emplacement dès que
  * paths.php existe : sur gvv.net, forms-stamp-smoke a ainsi sauvegardé un
  * fichier absent, puis supprimé le vrai tampon du club sans le remettre.
- * Les specs passent par helpers/gvvPaths.js (clubPath), seul fichier qui
- * connaît les emplacements historiques.
+ * Les specs passent par helpers/gvvPaths.js (clubPath, ou hostedClubPath
+ * pour un autre club de la plateforme), seul fichier qui connaît les
+ * emplacements.
  *
  * Le contrôle porte sur le texte des specs : il n'a pas d'équivalent par le
  * comportement, puisqu'une spec fautive passe quand les fichiers sont encore
@@ -34,8 +35,8 @@ class PlaywrightGvvPathsTest extends TestCase
      * application/logs ou application/storage, construit par path.join ou
      * path.resolve, accolé à __dirname, GVV_ROOT ou process.cwd(), passé à
      * une fonction de fs, ou écrit en absolu. Les arguments de clubPath(),
-     * les URL demandées au serveur et les références enregistrées en base ne
-     * sont pas des chemins disque.
+     * hostedClubPath() et refPath(), les URL demandées au serveur et les références
+     * enregistrées en base ne sont pas des chemins disque.
      *
      * @param string $source
      * @return string[]
@@ -49,6 +50,8 @@ class PlaywrightGvvPathsTest extends TestCase
             }
         }
         $text = self::without_calls(implode("\n", $lines), 'clubPath');
+        $text = self::without_calls($text, 'hostedClubPath');
+        $text = self::without_calls($text, 'refPath');
 
         $found = array();
         // Appels path.join / path.resolve, éventuellement sur plusieurs lignes
@@ -210,7 +213,8 @@ class PlaywrightGvvPathsTest extends TestCase
      *   Alors chacun est signalé
      *   Mais un test qui demande un fichier au serveur par son adresse, enregistre
      *     une référence de fichier en base, lit une image livrée avec l'application
-     *     ou passe par l'emplacement du club n'est pas signalé
+     *     ou passe par l'emplacement du club, le sien ou celui d'un autre club
+     *     de la plateforme, n'est pas signalé
      */
     public function testViolationsDetection()
     {
@@ -220,6 +224,7 @@ class PlaywrightGvvPathsTest extends TestCase
             "const dir = path.join(\n    __dirname, '..', '..',\n    'backups');",
             "const log = __dirname + '/../../application/logs/log.php';",
             "fs.unlinkSync('./uploads/photos/x.png');",
+            "const uploads = path.join(T.dataRoot, 'clubs', CLUB, 'uploads');",
             "const LOGS = '/var/www/html/gvv.net/application/logs';",
             "const S = path.join(GVV_ROOT, 'application', 'storage');",
         );
@@ -234,6 +239,9 @@ class PlaywrightGvvPathsTest extends TestCase
             "const DIR = clubPath('uploads', 'reponses', String(id));",
             "fs.unlinkSync(path.join(clubPath('uploads', 'reponses'), f));",
             "fs.existsSync(clubPath('uploads',\n  'motd', name))",
+            "const uploads = hostedClubPath(CLUB, 'uploads');",
+            "fs.statSync(hostedClubPath('test-restau', 'backups'))",
+            "fs.rmSync(refPath('uploads', piece.file), { force: true });",
             "const PDF = path.join(__dirname, '..', '..', 'application', 'tests', 'data', 'small.pdf');",
             "// ancien emplacement : path.join(GVV_ROOT, 'uploads')",
         );

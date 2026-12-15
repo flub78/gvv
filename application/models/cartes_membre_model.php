@@ -48,7 +48,10 @@ class Cartes_membre_model extends CI_Model {
      * @return int[]
      */
     public function get_years_with_cotisation($mlogin) {
+        // Une année par ligne, même si le membre a cotisé deux fois la même
+        // année (doublon de saisie)
         $rows = $this->db
+            ->distinct()
             ->select('year')
             ->from('licences')
             ->where('pilote', $mlogin)

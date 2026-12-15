@@ -16,7 +16,7 @@
  *   - Feature flag gestion_formations must be enabled
  *   - abraracourcix (instructor) and asterix (eleve) users must exist (see bin/create_test_users.sh)
  *   - Migration 063 must be applied
- *   - At least one active programme must exist
+ *   - The active programme used is created by the test and removed afterwards
  *
  * Usage:
  *   cd playwright
@@ -28,6 +28,7 @@
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('../helpers/gvv-config');
+const { creerProgrammeFormation } = require('../helpers/formationProgramme');
 
 // Test configuration
 const LOGIN_URL = '/index.php/auth/login';
@@ -93,6 +94,14 @@ test.describe('Formation Inscriptions Workflow', () => {
   // sont aussi : clôturées mais laissées en base, elles passeraient pour des
   // formations d'asterix aux yeux des autres tests.
   const startedAt = new Date();
+  // Programme actif créé par le test, supprimé à la fin avec ses inscriptions
+  let programme;
+  test.beforeAll(async () => {
+    programme = await creerProgrammeFormation();
+  });
+  test.afterAll(async () => {
+    if (programme) await programme.retirer();
+  });
   test.afterAll(async () => {
     const db = await mysql.createConnection(DB_CONFIG);
     try {
@@ -147,23 +156,10 @@ test.describe('Formation Inscriptions Workflow', () => {
     await page.goto(PROGRAMMES_URL);
     await page.waitForLoadState('networkidle');
 
-    // Check if any programme exists
-    const bodyText = await page.textContent('body');
-    
-    if (bodyText.includes('Aucun programme') || bodyText.includes('No programme')) {
-      test.skip('No active programme available for testing - create one first');
-    }
-
-    // Try to get first programme ID from the list
-    const firstProgrammeLink = page.locator('a[href*="/programmes/view/"]').first();
-    if (await firstProgrammeLink.count() > 0) {
-      const href = await firstProgrammeLink.getAttribute('href');
-      const match = href.match(/\/view\/(\d+)/);
-      if (match) {
-        programmeId = match[1];
-        console.log(`✓ Found active programme with ID: ${programmeId}`);
-      }
-    }
+    // The programme created by the test is listed and active
+    await expect(page.locator(`a[href*="/programmes/view/${programme.id}"]`).first())
+      .toBeVisible();
+    programmeId = String(programme.id);
   });
 
   /**
@@ -219,17 +215,9 @@ test.describe('Formation Inscriptions Workflow', () => {
     await page.selectOption('select[name="pilote_id"]', 'asterix');
     await page.waitForTimeout(500);
 
-    // Select first available programme
-    // Note: ouvrir.php has a hardcoded empty option + get_selector() also adds '' key,
-    // so we must select by value (not by index) to skip both empty options.
+    // Select the programme created by the test
     const programmeSelect = page.locator('select[name="programme_id"]');
-    const firstProgramme = programmeSelect.locator('option:not([value=""])').first();
-    const programmeValue = await firstProgramme.getAttribute('value');
-    if (!programmeValue) {
-      test.skip(true, 'No active programmes available');
-      return;
-    }
-    await programmeSelect.selectOption(programmeValue);
+    await programmeSelect.selectOption(String(programme.id));
     await page.waitForTimeout(500);
 
     // Select first available instructor referent if any (field is optional)

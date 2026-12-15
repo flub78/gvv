@@ -47,7 +47,21 @@ class AuthorizationMigrationTest extends TestCase
      */
     public function testGrantUserRolePerSection()
     {
-        $this->_grantRoleAndVerifyAccess('testuser', 'user', [1, 4], 'user', [2, 3]);
+        $s = array($this->_section(), $this->_section(), $this->_section(),
+            $this->_section());
+        $this->_grantRoleAndVerifyAccess('testuser', 'user', [$s[0], $s[3]],
+            'user', [$s[1], $s[2]]);
+    }
+
+    /**
+     * Section créée par le test (annulée avec la transaction) : le membre
+     * de test n'y a aucun rôle, quelles que soient les sections du club.
+     */
+    private function _section()
+    {
+        $this->CI->db->insert('sections', array(
+            'nom' => 'Test autorisation ' . uniqid(), 'acronyme' => 'TA'));
+        return (int) $this->CI->db->insert_id();
     }
 
     /**
@@ -175,8 +189,8 @@ class AuthorizationMigrationTest extends TestCase
         // For this test, we assume testuser is set up correctly as per comments
 
         // 3. Verify legacy access is ignored (should fail without new roles)
-        // We check section 2 where we haven't granted any new roles yet
-        $section_id = 2;
+        // Section créée par le test, où aucun rôle n'est encore accordé
+        $section_id = $this->_section();
 
         // Get testuser ID
         $testuser = $this->CI->db->get_where('users', ['username' => 'testuser'])->row();

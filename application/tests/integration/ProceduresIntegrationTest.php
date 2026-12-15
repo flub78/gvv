@@ -36,7 +36,7 @@ class ProceduresIntegrationTest extends PHPUnit\Framework\TestCase
         $this->uploads_dir = gvv_upload_path('procedures/');
 
         // Get a test section ID from the database
-        $section = $this->CI->db->select('id')->from('sections')->limit(1)->get()->row_array();
+        $section = $this->CI->db->select('id')->from('sections')->where('id <>', 0)->order_by('id')->limit(1)->get()->row_array();
         $this->test_section_id = $section ? $section['id'] : null;
 
         // Set the session to use this section for testing

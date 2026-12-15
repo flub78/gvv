@@ -21,6 +21,7 @@ class ReferencesFichiersConfigurationMigrationTest extends TestCase
     private $snapshot = array();
     private $backup_rows = null;
     private $config_ids = array();
+    private $vd_ids = array();
     private $migration;
 
     protected function setUp(): void
@@ -40,6 +41,17 @@ class ReferencesFichiersConfigurationMigrationTest extends TestCase
                 }
             }
         }
+        // Date de modification relevée en dernier, donc remise en dernier :
+        // remettre les autres colonnes la change.
+        foreach (array_keys($this->snapshot) as $table) {
+            if ($this->db->field_exists('updated_at', $table)
+                && !isset($this->snapshot[$table]['updated_at'])) {
+                $key = key(reset($this->snapshot[$table]));
+                foreach ($this->db->query("SELECT `$key` AS k, `updated_at` AS v FROM `$table`")->result_array() as $row) {
+                    $this->snapshot[$table]['updated_at'][$key][$row['k']] = $row['v'];
+                }
+            }
+        }
         $backup = Migration_References_fichiers_configuration::BACKUP_TABLE;
         if ($this->db->table_exists($backup)) {
             $this->backup_rows = $this->db->query("SELECT * FROM `$backup`")->result_array();
@@ -51,6 +63,10 @@ class ReferencesFichiersConfigurationMigrationTest extends TestCase
         // Une migration interrompue laisse sa transaction ouverte (AUTOCOMMIT=0)
         $this->db->trans_rollback();
         $this->db->_trans_status = TRUE;
+        if ($this->vd_ids) {
+            $this->db->query("DELETE FROM vols_decouverte WHERE id IN ("
+                . implode(',', array_map('intval', $this->vd_ids)) . ")");
+        }
         if ($this->config_ids) {
             $this->db->query("DELETE FROM configuration WHERE id IN (" . implode(',', array_map('intval', $this->config_ids)) . ")");
         }
@@ -118,8 +134,16 @@ class ReferencesFichiersConfigurationMigrationTest extends TestCase
         $fond_id = $this->add_config('carte_recto_' . self::CARTE_YEAR, 'uploads/configuration/' . $marker . '.png', null);
         $other_id = $this->add_config($marker . '_autre', 'uploads/ne_pas_toucher', null);
 
-        $vd = $this->db->select('id')->order_by('id', 'desc')->limit(1)->get('vols_decouverte')->row_array();
-        $this->assertNotEmpty($vd, 'un vol de découverte');
+        // Bon créé par le test, supprimé dans tearDown() : le club testé n'en
+        // a pas forcément
+        $section = $this->db->query(
+            "SELECT id FROM sections WHERE id <> 0 ORDER BY id LIMIT 1")->row_array();
+        $this->db->insert('vols_decouverte', array(
+            'date_vente' => date('Y-m-d'), 'club' => (int) $section['id'],
+            'product' => 'TEST188', 'saisie_par' => 'phpunit',
+            'beneficiaire' => $marker));
+        $vd = array('id' => (int) $this->db->insert_id());
+        $this->vd_ids[] = $vd['id'];
         $vd_original = 'uploads/vols_decouverte/vol_decouverte_' . $vd['id'] . '.pdf';
         $this->db->where('id', $vd['id'])->update('vols_decouverte', array('pdf_path' => $vd_original));
 

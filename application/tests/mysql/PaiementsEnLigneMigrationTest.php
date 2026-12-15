@@ -16,6 +16,8 @@ class PaiementsEnLigneMigrationTest extends TestCase
     private $backup_pel_config = [];
     private $pel_existed        = false;
     private $pel_config_existed = false;
+    private $create_pel_config;
+    private $create_pel;
 
     protected function setUp(): void
     {
@@ -39,6 +41,11 @@ class PaiementsEnLigneMigrationTest extends TestCase
             ? $this->db->get('paiements_en_ligne_config')->result_array()
             : [];
 
+        // Définition exacte des tables : des migrations postérieures à la 097
+        // ont pu les modifier, la 097 seule ne les recréerait pas à l'identique
+        $this->create_pel_config = $this->createStatement('paiements_en_ligne_config');
+        $this->create_pel = $this->createStatement('paiements_en_ligne');
+
         // État vierge pour chaque test
         $this->db->query("DROP TABLE IF EXISTS `paiements_en_ligne`");
         $this->db->query("DROP TABLE IF EXISTS `paiements_en_ligne_config`");
@@ -50,10 +57,14 @@ class PaiementsEnLigneMigrationTest extends TestCase
         $this->db->query("DROP TABLE IF EXISTS `paiements_en_ligne`");
         $this->db->query("DROP TABLE IF EXISTS `paiements_en_ligne_config`");
 
-        // Restauration des tables et données si elles existaient avant le test
+        // Restauration des tables, avec leur définition d'origine, et de
+        // leurs données si elles existaient avant le test
         if ($this->pel_existed || $this->pel_config_existed) {
-            $migration = new Migration_Paiements_En_Ligne();
-            $migration->up();
+            foreach (array($this->create_pel_config, $this->create_pel) as $create) {
+                if ($create) {
+                    $this->db->query($create);
+                }
+            }
 
             foreach ($this->backup_pel_config as $row) {
                 $this->db->insert('paiements_en_ligne_config', $row);
@@ -62,6 +73,16 @@ class PaiementsEnLigneMigrationTest extends TestCase
                 $this->db->insert('paiements_en_ligne', $row);
             }
         }
+    }
+
+    /** Requête de création d'une table existante, ou null */
+    private function createStatement($table)
+    {
+        if (!$this->tableExists($table)) {
+            return null;
+        }
+        $row = $this->db->query("SHOW CREATE TABLE `$table`")->row_array();
+        return $row['Create Table'];
     }
 
     private function tableExists($table)

@@ -11,6 +11,43 @@ class CartesMembreMigrationTest extends TestCase
 {
     protected $db;
 
+    /**
+     * Numéros de membre, définition et place de la colonne, prochain numéro :
+     * supprimer puis recréer la colonne renumérote tous les membres, ils sont
+     * remis tels quels à la fin.
+     */
+    private static $releve = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        $CI =& get_instance();
+        $db = $CI->db;
+        $create = array_values($db->query('SHOW CREATE TABLE membres')->row_array())[1];
+        $definition = null;
+        $apres = null;
+        $precedente = null;
+        foreach (explode("\n", $create) as $ligne) {
+            if (!preg_match('/^\s*`([^`]+)`/', $ligne, $m)) {
+                continue;
+            }
+            if ($m[1] === 'mnumero') {
+                $definition = rtrim(trim($ligne), ',');
+                $apres = $precedente;
+            }
+            $precedente = $m[1];
+        }
+        if ($definition === null) {
+            return;
+        }
+        preg_match('/AUTO_INCREMENT=(\d+)/', $create, $ai);
+        self::$releve = array(
+            'definition' => $definition,
+            'apres' => $apres,
+            'auto_increment' => isset($ai[1]) ? (int) $ai[1] : null,
+            'numeros' => $db->select('mlogin, mnumero')->get('membres')->result_array(),
+        );
+    }
+
     protected function setUp(): void
     {
         $CI =& get_instance();
@@ -126,5 +163,24 @@ class CartesMembreMigrationTest extends TestCase
             $migration108 = new Migration_Mnumero_autoincrement();
             $migration108->up();
         }
+
+        if (self::$releve === null) {
+            return;
+        }
+        // Numéros d'origine : d'abord hors de portée, la clé est unique
+        $db->query('UPDATE membres SET mnumero = mnumero + 100000000');
+        foreach (self::$releve['numeros'] as $membre) {
+            $db->where('mlogin', $membre['mlogin'])
+                ->update('membres', array('mnumero' => $membre['mnumero']));
+        }
+        $position = self::$releve['apres'] === null
+            ? 'FIRST' : 'AFTER `' . self::$releve['apres'] . '`';
+        $db->query('ALTER TABLE membres MODIFY COLUMN '
+            . self::$releve['definition'] . ' ' . $position);
+        if (self::$releve['auto_increment'] !== null) {
+            $db->query('ALTER TABLE membres AUTO_INCREMENT = '
+                . self::$releve['auto_increment']);
+        }
+        self::$releve = null;
     }
 }

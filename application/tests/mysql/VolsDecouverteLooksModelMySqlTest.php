@@ -19,6 +19,9 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
     /** @var array Ids créés par les tests, nettoyés dans tearDown() */
     private $createdLookIds = array();
 
+    /** @var array Date de modification de ces looks, à restaurer : id => date */
+    private $preexistingUpdatedAt = array();
+
     /** @var int[] Ids des looks préexistants marqués is_default, à restaurer */
     private $preexistingDefaultIds = array();
 
@@ -39,8 +42,9 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         // neutralise le temps du test, et tearDown() le restaure à l'identique
         // — les looks préexistants (ex. le look par défaut d'un club) ne sont
         // jamais supprimés ni modifiés durablement.
-        foreach ($this->CI->db->query("SELECT id FROM vols_decouverte_looks WHERE is_default = 1")->result_array() as $r) {
+        foreach ($this->CI->db->query("SELECT id, updated_at FROM vols_decouverte_looks WHERE is_default = 1")->result_array() as $r) {
             $this->preexistingDefaultIds[] = (int) $r['id'];
+            $this->preexistingUpdatedAt[(int) $r['id']] = $r['updated_at'];
         }
         $existing = $this->CI->db->query("SELECT look_id FROM vols_decouverte_look_sections WHERE section_id = 1")->row_array();
         $this->preexistingSection1LookId = $existing ? (int) $existing['look_id'] : null;
@@ -58,8 +62,10 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->createdLookIds = array();
 
         // Restauration de l'état préexistant.
+        // Date de modification remise aussi : le marquage la change
         foreach ($this->preexistingDefaultIds as $id) {
-            $this->CI->db->query("UPDATE vols_decouverte_looks SET is_default = 1 WHERE id = ?", array($id));
+            $this->CI->db->query("UPDATE vols_decouverte_looks SET is_default = 1, updated_at = "
+                . $this->CI->db->escape($this->preexistingUpdatedAt[$id]) . " WHERE id = " . (int) $id);
         }
         if ($this->preexistingSection1LookId !== null) {
             $this->CI->db->query(

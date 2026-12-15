@@ -20,68 +20,38 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const { execSync } = require('child_process');
-const fs = require('fs');
-const path = require('path');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG } = require('./helpers/gvv-config');
+const { sectionOuPremiere } = require('./helpers/clubDonnees');
+const LoginPage = require('./helpers/LoginPage');
 const { deleteViaApp } = require('./helpers/csrf');
+const { creerAvionTest } = require('./helpers/avionTest');
 
-const LOGIN_URL = '/index.php/auth/login';
 const CREATE_URL = '/index.php/vols_avion/create';
 
 const ADMIN = { username: 'testadmin', password: 'password' };
 const PILOT_LOGIN = 'obelix';
-const MACHINE = 'F-JUFA'; // remorqueur, club=1 (Planeur) — matches testadmin's default section
+// Avion facturable créé par le test, dans la section Planeur (1) quand le
+// club l'a, sinon dans sa première section
+let MACHINE;
+let SECTION;
+let avion;
 
-function parsePhpDatabaseConfig() {
-    const configPath = path.resolve(__dirname, '../../application/config/database.php');
-    const content = fs.readFileSync(configPath, 'utf8');
-
-    const readValue = (key) => {
-        const regex = new RegExp(`\\$db\\['default'\\]\\['${key}'\\]\\s*=\\s*'([^']*)'`);
-        const match = content.match(regex);
-        if (!match) {
-            throw new Error(`Unable to read database.${key} from ${configPath}`);
-        }
-        return match[1];
-    };
-
-    return {
-        host: readValue('hostname'),
-        user: readValue('username'),
-        password: readValue('password'),
-        database: readValue('database')
-    };
-}
-
-const DB = parsePhpDatabaseConfig();
-
-function escapeSqlString(value) {
-    return String(value)
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/\0/g, '\\0')
-        .replace(/\n/g, '\\n')
-        .replace(/\r/g, '\\r')
-        .replace(/\x1a/g, '\\Z');
-}
-
-function mysqlRows(sql) {
-    const escapedSql = sql.replace(/"/g, '\\"');
-    const command = `mysql -N -B -h${DB.host} -u${DB.user} -p${DB.password} ${DB.database} -e "${escapedSql}"`;
-    const output = execSync(command, { encoding: 'utf8' }).trim();
-    if (!output) {
-        return [];
+async function mysqlRows(sql, params = []) {
+    const db = await mysql.createConnection({ ...DB_CONFIG, rowsAsArray: true });
+    try {
+        const [rows] = await db.query(sql, params);
+        if (!Array.isArray(rows)) return [];
+        return rows.map((r) => r.map((v) => (v === null ? null : String(v))));
+    } finally {
+        await db.end();
     }
-    return output.split('\n').map((line) => line.split('\t'));
 }
 
 async function login(page, user) {
-    await page.goto(LOGIN_URL);
-    await page.waitForLoadState('networkidle');
-    await page.fill('input[name="username"]', user.username);
-    await page.fill('input[name="password"]', user.password);
-    await page.click('button[type="submit"], input[type="submit"]');
-    await page.waitForLoadState('networkidle');
+    const loginPage = new LoginPage(page);
+    await loginPage.open();
+    await loginPage.login(user.username, user.password, String(SECTION));
 }
 
 async function selectOptionIfExists(page, selector, value) {
@@ -108,9 +78,8 @@ async function createFlightViaForm(page, uniqueTag) {
 
     // Base the horamètre on the machine's last recorded value, like the ULM billing spec does,
     // to satisfy any consistency validation on vacdeb/vacfin.
-    const lastVacfin = mysqlRows(
-        `SELECT IFNULL(MAX(vacfin), 0) FROM volsa WHERE vamacid = '${escapeSqlString(MACHINE)}'`
-    );
+    const lastVacfin = await mysqlRows(
+        'SELECT IFNULL(MAX(vacfin), 0) FROM volsa WHERE vamacid = ?', [MACHINE]);
     const vacdeb = Number.parseFloat(lastVacfin[0][0]) || 0;
     const vacfin = Math.round((vacdeb + 1) * 100) / 100;
 
@@ -135,10 +104,10 @@ async function createFlightViaForm(page, uniqueTag) {
 
     let row = [];
     await expect.poll(
-        () => {
-            row = mysqlRows(
-                `SELECT vaid, created_by, CAST(created_at AS CHAR) FROM volsa WHERE vaobs = '${escapeSqlString(uniqueTag)}'`
-            );
+        async () => {
+            row = await mysqlRows(
+                'SELECT vaid, created_by, CAST(created_at AS CHAR) FROM volsa WHERE vaobs = ?',
+                [uniqueTag]);
             return row.length;
         },
         { message: `Flight not found in volsa for vaobs=${uniqueTag}`, timeout: 5000 }
@@ -153,6 +122,23 @@ test.describe('Lot 5 - created_at/created_by on real vols_avion form submission'
     // overlap check and one submission gets silently rejected.
     test.describe.configure({ mode: 'serial' });
 
+    test.beforeAll(async () => {
+        SECTION = await sectionOuPremiere(1);
+        avion = await creerAvionTest(SECTION, { tarif: true, modele: 'Audit' });
+        MACHINE = avion.immat;
+    });
+
+    test.afterAll(async () => {
+        if (avion) await avion.retirer();
+    });
+
+    /**
+     * @feature Saisie des vols
+     * Scénario: Un vol saisi garde la trace de qui l'a saisi et quand
+     *   Étant donné un administrateur connecté
+     *   Quand il saisit un vol avion par le formulaire
+     *   Alors le vol enregistré porte la date de saisie et le nom de son auteur
+     */
     test('a flight entered through the real create form gets real audit fields, not zero-date/0', async ({ page }) => {
         await login(page, ADMIN);
 
@@ -180,6 +166,14 @@ test.describe('Lot 5 - created_at/created_by on real vols_avion form submission'
      * form2database() supplies the same poisoned FALSE for created_at/created_by
      * (no HTML input for them either), and it sailed straight into the UPDATE.
      */
+    /**
+     * @feature Saisie des vols
+     * Scénario: Modifier un vol ne change pas qui l'a saisi ni quand
+     *   Étant donné un vol avion saisi par un administrateur
+     *   Quand il en modifie les observations
+     *   Alors la modification est enregistrée
+     *   Et la date de saisie et l'auteur d'origine restent inchangés
+     */
     test('editing an existing flight through the real form preserves its original created_at/created_by', async ({ page }) => {
         await login(page, ADMIN);
 
@@ -199,9 +193,9 @@ test.describe('Lot 5 - created_at/created_by on real vols_avion form submission'
             expect(bodyText).not.toContain('Fatal error');
             expect(bodyText).not.toContain('A PHP Error was encountered');
 
-            const row = mysqlRows(
-                `SELECT created_by, CAST(created_at AS CHAR), vaobs FROM volsa WHERE vaid = ${Number(created.vaid)}`
-            );
+            const row = await mysqlRows(
+                'SELECT created_by, CAST(created_at AS CHAR), vaobs FROM volsa WHERE vaid = ?',
+                [Number(created.vaid)]);
             expect(row.length, 'Flight should still exist after edit').toBeGreaterThan(0);
             const [createdByAfter, createdAtAfter, vaobsAfter] = row[0];
 

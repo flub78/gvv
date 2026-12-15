@@ -38,7 +38,7 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->CI->load->model('alarm_subscriptions_model');
         $this->CI->load->library('Alarm_aggregator');
 
-        $sections = $this->CI->db->query("SELECT id FROM sections ORDER BY id LIMIT 2")->result_array();
+        $sections = $this->CI->db->query("SELECT id FROM sections WHERE id <> 0 ORDER BY id LIMIT 2")->result_array();
         if (count($sections) < 2) {
             $this->markTestSkipped('Deux sections sont nécessaires');
         }

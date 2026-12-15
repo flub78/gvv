@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
  * (real image in the admin answer view, never on the public form).
  *
  * Same HTTP harness as FormsPdfTemplateTest. The tests work on the global
- * stamp, which is shared with real use of gvv.net: it is snapshotted in
+ * stamp, which is shared with real use of the tested club: it is snapshotted in
  * setUp() and restored identically in tearDown().
  */
 class FormsStampTest extends TestCase
@@ -115,16 +115,18 @@ class FormsStampTest extends TestCase
         return GvvTestHttp::get($url, $cookie)['body'];
     }
 
-    private function upload_stamp($scope, $path, $type, $cookie, $origin = 'http://gvv.net')
+    private function upload_stamp($scope, $path, $type, $cookie, $origin = 'site')
     {
+        $origin = $origin === 'site' ? GvvTestHttp::origine() : $origin;
         $response = GvvTestHttp::post_multipart(GvvTestHttp::base_url() . 'forms_admin/stamp_upload/' . $scope,
             array(), array('stamp' => array('path' => $path, 'type' => $type)), $cookie,
             array('headers' => $origin !== null ? "Origin: $origin\r\n" : ''));
         return $response['headers'];
     }
 
-    private function http_post($url, $cookie, $origin = 'http://gvv.net')
+    private function http_post($url, $cookie, $origin = 'site')
     {
+        $origin = $origin === 'site' ? GvvTestHttp::origine() : $origin;
         return GvvTestHttp::request('POST', $url, $cookie, array('content' => '', 'headers' => $origin !== null ? "Origin: $origin\r\n" : ''))['headers'];
     }
 
@@ -259,7 +261,7 @@ class FormsStampTest extends TestCase
         $png = file_get_contents($this->png_file(true));
         $this->storage->write_stamp(null, $png);
 
-        $this->http_post(GvvTestHttp::base_url() . 'forms_admin/stamp_delete/global', $cookie, 'http://gvv.net.evil.example');
+        $this->http_post(GvvTestHttp::base_url() . 'forms_admin/stamp_delete/global', $cookie, GvvTestHttp::origine() . '.evil.example');
 
         $this->assertTrue($this->storage->has_stamp(null), 'Une suppression venant d\'un autre site doit être refusée.');
         $this->assertSame($png, file_get_contents($this->storage->stamp_path(null)));

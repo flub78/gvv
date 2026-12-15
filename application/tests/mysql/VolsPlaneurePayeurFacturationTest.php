@@ -394,12 +394,53 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
             'La quantité facturée doit augmenter quand la durée double (60 → 120 min)');
     }
 
+    /** Produits et quantités facturés pour un vol, dans un ordre stable */
+    private function facturation(int $vol_id): array
+    {
+        $lignes = array_map(function ($a) {
+            return $a['produit'] . ' x ' . (float) $a['quantite'];
+        }, $this->getAchatsForVol($vol_id));
+        sort($lignes);
+        return $lignes;
+    }
+
     /**
-     * Modifier l'altitude de remorquage via le modèle recalcule la facturation :
-     * passer de 500m à 700m ajoute des tranches de 100m supplémentaires.
+     * @feature Facturation et tarifs
+     * Scénario: Corriger l'altitude de remorquage refacture le vol
+     *   Étant donné un vol remorqué à 500 m, facturé selon les règles du club
+     *   Quand l'altitude de remorquage est corrigée à 700 m
+     *   Alors le vol est facturé exactement comme un vol saisi directement à 700 m
+     */
+    public function testModificationAltitudeRemorquageFactureCommeUnVolSaisi(): void
+    {
+        $vol_id = $this->creerEtFacturerViaModele(['vpautonome' => 3, 'vpaltrem' => 500]);
+        $this->assertNotEmpty($this->facturation($vol_id),
+            'Un vol remorqué doit être facturé');
+
+        $this->CI->vols_planeur_model->update('vpid',
+            $this->dataUpdateVol($vol_id, ['vpautonome' => 3, 'vpaltrem' => 700]));
+
+        $reference = $this->creerEtFacturerViaModele(['vpautonome' => 3, 'vpaltrem' => 700]);
+        $this->assertSame($this->facturation($reference), $this->facturation($vol_id));
+    }
+
+    /**
+     * @feature Facturation et tarifs
+     * Scénario: Au-delà de 500 m, le remorqué est complété par tranches de 100 m
+     *   Étant donné un club qui facture le remorqué 500 m puis chaque tranche de 100 m au-delà
+     *   Et un vol remorqué à 500 m
+     *   Quand l'altitude de remorquage est corrigée à 700 m
+     *   Alors le remorqué 500 m reste facturé
+     *   Et des tranches de 100 m s'y ajoutent
      */
     public function testModificationAltitudeRemorquageRecalcule(): void
     {
+        // Règle de remorquage du module de facturation d'Abbeville
+        $module = $this->CI->config->item('club');
+        if ($module !== 'accabs') {
+            $this->markTestSkipped("règle de remorquage d'Abbeville ; le club "
+                . "facture avec le module « $module »");
+        }
         $vol_id = $this->creerEtFacturerViaModele(['vpautonome' => 3, 'vpaltrem' => 500]);
 
         $produits_avant = array_column($this->getAchatsForVol($vol_id), 'produit');

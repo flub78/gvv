@@ -23,11 +23,14 @@ class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCas
         $this->CI->load->model('formation_programme_model');
         $this->CI->load->model('sections_model');
         
-        // Get existing sections
-        $sections = $this->CI->db->query("SELECT id FROM sections WHERE id > 0 LIMIT 2")->result_array();
-        $this->assertGreaterThanOrEqual(2, count($sections), "Need at least 2 sections in database");
-        
-        $this->section_ids = array_column($sections, 'id');
+        // Deux sections créées par le test, supprimées dans tearDown() : le
+        // club testé peut n'en avoir qu'une
+        foreach (array('A', 'B') as $lettre) {
+            $this->CI->db->insert('sections', array(
+                'nom' => "Test programmes $lettre " . uniqid(),
+                'acronyme' => "TP$lettre"));
+            $this->section_ids[] = (int) $this->CI->db->insert_id();
+        }
         
         // Create test programmes with different section assignments
         // Programme 1: Global (section_id = NULL)
@@ -93,6 +96,9 @@ class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCas
             $this->CI->db->delete('formation_inscriptions', ['programme_id' => $id]);
             $this->CI->db->delete('formation_lecons', ['programme_id' => $id]);
             $this->CI->db->delete('formation_programmes', ['id' => $id]);
+        }
+        foreach ($this->section_ids as $id) {
+            $this->CI->db->delete('sections', ['id' => $id]);
         }
     }
 

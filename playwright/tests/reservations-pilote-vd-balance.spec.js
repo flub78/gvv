@@ -13,10 +13,11 @@
 
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
+const mysql = require('mysql2/promise');
 const { csrfPost } = require('./helpers/csrf');
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const PLANEUR_SECTION = '1';
-const AVION_SECTION   = '3';   // panoramix est en section Avion
 const TIMELINE_URL    = '/index.php/reservations/timeline';
 const AIRCRAFT_ID     = 'F-JUFA';   // Heure de vol Dynamic = 100 €/h, section Planeur
 
@@ -35,24 +36,20 @@ async function getBaseUrl(browser, username, section) {
     return url;
 }
 
-// ─── Helper : supprime une réservation via panoramix (admin) ──────────────────
+// ─── Nettoyage : réservations de ce passage, retirées en base ─────────────────
+// Directement en base : le retrait ne dépend ni d'un compte ni d'une section
+// du club testé, et il a lieu même si le test échoue.
 
-async function deleteReservation(browser, id) {
-    const page = await browser.newPage();
+const NOTE = `PW test pilote_vd balance exempt ${Date.now()}`;
+
+async function deleteTestReservations() {
+    const connection = await mysql.createConnection(DB_CONFIG);
     try {
-        const lp = new LoginPage(page);
-        await lp.open();
-        await lp.login('panoramix', 'password', AVION_SECTION);
-        await lp.verifyLoggedIn();
-        await page.goto(TIMELINE_URL);
-        await page.waitForLoadState('networkidle');
-        const baseUrl = await page.evaluate(() => CONFIG.baseUrl);
-        await csrfPost(page, baseUrl + '/reservations/delete', {
-            form: { reservation_id: String(id) }
-        });
-        console.log('Deleted test reservation id:', id);
+        const [r] = await connection.query(
+            'DELETE FROM reservations WHERE notes = ?', [NOTE]);
+        console.log('Réservations de test supprimées :', r.affectedRows);
     } finally {
-        await page.close();
+        await connection.end();
     }
 }
 
@@ -67,8 +64,8 @@ test.describe.serial('pilote_vd (agecanonix) — exemption du contrôle de solde
         baseUrl = await getBaseUrl(browser, 'agecanonix', PLANEUR_SECTION);
     });
 
-    test.afterAll(async ({ browser }) => {
-        if (createdId) await deleteReservation(browser, createdId);
+    test.afterAll(async () => {
+        await deleteTestReservations();
     });
 
     test('agecanonix peut accéder à la timeline Planeur', async ({ page }) => {
@@ -101,7 +98,7 @@ test.describe.serial('pilote_vd (agecanonix) — exemption du contrôle de solde
                 start_datetime: dateStr + ' 09:00:00',
                 end_datetime:   dateStr + ' 10:00:00',
                 instructor_member_id: '',
-                notes: 'PW test pilote_vd balance exempt',
+                notes: NOTE,
                 status: 'reservation',
             }
         });

@@ -47,8 +47,9 @@ class CartesMemberModelTest extends TestCase
         foreach ($this->created_config_keys as $cle) {
             $row = $this->CI->db->select('valeur')->from('configuration')->where('cle', $cle)->get()->row_array();
             if ($row && !empty($row['valeur'])) {
-                $path = FCPATH . $row['valeur'];
-                if (file_exists($path)) {
+                // Fichier rangé là où l'application le lit (racine de données du club)
+                $path = gvv_file_path('uploads', $row['valeur']);
+                if ($path !== null && file_exists($path)) {
                     @unlink($path);
                 }
             }
@@ -97,7 +98,7 @@ class CartesMemberModelTest extends TestCase
     public function testGetYearsWithCotisationReturnedInDescendingOrder()
     {
         $query = $this->CI->db->query(
-            "SELECT pilote FROM licences WHERE type = 0 GROUP BY pilote HAVING COUNT(*) > 1 LIMIT 1"
+            "SELECT pilote FROM licences WHERE type = 0 GROUP BY pilote HAVING COUNT(DISTINCT year) > 1 LIMIT 1"
         );
         $row = $query ? $query->row_array() : null;
 

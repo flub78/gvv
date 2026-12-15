@@ -20,7 +20,9 @@ const { acceptForTestUsers } = require('./tests/helpers/testUsersAcceptances');
 
 const TEST_EMAIL = 'gvv-test@yopmail.com';
 const CONFIG_KEY = 'vd.email.sender_email';
-const SAVE_FILE = path.join(__dirname, '.original_sender_email.tmp');
+// Un fichier par base : deux passages sur deux clubs ne se mélangent pas
+const SAVE_FILE = path.join(__dirname,
+    `.original_sender_email.${DB_CONFIG.database}.tmp`);
 const REQUIRED_TEST_USERS = ['testadmin', 'asterix', 'obelix', 'abraracourcix', 'goudurix', 'panoramix'];
 const LOCAL_IPS = ['127.0.0.1', '::1'];
 

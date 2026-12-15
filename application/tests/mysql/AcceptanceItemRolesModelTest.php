@@ -32,7 +32,7 @@ class AcceptanceItemRolesModelTest extends TestCase
             $this->role_ids[] = $r['id'];
         }
 
-        $sections = $this->db->query("SELECT id FROM sections LIMIT 1")->result_array();
+        $sections = $this->db->query("SELECT id FROM sections WHERE id <> 0 ORDER BY id LIMIT 1")->result_array();
         foreach ($sections as $s) {
             $this->section_ids[] = $s['id'];
         }

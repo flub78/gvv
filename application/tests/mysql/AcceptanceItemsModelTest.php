@@ -1062,7 +1062,7 @@ class AcceptanceItemsModelTest extends TestCase
             $types_roles_id = $role['id'];
         }
         if ($section_id === null) {
-            $section = $this->db->limit(1)->get('sections')->row_array();
+            $section = $this->db->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
             if (!$section) {
                 $this->markTestSkipped('No section row available for this test');
             }
@@ -1090,7 +1090,7 @@ class AcceptanceItemsModelTest extends TestCase
     public function testClearDanglingMotdForUser_RemovesNotificationForLostRole()
     {
         $role_row = $this->db->limit(1)->get('types_roles')->row_array();
-        $section_row = $this->db->limit(1)->get('sections')->row_array();
+        $section_row = $this->db->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
         if (!$role_row || !$section_row) {
             $this->markTestSkipped('No role/section row available for this test');
         }
@@ -1225,7 +1225,7 @@ class AcceptanceItemsModelTest extends TestCase
     public function testRoleLifecycle_ItemVisibilityAndNotificationTrackGrantAndRevoke()
     {
         $role_row = $this->db->limit(1)->get('types_roles')->row_array();
-        $section_row = $this->db->limit(1)->get('sections')->row_array();
+        $section_row = $this->db->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
         if (!$role_row || !$section_row) {
             $this->markTestSkipped('No role/section row available for this test');
         }

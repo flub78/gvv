@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * MySQL/HTTP tests for Forms_public::upload_submit() (Lot 9, étape 3).
  *
- * Exerce le vrai endpoint HTTP public sur le serveur de dev (http://gvv.net),
+ * Exerce le vrai endpoint HTTP public sur le serveur de dev (site du club testé),
  * car ce contrôleur (redirect()/show_404()/$_FILES) ne peut pas être appelé
  * directement en PHPUnit sans harnais HTTP. Pas de curl disponible dans cet
  * environnement : on utilise le wrapper http de file_get_contents().
@@ -105,7 +105,7 @@ class FormsUploadSubmitTest extends TestCase
             ))
         );
 
-        $this->assertNotNull($result['body'], 'La requête HTTP doit aboutir (serveur de dev disponible sur gvv.net).');
+        $this->assertNotNull($result['body'], 'La requête HTTP doit aboutir (site du club testé disponible).');
 
         $submission = $this->db
             ->where('form_id', $this->enabled_form_id)
