@@ -2261,10 +2261,12 @@ abstract class Metadata {
                 return null;
             }
             return $value;
-        } elseif ("int" == $type && ($value === '' || $value === null)
-            && $may_be_null) {
-            // Champ numérique facultatif laissé vide : pas de valeur. Une
+        } elseif (in_array($type, array('int', 'tinyint', 'smallint',
+                'mediumint', 'bigint'), true)
+            && ($value === '' || $value === null) && $may_be_null) {
+            // Nombre entier facultatif laissé vide : pas de valeur. Une
             // chaîne vide est refusée par MySQL en mode strict (erreur 1366).
+            // Les cases à cocher n'envoient jamais de chaîne vide.
             return null;
         }
         return $value;

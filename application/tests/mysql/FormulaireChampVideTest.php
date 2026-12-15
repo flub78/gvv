@@ -48,6 +48,19 @@ class FormulaireChampVideTest extends TestCase
     }
 
     /**
+     * Scénario: Un petit nombre facultatif laissé vide n'a pas de valeur
+     *   Étant donné le formulaire d'un avion
+     *   Quand son nombre de places est laissé vide
+     *   Alors l'avion n'a pas de nombre de places
+     *   Mais un nombre saisi est conservé
+     */
+    public function testEmptyOptionalSmallInteger_IsNull()
+    {
+        $this->assertNull($this->meta->post2database('machinesa', 'macplaces', ''));
+        $this->assertSame('2', $this->meta->post2database('machinesa', 'macplaces', '2'));
+    }
+
+    /**
      * Scénario: Une valeur obligatoire laissée vide n'est pas effacée
      *   Étant donné un bon de vol de découverte
      *   Quand sa date de vente et sa section sont laissées vides
@@ -57,7 +70,7 @@ class FormulaireChampVideTest extends TestCase
     public function testEmptyRequiredValues_AreNotTurnedIntoNull()
     {
         $this->assertSame('', $this->meta->post2database('vols_decouverte', 'club', ''));
-        $this->assertNotNull($this->meta->post2database('vols_decouverte', 'date_vente', ''));
+        $this->assertSame('', $this->meta->post2database('vols_decouverte', 'date_vente', ''));
         $this->assertNull($this->meta->post2database('vols_decouverte', 'date_vol', ''));
     }
 
