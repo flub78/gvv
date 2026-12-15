@@ -2874,8 +2874,9 @@ array (size=2)
         $year = $date_parts[0];
         $date_debut = "$year-01-01";
 
-        // Récupérer la première écriture pour déterminer le type (charge ou recette)
-        $this->db->select('compte1.codec as codec1, compte2.codec as codec2')
+        // Une écriture au moins dans la période, sinon le solde est nul
+        $this->db->select('ecritures.compte1, ecritures.compte2,'
+                . ' compte1.codec as codec1, compte2.codec as codec2')
             ->from('ecritures')
             ->join('comptes as compte1', 'ecritures.compte1 = compte1.id', 'left')
             ->join('comptes as compte2', 'ecritures.compte2 = compte2.id', 'left')
@@ -2903,16 +2904,18 @@ array (size=2)
         }
 
         // Charge ou recette : d'après le compte ou la plage demandés. Le
-        // premier compte de la première écriture peut être sa contrepartie
-        // (banque au débit d'un avoir), et l'ordre des lignes n'est pas fixé.
+        // premier compte de l'écriture peut être sa contrepartie (banque au
+        // débit d'un avoir), et l'ordre des lignes n'est pas fixé.
         $first_row = $result->row();
         if (!empty($compte)) {
-            $row = $this->db->select('codec')->where('id', intval($compte))
-                ->get('comptes')->row();
-            $codec_ref = $row ? $row->codec : '';
+            // Le compte demandé est l'un des deux comptes de l'écriture
+            $codec_ref = ((int) $first_row->compte1 === intval($compte))
+                ? $first_row->codec1 : $first_row->codec2;
         } elseif (!empty($codec_min) && !empty($codec_max)) {
             $codec_ref = $codec_min;
         } else {
+            // Ni compte ni plage : seul le premier compte de l'écriture
+            // renseigne, sans garantie (aucun appelant ne passe par ici)
             $codec_ref = $first_row->codec1 ?: $first_row->codec2;
         }
         $is_charge = (intval(substr($codec_ref, 0, 1)) === 6);

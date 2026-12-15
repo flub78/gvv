@@ -1062,11 +1062,10 @@ class AcceptanceItemsModelTest extends TestCase
             $types_roles_id = $role['id'];
         }
         if ($section_id === null) {
-            $section = $this->db->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
-            if (!$section) {
+            $section_id = GvvTestClub::premiere_section($this->db);
+            if (!$section_id) {
                 $this->markTestSkipped('No section row available for this test');
             }
-            $section_id = $section['id'];
         }
 
         $urps_id = $this->db->insert('user_roles_per_section', array(
@@ -1090,7 +1089,8 @@ class AcceptanceItemsModelTest extends TestCase
     public function testClearDanglingMotdForUser_RemovesNotificationForLostRole()
     {
         $role_row = $this->db->limit(1)->get('types_roles')->row_array();
-        $section_row = $this->db->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
+        $section_id = GvvTestClub::premiere_section($this->db);
+        $section_row = $section_id ? array('id' => $section_id) : null;
         if (!$role_row || !$section_row) {
             $this->markTestSkipped('No role/section row available for this test');
         }
@@ -1225,7 +1225,8 @@ class AcceptanceItemsModelTest extends TestCase
     public function testRoleLifecycle_ItemVisibilityAndNotificationTrackGrantAndRevoke()
     {
         $role_row = $this->db->limit(1)->get('types_roles')->row_array();
-        $section_row = $this->db->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
+        $section_id = GvvTestClub::premiere_section($this->db);
+        $section_row = $section_id ? array('id' => $section_id) : null;
         if (!$role_row || !$section_row) {
             $this->markTestSkipped('No role/section row available for this test');
         }

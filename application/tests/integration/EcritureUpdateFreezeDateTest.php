@@ -25,11 +25,10 @@ class EcritureUpdateFreezeDateTest extends TransactionalTestCase {
         $this->CI->load->model('ecritures_model');
         $this->CI->load->model('clotures_model');
 
-        $section = $this->CI->db->select('id')->from('sections')->where('id <>', 0)->order_by('id')->limit(1)->get()->row();
-        if (!$section) {
+        $this->section_id = GvvTestClub::premiere_section($this->CI->db);
+        if (!$this->section_id) {
             $this->markTestSkipped('Aucune section en base');
         }
-        $this->section_id = $section->id;
 
         $comptes = $this->CI->db->select('id')->from('comptes')->where('club', $this->section_id)
             ->limit(2)->get()->result_array();

@@ -68,7 +68,7 @@ class AgendaGoogleLiaisonTest extends TransactionalTestCase
         $user_id = (int) $this->CI->db->insert_id();
         if ($role) {
             $type = $this->CI->db->get_where('types_roles', array('nom' => $role))->row_array();
-            $section = $this->CI->db->select('id')->where('id <>', 0)->order_by('id')->limit(1)->get('sections')->row_array();
+            $section = array('id' => GvvTestClub::premiere_section($this->CI->db));
             $this->assertNotEmpty($type, "rôle $role");
             $this->CI->db->insert('user_roles_per_section', array(
                 'user_id' => $user_id, 'types_roles_id' => $type['id'],
