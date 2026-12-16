@@ -205,9 +205,13 @@ bin/gvvctl fichiers-communs monclub --dry-run   # ce qui serait rangé, sans rie
 bin/gvvctl fichiers-communs monclub
 ```
 
-La commande recopie les réglages signalés dans `clubs/monclub/config/`, sans remplacer ceux que le club y a déjà. Chaque fichier commun redevient son modèle, suivi des choix communs à tous les clubs, qui sont gardés ; un fichier de clé commun est mis de côté. Seuls les noms des réglages sont affichés. Elle fonctionne avant la bascule d'une instance en hébergement commun comme après.
+La commande recopie les réglages signalés dans `clubs/monclub/config/`, sans remplacer ceux que le club y a déjà. Dans chaque fichier commun, seules les affectations de ces réglages changent : elles prennent la valeur du modèle, ou disparaissent si le modèle n'en a pas ; les commentaires, les expressions et les autres réglages restent tels quels. Un fichier de clé commun est mis de côté. Seuls les noms des réglages sont affichés.
 
-Chaque fichier commun modifié est d'abord copié en `<fichier>.avant-multiclubs` (droits `0640`, ignoré par git) : pour revenir en arrière, remettre ces copies en place. Vérifier ensuite que le site du club n'a pas changé et que `gvvctl info` ne signale plus rien, puis supprimer les copies, qui contiennent les secrets du club.
+Elle nomme les clubs déclarés qui n'ont pas leur propre valeur de ces réglages : ils en héritent aujourd'hui et les perdraient. Un mauvais identifiant retirerait son identité et sa phrase de chiffrement au club qui les utilise. Sans `--dry-run`, elle demande donc de ressaisir l'identifiant du club. Une installation qui ne sert qu'un club (`club` dans `paths.php`) n'accepte que celui-ci : la commande s'utilise avant la bascule comme après.
+
+Un fichier commun illisible par l'utilisateur qui lance la commande est signalé (« illisible ») et rien n'est écrit : relancer la commande sous un utilisateur qui peut le lire. Un rangement interrompu se termine en relançant la commande.
+
+Chaque fichier commun modifié est d'abord copié dans `<racine>/plateforme/copies/`, hors de la racine web, sous un nom horodaté : pour revenir en arrière, remettre ces copies en place. Vérifier ensuite que le site du club n'a pas changé et que `gvvctl info` ne signale plus rien, puis supprimer les copies, qui contiennent les secrets du club.
 
 ## 3. Index des adresses
 
