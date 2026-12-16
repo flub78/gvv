@@ -13,6 +13,8 @@ if (PHP_SAPI !== 'cli') {
     exit("Ce script se lance en ligne de commande.\n");
 }
 
+// Les fichiers de configuration communs sont lus comme sous CodeIgniter
+define('BASEPATH', dirname(__DIR__) . '/system/');
 require_once dirname(__DIR__) . '/application/libraries/Etat_plateforme.php';
 
 function ligne($libelle, $valeur) {
@@ -25,7 +27,7 @@ function signaler($libelle, $valeur) {
 
 echo "Données\n";
 try {
-    $etat = Etat_plateforme::lire(Gvv_storage::lire_paths());
+    $etat = Etat_plateforme::lire(Gvv_storage::lire_paths(), dirname(__DIR__) . '/application/config');
 } catch (RuntimeException $e) {
     signaler('Mode', 'paths.php invalide : ' . $e->getMessage());
     exit(1);
@@ -87,6 +89,14 @@ switch ($i['etat']) {
         break;
     default:
         ligne('Index des adresses', 'à jour, ' . $i['adresses'] . ' adresse(s)');
+}
+
+if ($etat['config_commune']) {
+    signaler('Fichiers communs', 'réglages propres à un club : '
+        . Config_commune::resume($etat['config_commune'])
+        . ' ; à ranger dans clubs/<club>/config/ (doc/devops/hebergement_multi_clubs.md)');
+} else {
+    ligne('Fichiers communs', 'aucun réglage propre à un club');
 }
 
 ligne('Journal', $etat['journal']);

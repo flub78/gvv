@@ -156,6 +156,34 @@ class AjoutClubMysqlTest extends TestCase
     }
 
     /**
+     * Scénario: Un nouveau club a son propre titre et ses propres secrets
+     *   Étant donné une base vide créée par l'opérateur pour un nouveau club
+     *   Quand l'opérateur ajoute le club avec son nom
+     *   Alors le titre de l'application du club est son nom
+     *   Et le club a sa propre phrase de chiffrement des fichiers, différente de celle du modèle
+     *   Et il a ses propres secrets de déclenchement des tâches planifiées
+     */
+    public function testAddedClubHasItsOwnTitleAndSecrets()
+    {
+        $this->exiger_base_de_test();
+        $this->ajout()->ajouter('nouveau', $this->saisie());
+
+        $lire = function ($fichier) {
+            $config = array();
+            include $fichier;
+            return $config;
+        };
+        $club = $lire($this->racine . '/clubs/nouveau/config/program.php');
+        $modele = $lire(Gvv_storage::racine_code() . '/application/config/program.example.php');
+
+        $this->assertSame('Aéroclub du nouveau', $club['program_title']);
+        foreach (array('passphrase', 'reservation_scheduler_secret', 'alarm_scheduler_secret') as $secret) {
+            $this->assertRegExp('/^[0-9a-f]{48}$/', $club[$secret], $secret);
+            $this->assertNotSame($modele[$secret], $club[$secret], $secret);
+        }
+    }
+
+    /**
      * Scénario: Un ajout interrompu ne laisse rien derrière lui
      *   Étant donné une base vide créée par l'opérateur pour un nouveau club
      *   Et un schéma initial qui échoue en cours de chargement
