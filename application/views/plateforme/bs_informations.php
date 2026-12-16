@@ -82,6 +82,10 @@ $ligne = function ($cle, $libelle, $valeur, $probleme = false) use ($e, $l) {
             echo $ligne('index', $l('plateforme_info_index'), sprintf($l('plateforme_info_index_a_jour'), $i['adresses']));
     }
     ?>
+    <?= $etat['config_commune']
+        ? $ligne('config_commune', $l('plateforme_info_config_commune'), sprintf($l('plateforme_info_config_commune_restes'),
+            Config_commune::resume($etat['config_commune'])), true)
+        : $ligne('config_commune', $l('plateforme_info_config_commune'), $l('plateforme_info_config_commune_propre')) ?>
     <?= $ligne('journal', $l('plateforme_info_journal'), $etat['journal']) ?>
 </table>
 

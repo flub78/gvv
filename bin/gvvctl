@@ -1,7 +1,8 @@
 #!/bin/bash
 # Gestion de la plateforme multi-clubs de GVV, en ligne de commande.
-# Transmet les commandes à « php index.php plateforme … » et à
-# bin/gvv_index_adresses.php. Voir doc/devops/hebergement_multi_clubs.md.
+# Transmet les commandes à « php index.php plateforme … » et aux scripts
+# bin/gvv_index_adresses.php, bin/gvv_fichiers_communs.php et
+# bin/gvv_info_plateforme.php. Voir doc/devops/hebergement_multi_clubs.md.
 
 PROG=$(basename "$0")
 RACINE_CODE=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
@@ -28,6 +29,9 @@ Commandes :
   remise <archive> supprimer               supprime une archive remise au club
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
+  fichiers-communs <id> [--dry-run] [--root=<racine>]
+                                           range dans le club ses réglages
+                                           restés dans les fichiers communs
   info                                     installation, données et état de la plateforme
   help [<commande>]                        aide détaillée d'une commande
 
@@ -164,6 +168,35 @@ déclarée par deux clubs : l'index précédent reste en place.
 EOF
 }
 
+aide_fichiers_communs() {
+    cat <<EOF
+Usage : $PROG fichiers-communs <id> [--dry-run] [--root=<racine>]
+
+Range dans <racine>/clubs/<id>/config/ les réglages propres à ce club restés
+dans les fichiers de configuration communs (application/config/), ceux que
+« $PROG info » signale à la ligne « Fichiers communs » : identité, titre,
+phrase de chiffrement, comptes d'envoi, secrets, fichiers de clés.
+
+  - un réglage déjà présent dans le répertoire du club n'est pas remplacé ;
+  - dans chaque fichier commun, seules les affectations de ces réglages
+    changent : elles prennent la valeur du modèle (<fichier>.example.php),
+    ou disparaissent ; commentaires et autres réglages restent tels quels ;
+  - un fichier de clé commun est mis de côté ;
+  - chaque fichier commun modifié est d'abord copié dans
+    <racine>/plateforme/copies/ : à supprimer une fois le club vérifié.
+
+Les clubs déclarés qui héritent aujourd'hui de ces réglages, et les
+perdraient, sont nommés. Sans --dry-run, l'identifiant du club est à
+ressaisir pour confirmer. Une installation qui ne sert qu'un club n'accepte
+que celui-ci. Utilisable avant la bascule en hébergement commun comme après.
+N'affiche que des noms de réglages, jamais de valeur.
+
+  --dry-run         affiche ce qui serait rangé, sans rien écrire
+  --root=<racine>   racine des données ; par défaut celle de
+                    application/config/paths.php
+EOF
+}
+
 aide_info() {
     cat <<EOF
 Usage : $PROG info
@@ -212,6 +245,7 @@ aide_commande() {
         remises|remise) aide_remises ;;
         mot-de-passe)  aide_mot_de_passe ;;
         index)         aide_index ;;
+        fichiers-communs) aide_fichiers_communs ;;
         info)          aide_info ;;
         help|-h|--help) aide_courte ;;
         *)
@@ -304,6 +338,17 @@ case "$commande" in
             esac
         done
         exec "$PHP" bin/gvv_index_adresses.php "$@"
+        ;;
+    fichiers-communs)
+        [ $# -ge 1 ] || usage_erreur \
+            "usage : fichiers-communs <id> [--dry-run] [--root=<racine>]."
+        for arg in "${@:2}"; do
+            case "$arg" in
+                --dry-run|--root=*) ;;
+                *) usage_erreur "option inconnue pour « fichiers-communs » : $arg" ;;
+            esac
+        done
+        exec "$PHP" bin/gvv_fichiers_communs.php "$@"
         ;;
     info)
         [ $# -eq 0 ] || usage_erreur "« info » ne prend pas d'argument."
