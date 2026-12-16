@@ -178,14 +178,18 @@ dans les fichiers de configuration communs (application/config/), ceux que
 phrase de chiffrement, comptes d'envoi, secrets, fichiers de clés.
 
   - un réglage déjà présent dans le répertoire du club n'est pas remplacé ;
-  - chaque fichier commun redevient son modèle (<fichier>.example.php),
-    suivi des choix communs à tous les clubs, qui sont gardés ;
+  - dans chaque fichier commun, seules les affectations de ces réglages
+    changent : elles prennent la valeur du modèle (<fichier>.example.php),
+    ou disparaissent ; commentaires et autres réglages restent tels quels ;
   - un fichier de clé commun est mis de côté ;
-  - chaque fichier commun modifié est d'abord copié en
-    <fichier>.avant-multiclubs : à supprimer une fois le club vérifié.
+  - chaque fichier commun modifié est d'abord copié dans
+    <racine>/plateforme/copies/ : à supprimer une fois le club vérifié.
 
-Utilisable avant la bascule d'une instance en hébergement commun comme
-après. N'affiche que des noms de réglages, jamais de valeur.
+Les clubs déclarés qui héritent aujourd'hui de ces réglages, et les
+perdraient, sont nommés. Sans --dry-run, l'identifiant du club est à
+ressaisir pour confirmer. Une installation qui ne sert qu'un club n'accepte
+que celui-ci. Utilisable avant la bascule en hébergement commun comme après.
+N'affiche que des noms de réglages, jamais de valeur.
 
   --dry-run         affiche ce qui serait rangé, sans rien écrire
   --root=<racine>   racine des données ; par défaut celle de

@@ -77,7 +77,8 @@ class Config_file_writer {
     }
 
     /**
-     * Représentation PHP d'une valeur : chaîne entre guillemets simples, booléen ou entier.
+     * Représentation PHP d'une valeur : chaîne entre guillemets simples, booléen
+     * ou entier ; tableau, décimal ou null par var_export().
      */
     public function literal($value) {
         if (is_bool($value)) {
@@ -85,6 +86,9 @@ class Config_file_writer {
         }
         if (is_int($value)) {
             return (string) $value;
+        }
+        if (is_array($value) || is_float($value) || $value === NULL) {
+            return var_export($value, TRUE);
         }
         return "'" . str_replace(array("\\", "'"), array("\\\\", "\\'"), (string) $value) . "'";
     }
@@ -156,6 +160,47 @@ class Config_file_writer {
             return FALSE;
         }
 
+        if (file_put_contents($file, $out, LOCK_EX) === FALSE) {
+            $this->error = "write_failed";
+            return FALSE;
+        }
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($file, TRUE);
+        }
+        return TRUE;
+    }
+
+    /**
+     * Retire toutes les affectations de la clé, avec le commentaire qui les suit
+     * sur la même ligne ; le reste du fichier ne change pas. Une clé absente
+     * n'est pas une erreur.
+     *
+     * @return bool FALSE en cas d'échec, avec le motif dans $this->error
+     */
+    public function remove($file, $key) {
+        $this->error = '';
+        if (!preg_match('/^[A-Za-z0-9_.\-]+$/', $key)) {
+            $this->error = "invalid_key";
+            return FALSE;
+        }
+        if (!is_file($file)) {
+            $this->error = "missing_file";
+            return FALSE;
+        }
+        $content = file_get_contents($file);
+        $pattern = substr($this->_pattern($key), 0, -2) . '[ \t]*(?:\/\/[^\n]*)?\n?/m';
+        $out = preg_replace($pattern, '', $content, -1, $count);
+        if ($count === 0) {
+            return TRUE;
+        }
+        if (!is_writable($file)) {
+            $this->error = "not_writable";
+            return FALSE;
+        }
+        if (!$this->_valid_php($out)) {
+            $this->error = "syntax_error";
+            return FALSE;
+        }
         if (file_put_contents($file, $out, LOCK_EX) === FALSE) {
             $this->error = "write_failed";
             return FALSE;
