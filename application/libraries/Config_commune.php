@@ -38,6 +38,13 @@
  * Les autres différences avec le modèle sont des choix communs à tous les
  * clubs de l'installation : elles ne sont pas signalées.
  *
+ * ranger() corrige : les réglages signalés passent dans le répertoire de
+ * configuration du club qui les possède, sans remplacer ce qu'il y a déjà,
+ * puis chaque fichier commun redevient son modèle suivi des choix communs ;
+ * un fichier de clé commun est mis de côté. Chaque fichier commun modifié est
+ * d'abord copié en <fichier>.avant-multiclubs (0640), sans écraser une copie
+ * précédente.
+ *
  * Les fichiers de configuration sont lus par include : la constante BASEPATH
  * doit être définie, comme sous CodeIgniter.
  */
@@ -55,6 +62,9 @@ class Config_commune {
 
     /** Fichier de clé d'un club sans modèle : sa seule présence suffit */
     const FICHIERS_CLES = array('agenda_google');
+
+    /** Suffixe des copies des fichiers communs modifiés par ranger() */
+    const SUFFIXE_COPIE = '.avant-multiclubs';
 
     /** Fichier de clé d'un club avec modèle, et sa clé */
     const CLE_HELLOASSO = array('helloasso_crypto' => 'helloasso_crypto_key');
@@ -103,6 +113,71 @@ class Config_commune {
     }
 
     /**
+     * Range dans le répertoire du club les réglages signalés et remet les
+     * fichiers communs au modèle, suivi des choix communs.
+     *
+     * @param string $commun répertoire de configuration commun
+     * @param string $club répertoire de configuration du club, créé au besoin
+     * @param bool $ecrire false : simulation, rien n'est écrit
+     * @return array par fichier : vers_club (réglages recopiés), deja_au_club
+     *         (gardés tels qu'ils sont au club), communs (choix communs
+     *         gardés), cle (fichier de clé mis de côté) ; noms seulement
+     */
+    public static function ranger($commun, $club, $ecrire) {
+        $commun = rtrim($commun, '/');
+        $club = rtrim($club, '/');
+        $rapport = array();
+        foreach (self::reglages_de_club($commun) as $fichier => $cles) {
+            if (!$cles) {
+                $rapport[$fichier] = array('cle' => true);
+                if ($ecrire) {
+                    self::mettre_de_cote("$commun/$fichier");
+                }
+                continue;
+            }
+            $nom = basename($fichier, '.php');
+            $actuel = self::charger("$commun/$fichier");
+            $modele = self::charger("$commun/$nom.example.php") ?: array();
+            $au_club = self::charger("$club/$fichier") ?: array();
+            $r = array('cle' => false, 'vers_club' => array(), 'deja_au_club' => array(), 'communs' => array());
+            foreach ($cles as $cle) {
+                $r[array_key_exists($cle, $au_club) ? 'deja_au_club' : 'vers_club'][] = $cle;
+            }
+            $choix = array();
+            foreach ($actuel as $cle => $valeur) {
+                if (!in_array($cle, $cles, true)
+                    && (!array_key_exists($cle, $modele) || $modele[$cle] !== $valeur)) {
+                    $choix[$cle] = $valeur;
+                }
+            }
+            $r['communs'] = array_keys($choix);
+            $rapport[$fichier] = $r;
+            if (!$ecrire) {
+                continue;
+            }
+            if (!is_dir($club) && !@mkdir($club, 02770, true)) {
+                throw new RuntimeException("impossible de créer $club");
+            }
+            if ($r['vers_club']) {
+                $valeurs = array();
+                foreach ($r['vers_club'] as $cle) {
+                    $valeurs[$cle] = $actuel[$cle];
+                }
+                self::ajouter_au_club("$club/$fichier", $valeurs, in_array($nom, array('club', 'program'), true));
+            }
+            self::copier_avant("$commun/$fichier");
+            $contenu = is_file("$commun/$nom.example.php")
+                ? rtrim(file_get_contents("$commun/$nom.example.php")) . "\n"
+                : "<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n";
+            if ($choix) {
+                $contenu .= "\n// Choix communs à tous les clubs de l'installation\n" . self::lignes($choix);
+            }
+            self::ecrire("$commun/$fichier", $contenu);
+        }
+        return $rapport;
+    }
+
+    /**
      * Une ligne lisible : « club.php (nom_club, sigle_club), agenda_google.php ».
      */
     public static function resume(array $trouves) {
@@ -111,6 +186,57 @@ class Config_commune {
             $parties[] = $cles ? $fichier . ' (' . implode(', ', $cles) . ')' : $fichier;
         }
         return implode(', ', $parties);
+    }
+
+    private static function lignes(array $valeurs) {
+        $php = '';
+        foreach ($valeurs as $cle => $valeur) {
+            $php .= '$config[' . var_export($cle, true) . '] = ' . var_export($valeur, true) . ";\n";
+        }
+        return $php;
+    }
+
+    /**
+     * Ajoute des réglages au fichier du club, créé au besoin : 0660 pour
+     * club.php et program.php, que la page Configuration du club modifie.
+     */
+    private static function ajouter_au_club($fichier, array $valeurs, $modifiable) {
+        $existe = is_file($fichier);
+        $php = ($existe ? "\n" : "<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n")
+            . '// Repris des fichiers communs le ' . date('Y-m-d') . "\n" . self::lignes($valeurs);
+        if (@file_put_contents($fichier, $php, FILE_APPEND | LOCK_EX) === false) {
+            throw new RuntimeException("impossible d'écrire $fichier");
+        }
+        if (!$existe) {
+            @chmod($fichier, $modifiable ? 0660 : 0640);
+        }
+    }
+
+    /** Nom libre pour la copie d'un fichier commun */
+    private static function nom_copie($fichier) {
+        $copie = $fichier . self::SUFFIXE_COPIE;
+        return file_exists($copie) ? $copie . '.' . date('YmdHis') : $copie;
+    }
+
+    /** Copie d'un fichier commun avant sa modification */
+    private static function copier_avant($fichier) {
+        $copie = self::nom_copie($fichier);
+        if (!@copy($fichier, $copie)) {
+            throw new RuntimeException("impossible de copier $fichier");
+        }
+        @chmod($copie, 0640);
+    }
+
+    private static function mettre_de_cote($fichier) {
+        if (!@rename($fichier, self::nom_copie($fichier))) {
+            throw new RuntimeException("impossible de mettre de côté $fichier");
+        }
+    }
+
+    private static function ecrire($fichier, $contenu) {
+        if (@file_put_contents($fichier, $contenu, LOCK_EX) === false) {
+            throw new RuntimeException("impossible d'écrire $fichier");
+        }
     }
 
     /**

@@ -139,8 +139,8 @@ class Ajout_club {
         }
         return array('les fichiers communs de ' . rtrim($this->config_commune, '/')
             . ' contiennent des réglages propres à un club, dont le nouveau club hériterait : '
-            . Config_commune::resume($restes) . '. Rangez-les dans clubs/<club>/config/ du club'
-            . ' qui les possède et remettez les fichiers communs aux valeurs du modèle'
+            . Config_commune::resume($restes) . '. Rangez-les dans le club qui les possède :'
+            . ' gvvctl fichiers-communs <club>, sur le serveur'
             . ' (doc/devops/hebergement_multi_clubs.md, « Réglages de club dans les fichiers communs »)');
     }
 

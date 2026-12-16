@@ -94,7 +94,7 @@ switch ($i['etat']) {
 if ($etat['config_commune']) {
     signaler('Fichiers communs', 'réglages propres à un club : '
         . Config_commune::resume($etat['config_commune'])
-        . ' ; à ranger dans clubs/<club>/config/ (doc/devops/hebergement_multi_clubs.md)');
+        . ' ; à ranger dans le club qui les possède : gvvctl fichiers-communs <club>');
 } else {
     ligne('Fichiers communs', 'aucun réglage propre à un club');
 }
