@@ -86,3 +86,8 @@ __pycache__/
 
 # Configuration locale des serveurs MCP (contient des secrets) ; modèle : .mcp.example.json
 .mcp.json
+
+# Copies de fichiers de configuration faites à la main lors d'une conversion
+# en hébergement commun (elles contiennent les secrets d'un club)
+*.avant-multiclubs
+*.avant-multiclubs.*

@@ -25,6 +25,7 @@
  * Chargeable avant CodeIgniter.
  */
 require_once __DIR__ . '/Registre_clubs.php';
+require_once __DIR__ . '/Config_commune.php';
 
 class Etat_plateforme {
 
@@ -38,9 +39,13 @@ class Etat_plateforme {
      *     (absent | invalide | ok), erreur, adresse_console, mot_de_passe_defini ;
      *   clubs : actifs, desactives, invalides (identifiants), total ;
      *   index : etat (a_jour | en_retard | erreurs | illisible), adresses, erreur ;
-     *   journal : chemin du journal de la console
+     *   journal : chemin du journal de la console ;
+     *   config_commune : en hébergement commun, réglages propres à un club
+     *     restés dans les fichiers communs (Config_commune), null sans
+     *     répertoire de configuration à contrôler
+     * @param string|null $config répertoire de configuration commun
      */
-    public static function lire($paths) {
+    public static function lire($paths, $config = null) {
         if ($paths === null) {
             return array('mode' => 'historique');
         }
@@ -60,6 +65,7 @@ class Etat_plateforme {
         $etat['clubs'] = self::clubs($racine);
         $etat['index'] = self::index($racine);
         $etat['journal'] = $racine . '/plateforme/logs/console.log';
+        $etat['config_commune'] = $config === null ? null : Config_commune::reglages_de_club($config);
         return $etat;
     }
 
@@ -78,7 +84,7 @@ class Etat_plateforme {
         }
         return $etat['plateforme']['etat'] !== 'ok' || !$etat['plateforme']['mot_de_passe_defini']
             || $etat['clubs']['invalides'] || $etat['clubs']['total'] === 0
-            || $etat['index']['etat'] !== 'a_jour';
+            || $etat['index']['etat'] !== 'a_jour' || !empty($etat['config_commune']);
     }
 
     private static function droits($chemin) {

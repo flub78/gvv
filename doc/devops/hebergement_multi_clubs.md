@@ -34,6 +34,9 @@ Commandes :
   remise <archive> supprimer               supprime une archive remise au club
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
+  fichiers-communs <id> [--dry-run] [--root=<racine>]
+                                           range dans le club ses réglages
+                                           restés dans les fichiers communs
   info                                     installation, données et état de la plateforme
   help [<commande>]                        aide détaillée d'une commande
 ```
@@ -174,13 +177,41 @@ Droits : répertoires `2770` et fichiers `0640` ou `0660`, groupe du serveur web
 
    ![Ajout du club cpta en ligne de commande](images/cli_create_tenant.png)
 
-   La commande demande l'adresse principale, les adresses secondaires, le sigle et le nom du club, l'accès à sa base, puis l'identifiant, l'email et le mot de passe du premier administrateur ; les mots de passe ne s'affichent pas. Elle refuse, sans rien écrire, un identifiant ou une adresse déjà pris, un schéma initial qui n'est pas au niveau du code, et une base inaccessible, non vide ou dont l'utilisateur voit d'autres bases. Sinon elle charge `install/gvv_init.sql`, qui ne contient aucun compte, crée le premier administrateur, écrit dans `clubs/monclub/config/` l'identité du club et ses clés de chiffrement (HelloAsso, agenda Google), puis déclare le club et régénère l'index des adresses. Si une étape échoue, tout est défait : la base redevient vide et l'ajout peut être relancé. L'ajout est inscrit dans `plateforme/logs/console.log`.
+   La commande demande l'adresse principale, les adresses secondaires, le sigle et le nom du club, l'accès à sa base, puis l'identifiant, l'email et le mot de passe du premier administrateur ; les mots de passe ne s'affichent pas. Elle refuse, sans rien écrire, un identifiant ou une adresse déjà pris, un schéma initial qui n'est pas au niveau du code, et une base inaccessible, non vide ou dont l'utilisateur voit d'autres bases. Elle refuse aussi, avant même de demander la saisie, tant que les fichiers communs contiennent des réglages propres à un club (§2 bis). Sinon elle charge `install/gvv_init.sql`, qui ne contient aucun compte, crée le premier administrateur, écrit dans `clubs/monclub/config/` l'identité du club (sigle, nom, et le nom comme titre de l'application), ses clés de chiffrement (HelloAsso, agenda Google), sa phrase de chiffrement des fichiers et ses secrets de déclenchement des tâches planifiées, tirés au hasard, puis déclare le club et régénère l'index des adresses. Si une étape échoue, tout est défait : la base redevient vide et l'ajout peut être relancé. L'ajout est inscrit dans `plateforme/logs/console.log`.
 4. **Premier administrateur** : lui transmettre son identifiant et son mot de passe.
 5. **Comptes d'envoi** : l'administrateur du club règle son compte d'envoi d'e-mails (utilisateur et mot de passe SMTP) et de SMS (clé et expéditeur Brevo) dans l'onglet Messagerie de la page Configuration. Ces identifiants ne sont jamais pris dans les fichiers communs : un club qui ne les a pas réglés n'envoie pas. Des clubs d'accord pour partager un compte y saisissent chacun les mêmes identifiants. Le reste des réglages d'envoi (serveur, port…) peut rester commun.
 
 Un club peut encore être déclaré à la main : copier `application/config/club_plateforme.example.php` en `clubs/<club>/club_plateforme.php` (droits `0640`, groupe du serveur web), le remplir, puis régénérer l'index (§3). Le schéma, les comptes et les clés sont alors à préparer soi-même.
 
 L'assistant d'installation web est désactivé dès que `paths.php` existe.
+
+## 2 bis. Réglages de club dans les fichiers communs
+
+En hébergement commun, les fichiers de `application/config/` valent pour tous les clubs. Une installation qui ne servait qu'un club y a laissé son identité et ses secrets : un club ajouté ensuite en hériterait (titre de l'application, nom et adresse, phrase de chiffrement des fichiers…). `gvvctl info` et la page Informations de la console les signalent, ligne « Fichiers communs », et l'ajout d'un club est refusé tant qu'il en reste.
+
+Sont signalés, par leur nom et jamais par leur valeur, les réglages qui diffèrent du modèle livré (`<fichier>.example.php`) parmi :
+
+* tout `club.php`, qui est l'identité du club ;
+* le titre de l'application, la phrase de chiffrement des fichiers, l'adresse mise en copie des emails et la section générale, qui désigne une section de la base d'un club (`program.php`) ;
+* les comptes d'envoi d'emails et de SMS, les identifiants Google, les secrets de déclenchement des tâches planifiées et les autres secrets de la page Configuration ;
+* les clés de chiffrement d'un club (`helloasso_crypto.php`, `agenda_google.php`).
+
+Les autres différences avec le modèle (modules activés, couleurs…) sont des choix communs à tous les clubs de l'installation et ne sont pas signalées.
+
+Pour corriger, sur le serveur, en désignant le club qui possède ces réglages :
+
+```bash
+bin/gvvctl fichiers-communs monclub --dry-run   # ce qui serait rangé, sans rien écrire
+bin/gvvctl fichiers-communs monclub
+```
+
+La commande recopie les réglages signalés dans `clubs/monclub/config/`, sans remplacer ceux que le club y a déjà. Dans chaque fichier commun, seules les affectations de ces réglages changent : elles prennent la valeur du modèle, ou disparaissent si le modèle n'en a pas ; les commentaires, les expressions et les autres réglages restent tels quels. Un fichier de clé commun est mis de côté. Seuls les noms des réglages sont affichés.
+
+Elle nomme les clubs déclarés qui n'ont pas leur propre valeur de ces réglages : ils en héritent aujourd'hui et les perdraient. Un mauvais identifiant retirerait son identité et sa phrase de chiffrement au club qui les utilise. Sans `--dry-run`, elle demande donc de ressaisir l'identifiant du club. Une installation qui ne sert qu'un club (`club` dans `paths.php`) n'accepte que celui-ci : la commande s'utilise avant la bascule comme après.
+
+Un fichier commun illisible par l'utilisateur qui lance la commande est signalé (« illisible ») et rien n'est écrit : relancer la commande sous un utilisateur qui peut le lire. Un rangement interrompu se termine en relançant la commande.
+
+Chaque fichier commun modifié est d'abord copié dans `<racine>/plateforme/copies/`, hors de la racine web, sous un nom horodaté : pour revenir en arrière, remettre ces copies en place. Vérifier ensuite que le site du club n'a pas changé et que `gvvctl info` ne signale plus rien, puis supprimer les copies, qui contiennent les secrets du club.
 
 ## 3. Index des adresses
 
@@ -258,7 +289,7 @@ Les tests PHPUnit aussi : `GVV_TENANT=<club> ./run-all-tests.sh`. Sans club, le 
 
 Les opérations serveur (`application/operations/`) concernent l'installation et non un club : elles ne sont pas signalées aux administrateurs des clubs hébergés.
 
-Pour passer une instance existante en hébergement commun, recopier de même ses clés et ses comptes d'envoi dans `clubs/<club>/config/` avant de retirer `club` de `paths.php`.
+Pour passer une instance existante en hébergement commun, ranger de même ses clés, ses comptes d'envoi et ses autres réglages propres dans `clubs/<club>/config/` (`gvvctl fichiers-communs <club>`, §2 bis) avant de retirer `club` de `paths.php`.
 
 ## 6. Retour à une instance à un seul club
 

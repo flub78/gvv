@@ -1013,7 +1013,11 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 
 ### Lot 6 — Conversion d'une instance indépendante
 
-- Script de conversion sans toucher à la base, reprise des sauvegardes hors site existantes (§11, CU8, EF34). Premier cas : Abbeville.
+- Script de conversion sans toucher à la base, reprise des sauvegardes hors site existantes (§11, CU8, EF34). Premier cas : Abbeville, converti à la main le 2026-12-16 ; ce qu'il a appris est déjà dans le code et le guide d'exploitation :
+  - les réglages propres au club restés dans les fichiers communs (identité, titre, phrase de chiffrement, comptes d'envoi, secrets) sont signalés par `gvvctl info` et la console, bloquent l'ajout d'un club, et se rangent dans le club par `gvvctl fichiers-communs <club>` (guide §2 bis) ;
+  - un club ajouté reçoit son titre, sa phrase de chiffrement et ses secrets de déclenchement des tâches planifiées ;
+  - l'index se construit avant la bascule (`gvvctl index --root=<racine>`), les commandes de la plateforme n'existant qu'après ;
+  - en ligne de commande, `uri_protocol` doit valoir `AUTO` (sinon les commandes et les tâches planifiées ne s'exécutent pas).
 
 ---
 

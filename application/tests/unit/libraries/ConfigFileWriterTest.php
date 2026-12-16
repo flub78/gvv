@@ -200,6 +200,49 @@ class ConfigFileWriterTest extends TestCase
         $this->assertSame('club@example.org', $this->writer->read_content($this->sample(), 'email_club'));
         $this->assertSame('defaut', $this->writer->read_content($this->sample(), 'absent', 'defaut'));
     }
+
+    /**
+     * Scénario: Retirer un réglage ne touche ni aux autres ni aux commentaires
+     *   Étant donné un fichier de configuration où un réglage est écrit sur plusieurs lignes et suivi d'un commentaire
+     *   Et où un autre réglage est calculé, et une ligne commentée porte le même nom
+     *   Quand le réglage est retiré
+     *   Alors il n'est plus défini dans le fichier
+     *   Et l'autre réglage, son calcul, la ligne commentée et les autres commentaires restent identiques
+     */
+    public function testRemove_OnlyTargetAssignment()
+    {
+        $path = $this->tmp_config("<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n"
+            . "// Remarque\n"
+            . "// \$config['smtp_pass'] = 'ancienne';\n"
+            . "\$config['smtp_pass']   = \n'a;b'; // clé Brevo\n"
+            . "\$config['smtp_host'] = getenv('SMTP_HOST') ?: 'localhost';\n");
+
+        $this->assertTrue($this->writer->remove($path, 'smtp_pass'));
+
+        $this->assertSame("<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n"
+            . "// Remarque\n"
+            . "// \$config['smtp_pass'] = 'ancienne';\n"
+            . "\$config['smtp_host'] = getenv('SMTP_HOST') ?: 'localhost';\n", file_get_contents($path));
+        $this->assertTrue($this->writer->remove($path, 'absent'));
+    }
+
+    /**
+     * Scénario: Un tableau s'écrit comme une valeur de configuration
+     *   Étant donné un fichier de configuration du club
+     *   Quand une liste de valeurs y est écrite
+     *   Alors le fichier la restitue à l'identique
+     */
+    public function testWrite_Array()
+    {
+        $path = $this->tmp_config($this->sample());
+        $liste = array('0' => 'Tous les membres', '1' => "Pilotes d'avion");
+
+        $this->assertTrue($this->writer->write($path, 'listes', $liste));
+
+        $config = array();
+        include $path;
+        $this->assertSame($liste, $config['listes']);
+    }
 }
 
 if (!function_exists('define_basepath_if_needed')) {
