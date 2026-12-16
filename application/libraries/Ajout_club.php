@@ -25,8 +25,8 @@
  *  1. contrôles sans rien écrire : saisie, identifiant libre, adresses
  *     libres, schéma initial au niveau du code, base fournie accessible, vide
  *     et réservée au club ;
- *  2. répertoire du club et sa configuration propre : identité, clés de
- *     données générées ;
+ *  2. répertoire du club et sa configuration propre : identité, titre,
+ *     clés de données et secrets générés ;
  *  3. schéma initial chargé, comptes de test retirés, premier administrateur ;
  *  4. déclaration du club, active, et index des adresses, en dernier.
  * Un échec à l'étape 2 ou 3 défait ce qui a été fait : la base redevient
@@ -42,6 +42,7 @@ require_once __DIR__ . '/Base_club.php';
 require_once __DIR__ . '/Schema_initial.php';
 require_once __DIR__ . '/Premier_administrateur.php';
 require_once __DIR__ . '/Secret_box.php';
+require_once __DIR__ . '/Config_commune.php';
 
 class Ajout_club {
 
@@ -53,6 +54,7 @@ class Ajout_club {
     private $schema;
     private $niveau_code;
     private $sel;
+    private $config_commune;
 
     /**
      * @param string $data_root racine de données de la plateforme
@@ -60,12 +62,15 @@ class Ajout_club {
      * @param int $niveau_code niveau de migration attendu par le code
      * @param string $sel sel des mots de passe (DX_salt) de la configuration
      *        commune : un club qui vient d'être ajouté n'en a pas de propre
+     * @param string|null $config_commune répertoire de configuration commun,
+     *        à contrôler avant l'ajout (Config_commune) ; null : pas de contrôle
      */
-    public function __construct($data_root, $schema, $niveau_code, $sel = '') {
+    public function __construct($data_root, $schema, $niveau_code, $sel = '', $config_commune = null) {
         $this->data_root = rtrim($data_root, '/');
         $this->schema = $schema;
         $this->niveau_code = (int) $niveau_code;
         $this->sel = (string) $sel;
+        $this->config_commune = $config_commune;
     }
 
     /**
@@ -115,7 +120,28 @@ class Ajout_club {
             $e[] = sprintf('le schéma initial %s est au niveau %s, le code attend le niveau %d : régénérez-le (php bin/gvv_schema_initial.php)',
                 basename($this->schema), $niveau === null ? 'inconnu' : $niveau, $this->niveau_code);
         }
-        return $e;
+        return array_merge($e, $this->erreurs_config_commune());
+    }
+
+    /**
+     * Refus qui ne dépend pas de la saisie, à annoncer avant de la demander :
+     * réglages propres à un club restés dans les fichiers communs.
+     *
+     * @return string[]
+     */
+    public function erreurs_config_commune() {
+        if ($this->config_commune === null) {
+            return array();
+        }
+        $restes = Config_commune::reglages_de_club($this->config_commune);
+        if (!$restes) {
+            return array();
+        }
+        return array('les fichiers communs de ' . rtrim($this->config_commune, '/')
+            . ' contiennent des réglages propres à un club, dont le nouveau club hériterait : '
+            . Config_commune::resume($restes) . '. Rangez-les dans clubs/<club>/config/ du club'
+            . ' qui les possède et remettez les fichiers communs aux valeurs du modèle'
+            . ' (doc/devops/hebergement_multi_clubs.md, « Réglages de club dans les fichiers communs »)');
     }
 
     /**
@@ -180,8 +206,9 @@ class Ajout_club {
     }
 
     /**
-     * Configuration propre au club : son identité et ses clés de données.
-     * Le reste vient des fichiers communs (conception §5 et §8).
+     * Configuration propre au club : son identité, son titre, ses clés de
+     * données et ses secrets, générés. Le reste vient des fichiers communs
+     * (conception §5 et §8).
      */
     private function ecrire_configuration($config, array $d) {
         $entete = "<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n";
@@ -190,6 +217,16 @@ class Ajout_club {
             . "// viennent du fichier commun application/config/club.php.\n"
             . '$config[\'sigle_club\'] = ' . var_export(trim($d['sigle']), true) . ";\n"
             . '$config[\'nom_club\'] = ' . var_export(trim($d['nom']), true) . ";\n", 0660);
+        $this->ecrire($config . 'program.php', $entete
+            . "// Titre et secrets du club, écrits à son ajout par la plateforme. Les autres\n"
+            . "// réglages viennent du fichier commun application/config/program.php.\n"
+            . '$config[\'program_title\'] = ' . var_export(trim($d['nom']), true) . ";\n"
+            . "// Phrase de chiffrement des fichiers du club : la changer rend illisibles\n"
+            . "// les fichiers déjà chiffrés.\n"
+            . '$config[\'passphrase\'] = \'' . bin2hex(random_bytes(24)) . "';\n"
+            . "// Secrets de déclenchement des tâches planifiées par une adresse web\n"
+            . '$config[\'reservation_scheduler_secret\'] = \'' . bin2hex(random_bytes(24)) . "';\n"
+            . '$config[\'alarm_scheduler_secret\'] = \'' . bin2hex(random_bytes(24)) . "';\n", 0660);
         $this->ecrire($config . 'helloasso_crypto.php', $entete
             . "// Clé de chiffrement des secrets HelloAsso du club, générée à son ajout.\n"
             . "// Ne pas la modifier ni la publier : sans elle, les secrets enregistrés sont perdus.\n"

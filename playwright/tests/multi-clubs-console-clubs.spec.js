@@ -215,6 +215,7 @@ test.describe('Gestion des clubs depuis la console', () => {
    *   Étant donné des clubs déclarés sur l'installation commune
    *   Quand l'opérateur ouvre les informations de la console
    *   Alors il voit la version du code effectivement installée, la racine des données, le nombre de clubs et l'état de l'index des adresses
+   *   Et il voit s'il reste des réglages propres à un club dans les fichiers communs à tous les clubs
    *   Quand il régénère l'index des adresses
    *   Alors la console annonce le nombre d'adresses de l'index
    *   Et les clubs restent servis à leurs adresses
@@ -226,6 +227,7 @@ test.describe('Gestion des clubs depuis la console', () => {
     await expect(page.locator('#info_donnees tr[data-info="racine"]')).toContainText(P.dataRoot);
     await expect(page.locator('#info_plateforme tr[data-info="clubs"]')).toContainText(/\d+/);
     await expect(page.locator('#info_plateforme tr[data-info="index"]')).not.toHaveClass(/table-warning/);
+    await expect(page.locator('#info_plateforme tr[data-info="config_commune"]')).toBeVisible();
 
     await page.click('#form_index button[type=submit]');
     await expect(page.locator('#message_console')).toHaveClass(/alert-success/);

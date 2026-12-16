@@ -163,4 +163,34 @@ class EtatPlateformeTest extends TestCase
         $this->assertNull($etat['plateforme']);
         $this->assertFalse(Etat_plateforme::probleme($etat));
     }
+
+    /**
+     * Scénario: Les réglages d'un club restés dans les fichiers communs sont à corriger
+     *   Étant donné une plateforme en ordre, avec un club déclaré
+     *   Et des fichiers communs qui gardent le titre d'un club
+     *   Quand l'opérateur consulte l'état de la plateforme
+     *   Alors il voit le fichier et le réglage concernés
+     *   Et ce point est à corriger
+     *   Quand le fichier commun est remis au modèle
+     *   Alors rien n'est plus à corriger
+     */
+    public function testLire_ReglagesDeClubDansLesFichiersCommuns()
+    {
+        $this->plateforme(password_hash('mot-de-passe-operateur', PASSWORD_DEFAULT));
+        $this->declarer('alpha');
+        $config = $this->racine . '/config_commune';
+        mkdir($config);
+        $modele = Gvv_storage::racine_code() . '/application/config/program.example.php';
+        copy($modele, "$config/program.example.php");
+        copy($modele, "$config/program.php");
+        file_put_contents("$config/program.php", "\n\$config['program_title'] = 'Club d\\'origine';\n", FILE_APPEND);
+
+        $etat = Etat_plateforme::lire(array('data_root' => $this->racine), $config);
+
+        $this->assertSame(array('program.php' => array('program_title')), $etat['config_commune']);
+        $this->assertTrue(Etat_plateforme::probleme($etat));
+
+        copy($modele, "$config/program.php");
+        $this->assertFalse(Etat_plateforme::probleme(Etat_plateforme::lire(array('data_root' => $this->racine), $config)));
+    }
 }

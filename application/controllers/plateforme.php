@@ -289,7 +289,13 @@ class Plateforme extends CI_Controller {
                     $message = 'plateforme_cli_club_adresses';
                     break;
                 case 'ajouter':
-                    $declaration = $this->ajout_club()->ajouter($club, $this->saisie_ajout());
+                    $ajout = $this->ajout_club();
+                    // Refus connu d'avance : rien n'est demandé à l'opérateur
+                    $prealables = $ajout->erreurs_config_commune();
+                    if ($prealables) {
+                        throw new RuntimeException(implode(' ; ', $prealables));
+                    }
+                    $declaration = $ajout->ajouter($club, $this->saisie_ajout());
                     $this->acces->journaliser('cli', 'club_ajouter', 'reussie', $club);
                     echo sprintf($this->lang->line('plateforme_cli_club_ajoute'), $club, $declaration['adresse_principale']) . "\n";
                     return;
@@ -517,8 +523,9 @@ class Plateforme extends CI_Controller {
         $this->exiger_web();
         if ($this->input->server('REQUEST_METHOD') !== 'POST') {
             $this->exiger_operateur();
+            // Refus connu d'avance, annoncé avant que l'opérateur ne remplisse
             $this->afficher($this->lang->line('plateforme_ajout_titre'), 'plateforme/bs_ajout',
-                array('saisie' => array(), 'erreurs' => array()));
+                array('saisie' => array(), 'erreurs' => $this->ajout_club()->erreurs_config_commune()));
             return;
         }
         $this->exiger_action();
@@ -787,7 +794,7 @@ class Plateforme extends CI_Controller {
         $this->config->load('migration', true);
         $this->afficher($this->lang->line('plateforme_informations_titre'), 'plateforme/bs_informations', array(
             'message' => $message,
-            'etat' => Etat_plateforme::lire(Gvv_storage::lire_paths()),
+            'etat' => Etat_plateforme::lire(Gvv_storage::lire_paths(), APPPATH . 'config'),
             'code' => array(
                 'repertoire' => Gvv_storage::racine_code(),
                 'commit' => $this->version_code(),
@@ -840,7 +847,8 @@ class Plateforme extends CI_Controller {
         return new Ajout_club(Contexte_club::actuel()->data_root(),
             Gvv_storage::racine_code() . '/install/gvv_init.sql',
             $this->config->item('migration_version', 'migration'),
-            (string) $this->config->item('DX_salt', 'dx_auth'));
+            (string) $this->config->item('DX_salt', 'dx_auth'),
+            APPPATH . 'config');
     }
 
     private function reinitialisation_club() {

@@ -166,4 +166,47 @@ class AjoutClubTest extends TestCase
         $erreurs = implode(' ; ', $this->ajout($schema)->erreurs('nouveau', $this->saisie()));
         $this->assertStringContainsString('gvv_schema_initial.php', $erreurs);
     }
+
+    /**
+     * Scénario: Un club n'est pas ajouté tant que les fichiers communs gardent les réglages d'un autre club
+     *   Étant donné une installation dont les fichiers communs contiennent encore le nom et le compte d'envoi d'emails d'un club
+     *   Quand l'opérateur s'apprête à ajouter un nouveau club
+     *   Alors l'ajout est refusé avant toute saisie, en citant les fichiers et les réglages à ranger
+     *   Et rien n'est écrit sur la plateforme
+     *   Quand ces réglages sont rangés et les fichiers communs remis au modèle
+     *   Alors l'ajout n'est plus refusé pour cette raison
+     */
+    public function testClubSettingsLeftInSharedFilesBlockTheAddition()
+    {
+        $config = $this->racine . '/config_commune';
+        mkdir($config);
+        $source = Gvv_storage::racine_code() . '/application/config/';
+        foreach (array('club', 'email') as $nom) {
+            copy("$source$nom.example.php", "$config/$nom.example.php");
+            copy("$source$nom.example.php", "$config/$nom.php");
+        }
+        $commun = "$config/club.php";
+        file_put_contents($commun, "\n\$config['nom_club'] = 'Aéroclub d\\'origine';\n", FILE_APPEND);
+        file_put_contents("$config/email.php", "\n\$config['smtp_pass'] = 'secret-origine';\n", FILE_APPEND);
+        $ajout = new Ajout_club($this->racine, Gvv_storage::racine_code() . '/install/gvv_init.sql',
+            $this->niveau_code(), '', $config);
+        $avant = $this->fichiers();
+
+        $prealables = implode(' ; ', $ajout->erreurs_config_commune());
+        $this->assertStringContainsString('club.php (nom_club)', $prealables);
+        $this->assertStringContainsString('email.php (smtp_pass)', $prealables);
+        $this->assertStringNotContainsString('secret-origine', $prealables);
+        try {
+            $ajout->ajouter('nouveau', $this->saisie());
+            $this->fail('des réglages de club dans les fichiers communs auraient dû être refusés');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('club.php (nom_club)', $e->getMessage());
+        }
+        $this->assertSame($avant, $this->fichiers());
+
+        copy("$config/club.example.php", $commun);
+        copy("$config/email.example.php", "$config/email.php");
+        $this->assertSame(array(), $ajout->erreurs_config_commune());
+        $this->assertSame(array(), $ajout->erreurs('nouveau', $this->saisie()));
+    }
 }
