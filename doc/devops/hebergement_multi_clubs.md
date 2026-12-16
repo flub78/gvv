@@ -34,6 +34,9 @@ Commandes :
   remise <archive> supprimer               supprime une archive remise au club
   mot-de-passe                             définit le mot de passe de la console
   index [--dry-run] [--root=<racine>]      régénère l'index des adresses
+  fichiers-communs <id> [--dry-run] [--root=<racine>]
+                                           range dans le club ses réglages
+                                           restés dans les fichiers communs
   info                                     installation, données et état de la plateforme
   help [<commande>]                        aide détaillée d'une commande
 ```
@@ -195,7 +198,16 @@ Sont signalés, par leur nom et jamais par leur valeur, les réglages qui diffè
 
 Les autres différences avec le modèle (modules activés, couleurs…) sont des choix communs à tous les clubs de l'installation et ne sont pas signalées.
 
-Pour corriger : recopier chaque réglage signalé dans `clubs/<club>/config/<fichier>.php` du club qui le possède (droits `0640`, ou `0660` pour `club.php` et `program.php`, que la page Configuration du club modifie), puis remettre le fichier commun aux valeurs du modèle, ou supprimer le fichier de clé commun. Vérifier ensuite que le club concerné n'a pas changé et que `gvvctl info` ne signale plus rien.
+Pour corriger, sur le serveur, en désignant le club qui possède ces réglages :
+
+```bash
+bin/gvvctl fichiers-communs monclub --dry-run   # ce qui serait rangé, sans rien écrire
+bin/gvvctl fichiers-communs monclub
+```
+
+La commande recopie les réglages signalés dans `clubs/monclub/config/`, sans remplacer ceux que le club y a déjà. Chaque fichier commun redevient son modèle, suivi des choix communs à tous les clubs, qui sont gardés ; un fichier de clé commun est mis de côté. Seuls les noms des réglages sont affichés. Elle fonctionne avant la bascule d'une instance en hébergement commun comme après.
+
+Chaque fichier commun modifié est d'abord copié en `<fichier>.avant-multiclubs` (droits `0640`, ignoré par git) : pour revenir en arrière, remettre ces copies en place. Vérifier ensuite que le site du club n'a pas changé et que `gvvctl info` ne signale plus rien, puis supprimer les copies, qui contiennent les secrets du club.
 
 ## 3. Index des adresses
 
@@ -273,7 +285,7 @@ Les tests PHPUnit aussi : `GVV_TENANT=<club> ./run-all-tests.sh`. Sans club, le 
 
 Les opérations serveur (`application/operations/`) concernent l'installation et non un club : elles ne sont pas signalées aux administrateurs des clubs hébergés.
 
-Pour passer une instance existante en hébergement commun, recopier de même ses clés, ses comptes d'envoi et ses autres réglages propres (§2 bis) dans `clubs/<club>/config/` avant de retirer `club` de `paths.php`.
+Pour passer une instance existante en hébergement commun, ranger de même ses clés, ses comptes d'envoi et ses autres réglages propres dans `clubs/<club>/config/` (`gvvctl fichiers-communs <club>`, §2 bis) avant de retirer `club` de `paths.php`.
 
 ## 6. Retour à une instance à un seul club
 

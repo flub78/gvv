@@ -31,10 +31,38 @@ class ConfigCommuneTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->config . '/*') as $fichier) {
-            unlink($fichier);
+        $this->supprimer($this->config);
+    }
+
+    private function supprimer($chemin)
+    {
+        if (is_file($chemin) || is_link($chemin)) {
+            unlink($chemin);
+        } elseif (is_dir($chemin)) {
+            foreach (scandir($chemin) as $entree) {
+                if ($entree !== '.' && $entree !== '..') {
+                    $this->supprimer("$chemin/$entree");
+                }
+            }
+            rmdir($chemin);
         }
-        rmdir($this->config);
+    }
+
+    private function lire($fichier)
+    {
+        $config = array();
+        include $fichier;
+        return $config;
+    }
+
+    /** Fichiers et contenus d'un répertoire, pour vérifier qu'il n'a pas changé */
+    private function etat_repertoire($repertoire)
+    {
+        $etat = array();
+        foreach (glob("$repertoire/*") ?: array() as $f) {
+            $etat[basename($f)] = is_file($f) ? md5_file($f) : 'repertoire';
+        }
+        return $etat;
     }
 
     /** Ajoute des valeurs à la fin d'un fichier commun */
@@ -119,5 +147,78 @@ class ConfigCommuneTest extends TestCase
         $this->personnaliser('club', array('adresse_club' => ''));
 
         $this->assertSame(array(), Config_commune::reglages_de_club($this->config));
+    }
+
+    /**
+     * Scénario: L'opérateur range dans un club les réglages restés dans les fichiers communs
+     *   Étant donné des fichiers communs qui gardent le nom, le titre, le compte d'envoi d'emails et la clé d'agenda d'un club
+     *   Et un choix commun à tous les clubs, la gestion des formations activée
+     *   Et un club qui a déjà son propre compte d'envoi d'emails
+     *   Quand l'opérateur range ces réglages dans ce club
+     *   Alors le club reçoit son nom et son titre
+     *   Mais il garde son propre compte d'envoi d'emails
+     *   Et les fichiers communs ne contiennent plus que les valeurs du modèle et le choix commun
+     *   Et la clé d'agenda n'est plus dans les fichiers communs
+     *   Et une copie des fichiers communs d'origine est gardée, lisible du seul serveur
+     *   Et plus rien n'est signalé
+     *   Et aucune valeur n'apparaît dans le compte rendu
+     */
+    public function testRangerMovesClubSettingsAndKeepsSharedChoices()
+    {
+        $this->personnaliser('club', array('nom_club' => 'Aéroclub du test'));
+        $this->personnaliser('program', array('program_title' => 'Aéroclub du test', 'gestion_formations' => true));
+        $this->personnaliser('email', array('smtp_user' => 'compte-commun', 'smtp_pass' => 'valeur-secrete-commune'));
+        file_put_contents($this->config . '/agenda_google.php', "<?php\n\$config['agenda_google_cle'] = 'x';\n");
+        $club = $this->config . '/club_test/config';
+        mkdir($club, 0700, true);
+        file_put_contents("$club/email.php", "<?php\n\$config['smtp_user'] = 'compte-du-club';\n"
+            . "\$config['smtp_pass'] = 'secret-du-club';\n");
+
+        $rapport = Config_commune::ranger($this->config, $club, true);
+
+        $this->assertSame(array('nom_club'), $rapport['club.php']['vers_club']);
+        $this->assertSame(array('smtp_pass', 'smtp_user'), $rapport['email.php']['deja_au_club']);
+        $this->assertSame(array('gestion_formations'), $rapport['program.php']['communs']);
+        $this->assertTrue($rapport['agenda_google.php']['cle']);
+        $this->assertStringNotContainsString('valeur-secrete', json_encode($rapport));
+
+        $this->assertSame('Aéroclub du test', $this->lire("$club/club.php")['nom_club']);
+        $this->assertSame('Aéroclub du test', $this->lire("$club/program.php")['program_title']);
+        $this->assertSame('compte-du-club', $this->lire("$club/email.php")['smtp_user']);
+
+        $modele = $this->lire($this->config . '/program.example.php');
+        $programme = $this->lire($this->config . '/program.php');
+        $this->assertSame($modele['program_title'], $programme['program_title']);
+        $this->assertTrue($programme['gestion_formations']);
+        $this->assertSame($this->lire($this->config . '/email.example.php'), $this->lire($this->config . '/email.php'));
+        $this->assertFileNotExists($this->config . '/agenda_google.php');
+
+        $copie = $this->config . '/club.php' . Config_commune::SUFFIXE_COPIE;
+        $this->assertSame('Aéroclub du test', $this->lire($copie)['nom_club']);
+        $this->assertSame(0640, fileperms($copie) & 0777);
+        $this->assertFileExists($this->config . '/agenda_google.php' . Config_commune::SUFFIXE_COPIE);
+
+        $this->assertSame(array(), Config_commune::reglages_de_club($this->config));
+        $this->assertSame(array(), Config_commune::ranger($this->config, $club, true));
+    }
+
+    /**
+     * Scénario: Une simulation du rangement ne change rien
+     *   Étant donné des fichiers communs qui gardent le titre d'un club
+     *   Quand l'opérateur simule le rangement de ces réglages dans un club
+     *   Alors il voit le réglage qui serait rangé
+     *   Et ni les fichiers communs ni le club ne changent
+     */
+    public function testRangerDryRunWritesNothing()
+    {
+        $this->personnaliser('program', array('program_title' => 'Aéroclub du test'));
+        $club = $this->config . '/club_test/config';
+        $avant = $this->etat_repertoire($this->config);
+
+        $rapport = Config_commune::ranger($this->config, $club, false);
+
+        $this->assertSame(array('program_title'), $rapport['program.php']['vers_club']);
+        $this->assertSame($avant, $this->etat_repertoire($this->config));
+        $this->assertDirectoryNotExists($club);
     }
 }

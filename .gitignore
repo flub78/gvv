@@ -86,3 +86,8 @@ __pycache__/
 
 # Configuration locale des serveurs MCP (contient des secrets) ; modèle : .mcp.example.json
 .mcp.json
+
+# Copies des fichiers de configuration communs avant gvvctl fichiers-communs
+# (elles contiennent les secrets d'un club)
+*.avant-multiclubs
+*.avant-multiclubs.*
