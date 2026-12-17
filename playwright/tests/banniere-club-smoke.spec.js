@@ -3,7 +3,8 @@
  *
  * Bannière propre au club : images, place de chacune, style du titre.
  *
- * program.php, l'historique et les vignettes créées sont remis en l'état.
+ * program.php est remis en l'état ; les vignettes et l'historique créés par ces
+ * tests sont supprimés. Projet Playwright « configuration » : un seul worker.
  *
  * Usage :
  *   cd playwright
@@ -12,7 +13,6 @@
 
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
-const path = require('path');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { snapshotConfigFile, clubPath } = require('./helpers/gvvPaths');
@@ -58,11 +58,9 @@ test.describe('Bannière du club', () => {
   test.describe.configure({ mode: 'serial' });
   let restoreProgramFile = null;
   let historyMaxId = 0;
-  let filesBefore = [];
 
   test.beforeAll(async () => {
     restoreProgramFile = snapshotConfigFile('program');
-    filesBefore = files();
     const db = await mysql.createConnection(DB_CONFIG);
     try {
       const [[h]] = await db.execute('SELECT COALESCE(MAX(id), 0) AS max_id FROM parametres_history');
@@ -76,12 +74,20 @@ test.describe('Bannière du club', () => {
     if (restoreProgramFile !== null) {
       restoreProgramFile();
     }
-    for (const f of files().filter(f => !filesBefore.includes(f))) {
-      fs.unlinkSync(path.join(DIR, f));
-    }
+    // Seulement ce que ces tests ont créé : quelqu'un peut utiliser le site
+    // en même temps.
     const db = await mysql.createConnection(DB_CONFIG);
     try {
-      await db.execute('DELETE FROM parametres_history WHERE id > ?', [historyMaxId]);
+      const own = 'id > ? AND created_by = ? AND onglet = ?';
+      const args = [historyMaxId, ADMIN_USER.username, 'apparence'];
+      const [rows] = await db.execute(
+        `SELECT nouvelle_valeur FROM parametres_history WHERE ${own} AND cle LIKE 'banner_image_%'`, args);
+      for (const row of rows) {
+        if (String(row.nouvelle_valeur).startsWith('configuration/banniere/')) {
+          fs.rmSync(clubPath('uploads', row.nouvelle_valeur), { force: true });
+        }
+      }
+      await db.execute(`DELETE FROM parametres_history WHERE ${own}`, args);
     } finally {
       await db.end();
     }
@@ -136,6 +142,7 @@ test.describe('Bannière du club', () => {
    *   Quand l'administrateur retire cette image
    *   Alors elle ne figure plus dans la bannière
    *   Et elle ne peut plus être consultée
+   *   Et l'historique indique qu'il n'y a plus d'image
    *   Et la hauteur de la bannière n'a pas changé
    */
   test('club admin removes a banner image', async ({ page }) => {
@@ -152,6 +159,9 @@ test.describe('Bannière du club', () => {
     await expect(page.locator('#clear-banner_image_1')).toHaveCount(0);
     expect((await page.request.get('/banniere/image/1')).status()).toBe(404);
     await expectHeight(page);
+
+    await page.goto('/parametres/historique/apparence');
+    await expect(page.locator('tr', { hasText: 'Image 1' }).first()).toContainText('aucune image');
   });
 
   /**
@@ -172,5 +182,29 @@ test.describe('Bannière du club', () => {
     await expect(page.locator('[data-param="banner_image_2"] .invalid-feedback')).not.toBeEmpty();
     expect(files()).toEqual(before);
     await expect(page.locator('.banniere-vignettes img[src*="image/2?"]')).toHaveCount(1);
+  });
+
+  /**
+   * Scénario: Des images trop lourdes pour le serveur ne sont pas envoyées
+   *   Étant donné un serveur qui n'accepte que de petits envois
+   *   Quand l'administrateur du club choisit une image plus lourde et enregistre
+   *   Alors un message donne la taille des images et la limite du serveur
+   *   Et les autres saisies de la page sont conservées
+   */
+  test('images above the server limit are explained, entries kept', async ({ page }) => {
+    await login(page);
+    await openTab(page);
+    await page.evaluate(() => { document.getElementById('parametres-form').dataset.postMax = 1048576; });
+    await page.fill('#f-banner_color', 'darkred');
+    await page.setInputFiles('#f-banner_image_3',
+      { name: 'lourde.png', mimeType: 'image/png', buffer: Buffer.alloc(2 * 1048576) });
+    await page.click('#parametres-save');
+    await expect(page.locator('#parametres-too-big')).toContainText('2.0 Mo');
+    await expect(page.locator('#parametres-too-big')).toContainText('1.0 Mo');
+    await expect(page.locator('#f-banner_color')).toHaveValue('darkred');
+
+    await page.setInputFiles('#f-banner_image_3', []);
+    await page.click('#parametres-save');
+    await expect(page.locator('#parametres-saved')).toBeVisible();
   });
 });

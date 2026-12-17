@@ -98,6 +98,39 @@ class BanniereClubTest extends TestCase
     }
 
     /**
+     * Scénario: Un logo blanc à fond transparent reste visible
+     *   Étant donné un logo blanc à fond transparent
+     *   Quand il est choisi pour la bannière
+     *   Alors il est blanc sur un fond sombre
+     */
+    public function testWhiteLogoIsShownOnDarkBackground()
+    {
+        $source = $this->dir . '/blanc.png';
+        imagepng($this->image(400, 400, 127 << 24, array(array(100, 150, 200, 100, 0xFFFFFF))), $source);
+
+        $vignette = $this->vignette($source);
+        $this->assertCouleur(0xFFFFFF, $vignette, 80, 80, 'logo');
+        $this->assertCouleur(0x343A40, $vignette, 80, 10, 'fond');
+    }
+
+    /**
+     * Scénario: La taille des photos acceptées suit la mémoire du serveur
+     *   Étant donné un serveur dont la mémoire est limitée
+     *   Quand on choisit une photo qu'il ne pourrait pas traiter
+     *   Alors elle fait partie des images refusées
+     *   Mais une photo de téléphone courante est acceptée si la mémoire suffit
+     */
+    public function testAcceptedSizeFollowsServerMemory()
+    {
+        $mo = 1024 * 1024;
+        $photo = 4000 * 3000;
+        $this->assertLessThan($photo, Banniere_club::points_max(64 * $mo, 10 * $mo));
+        $this->assertGreaterThan($photo, Banniere_club::points_max(128 * $mo, 10 * $mo));
+        $this->assertSame(0, Banniere_club::points_max(16 * $mo, 10 * $mo));
+        $this->assertSame(Banniere_club::PIXELS_MAX, Banniere_club::points_max(-1, 10 * $mo));
+    }
+
+    /**
      * Scénario: Une photo de téléphone est affichée à l'endroit
      *   Étant donné une photo prise avec un téléphone tenu droit, enregistrée couchée
      *   Quand elle est choisie pour la bannière

@@ -37,8 +37,17 @@ class Banniere_club {
     /** Côté d'une vignette, en pixels (affichée en 68 px, écrans 2x) */
     const COTE_VIGNETTE = 160;
 
-    /** Au-delà, le décodage demanderait trop de mémoire */
+    /** Jamais plus, même si la mémoire du serveur le permet */
     const PIXELS_MAX = 50000000;
+
+    /** Octets par point pendant le décodage (4 pour l'image, plus une marge) */
+    const OCTETS_PAR_POINT = 5;
+
+    /** Mémoire laissée au reste de la requête, en octets */
+    const MEMOIRE_RESERVEE = 16777216;
+
+    /** Luminosité moyenne (0 à 255) à partir de laquelle un logo est clair */
+    const LOGO_CLAIR = 215;
 
     /** Nombre de caractères au-delà duquel le titre est écrit plus petit */
     const TITRE_LONG = 32;
@@ -116,7 +125,8 @@ class Banniere_club {
      * Fabrique une vignette carrée, destinée à être affichée dans un rond.
      *
      * Une photo est recadrée au centre. Une image à fond transparent (logo)
-     * est montrée en entier sur fond blanc, aussi grande que le rond le permet.
+     * est montrée en entier, aussi grande que le rond le permet, sur fond blanc
+     * ou sur fond sombre si elle est claire.
      *
      * @param string $source      image PNG, JPEG ou GIF
      * @param string $destination fichier JPEG à écrire
@@ -124,29 +134,36 @@ class Banniere_club {
      */
     public static function vignette($source, $destination) {
         $info = @getimagesize($source);
-        if (!$info || $info[0] < 1 || $info[1] < 1
-            || $info[0] * $info[1] > self::PIXELS_MAX) {
+        if (!$info || $info[0] < 1 || $info[1] < 1) {
             return FALSE;
         }
         $limite = self::augmenter_memoire();
         try {
+            // Le serveur peut refuser d'augmenter la mémoire : on compte sur
+            // la limite réellement en vigueur.
+            $points_max = self::points_max(
+                ini_parse_quantity(ini_get('memory_limit')), memory_get_usage());
+            if ($info[0] * $info[1] > $points_max) {
+                return FALSE;
+            }
             $image = self::ouvrir($source, $info[2]);
             if (!$image) {
                 return FALSE;
             }
-            $rayon = self::rayon_logo($image);
+            $logo = self::logo($image);
             $cote = self::COTE_VIGNETTE;
             $vignette = imagecreatetruecolor($cote, $cote);
-            imagefill($vignette, 0, 0, imagecolorallocate($vignette, 255, 255, 255));
+            imagefill($vignette, 0, 0,
+                $logo !== NULL && $logo['clair'] ? 0x343A40 : 0xFFFFFF);
             list($l, $h) = array(imagesx($image), imagesy($image));
-            if ($rayon === NULL) {
+            if ($logo === NULL) {
                 $carre = min($l, $h);
                 imagecopyresampled($vignette, $image, 0, 0,
                     intdiv($l - $carre, 2), intdiv($h - $carre, 2),
                     $cote, $cote, $carre, $carre);
             } else {
                 // Le point visible le plus éloigné du centre touche presque le bord
-                $echelle = 0.94 * ($cote / 2) / $rayon;
+                $echelle = 0.94 * ($cote / 2) / $logo['rayon'];
                 $nl = max(1, (int) round($l * $echelle));
                 $nh = max(1, (int) round($h * $echelle));
                 imagecopyresampled($vignette, $image,
@@ -179,10 +196,13 @@ class Banniere_club {
     }
 
     /**
-     * Distance du centre au point visible le plus éloigné, en pixels de
-     * l'image, ou NULL si l'image n'a pas de fond transparent.
+     * Mesures d'un logo à fond transparent.
+     *
+     * @return array|null rayon (distance du centre au point visible le plus
+     *         éloigné, en pixels de l'image) et clair (il serait invisible sur
+     *         fond blanc), ou NULL si l'image n'a pas de fond transparent
      */
-    private static function rayon_logo($image) {
+    private static function logo($image) {
         list($l, $h) = array(imagesx($image), imagesy($image));
         // Mesure sur une copie réduite : quelques dizaines de milliers de points
         $reduction = min(1, self::COTE_VIGNETTE / max($l, $h));
@@ -194,12 +214,16 @@ class Banniere_club {
 
         $transparents = 0;
         $rayon2 = 0;
+        $luminosite = 0;
         for ($y = 0; $y < $ph; $y++) {
             for ($x = 0; $x < $pl; $x++) {
-                if (((imagecolorat($petite, $x, $y) >> 24) & 0x7F) > 100) {
+                $c = imagecolorat($petite, $x, $y);
+                if ((($c >> 24) & 0x7F) > 100) {
                     $transparents++;
                     continue;
                 }
+                $luminosite += 0.299 * (($c >> 16) & 0xFF)
+                    + 0.587 * (($c >> 8) & 0xFF) + 0.114 * ($c & 0xFF);
                 $dx = abs($x + 0.5 - $pl / 2) + 0.5;
                 $dy = abs($y + 0.5 - $ph / 2) + 0.5;
                 $rayon2 = max($rayon2, $dx * $dx + $dy * $dy);
@@ -208,7 +232,10 @@ class Banniere_club {
         if ($transparents < 0.01 * $pl * $ph || $rayon2 == 0) {
             return NULL;
         }
-        return sqrt($rayon2) / $reduction;
+        return array(
+            'rayon' => sqrt($rayon2) / $reduction,
+            'clair' => $luminosite / ($pl * $ph - $transparents) > self::LOGO_CLAIR,
+        );
     }
 
     /** Photo de téléphone : l'orientation est notée à part, dans le fichier. */
@@ -224,6 +251,21 @@ class Banniere_club {
         $angles = array(3 => 180, 5 => 90, 6 => -90, 7 => -90, 8 => 90);
         return isset($angles[$orientation])
             ? imagerotate($vignette, $angles[$orientation], 0) : $vignette;
+    }
+
+    /**
+     * Nombre de points d'une image que la mémoire permet de décoder.
+     *
+     * @param int $limite  mémoire autorisée en octets, 0 ou moins : illimitée
+     * @param int $utilise mémoire déjà utilisée, en octets
+     * @return int
+     */
+    public static function points_max($limite, $utilise) {
+        if ($limite <= 0) {
+            return self::PIXELS_MAX;
+        }
+        $libre = $limite - $utilise - self::MEMOIRE_RESERVEE;
+        return max(0, min(self::PIXELS_MAX, intdiv($libre, self::OCTETS_PAR_POINT)));
     }
 
     /**

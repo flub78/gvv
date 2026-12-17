@@ -12,6 +12,7 @@
  * @var array  $errors    champ(.langue) => name, message
  * @var array  $posted    saisies à réafficher après une erreur
  * @var array  $warnings  modules actifs auxquels il manque des paramètres : module, tab, label
+ * @var int    $post_max  taille maximale d'un envoi, en octets (0 : illimitée)
  * @var array  $test_email   résultat du dernier e-mail de test (onglet Messagerie)
  */
 /* Statut d'onglet : seul ce qui demande une action est signalé, par un point de couleur. */
@@ -150,7 +151,7 @@ $shown = function ($p, $lang) use ($posted) {
 </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('parametres/save/' . $tab) ?>" id="parametres-form" enctype="multipart/form-data" novalidate>
+<form method="post" action="<?= site_url('parametres/save/' . $tab) ?>" id="parametres-form" enctype="multipart/form-data" data-post-max="<?= (int) $post_max ?>" novalidate>
 <input type="hidden" name="parametres_token" value="<?= htmlspecialchars($token) ?>">
 
 <div class="row">
@@ -341,6 +342,7 @@ $shown = function ($p, $lang) use ($posted) {
 <?php endif; ?>
 
 <?php if ($writable): ?>
+<div class="alert alert-danger d-none" role="alert" id="parametres-too-big"></div>
 <button type="submit" class="btn btn-primary" id="parametres-save">
     <i class="fas fa-save me-1"></i><?= $this->lang->line('parametres_save') ?>
 </button>
@@ -378,7 +380,25 @@ $shown = function ($p, $lang) use ($posted) {
     if (form) {
         form.addEventListener('input', function () { dirty = true; });
         form.addEventListener('change', function () { dirty = true; });
-        form.addEventListener('submit', function () { dirty = false; });
+        form.addEventListener('submit', function (e) {
+            // Au-delà de sa limite, PHP ignore tout l'envoi, jeton compris : le
+            // serveur ne pourrait ni l'enregistrer ni en dire la raison.
+            var max = Number(form.dataset.postMax), total = 0;
+            form.querySelectorAll('input[type="file"]').forEach(function (input) {
+                Array.prototype.forEach.call(input.files, function (f) { total += f.size; });
+            });
+            var tooBig = max > 0 && total > 0 && total + 65536 > max;
+            var box = document.getElementById('parametres-too-big');
+            box.classList.toggle('d-none', !tooBig);
+            if (tooBig) {
+                e.preventDefault();
+                var mo = function (n) { return (n / 1048576).toFixed(1); };
+                box.textContent = <?= json_encode($this->lang->line('parametres_upload_too_big')) ?>
+                    .replace('%1', mo(total)).replace('%2', mo(max));
+                return;
+            }
+            dirty = false;
+        });
     }
     // Changer d'onglet avec des saisies non enregistrées demande confirmation.
     document.querySelectorAll('#parametres-tabs a.nav-link, #parametres-history-link').forEach(function (link) {

@@ -321,6 +321,9 @@ class Parametres extends MY_Controller {
         if ($def && $def['type'] === 'bool') {
             return $this->lang->line($value === '1' ? 'parametres_yes' : 'parametres_no');
         }
+        if ($def && $def['type'] === 'image' && $value === '') {
+            return '<em>' . $this->lang->line('parametres_history_no_image') . '</em>';
+        }
         if ($def && !empty($def['options_lang'])) {
             $options = $this->parametres_store->options($h['cle']);
             $value = isset($options[$value]) ? $options[$value] : $value;
@@ -537,6 +540,7 @@ class Parametres extends MY_Controller {
             'posted'     => isset($result['posted']) ? $result['posted'] : NULL,
             'languages'  => Parametres_store::LANGUAGES,
             'token'      => $this->_token(),
+            'post_max'   => ini_parse_quantity(ini_get('post_max_size')),
         );
 
         // Modules actifs auxquels il manque des paramètres (EX-ENR-06).

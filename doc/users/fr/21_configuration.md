@@ -85,7 +85,8 @@ Titre de l'application (affiché dans l'onglet du navigateur) et bannière du cl
 - **Reflet sur le titre** : un reflet traverse le nom du club au passage de la souris.
 - **Images** : de 0 à 4, affichées dans des ronds à gauche ou à droite du nom, dans l'ordre de leur numéro.
   - Formats PNG, JPEG ou GIF, 8 Mo au plus. GVV réduit l'image.
-  - Une photo est recadrée sur son centre. Un logo à fond transparent est montré en entier, sur fond blanc.
+  - Une photo est recadrée sur son centre. Un logo à fond transparent est montré en entier, sur fond blanc, ou sur fond sombre s'il est clair.
+  - Le serveur limite la taille totale d'un envoi. Si les images choisies la dépassent, un message l'indique avant l'envoi : enregistrez-les une par une.
   - Pour enlever une image, cochez **Retirer l'image** puis enregistrez. On peut y revenir depuis l'historique.
 
 La hauteur de la bannière ne change jamais ; un nom de club très long tient sur deux lignes, puis il est coupé. La bannière n'est pas affichée sur téléphone.
