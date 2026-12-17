@@ -88,6 +88,7 @@ Une image se retire par une case à cocher ; son fichier reste aussi sur le serv
 
 - **Stockage dans `uploads/` et non dans `public/`.** La sauvegarde des médias ne couvre que `uploads/`. En contrepartie, l'adresse publique désigne une image par son numéro, jamais par un chemin : seules les images choisies dans la configuration sont accessibles.
 - **Réduction au dépôt.** L'original n'est pas conservé : la vignette suffit à l'affichage, et chaque page la charge.
+- **Limites du serveur.** La taille totale est contrôlée dans la page, car PHP ignore un envoi trop gros, jeton compris. Le nombre de points accepté dépend de la mémoire réellement obtenue.
 - **Contrôleur sans contexte utilisateur.** Il n'étend pas `MY_Controller`, qui remplacerait l'image par un renvoi vers un document à accepter.
 - **Prototype** : `doc/prototypes/prototype_banniere.html`.
 

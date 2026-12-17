@@ -68,7 +68,9 @@ test.describe('Configuration : lot 3', () => {
           `INSERT INTO configuration (${cols.map(c => '`' + c + '`').join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
           cols.map(c => row[c]));
       }
-      await db.execute('DELETE FROM parametres_history WHERE id > ?', [historyMaxId]);
+      await db.execute(
+        "DELETE FROM parametres_history WHERE id > ? AND created_by IN ('testadmin', 'testca')",
+        [historyMaxId]);
     } finally {
       await db.end();
     }

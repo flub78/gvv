@@ -61,7 +61,9 @@ test.describe('Configuration : Club, Modules, Messagerie', () => {
     }
     const db = await mysql.createConnection(DB_CONFIG);
     try {
-      await db.execute('DELETE FROM parametres_history WHERE id > ?', [historyMaxId]);
+      await db.execute(
+        "DELETE FROM parametres_history WHERE id > ? AND created_by IN ('testadmin', 'testca')",
+        [historyMaxId]);
     } finally {
       await db.end();
     }
