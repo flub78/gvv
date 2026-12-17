@@ -337,11 +337,15 @@ class Authorization extends MY_Controller {
             show_404();
         }
 
-        $current_section_id = (int)$this->session->userdata('section');
+        // Un rôle global est attribué sans section : la section active ne
+        // filtre ni la liste ni les ajouts.
+        $is_global = $role['scope'] === 'global';
+        $current_section_id = $is_global ? 0 : (int)$this->session->userdata('section');
 
         $data = array();
         $data['controller'] = $this->controller;
         $data['title'] = $this->lang->line('authorization_role_members');
+        $data['is_global'] = $is_global;
         $data['role'] = $role;
         $data['current_section_id'] = $current_section_id ?: NULL;
         $data['members'] = $this->authorization_model->get_users_with_role($role_id, $current_section_id ?: NULL);

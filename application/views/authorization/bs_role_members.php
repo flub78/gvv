@@ -42,7 +42,9 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
 <div id="body" class="body container-fluid">
     <h3>
         <?= $this->lang->line('authorization_role_members') ?> : <em><?= htmlspecialchars($role_label) ?></em>
-        <?php if ($has_section): ?>
+        <?php if ($is_global): ?>
+            <small class="text-muted fs-6">— <?= $this->lang->line('authorization_scope_global') ?></small>
+        <?php elseif ($has_section): ?>
             <small class="text-muted fs-6">— <?= htmlspecialchars($section_name) ?></small>
         <?php endif; ?>
     </h3>
@@ -60,7 +62,7 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
                     <tr>
                         <th><?= $this->lang->line('authorization_username') ?></th>
                         <th><?= $this->lang->line('authorization_name') ?></th>
-                        <?php if (!$has_section): ?><th><?= $this->lang->line('authorization_section') ?></th><?php endif; ?>
+                        <?php if (!$has_section && !$is_global): ?><th><?= $this->lang->line('authorization_section') ?></th><?php endif; ?>
                         <th></th>
                     </tr>
                 </thead>
@@ -69,7 +71,7 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
                         <tr data-user-id="<?= (int)$member['user_id'] ?>" data-section-id="<?= (int)$member['section_id'] ?>">
                             <td><?= htmlspecialchars($member['username']) ?></td>
                             <td><?= htmlspecialchars(trim(($member['prenom'] ?? '') . ' ' . ($member['nom'] ?? ''))) ?></td>
-                            <?php if (!$has_section): ?><td><?= htmlspecialchars($section_map[$member['section_id']] ?? '') ?></td><?php endif; ?>
+                            <?php if (!$has_section && !$is_global): ?><td><?= htmlspecialchars($section_map[$member['section_id']] ?? '') ?></td><?php endif; ?>
                             <td>
                                 <button type="button" class="btn btn-sm btn-danger btn-remove-member"
                                         data-user-id="<?= (int)$member['user_id'] ?>"
@@ -84,8 +86,8 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
         </div>
     </div>
 
-    <!-- Add member form — only available when a section is active -->
-    <?php if ($has_section): ?>
+    <!-- Add member form — a section role needs an active section -->
+    <?php if ($has_section || $is_global): ?>
     <div class="card mt-3">
         <div class="card-header">
             <h5 class="mb-0"><?= $this->lang->line('authorization_add_member') ?></h5>
@@ -182,8 +184,8 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
         });
     });
 
-    <?php if ($has_section): ?>
-    // Add member — uses active section
+    <?php if ($has_section || $is_global): ?>
+    // Add member — uses active section (none for a global role)
     document.getElementById('btnAddMember').addEventListener('click', function () {
         var userId = $('#selectUser').val();
         if (!userId) {
