@@ -161,6 +161,39 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * @feature Authentification et autorisations
+     * Scénario: Le club garde toujours un administrateur
+     *   Étant donné un club qui n'a plus qu'un administrateur
+     *   Quand on vérifie si son rôle peut lui être retiré
+     *   Alors il est reconnu comme le dernier administrateur du club
+     *   Mais ses autres rôles peuvent lui être retirés
+     *   Quand un second administrateur est nommé
+     *   Alors le premier n'est plus le dernier administrateur
+     *   Quand le compte du second est bloqué
+     *   Alors le premier est de nouveau le dernier administrateur
+     */
+    public function testLastClubAdmin_IsDetected()
+    {
+        $roles = array();
+        foreach (array('club-admin', 'backup_db') as $nom) {
+            $roles[$nom] = $this->CI->db->get_where('types_roles', array('nom' => $nom))->row()->id;
+        }
+        // Annulé par le rollback de tearDown
+        $this->CI->db->query("UPDATE user_roles_per_section SET revoked_at = '2000-01-01'
+            WHERE revoked_at IS NULL AND types_roles_id = " . (int) $roles['club-admin']);
+
+        $this->auth->grant_role($this->test_user_id, $roles['club-admin'], NULL, $this->test_admin_id);
+        $this->assertTrue($this->auth->est_dernier_administrateur($this->test_user_id, $roles['club-admin']));
+        $this->assertFalse($this->auth->est_dernier_administrateur($this->test_user_id, $roles['backup_db']));
+
+        $this->auth->grant_role($this->test_admin_id, $roles['club-admin'], NULL, $this->test_user_id);
+        $this->assertFalse($this->auth->est_dernier_administrateur($this->test_user_id, $roles['club-admin']));
+
+        $this->CI->db->query('UPDATE users SET banned = 1 WHERE id = ' . (int) $this->test_admin_id);
+        $this->assertTrue($this->auth->est_dernier_administrateur($this->test_user_id, $roles['club-admin']));
+    }
+
+    /**
+     * @feature Authentification et autorisations
      * Scénario: Un administrateur nommé section par section le devient pour tout le club
      *   Étant donné un membre nommé administrateur du club dans une seule section, avant la mise à jour
      *   Quand le club passe la mise à jour des rôles globaux

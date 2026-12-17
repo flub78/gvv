@@ -230,7 +230,27 @@ class User_roles_per_section extends Gvv_Controller {
      * TODO: interdire la suppression d'une section qui a des éléments
      */
     function delete($id) {
+        $this->load->library('Gvv_Authorization');
+        $attribution = $this->gvv_model->get_by_id('id', $id);
+        if ($attribution && empty($attribution['revoked_at'])
+            && $this->gvv_authorization->est_dernier_administrateur(
+                $attribution['user_id'], $attribution['types_roles_id'])) {
+            $this->session->set_flashdata('message', $this->lang->line('authorization_last_admin'));
+            redirect($this->controller . '/page');
+        }
         parent::delete($id);
+    }
+
+    /**
+     * Le formulaire attribue un rôle dans une section : un rôle global, qui
+     * n'en a pas, se gère sur la page des membres du rôle.
+     */
+    function edit($id = "", $load_view = TRUE, $action = MODIFICATION) {
+        $attribution = $this->gvv_model->get_by_id('id', $id);
+        if ($attribution && $attribution['section_id'] === NULL) {
+            redirect('authorization/role_members/' . (int) $attribution['types_roles_id']);
+        }
+        return parent::edit($id, $load_view, $action);
     }
 
 }

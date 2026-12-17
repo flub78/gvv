@@ -288,6 +288,32 @@ class Gvv_Authorization
     }
 
     /**
+     * Ce compte est-il le dernier à pouvoir administrer le club ? Retirer
+     * son rôle club-admin laisserait le club sans administrateur. Un compte
+     * bloqué ne compte pas : il ne peut pas se connecter.
+     *
+     * @param int $user_id compte dont le rôle serait retiré
+     * @param int $types_roles_id rôle retiré
+     * @return bool FALSE pour tout autre rôle que club-admin
+     */
+    public function est_dernier_administrateur($user_id, $types_roles_id)
+    {
+        $role = $this->CI->db->select('nom')->where('id', (int) $types_roles_id)
+            ->get('types_roles')->row_array();
+        if (!$role || $role['nom'] !== 'club-admin') {
+            return FALSE;
+        }
+        $autres = $this->CI->db->query(
+            'SELECT COUNT(*) AS n
+               FROM user_roles_per_section p
+               JOIN users u ON u.id = p.user_id AND u.banned = 0
+              WHERE p.types_roles_id = ' . (int) $types_roles_id . '
+                AND p.revoked_at IS NULL
+                AND p.user_id <> ' . (int) $user_id)->row_array();
+        return (int) $autres['n'] === 0;
+    }
+
+    /**
      * Revoke a role from a user
      *
      * @param int $user_id User ID
