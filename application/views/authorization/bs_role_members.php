@@ -37,12 +37,17 @@ if ($role_label === FALSE) $role_label = $role['nom'];
 
 $has_section = !empty($current_section_id);
 $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
+// Portée connue : rôle global, ou section active. Sinon la liste couvre toutes
+// les sections (colonne Section affichée) et l'ajout demande d'en choisir une.
+$portee_connue = $is_global || $has_section;
 ?>
 
 <div id="body" class="body container-fluid">
     <h3>
         <?= $this->lang->line('authorization_role_members') ?> : <em><?= htmlspecialchars($role_label) ?></em>
-        <?php if ($has_section): ?>
+        <?php if ($is_global): ?>
+            <small class="text-muted fs-6">— <?= $this->lang->line('authorization_scope_global') ?></small>
+        <?php elseif ($has_section): ?>
             <small class="text-muted fs-6">— <?= htmlspecialchars($section_name) ?></small>
         <?php endif; ?>
     </h3>
@@ -60,7 +65,7 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
                     <tr>
                         <th><?= $this->lang->line('authorization_username') ?></th>
                         <th><?= $this->lang->line('authorization_name') ?></th>
-                        <?php if (!$has_section): ?><th><?= $this->lang->line('authorization_section') ?></th><?php endif; ?>
+                        <?php if (!$portee_connue): ?><th><?= $this->lang->line('authorization_section') ?></th><?php endif; ?>
                         <th></th>
                     </tr>
                 </thead>
@@ -69,11 +74,12 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
                         <tr data-user-id="<?= (int)$member['user_id'] ?>" data-section-id="<?= (int)$member['section_id'] ?>">
                             <td><?= htmlspecialchars($member['username']) ?></td>
                             <td><?= htmlspecialchars(trim(($member['prenom'] ?? '') . ' ' . ($member['nom'] ?? ''))) ?></td>
-                            <?php if (!$has_section): ?><td><?= htmlspecialchars($section_map[$member['section_id']] ?? '') ?></td><?php endif; ?>
+                            <?php if (!$portee_connue): ?><td><?= htmlspecialchars($section_map[$member['section_id']] ?? '') ?></td><?php endif; ?>
                             <td>
                                 <button type="button" class="btn btn-sm btn-danger btn-remove-member"
                                         data-user-id="<?= (int)$member['user_id'] ?>"
-                                        data-section-id="<?= (int)$member['section_id'] ?>">
+                                        data-section-id="<?= (int)$member['section_id'] ?>"
+                                        data-username="<?= htmlspecialchars($member['username']) ?>">
                                     <i class="fas fa-times"></i> <?= $this->lang->line('authorization_remove_member') ?>
                                 </button>
                             </td>
@@ -84,8 +90,8 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
         </div>
     </div>
 
-    <!-- Add member form — only available when a section is active -->
-    <?php if ($has_section): ?>
+    <!-- Add member form — a section role needs an active section -->
+    <?php if ($portee_connue): ?>
     <div class="card mt-3">
         <div class="card-header">
             <h5 class="mb-0"><?= $this->lang->line('authorization_add_member') ?></h5>
@@ -136,6 +142,7 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
         commError:   <?= json_encode($this->lang->line('authorization_comm_error')) ?>,
         roleRemoved: <?= json_encode($this->lang->line('authorization_role_removed')) ?>,
         error:       <?= json_encode($this->lang->line('authorization_error')) ?>,
+        confirmRemove: <?= json_encode(sprintf($this->lang->line('authorization_confirm_remove_member'), $role_label, '%s')) ?>,
         selectUser:  <?= json_encode($this->lang->line('authorization_select_user_section')) ?>
     };
 
@@ -169,6 +176,9 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
     document.getElementById('membersTable').addEventListener('click', function (e) {
         var btn = e.target.closest('.btn-remove-member');
         if (!btn) return;
+        // Fonction en 2e argument : un « $ » du nom n'est pas interprété
+        var question = i18n.confirmRemove.replace('%s', function () { return btn.getAttribute('data-username'); });
+        if (!confirm(question)) return;
         var userId = btn.getAttribute('data-user-id');
         var sid    = btn.getAttribute('data-section-id');
         doAjax(userId, sid, 'revoke', function (resp) {
@@ -182,8 +192,8 @@ $section_name = $has_section ? ($section_map[$current_section_id] ?? '') : '';
         });
     });
 
-    <?php if ($has_section): ?>
-    // Add member — uses active section
+    <?php if ($portee_connue): ?>
+    // Add member — uses active section (none for a global role)
     document.getElementById('btnAddMember').addEventListener('click', function () {
         var userId = $('#selectUser').val();
         if (!userId) {
