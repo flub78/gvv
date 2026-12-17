@@ -88,11 +88,15 @@ class Parametres extends MY_Controller {
             foreach ($langs as $lang) {
                 $options = array();
                 if ($def['type'] === 'image') {
-                    // Seul un fichier déposé change une image ; jamais un champ texte.
-                    $value = $this->_uploaded_image($field, $upload_error);
+                    // Seul un fichier déposé change une image, jamais un champ texte ;
+                    // une case la retire.
+                    $value = $this->_uploaded_image($field, $def, $upload_error);
                     if ($upload_error !== '') {
                         $errors[$field] = array('name' => $this->_param_label($key), 'message' => $upload_error);
                         continue;
+                    }
+                    if ($value === NULL && !empty($clear[$field])) {
+                        $value = '';
                     }
                 } else {
                     $value = $this->_posted_value($posted, $field, $lang, $def);
@@ -317,6 +321,13 @@ class Parametres extends MY_Controller {
         if ($def && $def['type'] === 'bool') {
             return $this->lang->line($value === '1' ? 'parametres_yes' : 'parametres_no');
         }
+        if ($def && $def['type'] === 'image' && $value === '') {
+            return '<em>' . $this->lang->line('parametres_history_no_image') . '</em>';
+        }
+        if ($def && !empty($def['options_lang'])) {
+            $options = $this->parametres_store->options($h['cle']);
+            $value = isset($options[$value]) ? $options[$value] : $value;
+        }
         $short = mb_strlen($value) > 80 ? mb_substr($value, 0, 80) . '…' : $value;
         return '<span title="' . htmlspecialchars(mb_substr($value, 0, 500)) . '">' . htmlspecialchars($short) . '</span>';
     }
@@ -341,19 +352,25 @@ class Parametres extends MY_Controller {
      * Fichier image déposé pour un paramètre de type image.
      *
      * @param string $field nom du champ
+     * @param array  $def   déclaration du paramètre
      * @param string $error motif du refus (sortie), chaîne vide sinon
      * @return string|null chemin enregistré, ou NULL si aucun fichier n'a été déposé
      */
-    private function _uploaded_image($field, &$error) {
+    private function _uploaded_image($field, $def, &$error) {
         $error = '';
         $input = 'img_' . $field;
         if (empty($_FILES[$input]) || $_FILES[$input]['error'] === UPLOAD_ERR_NO_FILE) {
             return NULL;
         }
-        $this->load->library('upload', array(
-            'upload_path'   => gvv_upload_path(),
+        // Une vignette est réduite par GVV : une photo de téléphone convient.
+        $vignette = !empty($def['vignette']);
+        $dir = gvv_upload_path($vignette ? 'configuration/banniere/' : '');
+        $this->load->library('upload');
+        // initialize() à chaque fichier : un onglet peut en recevoir plusieurs.
+        $this->upload->initialize(array(
+            'upload_path'   => $dir,
             'allowed_types' => 'jpg|jpeg|gif|png',
-            'max_size'      => '500',
+            'max_size'      => $vignette ? '8192' : '500',
             'encrypt_name'  => TRUE,
         ));
         if (!$this->upload->do_upload($input)) {
@@ -361,7 +378,18 @@ class Parametres extends MY_Controller {
             return NULL;
         }
         $uploaded = $this->upload->data();
-        return gvv_file_ref('uploads', $uploaded['full_path']);
+        $path = $uploaded['full_path'];
+        if ($vignette) {
+            $this->load->library('Banniere_club');
+            $path = $dir . 'vignette_' . $uploaded['raw_name'] . '.jpg';
+            $ok = Banniere_club::vignette($uploaded['full_path'], $path);
+            @unlink($uploaded['full_path']);
+            if (!$ok) {
+                $error = $this->lang->line('parametres_err_image');
+                return NULL;
+            }
+        }
+        return gvv_file_ref('uploads', $path);
     }
 
     /**
@@ -512,6 +540,7 @@ class Parametres extends MY_Controller {
             'posted'     => isset($result['posted']) ? $result['posted'] : NULL,
             'languages'  => Parametres_store::LANGUAGES,
             'token'      => $this->_token(),
+            'post_max'   => ini_parse_quantity(ini_get('post_max_size')),
         );
 
         // Modules actifs auxquels il manque des paramètres (EX-ENR-06).

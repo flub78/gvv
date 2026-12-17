@@ -12,6 +12,7 @@
  * @var array  $errors    champ(.langue) => name, message
  * @var array  $posted    saisies à réafficher après une erreur
  * @var array  $warnings  modules actifs auxquels il manque des paramètres : module, tab, label
+ * @var int    $post_max  taille maximale d'un envoi, en octets (0 : illimitée)
  * @var array  $test_email   résultat du dernier e-mail de test (onglet Messagerie)
  */
 /* Statut d'onglet : seul ce qui demande une action est signalé, par un point de couleur. */
@@ -150,18 +151,21 @@ $shown = function ($p, $lang) use ($posted) {
 </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('parametres/save/' . $tab) ?>" id="parametres-form" enctype="multipart/form-data" novalidate>
+<form method="post" action="<?= site_url('parametres/save/' . $tab) ?>" id="parametres-form" enctype="multipart/form-data" data-post-max="<?= (int) $post_max ?>" novalidate>
 <input type="hidden" name="parametres_token" value="<?= htmlspecialchars($token) ?>">
 
+<div class="row">
 <?php $group = NULL; foreach ($params as $key => $p):
     $def = $p['def'];
     if (!empty($def['group']) && $def['group'] !== $group):
         $group = $def['group']; ?>
-<h5 class="mt-4 mb-2 parametres-group"><?= $this->lang->line($group) ?></h5>
+<h5 class="col-12 mt-4 mb-2 parametres-group"><?= $this->lang->line($group) ?></h5>
 <?php endif;
+    $cols = isset($def['cols']) ? $def['cols'] : 'col-12';
     $langs = empty($def['per_lang']) ? array('') : $languages;
 ?>
-<div class="card mb-3" data-param="<?= htmlspecialchars($key) ?>">
+<div class="<?= $cols ?> mb-3">
+<div class="card h-100" data-param="<?= htmlspecialchars($key) ?>">
     <div class="card-header d-flex flex-wrap align-items-center gap-2">
         <strong><?= $this->lang->line($def['label']) ?></strong>
         <?php if (!empty($def['required'])): ?><span class="text-danger" title="<?= $this->lang->line('parametres_required') ?>">*</span><?php endif; ?>
@@ -232,6 +236,12 @@ $shown = function ($p, $lang) use ($posted) {
                 <?php endif; ?>
                 <input class="form-control<?= $invalid ?>" type="file" accept="image/png,image/jpeg,image/gif"
                        id="<?= $id ?>" name="img_<?= $p['field'] ?>">
+                <?php if ($current['value'] && empty($def['required'])): ?>
+                <div class="form-check mt-1">
+                    <input class="form-check-input" type="checkbox" id="clear-<?= $p['field'] ?>" name="clear[<?= $p['field'] ?>]" value="1">
+                    <label class="form-check-label small" for="clear-<?= $p['field'] ?>"><?= $this->lang->line('parametres_image_clear') ?></label>
+                </div>
+                <?php endif; ?>
             <?php elseif (!empty($def['secret'])): ?>
                 <?php $this->load->view('parametres/bs_secret_status', array('defined' => !$current['is_default'] && $current['value'] !== '')); ?>
                 <input class="form-control mt-1<?= $invalid ?>" id="<?= $id ?>" name="<?= $name ?>" type="password"
@@ -274,7 +284,9 @@ $shown = function ($p, $lang) use ($posted) {
         </div>
     </div>
 </div>
+</div>
 <?php endforeach; ?>
+</div>
 
 <?php if (isset($raw_config) && (!empty($raw_config) || !empty($raw_config_manage))): ?>
 <h5 class="mt-4 mb-2 parametres-group"><?= $this->lang->line('parametres_group_raw') ?></h5>
@@ -330,6 +342,7 @@ $shown = function ($p, $lang) use ($posted) {
 <?php endif; ?>
 
 <?php if ($writable): ?>
+<div class="alert alert-danger d-none" role="alert" id="parametres-too-big"></div>
 <button type="submit" class="btn btn-primary" id="parametres-save">
     <i class="fas fa-save me-1"></i><?= $this->lang->line('parametres_save') ?>
 </button>
@@ -367,7 +380,25 @@ $shown = function ($p, $lang) use ($posted) {
     if (form) {
         form.addEventListener('input', function () { dirty = true; });
         form.addEventListener('change', function () { dirty = true; });
-        form.addEventListener('submit', function () { dirty = false; });
+        form.addEventListener('submit', function (e) {
+            // Au-delà de sa limite, PHP ignore tout l'envoi, jeton compris : le
+            // serveur ne pourrait ni l'enregistrer ni en dire la raison.
+            var max = Number(form.dataset.postMax), total = 0;
+            form.querySelectorAll('input[type="file"]').forEach(function (input) {
+                Array.prototype.forEach.call(input.files, function (f) { total += f.size; });
+            });
+            var tooBig = max > 0 && total > 0 && total + 65536 > max;
+            var box = document.getElementById('parametres-too-big');
+            box.classList.toggle('d-none', !tooBig);
+            if (tooBig) {
+                e.preventDefault();
+                var mo = function (n) { return (n / 1048576).toFixed(1); };
+                box.textContent = <?= json_encode($this->lang->line('parametres_upload_too_big')) ?>
+                    .replace('%1', mo(total)).replace('%2', mo(max));
+                return;
+            }
+            dirty = false;
+        });
     }
     // Changer d'onglet avec des saisies non enregistrées demande confirmation.
     document.querySelectorAll('#parametres-tabs a.nav-link, #parametres-history-link').forEach(function (link) {

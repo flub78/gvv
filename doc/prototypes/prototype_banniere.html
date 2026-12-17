@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype : bannière configurable par club</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0; color: #212529; background: #fff;
+    font: 16px/1.5 system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+}
+.menu { background: #212529; color: #fff; padding: 12px 16px; }
+
+/* ---------- La bannière : hauteur fixe, quel que soit le contenu ---------- */
+.banniere {
+    --couleur: #1f6f8b;
+    --titre: #fff;
+    --vignette: 68px;
+    position: relative; overflow: hidden;
+    height: 88px; padding: 0 16px;
+    display: grid; align-items: center; gap: 24px;
+    /* Titre centré, même avec des images d'un seul côté */
+    grid-template-columns: 1fr auto 1fr;
+    background-color: var(--couleur);
+}
+.vignettes { display: flex; gap: 10px; position: relative; z-index: 1; }
+.vignettes.droite { justify-content: flex-end; }
+.vignettes img {
+    width: var(--vignette); height: var(--vignette); flex: none;
+    border-radius: 50%; object-fit: cover; background: #fff;
+    border: 3px solid rgba(255, 255, 255, .9);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+.banniere h1 {
+    position: relative; z-index: 1; margin: 0; padding: 1px 6px 4px;
+    color: var(--titre); text-align: center; overflow-wrap: anywhere;
+    font-size: clamp(1.25rem, 2.6vw, 2.5rem); line-height: 1.15;
+    font-weight: 600;
+    /* Deux lignes au plus : un nom long ne fait pas grandir la bannière */
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; overflow: hidden;
+}
+.banniere h1.long { font-size: clamp(1.1rem, 1.9vw, 1.75rem); }
+
+/* Écran moyen : les vignettes se chevauchent pour laisser la place au titre */
+@media (max-width: 1100px) {
+    .banniere { --vignette: 56px; gap: 12px; }
+    .vignettes { gap: 0; }
+    .vignettes img + img { margin-left: -18px; }
+}
+/* Comme aujourd'hui : pas de bannière sur téléphone */
+@media (max-width: 768px) { .banniere { display: none; } }
+
+/* Style Horizon : dégradé de la couleur du club, ciel et trajectoire */
+.horizon {
+    background-image: linear-gradient(100deg,
+        rgba(0, 0, 0, .45), rgba(0, 0, 0, .05) 55%, rgba(255, 255, 255, .22));
+}
+.horizon .ciel { display: block; }
+.horizon h1 {
+    font-weight: 800; font-style: italic; letter-spacing: .02em;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+.ciel {
+    display: none; position: absolute; inset: 0;
+    width: 100%; height: 100%;
+}
+
+/* Style Plaque : titre sur une plaque translucide */
+.plaque {
+    background-image: linear-gradient(180deg,
+        rgba(255, 255, 255, .18), rgba(0, 0, 0, .28));
+}
+.plaque h1 {
+    padding: 8px 32px; border-radius: 999px; font-weight: 700;
+    background: rgba(0, 0, 0, .28);
+    border: 1px solid rgba(255, 255, 255, .35);
+}
+.plaque h1.long { border-radius: 24px; padding: 5px 24px; }
+
+/* Reflet : traverse le titre au survol seulement */
+.reflet h1::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 40%,
+        rgba(255, 255, 255, .55) 50%, transparent 60%);
+    transform: translateX(-100%);
+}
+.reflet:hover h1::after { transform: translateX(100%); transition: transform .9s; }
+@media (prefers-reduced-motion: reduce) {
+    .reflet h1::after { display: none; }
+}
+
+/* ---------- Page de démonstration ---------- */
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+h2 { font-size: 1.25rem; margin: 32px 0 8px; }
+.note { color: #595f64; font-size: .9rem; margin: 4px 0 12px; }
+.reglages { display: grid; gap: 16px 24px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+label { display: block; font-weight: 600; font-size: .9rem; }
+input[type=text], select {
+    width: 100%; padding: 6px 10px; font: inherit;
+    border: 1px solid #adb5bd; border-radius: 4px; background: #fff;
+}
+input[type=color] { width: 64px; height: 38px; padding: 2px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #dee2e6; }
+td img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; display: block; background: #fff; }
+td select { width: auto; }
+button { font: inherit; padding: 4px 12px; border: 1px solid #6c757d; border-radius: 4px; background: #fff; cursor: pointer; }
+:is(button, input, select):focus-visible { outline: 3px solid #0d6efd; outline-offset: 1px; }
+.table-zone { overflow-x: auto; }
+.exemple { margin: 0 0 16px; }
+</style>
+</head>
+<body>
+<div class="menu">Menu GVV</div>
+<header id="apercu"></header>
+<main>
+    <p class="note">Prototype, sans lien avec GVV : rien n'est enregistré.
+        Hauteur mesurée de la bannière : <strong id="hauteur"></strong>
+        (88 px dans GVV aujourd'hui).</p>
+
+    <h2>Titre</h2>
+    <div class="reglages">
+        <div><label for="nom">Nom du club</label>
+            <input type="text" id="nom" value="Aéroclub des Grands Planeurs"></div>
+        <div><label for="style">Style de la bannière</label>
+            <select id="style">
+                <option value="horizon">Horizon</option>
+                <option value="plaque">Plaque</option>
+                <option value="sobre">Sobre</option>
+            </select></div>
+        <div><label for="couleur">Couleur de la bannière</label>
+            <input type="color" id="couleur" value="#1f6f8b"></div>
+        <div><label for="titre">Couleur du titre</label>
+            <input type="color" id="titre" value="#ffffff"></div>
+        <div><label><input type="checkbox" id="reflet" checked>
+            Reflet au survol du titre</label></div>
+    </div>
+
+    <h2>Images (0 à 4)</h2>
+    <p class="note">Déposez vos propres photos pour juger du résultat.
+        Elles restent dans votre navigateur.</p>
+    <div class="table-zone"><table>
+        <thead><tr><th>N°</th><th>Aperçu</th><th>Fichier</th><th>Place</th><th></th></tr></thead>
+        <tbody id="images"></tbody>
+    </table></div>
+
+    <h2>Exemples</h2>
+    <p class="note">Sans image, d'un seul côté, avec un nom très long.</p>
+    <div id="exemples"></div>
+</main>
+
+<script>
+// Images d'exemple dessinées, pour un fichier autonome
+const dessin = (ciel, sol, corps) => 'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+    <rect width="160" height="160" fill="${ciel}"/>
+    <path d="M0 125 Q40 100 80 118 T160 108 V160 H0Z" fill="${sol}"/>${corps}</svg>`);
+const DESSINS = [
+    dessin('#8ecae6', '#588157', '<g transform="rotate(-12 80 70)" fill="#fff"><path d="M8 70 L80 63 L152 70 L80 73Z"/><ellipse cx="80" cy="68" rx="7" ry="13"/><path d="M77 78 h6 l-1 28 h-4z"/><path d="M62 104 h36 v4 h-36z"/></g>'),
+    dessin('#ffb703', '#6d597a', '<circle cx="80" cy="72" r="26" fill="#fff3b0"/>'),
+    dessin('#48cae4', '#2d6a4f', '<g fill="#d62828"><path d="M18 62 h124 v11 h-124z"/><path d="M71 38 h18 v66 h-18z"/><path d="M54 102 h52 v8 h-52z"/></g>'),
+    dessin('#e9f5fb', '#a3b18a', '<path d="M36 62 Q80 14 124 62Z" fill="#1f6f8b"/><path d="M36 62 L78 108 M124 62 L82 108" stroke="#333" stroke-width="2"/><circle cx="80" cy="108" r="7" fill="#333"/>')
+];
+const CIEL = `<svg class="ciel" viewBox="0 0 1200 88" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 88 V66 Q150 40 330 62 T680 58 T1010 64 T1200 48 V88Z" fill="#fff" opacity=".10"/>
+    <path d="M0 88 V78 Q220 56 470 76 T900 72 T1200 70 V88Z" fill="#fff" opacity=".12"/>
+    <path d="M0 83 C420 87 800 88 950 62 S1120 14 1200 8" fill="none" stroke="#fff"
+        stroke-width="1.5" stroke-dasharray="7 7" opacity=".5" vector-effect="non-scaling-stroke"/></svg>`;
+
+let images = [
+    { src: DESSINS[0], place: 'gauche' }, { src: DESSINS[1], place: 'gauche' },
+    { src: DESSINS[2], place: 'droite' }, { src: DESSINS[3], place: 'droite' }
+];
+const $ = id => document.getElementById(id);
+
+function remplir(header, o) {
+    header.className = 'banniere ' + o.style + (o.reflet ? ' reflet' : '');
+    header.style.setProperty('--couleur', o.couleur);
+    header.style.setProperty('--titre', o.titre);
+    header.innerHTML = CIEL + '<div class="vignettes gauche"></div><h1></h1><div class="vignettes droite"></div>';
+    const h1 = header.querySelector('h1');
+    h1.textContent = o.nom;
+    h1.classList.toggle('long', o.nom.length > 32);
+    o.images.filter(i => i.src).forEach(i => {
+        const img = new Image();
+        img.src = i.src; img.alt = '';
+        header.querySelector('.vignettes.' + i.place).append(img);
+    });
+}
+function mesurer() {
+    const h = $('apercu').offsetHeight;
+    $('hauteur').textContent = h ? h + ' px' : 'masquée sur petit écran';
+}
+function apercu() {
+    remplir($('apercu'), {
+        nom: $('nom').value, style: $('style').value, reflet: $('reflet').checked,
+        couleur: $('couleur').value, titre: $('titre').value, images
+    });
+    mesurer();
+}
+function tableau() {
+    $('images').replaceChildren(...images.map((image, n) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${n + 1}</td><td>${image.src ? '<img alt="">' : '—'}</td>
+            <td><input type="file" accept="image/png,image/jpeg,image/gif" aria-label="Fichier de l'image ${n + 1}"></td>
+            <td><select aria-label="Place de l'image ${n + 1}">
+                <option value="gauche">À gauche du titre</option>
+                <option value="droite">À droite du titre</option></select></td>
+            <td>${image.src ? '<button type="button">Retirer</button>' : ''}</td>`;
+        if (image.src) tr.querySelector('img').src = image.src;
+        tr.querySelector('select').value = image.place;
+        tr.querySelector('select').onchange = e => { image.place = e.target.value; apercu(); };
+        tr.querySelector('input').onchange = e => {
+            if (!e.target.files[0]) return;
+            image.src = URL.createObjectURL(e.target.files[0]);
+            tableau(); apercu();
+        };
+        const b = tr.querySelector('button');
+        if (b) b.onclick = () => { image.src = null; tableau(); apercu(); };
+        return tr;
+    }));
+}
+['nom', 'style', 'couleur', 'titre', 'reflet'].forEach(id => $(id).addEventListener('input', apercu));
+addEventListener('resize', mesurer);
+
+const im = (n, place) => ({ src: DESSINS[n], place });
+[
+    { nom: 'Planeurs du Val', style: 'horizon', couleur: '#7b2d26', images: [] },
+    { nom: 'Vol à voile du Plateau', style: 'plaque', couleur: '#2d6a4f', images: [im(0, 'gauche')] },
+    { nom: 'Association sportive et culturelle de vol à voile et de vol moteur de la vallée',
+      style: 'horizon', couleur: '#283c63', images: [0, 1, 2, 3].map(n => im(n, 'gauche')) },
+    { nom: 'Les Ailes du Nord', style: 'sobre', couleur: 'green', images: [im(0, 'gauche'), im(2, 'droite')] }
+].forEach(o => {
+    const h = document.createElement('header');
+    remplir(h, { titre: '#fff', reflet: true, ...o });
+    h.classList.add('exemple');
+    $('exemples').append(h);
+});
+tableau(); apercu();
+</script>
+</body>
+</html>

@@ -62,28 +62,9 @@
 	if (file_exists(FCPATH . 'assets/images/gvv_icon_192.png'))
 		echo html_link(array('rel' => "apple-touch-icon", 'sizes' => "192x192", 'href' => base_url() . "assets/images/gvv_icon_192.png"));
 
-	// Backgrounds optionnels (header/footer) — injectés seulement si les fichiers existent
-	$img_path = FCPATH . 'assets/images/';
-	$has_header = file_exists($img_path . 'header.png');
-	$has_header_left = file_exists($img_path . 'header_left.gif');
-	$has_header_right = file_exists($img_path . 'header_right.gif');
-	$has_footer = file_exists($img_path . 'footer.png');
-	if ($has_header || $has_header_left || $has_header_right || $has_footer):
-		$img_url = base_url() . 'assets/images/';
-		echo '<style>';
-		if ($has_header || $has_header_left || $has_header_right) {
-			$bg_parts = array();
-			if ($has_header_left)  $bg_parts[] = "url({$img_url}header_left.gif) no-repeat left";
-			if ($has_header_right) $bg_parts[] = "url({$img_url}header_right.gif) no-repeat right";
-			if ($has_header)       $bg_parts[] = "url({$img_url}header.png)";
-			echo 'header{background:' . implode(',', $bg_parts) . ';}';
-			if ($has_header)
-				echo '@media only screen and (max-width:576px){header{background:url(' . $img_url . 'header.png);}}';
-		}
-		if ($has_footer)
-			echo 'footer{background:#000 url(' . $img_url . 'footer.png) left bottom;background-size:cover;}';
-		echo '</style>';
-	endif;
+	// Fond optionnel du pied de page — injecté seulement si le fichier existe
+	if (file_exists(FCPATH . 'assets/images/footer.png'))
+		echo '<style>footer{background:#000 url(' . base_url() . 'assets/images/footer.png) left bottom;background-size:cover;}</style>';
 
 	// CSS
 	echo html_link(array('rel' => "stylesheet", 'type' => "text/css", 'href' => base_url() . 'assets/css/datatable_jui.css'));
@@ -94,6 +75,8 @@
 
 	echo html_link(array('rel' => "stylesheet", 'type' => "text/css", 'href' => base_url() . 'assets/css/gvv.css?v=' . filemtime(FCPATH . 'assets/css/gvv.css')));
 
+
+	echo html_link(array('rel' => "stylesheet", 'type' => "text/css", 'href' => base_url() . 'assets/css/banniere.css?v=' . filemtime(FCPATH . 'assets/css/banniere.css')));
 
 	/// echo html_link(array('rel' => "stylesheet", 'media' => "screen", 'title' => "Design", 'type' => "text/css", 'href' => css_url('styles')));
 
