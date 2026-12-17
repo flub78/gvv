@@ -40,6 +40,12 @@ $attrs = array(
 
 <div id="body" class="body container-fluid">
     <h3><?= $this->lang->line("gvv_user_roles_per_section_title") ?></h3>
+    <?php if ($refus = $this->session->flashdata('message')): ?>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <?= htmlspecialchars($refus) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <?php endif; ?>
     <input type="hidden" name="controller_url" value="<?= controller_url($controller) ?>" />
 
     <div>

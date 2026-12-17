@@ -152,18 +152,18 @@ class Authorization extends MY_Controller {
         log_message('debug', 'edit_user_roles called with: user_id=' . var_export($user_id, true) . ', types_roles_id=' . var_export($types_roles_id, true) . ', section_id=' . var_export($section_id, true) . ', action=' . var_export($action, true));
 
         if (!$user_id || !$types_roles_id) {
-            echo json_encode(array('success' => FALSE, 'message' => 'Missing required parameters: user_id or types_roles_id'));
+            echo json_encode(array('success' => FALSE, 'message' => $this->lang->line('authorization_missing_required_fields')));
             return;
         }
 
         if (!$action || !in_array($action, array('grant', 'revoke'))) {
-            echo json_encode(array('success' => FALSE, 'message' => 'Invalid or missing action'));
+            echo json_encode(array('success' => FALSE, 'message' => $this->lang->line('authorization_invalid_action')));
             return;
         }
 
         // Validate section_id - it must be provided (0 for cross-section, or specific section ID)
         if ($section_id === '' || $section_id === 'null' || $section_id === NULL || $section_id === 'undefined') {
-            echo json_encode(array('success' => FALSE, 'message' => 'Missing required parameter: section_id'));
+            echo json_encode(array('success' => FALSE, 'message' => $this->lang->line('authorization_missing_required_fields')));
             return;
         }
 
@@ -176,21 +176,26 @@ class Authorization extends MY_Controller {
             // Check if the library is loaded
             if (!isset($this->gvv_authorization)) {
                 log_message('error', 'Gvv_Authorization library not loaded');
-                echo json_encode(array('success' => FALSE, 'message' => 'Authorization library not loaded'));
+                echo json_encode(array('success' => FALSE, 'message' => $this->lang->line('authorization_error_occurred')));
                 return;
             }
 
         // Check if the role is global or section-scoped
         $role = $this->authorization_model->get_role($types_roles_id);
         if (!$role) {
-            echo json_encode(array('success' => FALSE, 'message' => 'Role not found'));
+            echo json_encode(array('success' => FALSE, 'message' => $this->lang->line('authorization_role_not_found')));
+            return;
+        }
+
+        if ($action === 'revoke' && $this->gvv_authorization->est_dernier_administrateur($user_id, $types_roles_id)) {
+            echo json_encode(array('success' => FALSE, 'message' => $this->lang->line('authorization_last_admin')));
             return;
         }
 
         if ($section_id == -1) {
             // "Toutes sections" - only applies to section roles, not global roles
             if ($role['scope'] === 'global') {
-                echo json_encode(array('success' => FALSE, 'message' => 'Cannot use "Toutes sections" for global roles'));
+                echo json_encode(array('success' => FALSE, 'message' => $this->lang->line('authorization_all_sections_not_global')));
                 return;
             }
 
@@ -209,7 +214,8 @@ class Authorization extends MY_Controller {
                 }
             }
             $result = TRUE;
-            $message = $action === 'grant' ? 'Roles granted successfully for all sections' : 'Roles revoked successfully for all sections';
+            $message = $action === 'grant' ? $this->lang->line('authorization_role_granted_all_sections')
+                : $this->lang->line('authorization_role_removed_all_sections');
         } else {
             // Special handling for global roles
             if ($role['scope'] === 'global') {
@@ -231,18 +237,18 @@ class Authorization extends MY_Controller {
 
                     if ($has_role) {
                         $result = TRUE;
-                        $message = 'Role already assigned';
+                        $message = $this->lang->line('authorization_role_already_assigned');
                     } else {
                         log_message('info', 'edit_user_roles: Granting global role - user_id=' . $user_id . ', types_roles_id=' . $types_roles_id);
                         $result = $this->gvv_authorization->grant_role($user_id, $types_roles_id, $global_section_id, $current_user_id, NULL);
 
                         if ($result === 'EXISTS') {
-                            $message = 'Role already assigned';
+                            $message = $this->lang->line('authorization_role_already_assigned');
                             $result = TRUE;
                         } else if ($result === TRUE) {
-                            $message = 'Role granted successfully';
+                            $message = $this->lang->line('authorization_role_granted');
                         } else {
-                            $message = 'Error granting role';
+                            $message = $this->lang->line('authorization_error_granting_role');
                         }
                     }
                 } else if ($action === 'revoke') {
@@ -258,10 +264,10 @@ class Authorization extends MY_Controller {
                         }
                     }
                     $result = $revoked_count > 0;
-                    $message = $result ? "Role revoked successfully ($revoked_count assignment(s))" : 'Role not found or already revoked';
+                    $message = $result ? $this->lang->line('authorization_role_removed') : $this->lang->line('authorization_role_not_assigned');
                 } else {
                     $result = FALSE;
-                    $message = 'Invalid action';
+                    $message = $this->lang->line('authorization_invalid_action');
                 }
             } else {
                 // Normal section-scoped role handling
@@ -270,20 +276,20 @@ class Authorization extends MY_Controller {
                     $result = $this->gvv_authorization->grant_role($user_id, $types_roles_id, $section_id, $current_user_id, NULL);
 
                     if ($result === 'EXISTS') {
-                        $message = 'Role already assigned';
+                        $message = $this->lang->line('authorization_role_already_assigned');
                         $result = TRUE; // Not an error, just already exists
                     } else if ($result === TRUE) {
-                        $message = 'Role granted successfully';
+                        $message = $this->lang->line('authorization_role_granted');
                     } else {
-                        $message = 'Error granting role';
+                        $message = $this->lang->line('authorization_error_granting_role');
                     }
                 } else if ($action === 'revoke') {
                     log_message('info', 'edit_user_roles: Attempting revoke - user_id=' . $user_id . ', types_roles_id=' . $types_roles_id . ', section_id=' . $section_id . ', current_user_id=' . $current_user_id);
                     $result = $this->gvv_authorization->revoke_role($user_id, $types_roles_id, $section_id, $current_user_id);
-                    $message = $result ? 'Role revoked successfully' : 'Role not found or already revoked';
+                    $message = $result ? $this->lang->line('authorization_role_removed') : $this->lang->line('authorization_role_not_assigned');
                 } else {
                     $result = FALSE;
-                    $message = 'Invalid action';
+                    $message = $this->lang->line('authorization_invalid_action');
                 }
             }
         }
@@ -294,7 +300,7 @@ class Authorization extends MY_Controller {
             log_message('error', 'edit_user_roles exception: ' . $e->getMessage());
             log_message('error', 'Exception trace: ' . $e->getTraceAsString());
             $result = FALSE;
-            $message = 'System error: ' . $e->getMessage();
+            $message = $this->lang->line('authorization_error_occurred');
         }
 
         $roles = $this->authorization_model->get_user_roles($user_id, NULL);

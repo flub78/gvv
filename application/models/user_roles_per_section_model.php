@@ -32,7 +32,11 @@ class User_roles_per_section_model extends Common_Model {
         FROM user_roles_per_section urps
         JOIN users u ON urps.user_id = u.id
         JOIN types_roles t ON urps.types_roles_id = t.id
-        JOIN sections s ON urps.section_id = s.id;
+        LEFT JOIN sections s ON urps.section_id = s.id
+        WHERE urps.revoked_at IS NULL;
+
+     * Un rôle global n'a pas de section : il est listé quelle que soit la
+     * section active.
      */
     public function select_page($nb = 1000, $debut = 0) {
 
@@ -46,11 +50,19 @@ class User_roles_per_section_model extends Common_Model {
         $this->db->from('user_roles_per_section');
         $this->db->join('users', 'user_roles_per_section.user_id = users.id');
         $this->db->join('types_roles', 'user_roles_per_section.types_roles_id = types_roles.id');
-        $this->db->join('sections', 'user_roles_per_section.section_id = sections.id');
+        $this->db->join('sections', 'user_roles_per_section.section_id = sections.id', 'left');
+        $this->db->where('user_roles_per_section.revoked_at IS NULL', NULL, FALSE);
         if ($section) {
-            $this->db->where('sections.id', $section_id);
+            $this->db->where('(sections.id = ' . (int) $section_id
+                . ' OR user_roles_per_section.section_id IS NULL)', NULL, FALSE);
         }
         $result = $this->db->get()->result_array();
+        foreach ($result as &$row) {
+            if ($row['section_name'] === NULL) {
+                $row['section_name'] = $this->lang->line('authorization_scope_global');
+            }
+        }
+        unset($row);
         $this->gvvmetadata->store_table("vue_user_roles_per_section", $result);
     }
 
