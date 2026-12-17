@@ -182,7 +182,10 @@ class Parametres_store {
             return array();
         }
         if (isset($def['options'])) {
-            return $def['options'];
+            if (empty($def['options_lang'])) {
+                return $def['options'];
+            }
+            return array_map(array($this->CI->lang, 'line'), $def['options']);
         }
         if (empty($def['options_source'])) {
             return array();

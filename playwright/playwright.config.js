@@ -107,6 +107,18 @@ export default defineConfig({
     },
 
     /**
+     * Page Configuration : un seul worker. Ces tests changent les fichiers de
+     * configuration du club puis les rétablissent en entier : en parallèle,
+     * l'un effacerait les réglages que l'autre est en train d'examiner.
+     */
+    {
+      name: 'configuration',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: ['**/parametres-*.spec.js', '**/banniere-*.spec.js'],
+      workers: 1,
+    },
+
+    /**
      * Tous les autres tests : exécutés en parallèle.
      * Utiliser "npm test" ou "npm run test:all" pour exécuter sequential en premier.
      * Pour le développement quotidien : npx playwright test --project=chromium
@@ -120,6 +132,8 @@ export default defineConfig({
         '**/sections_menu_flags.spec.js',
         '**/rapprochements-*.spec.js',
         '**/multi-clubs-*.spec.js',
+        '**/parametres-*.spec.js',
+        '**/banniere-*.spec.js',
       ],
     },
   ],

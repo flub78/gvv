@@ -75,6 +75,7 @@ class ParametresRegistryTest extends TestCase
             $keys[] = $def['label'];
             if (!empty($def['help'])) $keys[] = $def['help'];
             if (!empty($def['group'])) $keys[] = $def['group'];
+            if (!empty($def['options_lang'])) $keys = array_merge($keys, array_values($def['options']));
         }
         foreach ($this->langs as $l => $lang) {
             foreach ($keys as $k) {
