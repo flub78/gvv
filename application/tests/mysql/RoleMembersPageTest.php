@@ -14,6 +14,7 @@ class RoleMembersPageTest extends TestCase
     private $user_id;
     private $username;
     private $section_id;
+    private $section_active;
     private $cookie;
 
     protected function setUp(): void
@@ -29,6 +30,7 @@ class RoleMembersPageTest extends TestCase
 
         $section = $this->db->query('SELECT MIN(id) AS id FROM sections'
             . ' WHERE id > 0 AND id <> ' . $this->section_id)->row();
+        $this->section_active = (int) $section->id;
         $login = GvvTestHttp::post(GvvTestHttp::base_url() . 'auth/login', array(
             'username' => 'testadmin', 'password' => 'password', 'section' => $section->id));
         $this->cookie = GvvTestHttp::session_cookie($login['headers']);
@@ -77,6 +79,7 @@ class RoleMembersPageTest extends TestCase
             array('headers' => "X-Requested-With: XMLHttpRequest\r\n"));
         $json = json_decode($r['body'], true);
         $this->assertTrue($json['success'] ?? null, $action . ' : ' . substr($r['body'], 0, 300));
+        return $json['message'];
     }
 
     /**
@@ -86,7 +89,8 @@ class RoleMembersPageTest extends TestCase
      *   Alors cette personne figure parmi les titulaires de ce rôle
      *   Et il peut encore y ajouter quelqu'un
      *   Quand il lui retire ce rôle
-     *   Alors elle n'y figure plus
+     *   Alors un message en français confirme le retrait
+     *   Et elle n'y figure plus
      */
     public function testGlobalRoleMembersAreListedWhateverTheSection()
     {
@@ -98,7 +102,7 @@ class RoleMembersPageTest extends TestCase
         $this->assertTrue($this->est_listee($body));
         $this->assertStringContainsString('id="btnAddMember"', $body);
 
-        $this->modifier($role, 'revoke');
+        $this->assertSame('Rôle retiré', $this->modifier($role, 'revoke'));
         $this->assertFalse($this->est_listee($this->page($role)));
     }
 
@@ -107,13 +111,58 @@ class RoleMembersPageTest extends TestCase
      *   Étant donné une personne qui a un rôle dans une autre section
      *   Quand l'administrateur du club consulte les titulaires de ce rôle dans la sienne
      *   Alors cette personne n'y figure pas
+     *   Quand elle reçoit aussi ce rôle dans la section de l'administrateur
+     *   Alors elle y figure
      */
     public function testSectionRoleMembersStayFilteredBySection()
     {
         $role = $this->role_id('planchiste');
-        $this->db->insert('user_roles_per_section', array('user_id' => $this->user_id,
-            'types_roles_id' => $role, 'section_id' => $this->section_id,
-            'granted_at' => date('Y-m-d H:i:s')));
+        $this->attribuer($role, $this->section_id);
         $this->assertFalse($this->est_listee($this->page($role)));
+
+        $this->attribuer($role, $this->section_active);
+        $this->assertTrue($this->est_listee($this->page($role)));
+    }
+
+    private function attribuer($role_id, $section_id, $revoked_at = null)
+    {
+        $attribution = array('user_id' => $this->user_id,
+            'types_roles_id' => $role_id, 'granted_at' => date('Y-m-d H:i:s'));
+        if ($section_id) {
+            $attribution['section_id'] = $section_id;
+        }
+        if ($revoked_at) {
+            $attribution['revoked_at'] = $revoked_at;
+        }
+        $this->db->insert('user_roles_per_section', $attribution);
+    }
+
+    private function lignes_attributions()
+    {
+        $page = GvvTestHttp::get(GvvTestHttp::base_url() . 'user_roles_per_section/page', $this->cookie);
+        $this->assertSame(200, $page['status']);
+        $this->assertStringNotContainsString('A PHP Error was encountered', $page['body']);
+        preg_match_all('#<tr[^>]*>(?:(?!</tr>).)*' . $this->username . '(?:(?!</tr>).)*</tr>#s',
+            $page['body'], $lignes);
+        return $lignes[0];
+    }
+
+    /**
+     * Scénario: La liste des attributions montre les rôles en vigueur, y compris ceux de tout le club
+     *   Étant donné une personne à qui un rôle de section a été retiré
+     *   Quand l'administrateur du club consulte les attributions depuis une section
+     *   Alors cette personne n'y figure pas
+     *   Quand elle reçoit un rôle qui vaut pour tout le club
+     *   Alors elle y figure une seule fois, avec la mention « Global »
+     */
+    public function testAssignmentsListShowsGlobalRolesAndHidesRevokedOnes()
+    {
+        $this->attribuer($this->role_id('planchiste'), $this->section_active, date('Y-m-d H:i:s'));
+        $this->assertCount(0, $this->lignes_attributions());
+
+        $this->attribuer($this->role_id('backup_db'), null);
+        $lignes = $this->lignes_attributions();
+        $this->assertCount(1, $lignes);
+        $this->assertStringContainsString('Global', $lignes[0]);
     }
 }
