@@ -176,6 +176,15 @@ $config['new_layout'] = true;
 $config['banner_color'] = 'green';
 
 /*
+ * Bannière : couleur du titre, style (horizon, plaque, sobre) et reflet au
+ * survol. Les images (banner_image_1 à 4) se déposent dans la page
+ * Configuration, onglet Apparence.
+ */
+$config['banner_title_color'] = '#ffffff';
+$config['banner_style'] = 'horizon';
+$config['banner_shine'] = true;
+
+/*
  * Numéro de la visite médicale dans event_type
  */
 $config['medical_id'] = 26;

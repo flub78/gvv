@@ -78,7 +78,19 @@ L'identité du club ne se modifie plus que dans cet onglet. L'onglet contient au
 
 ## Onglet Apparence
 
-Titre de l'application (affiché dans l'onglet du navigateur), et couleur de la bannière (couleur CSS, par exemple `#1f6f8b` ou `darkgreen` ; vide : vert). Le changement se voit dès la page suivante.
+Titre de l'application (affiché dans l'onglet du navigateur) et bannière du club. Le changement se voit dès la page suivante.
+
+- **Couleur de la bannière** et **couleur du titre** : couleurs CSS, par exemple `#1f6f8b` ou `darkgreen`. Vides : vert et blanc.
+- **Style** : *Horizon* (dégradé, relief et trajectoire), *Plaque* (nom sur une plaque translucide) ou *Sobre* (fond uni).
+- **Reflet sur le titre** : un reflet traverse le nom du club au passage de la souris.
+- **Images** : de 0 à 4, affichées dans des ronds à gauche ou à droite du nom, dans l'ordre de leur numéro.
+  - Formats PNG, JPEG ou GIF, 8 Mo au plus. GVV réduit l'image.
+  - Une photo est recadrée sur son centre. Un logo à fond transparent est montré en entier, sur fond blanc.
+  - Pour enlever une image, cochez **Retirer l'image** puis enregistrez. On peut y revenir depuis l'historique.
+
+La hauteur de la bannière ne change jamais ; un nom de club très long tient sur deux lignes, puis il est coupé. La bannière n'est pas affichée sur téléphone.
+
+Les images du planeur et de l'avion, autrefois communes à tous les clubs, ne sont plus affichées : chaque club dépose les siennes.
 
 ## Onglet Modules
 

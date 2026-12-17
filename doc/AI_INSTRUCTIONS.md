@@ -379,7 +379,7 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 | Exports | `export` |
 | Authentification et autorisations | `authoriz` `access-control` `auth-login` `login` `navigation-policy` `abraracourcix` `asterix` `goudurix` `obelix` `panoramix` `gaulois` `legacy-users` `roles` `DXAuth` |
 | Pages publiques | `legal` |
-| Configuration | `config` `parametres` |
+| Configuration | `config` `parametres` `banniere` |
 | Opérations serveur | `OperationsServeur` `operations-serveur` |
 | Hébergement multi-clubs | `Resolveur_?Club` `Contexte_?Club` `Plateforme_?Clubs` `multi-?clubs` |
 | Stockage des fichiers | `GvvStorage` `gvv_?paths` |
