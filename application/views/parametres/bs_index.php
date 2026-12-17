@@ -153,15 +153,18 @@ $shown = function ($p, $lang) use ($posted) {
 <form method="post" action="<?= site_url('parametres/save/' . $tab) ?>" id="parametres-form" enctype="multipart/form-data" novalidate>
 <input type="hidden" name="parametres_token" value="<?= htmlspecialchars($token) ?>">
 
+<div class="row">
 <?php $group = NULL; foreach ($params as $key => $p):
     $def = $p['def'];
     if (!empty($def['group']) && $def['group'] !== $group):
         $group = $def['group']; ?>
-<h5 class="mt-4 mb-2 parametres-group"><?= $this->lang->line($group) ?></h5>
+<h5 class="col-12 mt-4 mb-2 parametres-group"><?= $this->lang->line($group) ?></h5>
 <?php endif;
+    $cols = isset($def['cols']) ? $def['cols'] : 'col-12';
     $langs = empty($def['per_lang']) ? array('') : $languages;
 ?>
-<div class="card mb-3" data-param="<?= htmlspecialchars($key) ?>">
+<div class="<?= $cols ?> mb-3">
+<div class="card h-100" data-param="<?= htmlspecialchars($key) ?>">
     <div class="card-header d-flex flex-wrap align-items-center gap-2">
         <strong><?= $this->lang->line($def['label']) ?></strong>
         <?php if (!empty($def['required'])): ?><span class="text-danger" title="<?= $this->lang->line('parametres_required') ?>">*</span><?php endif; ?>
@@ -232,6 +235,12 @@ $shown = function ($p, $lang) use ($posted) {
                 <?php endif; ?>
                 <input class="form-control<?= $invalid ?>" type="file" accept="image/png,image/jpeg,image/gif"
                        id="<?= $id ?>" name="img_<?= $p['field'] ?>">
+                <?php if ($current['value'] && empty($def['required'])): ?>
+                <div class="form-check mt-1">
+                    <input class="form-check-input" type="checkbox" id="clear-<?= $p['field'] ?>" name="clear[<?= $p['field'] ?>]" value="1">
+                    <label class="form-check-label small" for="clear-<?= $p['field'] ?>"><?= $this->lang->line('parametres_image_clear') ?></label>
+                </div>
+                <?php endif; ?>
             <?php elseif (!empty($def['secret'])): ?>
                 <?php $this->load->view('parametres/bs_secret_status', array('defined' => !$current['is_default'] && $current['value'] !== '')); ?>
                 <input class="form-control mt-1<?= $invalid ?>" id="<?= $id ?>" name="<?= $name ?>" type="password"
@@ -274,7 +283,9 @@ $shown = function ($p, $lang) use ($posted) {
         </div>
     </div>
 </div>
+</div>
 <?php endforeach; ?>
+</div>
 
 <?php if (isset($raw_config) && (!empty($raw_config) || !empty($raw_config_manage))): ?>
 <h5 class="mt-4 mb-2 parametres-group"><?= $this->lang->line('parametres_group_raw') ?></h5>

@@ -74,7 +74,7 @@ Ce PRD décrit une page de configuration unique, organisée en onglets, accessib
 | Onglet | Profil minimal | Contenu |
 | :--- | :--- | :--- |
 | **Club** | CA (lecture), club-admin (modification) | Identité : sigle, nom, code, adresse, téléphone, e-mail, site, logo, contact RGPD ; calendrier Google et planche automatique |
-| **Apparence** | club-admin | Titre de l'application, couleur de bannière |
+| **Apparence** | club-admin | Titre de l'application ; bannière : couleur, couleur et style du titre, 0 à 4 images (§6 ter) |
 | **Modules** | CA (lecture), club-admin (modification) | Activation des fonctionnalités : vols de découverte, réservations, formations, documents, paiements en ligne, ULM, tickets, pompes, rapprochements, newsletter de veille, auto-planchiste… |
 | **Vols de découverte** | CA (modification) | Contacts par type d'appareil, expéditeur, signature, textes des courriels |
 | **Finances** | CA (lecture), club-admin (modification) | Compte de cotisation, licences fédérales, seuils de relance, module de facturation, contrôle de solde à la réservation ; règles de facturation du serveur (payeur non pilote, partage…) en lecture seule |
@@ -114,6 +114,15 @@ Contenu attendu et origine de chaque information :
 * **EX-PUB-03** : les mentions propres à un club (prestataires externes comme un stockage de sauvegarde, organismes destinataires, durées de conservation) se font dans le texte propre au club. Le texte générique ne mentionne que ce que GVV sait (modules activés).
 * **EX-PUB-04** : l'onglet Pages publiques permet de prévisualiser chaque page et donne son adresse publique, prête à copier.
 * **EX-PUB-05** : la page publique des newsletters (liste des numéros publiés et leurs PDF), accessible sans connexion quand la newsletter de veille est activée, fait partie des pages publiques. Son adresse est affichée dans cet onglet.
+
+## 6 ter. Bannière du club
+
+* **EX-BAN-01** : chaque club choisit l'apparence de sa bannière : couleur, couleur du titre, style du titre. Un club qui n'a rien choisi garde sa couleur et reçoit le style par défaut.
+* **EX-BAN-02** : un club peut afficher de 0 à 4 images dans sa bannière, en vignettes rondes. Pour chacune, il choisit la gauche ou la droite du titre. Sans image, seul le titre s'affiche. Aucune image n'est commune aux clubs.
+* **EX-BAN-03** : la hauteur de la bannière est constante, quels que soient les images et la longueur du nom du club. Elle reste masquée sur téléphone.
+* **EX-BAN-04** : une photo prise avec un téléphone est acceptée telle quelle. Elle est recadrée au centre ; un logo à fond transparent est montré en entier.
+* **EX-BAN-05** : une image peut être remplacée ou retirée, et l'historique permet d'y revenir (EX-HIS-03).
+* **EX-BAN-06** : la bannière complète est visible sans connexion, sur les pages qui n'en demandent pas. Aucun autre fichier du club ne devient accessible par ce moyen.
 
 ## 7. Exigences fonctionnelles
 
