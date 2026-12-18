@@ -192,8 +192,12 @@ class Retrait_club {
         if ($d['statut'] !== 'desactive') {
             $e[] = "le club $club est actif : préparez d'abord son retrait, qui le désactive";
         }
-        if (!$this->archives($club)) {
+        $archives = $this->archives($club);
+        if (!$archives) {
             $e[] = "aucune archive de remise du club $club : préparez d'abord son retrait";
+        } elseif (!$this->archive_a_jour($club, $archives)) {
+            $e[] = "la dernière archive de remise du club $club est antérieure à sa"
+                . " dernière réactivation ou modification : préparez à nouveau son retrait";
         }
         if ((string) $confirmation !== $club) {
             $e[] = "saisissez l'identifiant du club, $club, pour confirmer la suppression";
@@ -274,6 +278,8 @@ class Retrait_club {
             throw new RuntimeException(self::MYSQLDUMP . ' introuvable');
         }
         $options = dirname($fichier) . '/mysql.cnf';
+        // Messages à part : mêlés au dump, un simple avertissement le corromprait
+        $messages = dirname($fichier) . '/mysqldump.err';
         $mdp = str_replace(array('\\', '"'), array('\\\\', '\\"'), (string) $base['password']);
         $this->ecrire($options, "[client]\npassword=\"$mdp\"\n", 0600);
         try {
@@ -283,14 +289,16 @@ class Retrait_club {
                 . ' --user=' . escapeshellarg($base['username'])
                 . ' --single-transaction --no-tablespaces --routines'
                 . ' ' . escapeshellarg($base['database'])
-                . ' > ' . escapeshellarg($fichier) . ' 2>&1';
+                . ' > ' . escapeshellarg($fichier)
+                . ' 2> ' . escapeshellarg($messages);
             exec($cmd, $sortie, $code);
             if ($code !== 0) {
-                $message = is_file($fichier) ? trim((string) file_get_contents($fichier, false, null, 0, 500)) : '';
+                $message = is_file($messages) ? trim((string) file_get_contents($messages, false, null, 0, 500)) : '';
                 throw new RuntimeException("dump de la base {$base['database']} impossible (code $code) : $message");
             }
         } finally {
             @unlink($options);
+            @unlink($messages);
         }
     }
 
@@ -314,6 +322,28 @@ class Retrait_club {
         if (@file_put_contents($fichier, $contenu) === false || !@chmod($fichier, $mode)) {
             throw new RuntimeException("impossible d'écrire $fichier");
         }
+    }
+
+    /**
+     * Une archive a-t-elle été produite depuis la dernière écriture de la
+     * déclaration du club (désactivation, réactivation, changement
+     * d'adresses) ? Une archive plus ancienne ne contient pas les données
+     * d'une période où le club a pu être actif.
+     *
+     * @param array[] $archives archives du club (archives())
+     */
+    private function archive_a_jour($club, array $archives) {
+        clearstatcache();
+        $declaration = @filemtime(Plateforme_clubs::fichier_declaration($this->data_root, $club));
+        if ($declaration === false) {
+            return false;
+        }
+        foreach ($archives as $a) {
+            if (@filemtime($a['chemin']) >= $declaration) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
