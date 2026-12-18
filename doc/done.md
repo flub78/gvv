@@ -289,3 +289,12 @@
 * [x] avoir un bouton pour inverser les comptes dans une écriture comptable
 
 * [x] Alarmes par email sur les échéances à venir (visite médicale, licence, etc)
+
+* [x] déplacer les répertoire de travail ailleurs que dans l'arborescence servie par apache.
+
+* [x] Je n'arrive pas à activer ULM et planeur dans la section Club de CPTA. Erreur: 1366 Incorrect integer value: '' for column `gvv_cpta`.`sections`.`ordre_affichage` at row 1
+  Corrigé par la PR 134 (un nombre entier facultatif laissé vide est enregistré sans valeur), test `FormulaireChampVideTest`.
+
+* [x] mettre les images de la bannière dans la configuration des clubs.
+
+* [x] Automatiser le déploiement pour héberger des clubs multiple dans des sous-domaines.

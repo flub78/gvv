@@ -89,14 +89,14 @@ $this->load->view('bs_banner');
                                 <i class="fas fa-edit" aria-hidden="true"></i>
                             </a>
                             <?php if ($type['actif']): ?>
-                            <a href="<?= controller_url($controller) ?>/deactivate/<?= $type['id'] ?>"
+                            <a href="<?= controller_url($controller) ?>/deactivate/<?= $type['id'] ?>" data-gvv-post="1"
                                class="btn btn-sm btn-outline-warning"
                                title="<?= $this->lang->line('formation_types_seances_deactivate') ?>"
                                onclick="return confirm(<?= js_str($this->lang->line('formation_type_seance_deactivate_confirm')) ?>)">
                                 <i class="fas fa-ban" aria-hidden="true"></i>
                             </a>
                             <?php endif; ?>
-                            <a href="<?= controller_url($controller) ?>/delete/<?= $type['id'] ?>"
+                            <a href="<?= controller_url($controller) ?>/delete/<?= $type['id'] ?>" data-gvv-post="1"
                                class="btn btn-sm btn-outline-danger" title="<?= $this->lang->line('formation_types_seances_delete') ?>"
                                onclick="return confirm(<?= js_str($this->lang->line('formation_type_seance_delete_confirm')) ?>)">
                                 <i class="fas fa-trash" aria-hidden="true"></i>
