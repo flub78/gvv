@@ -17,6 +17,9 @@ if (!defined('BASEPATH'))
  */
 class Formation_types_seances extends MY_Controller {
 
+    /** Modifient les données : POST seulement (liens data-gvv-post) */
+    protected $post_only_methods = array('delete', 'deactivate');
+
     public function __construct() {
         parent::__construct();
 
