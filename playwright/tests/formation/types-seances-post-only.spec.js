@@ -33,6 +33,9 @@ test.describe('Types de séances — modifications par formulaire seulement', ()
     });
 
     test.afterAll(async () => {
+        if (!db) {
+            return;
+        }
         await db.query('DELETE FROM formation_types_seance WHERE nom = ?', [NOM]);
         await db.end();
     });
@@ -58,6 +61,8 @@ test.describe('Types de séances — modifications par formulaire seulement', ()
         for (const action of ['deactivate', 'delete']) {
             const reponse = await page.goto(`${LISTE}/${action}/${typeId}`);
             expect(reponse.status(), action).toBe(405);
+            await expect(page.locator('body'), action)
+                .toContainText('ne peut être lancée que depuis un bouton');
         }
         expect(await actif()).toBe(1);
     });
@@ -78,5 +83,25 @@ test.describe('Types de séances — modifications par formulaire seulement', ()
             bouton.click(),
         ]);
         await expect.poll(actif).toBe(0);
+    });
+
+    /**
+     * @feature Formation
+     * Scénario: Le bouton de la liste supprime le type de séance
+     *   Étant donné un type de séance qui n'est utilisé par aucune séance
+     *   Quand l'administrateur clique sur son bouton de suppression et confirme
+     *   Alors le type de séance n'existe plus
+     *   Et un message confirme la suppression
+     */
+    test('the list button deletes the session type', async ({ page }) => {
+        const bouton = page.locator(`a[href$="/delete/${typeId}"]`);
+        await expect(bouton).toBeVisible();
+        page.once('dialog', (dialog) => dialog.accept());
+        await Promise.all([
+            page.waitForLoadState('networkidle'),
+            bouton.click(),
+        ]);
+        await expect.poll(actif).toBeNull();
+        await expect(page.locator('body')).toContainText('Type de séance supprimé');
     });
 });
