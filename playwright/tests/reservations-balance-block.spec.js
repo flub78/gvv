@@ -23,6 +23,8 @@
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
 const { csrfPost } = require('./helpers/csrf');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 // Force tous les tests du fichier à s'exécuter séquentiellement sur le même worker
 // (les deux scénarios partagent assurancetourix et les mêmes appareils)
@@ -37,6 +39,57 @@ const AIRCRAFT_B = 'F-JHRV';  // heure_ctl  126€/h
 // Scénario 1 : 1h15m A → 2/3 × 1,25h × 108€ = 90€ > 76,60€ → refusé
 // Scénario 2 : 0,5h A (2/3 × 0,5h × 108€ = 36€, accepté) puis
 //              0,5h B (2/3 × 0,5h × 126€ = 42€) → cumul 78€ > 76,60€ → refusé
+
+// ─── Jour des réservations et cotisation du pilote ──────────────────────────
+// Les réservations du test se font un jour où aucun des deux appareils n'est
+// déjà réservé, à partir de 14 jours. Une réservation exige une cotisation
+// pour son année : le test fournit celle qui manque et la retire à la fin.
+const COTISATION_TEST = 'PW cotisation test solde';
+let cotisationsCreees = [];
+let TEST_DATE = null;   // AAAA-MM-JJ
+
+async function premierJourLibre(db) {
+    for (let decalage = 14; decalage < 120; decalage++) {
+        const jour = new Date();
+        jour.setDate(jour.getDate() + decalage);
+        const debut = jour.toISOString().slice(0, 10);
+        const [[r]] = await db.query(
+            'SELECT COUNT(*) AS n FROM reservations WHERE aircraft_id IN (?, ?)'
+            + ' AND start_datetime < DATE_ADD(?, INTERVAL 1 DAY) AND end_datetime > ?',
+            [AIRCRAFT_A, AIRCRAFT_B, debut, debut]);
+        if (Number(r.n) === 0) return debut;
+    }
+    throw new Error(`aucun jour libre pour ${AIRCRAFT_A} et ${AIRCRAFT_B} dans les 120 jours`);
+}
+
+test.beforeAll(async () => {
+    const db = await mysql.createConnection(DB_CONFIG);
+    try {
+        TEST_DATE = await premierJourLibre(db);
+        const annee = Number(TEST_DATE.slice(0, 4));
+        const [lignes] = await db.query(
+            'SELECT id FROM licences WHERE pilote = ? AND year = ? AND type = 0', [PILOT, annee]);
+        if (lignes.length === 0) {
+            const [r] = await db.query(
+                'INSERT INTO licences (pilote, type, year, date, comment) VALUES (?, 0, ?, CURDATE(), ?)',
+                [PILOT, annee, COTISATION_TEST]);
+            cotisationsCreees.push(r.insertId);
+        }
+    } finally {
+        await db.end();
+    }
+});
+
+test.afterAll(async () => {
+    if (cotisationsCreees.length === 0) return;
+    const db = await mysql.createConnection(DB_CONFIG);
+    try {
+        await db.query('DELETE FROM licences WHERE id IN (?)', [cotisationsCreees]);
+        cotisationsCreees = [];
+    } finally {
+        await db.end();
+    }
+});
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -86,8 +139,8 @@ async function cleanupPilotReservations(browser, baseUrl, pilotId, aircraftIds) 
     await page.waitForLoadState('networkidle');
 
     const now = new Date();
-    const futureDate = new Date();
-    futureDate.setDate(futureDate.getDate() + 30);
+    const futureDate = new Date(TEST_DATE);
+    futureDate.setDate(futureDate.getDate() + 1);
     const startStr = now.toISOString().slice(0, 10);
     const endStr = futureDate.toISOString().slice(0, 10);
 
@@ -145,9 +198,7 @@ test.describe.serial('Blocage solde insuffisant — réservation 1h15m', () => {
         await lp.login(PILOT, 'password', ULM_SECTION);
         await lp.verifyLoggedIn();
 
-        const future = new Date();
-        future.setDate(future.getDate() + 14);
-        const dateStr = future.toISOString().slice(0, 10);
+        const dateStr = TEST_DATE;
 
         const resp = await csrfPost(page, baseUrl + '/reservations/update_reservation', {
             form: {
@@ -198,9 +249,7 @@ test.describe.serial('Blocage multi-appareils — deux réservations 0h30', () =
         await lp.login(PILOT, 'password', ULM_SECTION);
         await lp.verifyLoggedIn();
 
-        const future = new Date();
-        future.setDate(future.getDate() + 14);
-        const dateStr = future.toISOString().slice(0, 10);
+        const dateStr = TEST_DATE;
 
         const resp = await csrfPost(page, baseUrl + '/reservations/update_reservation', {
             form: {
@@ -217,7 +266,7 @@ test.describe.serial('Blocage multi-appareils — deux réservations 0h30', () =
 
         const data = JSON.parse(await resp.text());
         if (data.success && data.reservation_id) firstId = data.reservation_id;
-        expect(data.success).toBe(true);
+        expect(data.success, data.error).toBe(true);
         console.log('✓ 1re réservation (0h30 F-JTVA) acceptée. id =', firstId);
     });
 
@@ -227,9 +276,7 @@ test.describe.serial('Blocage multi-appareils — deux réservations 0h30', () =
         await lp.login(PILOT, 'password', ULM_SECTION);
         await lp.verifyLoggedIn();
 
-        const future = new Date();
-        future.setDate(future.getDate() + 14);
-        const dateStr = future.toISOString().slice(0, 10);
+        const dateStr = TEST_DATE;
 
         const resp = await csrfPost(page, baseUrl + '/reservations/update_reservation', {
             form: {

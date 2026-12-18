@@ -1,14 +1,18 @@
 /**
- * Réglages de program.php pour les tests de la synchronisation Google Agenda.
+ * Réglages de program.php pour les tests (synchronisation Google Agenda,
+ * secrets des tâches planifiées).
  *
- * Active le bouchon qui remplace Google (plateforme de test uniquement) et la
- * fonction pour le club, puis restaure exactement les valeurs d'origine des
- * clés touchées (les autres lignes du fichier ne sont jamais modifiées).
+ * Les clés sont écrites dans le program.php que GVV lit pour le club testé :
+ * celui de application/config en instance, celui du club en hébergement
+ * commun, seul lu pour les réglages propres au club (identifiants Google,
+ * secrets de déclenchement). La restauration remet exactement les valeurs
+ * d'origine des clés touchées, et supprime le fichier s'il n'existait pas ;
+ * les autres lignes du fichier ne sont jamais modifiées.
  */
 const fs = require('fs');
-const path = require('path');
+const { configWriteFile } = require('./gvvPaths');
 
-const PROGRAM_FILE = path.join(__dirname, '..', '..', '..', 'application', 'config', 'program.php');
+const PROGRAM_FILE = configWriteFile('program');
 
 function keyPattern(key) {
     return new RegExp(`^\\$config\\['${key}'\\]\\s*=.*;[^\\n]*\\n?`, 'm');
@@ -25,7 +29,8 @@ function literal(value) {
  * @param {Object} values clé => valeur (booléen ou chaîne)
  */
 function applyProgramConfig(values) {
-    const original = fs.readFileSync(PROGRAM_FILE, 'utf8');
+    const existait = fs.existsSync(PROGRAM_FILE);
+    const original = existait ? fs.readFileSync(PROGRAM_FILE, 'utf8') : '<?php\n';
     const previous = {};
     let content = original;
     for (const [key, value] of Object.entries(values)) {
@@ -37,6 +42,10 @@ function applyProgramConfig(values) {
     fs.writeFileSync(PROGRAM_FILE, content);
 
     return function restore() {
+        if (!existait) {
+            fs.rmSync(PROGRAM_FILE, { force: true });
+            return;
+        }
         let current = fs.readFileSync(PROGRAM_FILE, 'utf8');
         for (const [key, line] of Object.entries(previous)) {
             current = line === null ? current.replace(keyPattern(key), '') : current.replace(keyPattern(key), line);
