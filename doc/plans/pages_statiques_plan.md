@@ -9,7 +9,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 | Lot | Contenu | Conception | État |
 |---|---|---|---|
 | 1 | Tables, reprise des procédures, modèles | §2, §8 | fait |
-| 2 | Lecture d'une page et règle d'accès | §3, §5 (rendu, cadre) | à faire |
+| 2 | Lecture d'une page et règle d'accès | §3, §5 (rendu, cadre) | fait |
 | 3 | Administration : pages, images, accès | §1, §7 | à faire |
 | 4 | Rattachements : menu, tableaux de bord, recherche | §4 | à faire |
 | 5 | Copie, `.md`, PDF, archive | §5 (exports) | à faire |
@@ -27,12 +27,12 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 3. Lot 2 — Lecture et accès
 
-- [ ] Bibliothèque `Pages_statiques` : `peut_voir()`, rendu (Parsedown sûr, réécriture des images, cases à cocher).
-- [ ] Contrôleur `pages` (`MY_Controller`) : `voir/<slug>` (routé depuis `pages/<slug>`), `image/<slug>/<fichier>`. Visiteur sur une page non publique : `requested_url` puis connexion ; membre sans le rôle : refus explicite ; brouillon : 404 sauf administrateur.
-- [ ] Vue avec le cadre GVV (menu complet si connecté, réduit sinon), adaptée au téléphone.
-- [ ] Fichiers de langue (fr, en, nl).
-- [ ] Tests PHPUnit de `peut_voir()` (les trois accès, brouillon, administrateur, rôle dans une autre section) et du rendu (image réécrite, script neutralisé).
-- [ ] Tests Playwright : page publique sans connexion ; page réservée : visiteur renvoyé à la connexion puis sur la page, membre sans rôle refusé ; image d'une page réservée refusée à un visiteur.
+- [x] Bibliothèque `Pages_statiques` : `acces()` (OK, introuvable, connexion, refus) et `peut_voir()`, rendu (Parsedown sûr, réécriture des images citées par leur nom, cases à cocher), libellés des rôles pour le refus.
+- [x] Contrôleur `pages` (`MY_Controller`) : `voir/<slug>` (routé depuis `pages/<slug>`), `image/<slug>/<fichier>`. Visiteur sur une page non publique : `requested_url` puis connexion ; membre sans le rôle : page de refus (403) qui nomme les rôles requis ; brouillon : 404 sauf administrateur, qui voit un bandeau « Brouillon ». Noms d'action réservés comme slug.
+- [x] Vue avec le cadre GVV (menu complet si connecté, barre réduite et lien de connexion sinon), tableaux et images adaptés à la largeur.
+- [x] Fichiers de langue `pages_lang.php` (fr, en, nl).
+- [x] Tests PHPUnit (`PagesStatiquesAccesTest`) : les trois accès, brouillon, administrateur, page inconnue ; rendu (image jointe réécrite, image externe intacte, script neutralisé, chemin `..` refusé, cases à cocher).
+- [x] Tests Playwright (`pages-statiques-lecture.spec.js`) : page publique sans connexion ; visiteur renvoyé à la connexion puis sur la page réservée ; membre sans rôle refusé (403) ; image d'une page réservée refusée à un visiteur ; brouillon introuvable.
 
 ## 4. Lot 3 — Administration
 

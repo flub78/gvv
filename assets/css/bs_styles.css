@@ -217,3 +217,12 @@ code {
     .navbar-expand-sm #mynavbar { flex-basis: 0; min-width: 0; }
     #mynavbar .navbar-nav { flex-wrap: wrap; }
 }
+
+/* Pages statiques : cases à cocher des listes de tâches */
+.markdown-content li.tache { list-style: none; margin-left: -1.3em; }
+.markdown-content li.tache input { margin-right: 0.3em; }
+.page-statique .markdown-content table { border-collapse: collapse; margin-bottom: 1rem; }
+.page-statique .markdown-content th,
+.page-statique .markdown-content td { border: 1px solid #dee2e6; padding: 0.3rem 0.6rem; }
+.page-statique .markdown-content th { background-color: #f8f9fa; }
+.page-statique .markdown-content img { max-width: 100%; height: auto; }

@@ -16,6 +16,13 @@ class Pages_model extends Common_Model {
     protected $primary_key = 'id';
 
     /**
+     * Mots que le slug ne peut pas prendre : ce sont les actions de
+     * l'adresse pages/<action>/… (config/routes.php).
+     */
+    const RESERVES = array('index', 'voir', 'image', 'markdown', 'pdf',
+        'archive');
+
+    /**
      * Exécute $f avec une connexion utf8mb4 : le markdown et le titre
      * peuvent contenir des caractères sur 4 octets (emoji) que la
      * connexion utf8 de GVV refuse à l'écriture et altère à la lecture.
@@ -109,6 +116,8 @@ class Pages_model extends Common_Model {
         $base = self::normaliser_slug($texte);
         if ($base === '') {
             $base = 'page';
+        } elseif (in_array($base, self::RESERVES, TRUE)) {
+            $base .= '-page';
         }
         $slug = $base;
         $suffixe = 2;
