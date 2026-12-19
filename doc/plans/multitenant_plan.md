@@ -23,7 +23,7 @@ La première étape sort les répertoires de travail de l'arborescence web. Elle
 | **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | CD §1.6 phases 1 à 3 | fait (§3), PR #121 |
 | **2** | Déplacement physique et opérations serveur, scripts de production | CD §1.6 phases 4 et 5, §14 | fait (§4), PR #125 |
 | **3** | Résolution du club et isolation | §3 à §5, CD §1.4 | fait (§5), PR #126 |
-| **4** | Console opérateur, registre des clubs, ajout et retrait des clubs | §7, §8, §12 | fait (§6), PR #130 à #135, clôture PR « clôture du lot 4 » |
+| **4** | Console opérateur, registre des clubs, ajout et retrait des clubs | §7, §8, §12 | fait (§6), PR #130 à #135, clôture PR #139 |
 | 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§7) |
 | 6 | Conversion d'une instance indépendante | §11 | esquissé (§7) |
 
@@ -969,7 +969,7 @@ Suites complètes dans les deux modes ; PRD, conception et guide d'exploitation 
 - Revue de la PR 132, jamais relue ; trois défauts corrigés :
   - suppression d'un club refusée si sa dernière archive de remise est antérieure à la dernière écriture de sa déclaration (réactivation, changement d'adresses) ; sans cela, une archive périmée permettait de perdre les données de la période suivante (`RetraitClubTest`) ;
   - restauration avec effacement : seules les tables de GVV sont supprimées (schéma initial, tables créées par une migration, liste historique), celles d'une autre application qui partagerait la base de l'instance sont gardées (`RestaurationAncienneSauvegardeTest`) ;
-  - archive de remise : les messages de `mysqldump` ne sont plus mêlés au dump de la base.
+  - archive de remise : les messages de `mysqldump` ne sont plus mêlés au dump de la base ; ses avertissements vont au journal.
 
 #### Étape 11 — Administration et diagnostic d'un club sans statut de développeur (1,5 j)
 
