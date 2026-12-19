@@ -174,9 +174,11 @@ test.describe('Fusion membres — accès dev_user', () => {
             return;
         }
 
-        // Lien présent dans le DOM (menu ou accordéon possiblement réduit).
+        // Lien présent dans le DOM (menu ou accordéon possiblement réduit),
+        // éventuellement à plusieurs endroits de la page (cartes de
+        // correction et section Développement & Tests).
         const fusionLink = page.locator('a[href*="membres_fusion"]');
-        await expect(fusionLink).toBeAttached();
+        await expect(fusionLink.first()).toBeAttached();
     });
 });
 

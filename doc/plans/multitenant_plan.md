@@ -23,7 +23,7 @@ La première étape sort les répertoires de travail de l'arborescence web. Elle
 | **1** | Stockage centralisé, références relatives, service de fichiers. Aucun fichier déplacé | CD §1.6 phases 1 à 3 | fait (§3), PR #121 |
 | **2** | Déplacement physique et opérations serveur, scripts de production | CD §1.6 phases 4 et 5, §14 | fait (§4), PR #125 |
 | **3** | Résolution du club et isolation | §3 à §5, CD §1.4 | fait (§5), PR #126 |
-| **4** | Console opérateur, registre des clubs, ajout et retrait des clubs | §7, §8, §12 | détaillé (§6) |
+| **4** | Console opérateur, registre des clubs, ajout et retrait des clubs | §7, §8, §12 | fait (§6), PR #130 à #135, clôture PR #139 |
 | 5 | Migrations multi-clubs, tâches planifiées, sauvegardes par club et chiffrement | §9, §10 | esquissé (§7) |
 | 6 | Conversion d'une instance indépendante | §11 | esquissé (§7) |
 
@@ -958,6 +958,19 @@ Suites complètes dans les deux modes ; PRD, conception et guide d'exploitation 
 - `create_test_users.sh` : rôles avion réservés aux membres de la section Avion.
 - Résultats : PHPUnit 0 échec sur `cpta` et gvv.net ; Playwright sur `cpta` : échecs restants dus aux données du club, à traiter.
 
+**Résultat (2026-12-18) — clôture.**
+- Suites en hébergement commun sur gvv.net : PHPUnit 2 681 tests, 0 échec (61 ignorés) ; Playwright complet 995 réussis, 12 échecs, dont 6 reproduits seuls. Le mode instance reste couvert par les tests sur arborescence temporaire (comme au lot 3) : repasser gvv.net en instance couperait les clubs `cpta` et `essai`.
+- Les 6 échecs reproduits étaient des tests en retard sur des décisions du lot, corrigés :
+  - réglages propres au club (Google Agenda, secret des rappels) écrits par les tests dans le fichier du club, seul lu en hébergement commun (`helpers/agendaGoogleConfig.js`) ;
+  - onglet Système et carte de fusion visibles par l'administrateur du club (étape 11) ;
+  - parcours de panoramix : la prise de session d'un membre n'est plus suivie, et le titre du réglage « Accès réservé aux administrateurs » n'est plus pris pour un refus ;
+  - blocage pour solde insuffisant : jour sans réservation des deux appareils, cotisation de l'année visée fournie par le test.
+- Reste une instabilité entre specs, antérieure au lot : « la timeline ULM est accessible » échoue parfois après d'autres specs, jamais seul.
+- Revue de la PR 132, jamais relue ; trois défauts corrigés :
+  - suppression d'un club refusée si sa dernière archive de remise est antérieure à la dernière écriture de sa déclaration (réactivation, changement d'adresses) ; sans cela, une archive périmée permettait de perdre les données de la période suivante (`RetraitClubTest`) ;
+  - restauration avec effacement : seules les tables de GVV sont supprimées (schéma initial, tables créées par une migration, liste historique), celles d'une autre application qui partagerait la base de l'instance sont gardées (`RestaurationAncienneSauvegardeTest`) ;
+  - archive de remise : les messages de `mysqldump` ne sont plus mêlés au dump de la base ; ses avertissements vont au journal.
+
 #### Étape 11 — Administration et diagnostic d'un club sans statut de développeur (1,5 j)
 
 Décision (2026-12-13) : le statut de développeur (`dev_users`) n'apporte pas de sécurité, puisqu'un administrateur du club l'obtient en prenant la session d'un développeur (`login_as`), et il prive un club hébergé d'outils de diagnostic légitimes. Il est supprimé ; l'administrateur du club le remplace, en instance comme en hébergement commun (EF16 révisée). Branche `feature/multitenant-autorisations`, avec la fin de l'ancien système d'autorisation (`2025_authorization_refactoring_plan.md`, phase 14).
@@ -1073,8 +1086,8 @@ Contenu tiré de la note de conception. Chaque lot sera détaillé (état des li
 - [x] Étape 6 — retrait d'un club (2026-12-13)
 - [x] Étape 7 — écrans de la console (2026-12-13)
 - [x] Étape 8 — déploiement et documentation (2026-12-14)
-- [ ] Étape 9 — tests
-- [ ] Étape 10 — non-régression, documentation, revue
+- [x] Étape 9 — tests (2026-12-14)
+- [x] Étape 10 — non-régression, documentation, revue (2026-12-18)
 - [x] Étape 11 — administration et diagnostic d'un club sans statut de développeur (2026-12-13)
 
 ### Lots suivants

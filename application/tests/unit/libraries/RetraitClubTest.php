@@ -149,6 +149,39 @@ class RetraitClubTest extends TestCase
     }
 
     /**
+     * Scénario: Une archive produite avant une réactivation du club ne suffit pas pour le supprimer
+     *   Étant donné un club dont le retrait a été préparé, puis qui a été réactivé et a resservi
+     *   Et qui est à nouveau désactivé, sans nouvelle archive de remise
+     *   Quand l'opérateur confirme sa suppression
+     *   Alors la suppression est refusée, en lui demandant de préparer à nouveau le retrait
+     *   Et les fichiers du club sont toujours là
+     *   Mais une fois une nouvelle archive produite, la suppression est acceptée
+     */
+    public function testSupprimer_RefuseUneArchiveAnterieureALaReactivation()
+    {
+        $this->declarer('beta', 'desactive');
+        $ancienne = $this->archive('beta', '20261201_080000');
+        touch($this->racine . '/plateforme/remises/' . $ancienne, time() - 3600);
+        $registre = new Registre_clubs($this->racine);
+        $registre->activer('beta');
+        $registre->desactiver('beta');
+
+        $erreurs = $this->retrait->erreurs_suppression('beta', 'beta');
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('préparez à nouveau', $erreurs[0]);
+        try {
+            $this->retrait->supprimer('beta', 'beta');
+            $this->fail('suppression acceptée avec une archive périmée');
+        } catch (RuntimeException $e) {
+            $this->assertFileExists($this->racine . '/clubs/beta/uploads/photos/a.jpg');
+        }
+
+        $this->archive('beta', '20261218_090000');
+        $this->retrait->supprimer('beta', 'beta');
+        $this->assertFalse(file_exists($this->racine . '/clubs/beta'));
+    }
+
+    /**
      * Scénario: Les archives de remise se listent, se désignent par leur nom et se suppriment
      *   Étant donné deux archives de remise d'un club et une d'un autre
      *   Quand l'opérateur consulte les archives
