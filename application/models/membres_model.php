@@ -995,7 +995,6 @@ class Membres_model extends Common_Model {
         'acceptance_records'           => ['user_login', 'linked_pilot_login', 'linked_by'],
         'archived_documents'           => ['pilot_login'],
         // FK RESTRICT — must update before membres.mlogin (handled via FK_CHECKS=0)
-        'membres'                      => ['membre_payeur'],
         'email_list_members'           => ['membre_id'],
         'agenda_google_liaisons'       => ['mlogin'],
     ];
@@ -1185,17 +1184,6 @@ class Membres_model extends Common_Model {
                         $stats[$table][$column] = $affected;
                         $total_updated += $affected;
                     }
-                }
-            }
-
-            // Update self-referential column membre_payeur (if column exists)
-            if ($this->db->field_exists('membre_payeur', 'membres')) {
-                $this->db->where('membre_payeur', $old_mlogin);
-                $this->db->update('membres', ['membre_payeur' => $new_mlogin]);
-                $affected = $this->db->affected_rows();
-                if ($affected > 0) {
-                    $stats['membres']['membre_payeur'] = $affected;
-                    $total_updated += $affected;
                 }
             }
 

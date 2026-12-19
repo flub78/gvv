@@ -165,7 +165,14 @@ class TestableComptesModel extends Comptes_model
 
 class ComptesModelSectionTest extends TestCase
 {
-    public function test_get_pilote_comptes_uses_account_owner_and_filters_active_unmasked()
+    /**
+     * @feature Comptabilité
+     * Scénario: Un membre voit ses propres comptes, jamais ceux d'un autre membre
+     *   Étant donné un membre dont la fiche désignait autrefois un autre membre comme payeur
+     *   Quand ses comptes sont recherchés pour son tableau de bord
+     *   Alors ce sont ses propres comptes clients actifs et visibles qui sont retenus
+     */
+    public function test_get_pilote_comptes_uses_own_accounts_and_filters_active_unmasked()
     {
         $accounts = [
             ['id' => 1, 'nom' => 'Compte A', 'club' => 2, 'section_name' => 'Section 2'],
@@ -182,13 +189,21 @@ class ComptesModelSectionTest extends TestCase
         $result = $model->get_pilote_comptes('pilot1');
 
         $this->assertSame($accounts, $result);
-        $this->assertContains(['comptes.pilote', 'payer1'], $db->wheres, 'Should filter on account owner (membre_payeur)');
+        $this->assertContains(['comptes.pilote', 'pilot1'], $db->wheres, 'Should filter on the pilot own accounts');
+        $this->assertNotContains(['comptes.pilote', 'payer1'], $db->wheres, 'Should never use another member account');
         $this->assertContains(['comptes.masked', 0], $db->wheres, 'Should exclude masked accounts');
         $this->assertContains(['comptes.actif', 1], $db->wheres, 'Should keep only active accounts');
         $this->assertContains(['comptes.codec', '411'], $db->wheres, 'Should target 411 accounts');
     }
 
-    public function test_has_compte_in_section_checks_owner_and_filters()
+    /**
+     * @feature Comptabilité
+     * Scénario: Le compte d'un membre dans une section est le sien
+     *   Étant donné un membre dont la fiche désignait autrefois un parent comme payeur
+     *   Quand on vérifie s'il a un compte dans une section
+     *   Alors c'est son propre compte client actif de la section qui est cherché
+     */
+    public function test_has_compte_in_section_checks_own_account_and_filters()
     {
         $db = new FakeDb([], 1); // count_all_results returns 1
         $membres = new StubMembresModel([
@@ -200,7 +215,8 @@ class ComptesModelSectionTest extends TestCase
         $hasAccount = $model->has_compte_in_section('child', 5);
 
         $this->assertTrue($hasAccount, 'Account should be detected when count_all_results > 0');
-        $this->assertContains(['pilote', 'parent_user'], $db->wheres, 'Should check parent payer account');
+        $this->assertContains(['pilote', 'child'], $db->wheres, 'Should check the member own account');
+        $this->assertNotContains(['pilote', 'parent_user'], $db->wheres, 'Should never check a payer account');
         $this->assertContains(['club', 5], $db->wheres, 'Should filter by requested section');
         $this->assertContains(['masked', 0], $db->wheres, 'Should exclude masked accounts');
         $this->assertContains(['actif', 1], $db->wheres, 'Should require active account');
@@ -213,7 +229,7 @@ class ComptesModelSectionTest extends TestCase
         ];
 
         $db = new FakeDb($rows);
-        $membres = new StubMembresModel(['pilot2' => ['membre_payeur' => null]]);
+        $membres = new StubMembresModel(['pilot2' => ['membre_payeur' => 'payer2']]);
         $sections = new StubSectionsModel(null, [7 => ['id' => 7, 'nom' => 'Section 7']]);
 
         $model = new TestableComptesModel($db, $membres, $sections);
@@ -222,5 +238,6 @@ class ComptesModelSectionTest extends TestCase
         $this->assertSame($rows[0], $compte);
         $this->assertContains(['comptes.club', 7], $db->wheres, 'Should filter on provided section');
         $this->assertContains(['pilote', 'pilot2'], $db->wheres, 'Should look up the pilot account');
+        $this->assertNotContains(['pilote', 'payer2'], $db->wheres, 'Should never look up a payer account');
     }
 }
