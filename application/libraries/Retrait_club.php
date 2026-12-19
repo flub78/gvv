@@ -296,6 +296,10 @@ class Retrait_club {
                 $message = is_file($messages) ? trim((string) file_get_contents($messages, false, null, 0, 500)) : '';
                 throw new RuntimeException("dump de la base {$base['database']} impossible (code $code) : $message");
             }
+            $avertissements = is_file($messages) ? trim((string) file_get_contents($messages, false, null, 0, 2000)) : '';
+            if ($avertissements !== '' && function_exists('gvv_info')) {
+                gvv_info("Retrait : avertissements de mysqldump pour {$base['database']} : $avertissements");
+            }
         } finally {
             @unlink($options);
             @unlink($messages);

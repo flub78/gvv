@@ -48,11 +48,17 @@ const COTISATION_TEST = 'PW cotisation test solde';
 let cotisationsCreees = [];
 let TEST_DATE = null;   // AAAA-MM-JJ
 
+/** Date locale AAAA-MM-JJ (toISOString donnerait le jour UTC) */
+function jourLocal(d) {
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 async function premierJourLibre(db) {
     for (let decalage = 14; decalage < 120; decalage++) {
         const jour = new Date();
         jour.setDate(jour.getDate() + decalage);
-        const debut = jour.toISOString().slice(0, 10);
+        const debut = jourLocal(jour);
         const [[r]] = await db.query(
             'SELECT COUNT(*) AS n FROM reservations WHERE aircraft_id IN (?, ?)'
             + ' AND start_datetime < DATE_ADD(?, INTERVAL 1 DAY) AND end_datetime > ?',
@@ -130,6 +136,7 @@ async function deleteReservation(browser, baseUrl, id) {
 
 // Supprime toutes les réservations futures du pilote sur les appareils listés
 async function cleanupPilotReservations(browser, baseUrl, pilotId, aircraftIds) {
+    if (!TEST_DATE) throw new Error('jour des réservations du test non choisi');
     const page = await browser.newPage();
     const lp = new LoginPage(page);
     await lp.open();
@@ -139,10 +146,11 @@ async function cleanupPilotReservations(browser, baseUrl, pilotId, aircraftIds) 
     await page.waitForLoadState('networkidle');
 
     const now = new Date();
-    const futureDate = new Date(TEST_DATE);
+    const [an, mois, jourDuMois] = TEST_DATE.split('-').map(Number);
+    const futureDate = new Date(an, mois - 1, jourDuMois);
     futureDate.setDate(futureDate.getDate() + 1);
-    const startStr = now.toISOString().slice(0, 10);
-    const endStr = futureDate.toISOString().slice(0, 10);
+    const startStr = jourLocal(now);
+    const endStr = jourLocal(futureDate);
 
     const resp = await page.request.get(baseUrl + '/reservations/get_events?start=' + startStr + '&end=' + endStr);
     let events = [];
