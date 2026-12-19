@@ -298,3 +298,5 @@
 * [x] mettre les images de la bannière dans la configuration des clubs.
 
 * [x] Automatiser le déploiement pour héberger des clubs multiple dans des sous-domaines.
+
+* [x] Déplacer les cartes Correction des données club vers Administration système.
