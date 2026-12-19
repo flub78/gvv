@@ -41,7 +41,9 @@ Séparation des responsabilités :
 * Une seule méthode de la bibliothèque, `peut_voir($page, $user_id)`, applique cette règle. Lecture, images, exports, menu, tableaux de bord et recherche l'appellent tous : une image ou un export n'est jamais plus accessible que sa page.
 * « Un des rôles, dans une section quelconque » s'appuie sur `Gvv_authorization::has_any_role($user_id, $roles, NULL)`.
 * Une page non publiée répond 404 à tout autre qu'un administrateur du club : son existence ne fuit pas.
-* La redirection vers la connexion conserve l'adresse demandée, comme pour les autres pages protégées.
+* La redirection vers la connexion conserve l'adresse demandée (`requested_url`), comme pour les autres pages protégées.
+* Le refus répond 403 avec une page qui nomme les rôles requis : le membre comprend pourquoi, sans voir le contenu.
+* Les noms d'action du contrôleur (`voir`, `image`, `markdown`, `pdf`, `archive`) ne peuvent pas servir de slug : `pages/<slug>` ne les masquerait pas.
 
 ## 4. Navigation
 
