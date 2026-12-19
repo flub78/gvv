@@ -308,6 +308,16 @@ class Vols_avion extends Gvv_Controller {
         }
         $this->gvvmetadata->field['volsa']['vacategorie']['Enumerate'] = $allowed;
 
+        // Catégorie présélectionnée : avec quatre catégories ou moins, le
+        // formulaire affiche des boutons radio, et sans bouton coché le
+        // navigateur n'envoie pas la catégorie (vol refusé par la base).
+        // Standard si l'utilisateur y a droit, sinon sa première catégorie.
+        if ($allowed && ($current_cat === '' || $current_cat === null
+                || !array_key_exists((int)$current_cat, $allowed))) {
+            $this->data['vacategorie'] = array_key_exists(0, $allowed)
+                ? 0 : key($allowed);
+        }
+
         // Données JS pour le filtrage dynamique (machine → proprio, remorqueur)
         // pilote_rem dans les sections planeurs voit toutes les machines (comme planchiste)
         $is_privileged = $this->can_write_airplane_flights()
@@ -485,6 +495,14 @@ class Vols_avion extends Gvv_Controller {
                 $this->form_validation->set_rules('vacategorie', 'vacategorie',
                     'callback_valid_categorie_access');
             }
+        }
+
+        // Catégorie absente (aucun bouton coché) : message explicite plutôt
+        // que le refus de la base de données
+        if ($submitted_cat === false || $submitted_cat === '') {
+            $this->rules['vacategorie'] = isset($this->rules['vacategorie'])
+                ? $this->rules['vacategorie'] . '|required'
+                : 'required';
         }
 
         if ($this->input->post('vacategorie') == 1) {
