@@ -252,7 +252,7 @@ test.describe('Isolation entre deux clubs hébergés', () => {
   /**
    * Scénario: L'administrateur d'un club hébergé corrige les données de son club
    *   Étant donné un club hébergé
-   *   Quand son administrateur ouvre le tableau de bord de l'administration du club
+   *   Quand son administrateur ouvre le tableau de bord de l'administration système
    *   Alors la fusion et le renommage de membres, la réouverture d'exercice et les dates de gel lui sont proposés
    *   Et il peut les ouvrir
    *   Mais un membre qui n'administre pas le club se les voit refuser
@@ -260,7 +260,7 @@ test.describe('Isolation entre deux clubs hébergés', () => {
   test("a hosted club's administrator can correct the club data", async ({ page }) => {
     const corrections = ['membres_fusion', 'membres/renommer', 'comptes/decloture', 'dates_gel/page'];
     await login(page, P.a);
-    await page.goto(P.a.url + '/index.php/welcome/section/admin_club');
+    await page.goto(P.a.url + '/index.php/welcome/section/admin_sys');
     for (const adresse of corrections) {
       await expect(page.locator(`#corrections-club ~ .row a[href*="${adresse}"]`)).toBeVisible();
       const ouverte = await page.request.get(P.a.url + '/index.php/' + adresse);
