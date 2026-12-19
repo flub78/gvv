@@ -442,14 +442,6 @@ class Facturation_aces extends Facturation
 		$pilote = $pilotereel = $vol['vppilid'];
 	  $name = '';
 	 
-	 	// Si le pilote vol sur le compte d'un autre
-		if ($vol['compte']) {
-	  		$compte_info = $this->CI->comptes_model->get_by_id('id', $vol['compte']); 
-	  		$pilote =  $compte_info['pilote'];
-				$name = $this->CI->membres_model->image($vol['vppilid']);
-				$desc.=" pilote:$name"; 
-	  	}
-	
 		$remorqueur = $vol['remorqueur'];
 	
 		$vi = $vol['vpcategorie'];

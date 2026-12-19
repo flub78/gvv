@@ -469,21 +469,6 @@ class Facturation {
 
         $data['club'] = ($section) ? $section['id'] : 0;
 
-        $pilote_info = $this->CI->membres_model->get_by_id('mlogin', $data['pilote']);
-        gvv_debug("pilote_info " . var_export($pilote_info, true));
-        if ($pilote_info['compte']) {
-            // Si le pilote est facturé sur le compte d'un autre. (Cas des enfants facturés
-            // sur le compte de leur parent)
-
-            $compte_info = $this->CI->comptes_model->get_by_id('id', $pilote_info['compte']);
-            $pilote = $compte_info['pilote'];
-
-            // On ajoute le nom du pilote à la description du produit
-            $data['description'] .= ' ' . $this->CI->membres_model->image($data['pilote']);
-            // Et on remplace le compte à débiter
-            $data['pilote'] = $pilote;
-        }
-
         $res = $this->CI->achats_model->create($data);
         if (! $res) {
             throw new Exception($this->CI->lang->line("facturation_purchase_error") . " " . var_export($data, true));
