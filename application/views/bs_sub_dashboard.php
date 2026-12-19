@@ -1291,14 +1291,6 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
     </div>
     <?php endif; ?>
 
-    <?php if (!empty($corrections_club)): ?>
-    <!-- Corrections des données du club : administrateur du club (EF16) -->
-    <h5 class="mt-4 mb-3" id="corrections-club"><?= $this->lang->line('db_h5_corrections_club') ?></h5>
-    <div class="row g-2">
-        <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('fusion', 'renommer', 'decloture', 'dates_gel'))); ?>
-    </div>
-    <?php endif; ?>
-
     <?php elseif ($dashboard_section === 'admin_sys'): ?>
     <!-- ================================================================
          Section Administration Système
@@ -1433,15 +1425,6 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
 
         <div class="col-6 col-md-4 col-lg-3 col-xl-2">
             <div class="sub-card text-center border-danger">
-                <i class="fas fa-book text-secondary"></i>
-                <div class="card-title"><?= $this->lang->line('db_card_procedures') ?></div>
-                <div class="card-text text-muted"><?= $this->lang->line('db_desc_documentation') ?></div>
-                <a href="<?= controller_url('procedures') ?>" class="btn btn-secondary btn-sm"><?= $this->lang->line('db_btn_gerer') ?></a>
-            </div>
-        </div>
-
-        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-            <div class="sub-card text-center border-danger">
                 <i class="fas fa-file-alt text-danger"></i>
                 <div class="card-title"><?= $this->lang->line('db_card_doc_types') ?></div>
                 <div class="card-text text-muted"><?= $this->lang->line('db_desc_regulatory') ?></div>
@@ -1508,6 +1491,14 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('db_sub_supervision')); ?>
         <?php endif; // $is_admin ?>
     </div>
+
+    <?php if (!empty($corrections_club)): ?>
+    <!-- Corrections des données du club : administrateur du club (EF16) -->
+    <h5 class="mt-4 mb-3" id="corrections-club"><?= $this->lang->line('db_h5_corrections_club') ?></h5>
+    <div class="row g-2">
+        <?php $this->load->view('bs_cartes_corrections_club', array('cartes' => array('fusion', 'renommer', 'decloture', 'dates_gel'))); ?>
+    </div>
+    <?php endif; ?>
 
     <script>
     document.addEventListener('DOMContentLoaded', function() {

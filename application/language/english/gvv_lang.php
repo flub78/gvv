@@ -913,3 +913,11 @@ $lang['gvv_base_a_migrer_title'] = "Club database being updated";
 $lang['gvv_base_a_migrer_text'] = "The club database must be migrated by an administrator before it can be used. Please try again later.";
 $lang['gvv_post_required_title'] = "Action refused";
 $lang['gvv_post_required_text']  = "This action can only be started from a GVV button. No data has been changed. Go back to the previous page and use the button provided.";
+
+// Menu search
+$lang['gvv_menu_search_placeholder'] = "Search…";
+$lang['gvv_menu_search_home']        = "Home";
+$lang['gvv_menu_search_no_result']   = "No matching entry";
+$lang['gvv_menu_search_loading']     = "Searching the dashboards…";
+$lang['gvv_menu_search_error']       = "The dashboard cards could not be loaded";
+$lang['gvv_menu_search_more']        = "%d more results: refine the search";
