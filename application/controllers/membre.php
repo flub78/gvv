@@ -662,7 +662,6 @@ class Membre extends Gvv_Controller {
             $this->data['pilote_selector'] = $this->membres_model->selector();
         }
 
-
         if ($action != CREATION)
             $this->data['compte_pilote'] = $this->comptes_model->compte_pilote_id($this->data['mlogin']);
 
@@ -1391,7 +1390,7 @@ class Membre extends Gvv_Controller {
         
         // Message de succès
         $data['title'] = "Synchronisation réussie";
-        $data['text'] = "$count_updated comptes 411 ont été synchronisés avec les noms des membres anonymisés. ";
+        $data['text'] = "$count_updated comptes 411 ont été synchronisés avec les noms des membres anonymisés.";
         load_last_view('message', $data);
     }
 

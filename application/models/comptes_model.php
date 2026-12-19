@@ -520,7 +520,6 @@ class Comptes_model extends Common_Model {
      * @return array Liste des comptes avec informations de section
      */
     public function get_pilote_comptes($pilote) {
-
         $this->db->select('comptes.id, comptes.nom, comptes.club, sections.nom as section_name, sections.acronyme as section_acronym');
         $this->db->from($this->table);
         $this->db->join('sections', 'comptes.club = sections.id', 'left');
@@ -545,7 +544,6 @@ class Comptes_model extends Common_Model {
      * @return bool
      */
     public function has_compte_in_section($pilote, $section_id) {
-
         $this->db->from($this->table);
         $this->db->where('pilote', $pilote);
         $this->db->where('codec', '411');
