@@ -8,7 +8,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 | Lot | Contenu | Conception | État |
 |---|---|---|---|
-| 1 | Tables, reprise des procédures, modèles | §2, §8 | à faire |
+| 1 | Tables, reprise des procédures, modèles | §2, §8 | fait |
 | 2 | Lecture d'une page et règle d'accès | §3, §5 (rendu, cadre) | à faire |
 | 3 | Administration : pages, images, accès | §1, §7 | à faire |
 | 4 | Rattachements : menu, tableaux de bord, recherche | §4 | à faire |
@@ -18,11 +18,12 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 2. Lot 1 — Tables, reprise, modèles
 
-- [ ] Migration 194 : tables `pages`, `pages_roles`, `pages_emplacements` (colonnes d'audit comprises) ; reprise de chaque procédure en page (markdown lu dans son fichier, images copiées dans `uploads/pages/<id>/`, brouillon, accès réservé à `club-admin`, `procedure_id`). `down()` supprime les tables des pages et le répertoire `uploads/pages/`.
-- [ ] `config/migration.php` à 194, `install/gvv_init.sql` regénéré.
-- [ ] `pages_model` (lecture par slug, liste, création avec slug unique) et `pages_emplacements_model`.
-- [ ] Métadonnées `Gvvmetadata` des trois tables.
-- [ ] Tests PHPUnit : la migration reprend les quatre procédures de la base de test avec leur contenu et leurs images, puis se défait en laissant les procédures intactes ; unicité du slug.
+- [x] Migration 194 : tables `pages`, `pages_roles`, `pages_emplacements` (colonnes d'audit comprises) ; reprise de chaque procédure en page (markdown lu dans son fichier, images copiées dans `uploads/pages/<id>/`, brouillon, accès réservé à `club-admin`, `procedure_id`), rejouable, en `utf8mb4`. `down()` supprime les tables des pages, sans toucher aux fichiers.
+- [x] `config/migration.php` à 194, `install/gvv_init.sql` regénéré.
+- [x] `pages_model` (lecture par slug et par procédure, liste, slug normalisé et unique, rôles) et `pages_emplacements_model`, en `utf8mb4`.
+- [x] Métadonnées `Gvvmetadata` des trois tables et de la liste d'administration.
+- [x] Tests PHPUnit (`PagesStatiquesMigrationTest`, `PagesModelTest`) : reprise d'une procédure avec emoji, image reprise et document non repris ; reprise rejouée sans doublon ; descente qui garde les procédures ; slug normalisé et unique ; emoji conservés ; rôles remplacés.
+- [x] Base de test : les quatre procédures sont devenues quatre pages en brouillon. Celle de la section planeur ne contient que « smoke test … », reste d'un ancien test.
 
 ## 3. Lot 2 — Lecture et accès
 
@@ -73,5 +74,4 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 ## 9. Clôture
 
 - [ ] Suites PHPUnit et Playwright complètes ; documentation des tests regénérée.
-- [ ] Ligne « Pages statiques » ajoutée au tableau des fonctionnalités de tests (`doc/AI_INSTRUCTIONS.md`).
 - [ ] PRD et conception passés au statut « validé ».

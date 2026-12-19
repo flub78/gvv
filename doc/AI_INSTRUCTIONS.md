@@ -372,6 +372,7 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 | Saisie des vols | `vols` `plane_flight` `glider-flights` `planeur` `horametre` `preparation` |
 | Événements et qualifications | `event` |
 | Terrains | `terrain` |
+| Pages statiques | `pages_?statiques` `PagesModel` `pages_?emplacements` |
 | Procédures | `procedure` |
 | Recherche dans le menu | `menu.?search` `recherche.?menu` |
 | Tableau de bord | `dashboard` `shortcut` |
