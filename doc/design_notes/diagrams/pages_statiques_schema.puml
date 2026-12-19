@@ -1,0 +1,52 @@
+@startuml
+title Pages statiques : schéma
+hide circle
+
+entity pages {
+  * id
+  --
+  slug (unique)
+  titre
+  markdown
+  etat : brouillon | publiee
+  acces : public | connectes | roles
+  procedure_id (reprise)
+}
+
+entity pages_roles {
+  * id
+  --
+  page_id
+  role
+}
+
+entity pages_emplacements {
+  * id
+  --
+  page_id
+  type : menu | tableau_de_bord
+  menu
+  tableau_de_bord
+  rubrique
+  libelle
+  icone
+  couleur
+  ordre
+}
+
+entity types_roles {
+  * id
+  --
+  nom
+}
+
+pages ||--o{ pages_roles : page_id
+pages ||--o{ pages_emplacements : page_id
+types_roles ||--o{ pages_roles : role (nom)
+
+note bottom of pages
+  Toutes les tables portent aussi
+  created_at, updated_at,
+  created_by, updated_by.
+end note
+@enduml
