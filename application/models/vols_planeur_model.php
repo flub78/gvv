@@ -267,7 +267,7 @@ if ($where) {
 
         $select = 'vpid, vpdate, vppilid, vpmacid, vpcdeb, vpcfin, vpduree, tempmoteur, vpobs, vpinst as instructeur, pilote_remorqueur';
         $select .= ', vpcategorie, vpautonome, vpaltrem, payeur, pourcentage, facture, remorqueur, vplieudeco, vpdc, vpticcolle, vpnumvi';
-        $select .= ', concat(mprenom," ", mnom) as pilote, compte, mpprive as prive, mprix, mprix_forfait, mprix_moteur, mmax_facturation';
+        $select .= ', concat(mprenom," ", mnom) as pilote, mpprive as prive, mprix, mprix_forfait, mprix_moteur, mmax_facturation';
 
         $db_res = $this->db->select($select, FALSE)
             ->from('volsp, membres, machinesp')
@@ -293,7 +293,7 @@ if ($where) {
         $select = 'vpid, vpdate, vppilid, vpmacid, vpcdeb, vpcfin, vpduree, vpobs, vpinst as instructeur';
         $select .= ', YEAR(vpdate) as year';
         $select .= ', vpcategorie, vpautonome, vpaltrem, payeur, pourcentage, facture, remorqueur, vplieudeco, vplieuatt, pilote_remorqueur';
-        $select .= ', concat(mprenom," ", mnom) as pilote, compte, mpprive as prive, mprix, mprix_forfait, mmax_facturation';
+        $select .= ', concat(mprenom," ", mnom) as pilote, mpprive as prive, mprix, mprix_forfait, mmax_facturation';
 
         $db_res = $this->db->select($select, FALSE)
             ->from('volsp, membres, machinesp')

@@ -115,9 +115,6 @@ class Membre extends Gvv_Controller {
      */
     function pre_update($id, &$data = array()) {
         parent::pre_update($id, $data);
-        if (isset($data['compte']) && $data['compte'] === '') {
-            $data['compte'] = 0;
-        }
         // In new auth, only club-admin may change name fields; ca may also change birthdate
         if (!$this->user_has_role('club-admin')) {
             unset($data['mnom'], $data['mprenom']);
@@ -617,7 +614,6 @@ class Membre extends Gvv_Controller {
                 // 'mbrpdat',
                 // 'mbrpval',
                 'licfed',
-                'membre_payeur',  // FK field must be NULL, not empty string
                 'mdaten'
             )
             // 'dateinstavion',
@@ -666,21 +662,10 @@ class Membre extends Gvv_Controller {
             $this->data['pilote_selector'] = $this->membres_model->selector();
         }
 
-        // Set up member selector for membre_payeur field
-        // This allows selecting which member's account should be charged
-        $membre_payeur_selector = $this->membres_model->selector_with_null(array('actif' => 1));
-        $this->gvvmetadata->set_selector('membre_payeur_selector', $membre_payeur_selector);
-
         if ($action != CREATION)
             $this->data['compte_pilote'] = $this->comptes_model->compte_pilote_id($this->data['mlogin']);
 
         $this->data['cp'] = sprintf("%05d", $this->data['cp']);
-        // For compte_ticket, use membre_payeur if set, otherwise use member's own login
-        if (isset($this->data['membre_payeur']) && $this->data['membre_payeur']) {
-            $this->data['compte_ticket'] = $this->data['membre_payeur'];
-        } else {
-            $this->data['compte_ticket'] = $this->data['mlogin'];
-        }
         $inst_all = $this->membres_model->inst_selector_all();
         $this->gvvmetadata->set_selector('inst_glider_selector', $inst_all);
         $this->gvvmetadata->set_selector('inst_airplane_selector', $inst_all);
@@ -697,34 +682,32 @@ class Membre extends Gvv_Controller {
         $section_id = $section ? $section['id'] : null;
 
         // Création du compte comptable
-        if (!$data['compte']) {
-            if (!$section) {
-                gvv_error("No section selected while creating an account for $mlogin");
-            } else {
-                $cpt = array(
-                    'nom'        => $data['mnom'] . " " . $data['mprenom'],
-                    'pilote'     => $mlogin,
-                    'desc'       => "Compte client 411 " . $section['nom'] . " " . $data['mnom'] . " " . $data['mprenom'],
-                    'codec'      => 411,
-                    'actif'      => 1,
-                    'debit'      => 0.0,
-                    'credit'     => 0.0,
-                    'club'       => $section_id,
-                    'saisie_par' => $this->dx_auth->get_username()
-                );
-                $this->load->model('comptes_model');
-                if (!$this->comptes_model->get_by_pilote_codec($cpt['pilote'], $cpt['codec'], $section_id)) {
-                    $this->comptes_model->create($cpt);
-                }
+        if (!$section) {
+            gvv_error("No section selected while creating an account for $mlogin");
+        } else {
+            $cpt = array(
+                'nom'        => $data['mnom'] . " " . $data['mprenom'],
+                'pilote'     => $mlogin,
+                'desc'       => "Compte client 411 " . $section['nom'] . " " . $data['mnom'] . " " . $data['mprenom'],
+                'codec'      => 411,
+                'actif'      => 1,
+                'debit'      => 0.0,
+                'credit'     => 0.0,
+                'club'       => $section_id,
+                'saisie_par' => $this->dx_auth->get_username()
+            );
+            $this->load->model('comptes_model');
+            if (!$this->comptes_model->get_by_pilote_codec($cpt['pilote'], $cpt['codec'], $section_id)) {
+                $this->comptes_model->create($cpt);
+            }
 
-                // Et un second sur le compte général
-                $section_general = $this->config->item('section_general');
-                if ($section_general) {
-                    $cpt['club'] = $section_general;
-                    $cpt['desc'] = "Compte client 411 général " . $data['mnom'] . " " . $data['mprenom'];
-                    if (!$this->comptes_model->get_by_pilote_codec($cpt['pilote'], $cpt['codec'], $cpt['club'])) {
-                        $this->comptes_model->create($cpt);
-                    }
+            // Et un second sur le compte général
+            $section_general = $this->config->item('section_general');
+            if ($section_general) {
+                $cpt['club'] = $section_general;
+                $cpt['desc'] = "Compte client 411 général " . $data['mnom'] . " " . $data['mprenom'];
+                if (!$this->comptes_model->get_by_pilote_codec($cpt['pilote'], $cpt['codec'], $cpt['club'])) {
+                    $this->comptes_model->create($cpt);
                 }
             }
         }
@@ -1357,7 +1340,7 @@ class Membre extends Gvv_Controller {
     /**
      * Synchronise les noms des comptes 411 avec les membres anonymisés
      * Corrige les incohérences après anonymisation
-     * Gère TOUTES les relations : membres.compte ET comptes.pilote
+     * Les comptes sont rattachés aux membres par comptes.pilote
      */
     public function sync_accounts() {
         // SÉCURITÉ CRITIQUE: Fonction uniquement disponible en mode développement
@@ -1374,17 +1357,7 @@ class Membre extends Gvv_Controller {
 
         $this->load->model('comptes_model');
         
-        // Méthode 1: Récupérer tous les membres avec des comptes 411 (relation membres.compte → comptes.id)
-        $this->db->select('m.mlogin, m.mnom, m.mprenom, m.compte, c.codec');
-        $this->db->from('membres m');
-        $this->db->join('comptes c', 'm.compte = c.id', 'inner');
-        $this->db->where('c.codec LIKE', '411%');
-        $this->db->where('m.compte IS NOT NULL');
-        $this->db->where('m.compte >', 0);
-        $query1 = $this->db->get();
-        $results1 = $query1->result_array();
-        
-        // Méthode 2: Récupérer tous les comptes 411 qui référencent des membres (relation comptes.pilote → membres.mlogin)
+        // Comptes 411 qui référencent des membres (comptes.pilote → membres.mlogin)
         $this->db->select('m.mlogin, m.mnom, m.mprenom, c.id as compte_id, c.codec');
         $this->db->from('comptes c');
         $this->db->join('membres m', 'c.pilote = m.mlogin', 'inner');
@@ -1397,26 +1370,6 @@ class Membre extends Gvv_Controller {
         $count_updated = 0;
         $compte_updates = array(); // Pour éviter les doublons
         
-        // Traiter les relations membres.compte → comptes.id
-        foreach ($results1 as $row) {
-            $compte_id = $row['compte'];
-            $nouveau_nom = $row['mnom'] . ' ' . $row['mprenom'];
-            $nouvelle_desc = 'Compte client ' . $row['mnom'] . ' ' . $row['mprenom'];
-            
-            if (!isset($compte_updates[$compte_id])) {
-                $data_update_compte = array(
-                    'id' => $compte_id,
-                    'nom' => $nouveau_nom,
-                    'desc' => $nouvelle_desc
-                );
-                
-                $this->comptes_model->update('id', $data_update_compte);
-                $compte_updates[$compte_id] = $nouveau_nom;
-                $count_updated++;
-            }
-        }
-        
-        // Traiter les relations comptes.pilote → membres.mlogin (PLUS IMPORTANT)
         foreach ($results2 as $row) {
             $compte_id = $row['compte_id'];
             $nouveau_nom = $row['mnom'] . ' ' . $row['mprenom'];
@@ -1437,8 +1390,7 @@ class Membre extends Gvv_Controller {
         
         // Message de succès
         $data['title'] = "Synchronisation réussie";
-        $data['text'] = "$count_updated comptes 411 ont été synchronisés avec les noms des membres anonymisés. " .
-                       "Relations traitées: membres.compte ET comptes.pilote.";
+        $data['text'] = "$count_updated comptes 411 ont été synchronisés avec les noms des membres anonymisés.";
         load_last_view('message', $data);
     }
 

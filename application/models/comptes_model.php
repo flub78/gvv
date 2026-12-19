@@ -390,7 +390,6 @@ class Comptes_model extends Common_Model {
      *            $pilote
      */
     public function compte_pilote($pilote, $section = null) {
-        $info_pilote = $this->membres_model->get_by_id('mlogin', $pilote);
         $target_section = null;
         if (is_array($section) && isset($section['id'])) {
             $target_section = $section;
@@ -400,40 +399,7 @@ class Comptes_model extends Common_Model {
             $target_section = $this->sections_model->section();
         }
 
-        // Si un membre_payeur est défini, chercher son compte dans la section courante
-        if ($info_pilote && isset($info_pilote['membre_payeur']) && $info_pilote['membre_payeur']) {
-            $membre_payeur = $info_pilote['membre_payeur'];
-
-            // Chercher le compte 411 de ce membre dans la section courante
-            $this->db
-                ->select('id, nom, debit, credit, actif, club, pilote')
-                ->from($this->table)
-                ->where(array(
-                    'pilote' => $membre_payeur,
-                    'codec' => '411'
-                ));
-
-            // Filtrer par section si une section est active
-            if ($target_section) {
-                $this->db->where('comptes.club', $target_section['id']);
-            }
-
-            $result = $this->db->get();
-
-            if ($result && $result->num_rows() > 0) {
-                return $result->row_array();
-            } else {
-                // Aucun compte trouvé pour le membre payeur dans la section courante
-                if ($target_section) {
-                    gvv_error("Aucun compte 411 trouvé pour le membre payeur '$membre_payeur' dans la section " . $target_section['nom']);
-                } else {
-                    gvv_error("Aucun compte 411 trouvé pour le membre payeur '$membre_payeur' (aucune section active)");
-                }
-                return null;
-            }
-        }
-
-        // Pas de membre_payeur défini, chercher le compte du pilote lui-même
+        // Compte 411 du pilote lui-même dans la section
         $this->db
             ->select('id, nom, debit, credit, actif, club, pilote')
             ->from($this->table)
@@ -554,15 +520,10 @@ class Comptes_model extends Common_Model {
      * @return array Liste des comptes avec informations de section
      */
     public function get_pilote_comptes($pilote) {
-        $info_pilote = $this->membres_model->get_by_id('mlogin', $pilote);
-        $account_owner = ($info_pilote && isset($info_pilote['membre_payeur']) && $info_pilote['membre_payeur'])
-            ? $info_pilote['membre_payeur']
-            : $pilote;
-
         $this->db->select('comptes.id, comptes.nom, comptes.club, sections.nom as section_name, sections.acronyme as section_acronym');
         $this->db->from($this->table);
         $this->db->join('sections', 'comptes.club = sections.id', 'left');
-        $this->db->where('comptes.pilote', $account_owner);
+        $this->db->where('comptes.pilote', $pilote);
         $this->db->where('comptes.codec', '411');
         $this->db->where('comptes.actif', 1);
         $this->db->where('comptes.masked', 0);
@@ -583,13 +544,8 @@ class Comptes_model extends Common_Model {
      * @return bool
      */
     public function has_compte_in_section($pilote, $section_id) {
-        $info_pilote = $this->membres_model->get_by_id('mlogin', $pilote);
-        $account_owner = ($info_pilote && isset($info_pilote['membre_payeur']) && $info_pilote['membre_payeur'])
-            ? $info_pilote['membre_payeur']
-            : $pilote;
-
         $this->db->from($this->table);
-        $this->db->where('pilote', $account_owner);
+        $this->db->where('pilote', $pilote);
         $this->db->where('codec', '411');
         $this->db->where('club', $section_id);
         $this->db->where('actif', 1);

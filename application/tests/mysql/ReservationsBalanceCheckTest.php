@@ -133,13 +133,6 @@ class ReservationsBalanceCheckTest extends TransactionalTestCase
             ]);
             $this->general_compte_id = (int)$this->CI->db->insert_id();
         }
-
-        // Ensure membres row for pilot exists (needed for membres.compte FK)
-        $m = $this->CI->db->get_where('membres', ['mlogin' => $this->pilot])->row_array();
-        if ($m) {
-            // Update compte link to our test compte
-            $this->CI->db->update('membres', ['compte' => $this->compte_id], ['mlogin' => $this->pilot]);
-        }
     }
 
     // ------------------------------------------------------------------ //

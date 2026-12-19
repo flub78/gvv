@@ -380,11 +380,6 @@ class GVVMetadata extends Metadata {
                 $this->field['membres']['inscription_date']['Default'] = 'today';
                 $this->field['membres']['validation_date']['Type'] = 'date';
 
-                // membre_payeur: Member who should be charged for this member's flights
-                $this->field['membres']['membre_payeur']['Subtype'] = 'selector';
-                $this->field['membres']['membre_payeur']['Selector'] = 'membre_payeur_selector';
-                $this->field['membres']['membre_payeur']['Title'] = 'Membre payeur';
-
                 $this->field['membres']['comment']['Title'] = 'Information supplémentaire';
 
                 $this->field['membres']['inst_glider']['Subtype'] = 'selector';

@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 194.
+-- Schéma initial de GVV, niveau de migration 195.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -1982,7 +1982,6 @@ CREATE TABLE `membres` (
   `actif` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'Pilote actif',
   `username` varchar(25) DEFAULT NULL COMMENT 'Utilisateur autorisé à accéder au compte',
   `photo` varchar(64) DEFAULT NULL COMMENT 'Photo',
-  `compte` int(11) DEFAULT NULL COMMENT 'Compte pilote',
   `comment` text DEFAULT NULL,
   `trigramme` varchar(12) DEFAULT NULL COMMENT 'Trigramme',
   `categorie` varchar(12) DEFAULT '' COMMENT 'Cat?gorie du pilote',
@@ -1993,7 +1992,6 @@ CREATE TABLE `membres` (
   `place_of_birth` varchar(128) DEFAULT NULL COMMENT 'Lieu de naissance',
   `inscription_date` date DEFAULT NULL COMMENT 'Date d''inscription',
   `validation_date` date DEFAULT NULL COMMENT 'Date de validation de l''adhésion',
-  `membre_payeur` varchar(25) DEFAULT NULL,
   `created_by` varchar(25) DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
   `updated_by` varchar(25) DEFAULT NULL,
@@ -2005,9 +2003,7 @@ CREATE TABLE `membres` (
   `reminder_period_hours` smallint(5) unsigned NOT NULL DEFAULT 24,
   PRIMARY KEY (`mlogin`),
   UNIQUE KEY `uk_membres_mnumero` (`mnumero`),
-  UNIQUE KEY `idx_membres_memail` (`memail`),
-  KEY `idx_membre_payeur` (`membre_payeur`),
-  CONSTRAINT `fk_membres_membre_payeur` FOREIGN KEY (`membre_payeur`) REFERENCES `membres` (`mlogin`) ON DELETE SET NULL
+  UNIQUE KEY `idx_membres_memail` (`memail`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2069,7 +2065,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (194);
+INSERT INTO `migrations` VALUES (195);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
