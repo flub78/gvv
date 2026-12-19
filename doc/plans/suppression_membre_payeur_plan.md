@@ -1,0 +1,42 @@
+# Plan : suppression du membre payeur
+
+*Exigences : [PRD](../prds/suppression_membre_payeur_prd.md). Conception : [conception](../design_notes/suppression_membre_payeur_design.md).*
+
+## 1. Découpage
+
+| Lot | Contenu | Conception | État |
+|---|---|---|---|
+| 1 | Retrait du payeur dans le code | §2, §4 | à faire |
+| 2 | Migration de suppression des colonnes | §3 | à faire |
+| 3 | Mise en production | — | à faire |
+
+Les lots 1 et 2 forment une seule livraison. Le numéro de migration est pris au moment de l'implémentation : le numéro suivant disponible. Le plan des pages statiques prévoit lui aussi une migration ; la première branche fusionnée prend le premier numéro libre.
+
+## 2. Lot 1 — Retrait du payeur dans le code
+
+- [ ] `comptes_model` : `compte_pilote`, `get_pilote_comptes`, `has_compte_in_section` sur le seul compte du membre.
+- [ ] `achats` : retour sur le compte du membre.
+- [ ] Fiche membre : champ, sélecteur et compte des tickets retirés ; création d'un membre sans le drapeau `compte`.
+- [ ] Fusion et renommage de membres : plus de propagation du payeur ; aperçu de fusion sans le champ.
+- [ ] Métadonnées et textes (fr, en, nl) du champ retirés.
+- [ ] Tests existants adaptés (`ComptesModelSectionTest`, `MembresFusionTest`) ; test : un membre dont la fiche désignait un payeur est résolu vers son propre compte.
+
+## 3. Lot 2 — Migration
+
+- [ ] Migration : rattachements existants écrits au journal, puis clé étrangère, index, colonnes `membre_payeur` et `compte` retirés ; `down` recrée les colonnes vides avec index et clé étrangère.
+- [ ] `config/migration.php` et `install/gvv_init.sql` régénéré.
+- [ ] Test PHPUnit de la migration, avec sauvegarde et restauration des rattachements existants.
+- [ ] `RestaurationAncienneSauvegardeTest` vérifié.
+- [ ] Test Playwright : la fiche membre ne propose plus de payeur ; un membre voit ses comptes et sa carte de cotisation.
+- [ ] Suite PHPUnit complète et tests Playwright des membres, des comptes et du tableau de bord.
+
+## 4. Lot 3 — Mise en production
+
+- [ ] Avant déploiement : exécuter la requête de repérage (`membres_payeur_prod.sql`) et conserver son résultat.
+- [ ] Déploiement et migration.
+- [ ] Contrôle : soldes inchangés, plus aucun rattachement à un autre compte.
+
+## 5. Clôture
+
+- [ ] PRD, conception et plan au statut « fait ».
+- [ ] `doc/done.md` complété.
