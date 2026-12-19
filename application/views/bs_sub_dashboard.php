@@ -1074,6 +1074,18 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
         </div>
         <?php endif; ?>
 
+        <?php if (has_role('club-admin')): ?>
+        <?php $this->lang->load('pages'); ?>
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="sub-card text-center" id="card-pages-statiques">
+                <i class="fas fa-file-alt text-primary"></i>
+                <div class="card-title"><?= $this->lang->line('pages_admin_menu') ?></div>
+                <div class="card-text text-muted"><?= $this->lang->line('pages_admin_carte_desc') ?></div>
+                <a href="<?= controller_url('pages_admin/page') ?>" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_gerer') ?></a>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <?php if ($show_planeurs): ?>
         <div class="col-6 col-md-4 col-lg-3 col-xl-2">
             <div class="sub-card text-center">

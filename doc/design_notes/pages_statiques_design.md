@@ -81,8 +81,11 @@ Séparation des responsabilités :
 ## 7. Images
 
 * Types acceptés : PNG, JPEG, GIF, WebP, vérifiés par le contenu (`getimagesize`) et non par l'extension. SVG refusé : il peut contenir du script.
-* Taille maximale fixée par un paramètre de configuration.
+* Taille maximale fixée par un paramètre de configuration (`config/pages_statiques.php`).
+* L'extension du nom rangé suit le type réel du fichier.
+* Répertoire et fichiers créés modifiables par le groupe, quel que soit l'umask du serveur : sauvegardes et maintenance doivent pouvoir les retirer.
 * Nom de fichier normalisé (minuscules, caractères sûrs) ; un nom déjà présent est refusé avec un message, pour ne pas changer silencieusement une image citée par le markdown.
+* L'aperçu de l'éditeur est rendu par le serveur avec la même méthode que la page publiée : ce que voit l'administrateur est ce que liront les membres.
 
 ## 8. Reprise des procédures
 

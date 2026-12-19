@@ -220,6 +220,8 @@ if ($CI->dx_auth->is_logged_in()) {
                     <li><a class="dropdown-item" href="<?= controller_url("welcome/ca") ?>"><i class="fas fa-chart-bar text-primary"></i> <?= translation("welcome_reports_title") ?></a></li>
                     <?php if (has_role('club-admin')) : ?>
                     <li><a class="dropdown-item" href="<?= controller_url('procedures') ?>"><i class="fas fa-book text-primary"></i> Procédures</a></li>
+                    <?php $this->lang->load('pages'); ?>
+                    <li><a class="dropdown-item" href="<?= controller_url('pages_admin/page') ?>"><i class="fas fa-file-alt text-primary"></i> <?= $this->lang->line('pages_admin_menu') ?></a></li>
                     <?php endif; ?>
                     <?php if ($section && !empty($section['gestion_planeurs'])) : ?>
                     <li><a class="dropdown-item" href="<?= controller_url("event/page") ?>"><i class="fas fa-certificate text-warning"></i> <?= translation("welcome_certificates") ?></a></li>

@@ -10,7 +10,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 |---|---|---|---|
 | 1 | Tables, reprise des procédures, modèles | §2, §8 | fait |
 | 2 | Lecture d'une page et règle d'accès | §3, §5 (rendu, cadre) | fait |
-| 3 | Administration : pages, images, accès | §1, §7 | à faire |
+| 3 | Administration : pages, images, accès | §1, §7 | fait |
 | 4 | Rattachements : menu, tableaux de bord, recherche | §4 | à faire |
 | 5 | Copie, `.md`, PDF, archive | §5 (exports) | à faire |
 | 6 | Import d'une archive | §6 | à faire |
@@ -36,11 +36,11 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 4. Lot 3 — Administration
 
-- [ ] Contrôleur `pages_admin` (`club-admin`) : liste (titre, état, accès, rattachements), création, modification (titre, slug, état, accès et rôles), suppression avec confirmation (images et emplacements compris).
-- [ ] Éditeur markdown avec aperçu (réutiliser celui des procédures).
-- [ ] Images : liste, téléversement (types vérifiés par le contenu, SVG refusé, taille maximale en configuration, nom déjà présent refusé), suppression ; nom à citer affiché.
-- [ ] Entrée de menu « Pages statiques » dans l'administration du club et carte sur son tableau de bord.
-- [ ] Tests PHPUnit des validations d'images ; test Playwright du parcours : créer une page, y joindre une image, la citer, publier, la lire.
+- [x] Contrôleur `pages_admin` (`club-admin`) : liste (titre, adresse, état, accès, rattachements), création, modification (titre, slug, état, accès et rôles), suppression avec confirmation (images et emplacements compris). Une saisie incomplète réaffiche le formulaire avec le texte saisi ; un slug pris ou réservé est remplacé et signalé.
+- [x] Éditeur markdown avec onglet d'aperçu rendu par le serveur (même rendu que la page publiée). L'éditeur des procédures n'avait pas d'aperçu : rien à reprendre.
+- [x] Images : liste avec vignette, téléversement (types vérifiés par le contenu, SVG refusé, taille maximale dans `config/pages_statiques.php`, nom normalisé, extension suivant le type réel, nom déjà présent refusé), suppression ; citation à copier affichée. Messages affichés dans le cadre des images.
+- [x] Entrée de menu « Pages statiques » dans l'administration du club et carte sur son tableau de bord.
+- [x] Tests PHPUnit (`PagesStatiquesImagesTest`) des validations d'images et de la suppression d'une page ; tests Playwright (`pages-statiques-admin.spec.js`) : créer, joindre une image, la citer, publier, lire en visiteur, supprimer ; saisie incomplète ; accès refusé à un non-administrateur.
 
 ## 5. Lot 4 — Rattachements
 
