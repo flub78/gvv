@@ -213,7 +213,7 @@ code {
 }
 @media (min-width: 576px) {
     #menu-droite { width: auto; margin-left: auto; }
-    #menu-search { width: 11rem; min-width: 0; }
+    #menu-search { width: 13rem; min-width: 0; }
     .navbar-expand-sm #mynavbar { flex-basis: 0; min-width: 0; }
     #mynavbar .navbar-nav { flex-wrap: wrap; }
 }

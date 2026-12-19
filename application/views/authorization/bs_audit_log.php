@@ -263,7 +263,7 @@ $(document).ready(function() {
                     "order": [[0, "desc"]],
                     "autoWidth": false,
                     "language": {
-                        "search": "Rechercher:",
+                        "search": "Rechercher dans le journal :",
                         "searchPlaceholder": "Filtrer les entrées...",
                         "zeroRecords": "Aucune entrée trouvée",
                         "emptyTable": "Aucune donnée disponible"

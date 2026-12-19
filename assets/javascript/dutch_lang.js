@@ -30,7 +30,7 @@
             "sInfoEmpty":      "Tonen van  0 tot 0 op een totaal van 0 lijnen",
             "sInfoFiltered":   "(gefilterd; van _MAX_ op totaal)",
             "sInfoPostFix":    "",
-            "sSearch":         "Zoeken:",
+            "sSearch":         "Zoeken in de tabel:",
             "sLoadingRecords": "Laden...",
             "sUrl":            "",
             "oPaginate": {

@@ -31,7 +31,7 @@
             "sInfoEmpty":      "Display of 0 to 0 on 0 elements",
             "sInfoFiltered":   "(filtering of _MAX_ total elements)",
             "sInfoPostFix":    "",
-            "sSearch":         "Search&nbsp;:",
+            "sSearch":         "Search in the table&nbsp;:",
             "sLoadingRecords": "Loading...",
             "sUrl":            "",
             "oPaginate": {
