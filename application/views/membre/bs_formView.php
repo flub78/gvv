@@ -343,21 +343,7 @@ if ($action != CREATION) {
 
 echo form_fieldset_close();
 
-// ========================================================================
-// BILLING SECTION
-// ========================================================================
-if ($has_modification_rights) {
-    echo form_fieldset($this->lang->line("membre_fieldset_billing"));
-    echo '<div class="row g-3">';
-    echo '<div class="col-md-6">';
-    echo '<label for="membre_payeur" class="form-label" title="Membre dont le compte sera débité pour les vols de ce pilote (laisser vide pour utiliser le compte du pilote)">' . $this->lang->line("gvv_membres_field_membre_payeur") . '</label>';
-    echo $this->gvvmetadata->input_field("membres", 'membre_payeur', $membre_payeur);
-    echo '</div>';
-    echo '</div>';
-    echo form_fieldset_close();
-} else {
-    echo form_hidden('membre_payeur', $membre_payeur);
-
+if (!$has_modification_rights) {
 // Add hidden field for original ID (required for MODIFICATION to work with race condition fix)
 if (isset($kid) && isset($$kid)) {
     echo form_hidden('original_' . $kid, $$kid);

@@ -22,7 +22,7 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
     /** @var string login du pilote (membre existant en base) */
     private $pilot_login;
 
-    /** @var string login du payeur (membre différent, sans redirection de compte) */
+    /** @var string login du payeur (membre différent) */
     private $payeur_login;
 
     /** @var string immatriculation du planeur (tarif non-gratuit, non-privé) */
@@ -75,7 +75,6 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
         $section_id = (int) $this->CI->session->userdata('section');
 
         // Cherche deux membres actifs distincts :
-        //  - sans redirection de compte (membres.compte = 0) pour être facturés directement
         //  - avec un compte comptable 411 dans la section active (pour gen_ecriture())
         //  - avec un nom court (≤ 18 chars) pour que la description reste sous 80 chars
         //    (MockLang retourne la clé brute "facturation_paid_for" au lieu de la traduction)
@@ -87,7 +86,6 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
             ->from('membres')
             ->join('comptes', $join_cond, 'inner')
             ->where('membres.actif', 1)
-            ->where('(membres.compte = 0 OR membres.compte IS NULL)')
             ->where("LENGTH(CONCAT(membres.mprenom, ' ', membres.mnom)) <=", 18)
             ->group_by('membres.mlogin')
             ->limit(2)
@@ -96,7 +94,7 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
 
         if (count($members) < 2) {
             $this->markTestSkipped(
-                'Pas assez de membres actifs avec compte 411, sans redirection et nom court (besoin de 2)');
+                'Pas assez de membres actifs avec compte 411 et nom court (besoin de 2)');
         }
 
         $this->pilot_login  = $members[0]['mlogin'];

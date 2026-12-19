@@ -415,27 +415,6 @@ class MembresFusionTest extends TransactionalTestCase
     }
 
     // -------------------------------------------------------------------------
-    // Test 10 : membre_payeur propagé vers destination
-    // -------------------------------------------------------------------------
-
-    public function testMembrePayeurPropagation()
-    {
-        $src   = $this->_create_membre();
-        $dst   = $this->_create_membre();
-        // Tiers membre dont membre_payeur pointe vers source
-        $tiers = $this->_create_membre(['mlogin_prefix' => 'tiers']);
-
-        $this->CI->db->where('mlogin', $tiers)->update('membres', ['membre_payeur' => $src]);
-
-        $result = $this->model->fusionner($src, $dst);
-        $this->assertTrue($result['success']);
-
-        $tiers_after = $this->model->get_membre($tiers);
-        $this->assertEquals($dst, $tiers_after['membre_payeur'],
-            'membre_payeur doit être mis à jour vers destination');
-    }
-
-    // -------------------------------------------------------------------------
     // Test 11 : Réaffectation events (cotisations)
     // -------------------------------------------------------------------------
 

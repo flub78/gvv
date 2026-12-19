@@ -14,9 +14,9 @@ class Membres_fusion_model extends CI_Model {
     private $merge_fields = array(
         'mnom', 'mprenom', 'memail', 'memailparent', 'madresse', 'cp', 'ville', 'pays',
         'mtelf', 'mtelm', 'mdaten', 'm25ans', 'mlieun', 'msexe',
-        'club', 'ext', 'actif', 'username', 'photo', 'compte', 'comment', 'trigramme',
+        'club', 'ext', 'actif', 'username', 'photo', 'comment', 'trigramme',
         'categorie', 'profession', 'inst_glider', 'inst_airplane', 'licfed',
-        'place_of_birth', 'inscription_date', 'validation_date', 'membre_payeur',
+        'place_of_birth', 'inscription_date', 'validation_date',
     );
 
     // Tables et colonnes à réaffecter (source → destination).
@@ -131,12 +131,6 @@ class Membres_fusion_model extends CI_Model {
         // Compte dx_auth source
         $auth_source = $this->db->get_where('users', array('username' => $source))->row_array();
 
-        // membres tiers avec membre_payeur = source
-        $count_payeur = $this->db
-            ->where('membre_payeur', $source)
-            ->where('mlogin !=', $source)
-            ->count_all_results('membres');
-
         return array(
             'source'             => $src,
             'destination'        => $dst,
@@ -147,7 +141,6 @@ class Membres_fusion_model extends CI_Model {
             'soldes'             => $soldes,
             'conflicts'          => $conflicts,
             'auth_source'        => $auth_source ?: null,
-            'count_payeur'       => $count_payeur,
         );
     }
 
@@ -199,14 +192,6 @@ class Membres_fusion_model extends CI_Model {
         if (!empty($updates)) {
             $this->db->where('mlogin', $destination)->update('membres', $updates);
             $log[] = 'Fiche membre : ' . count($updates) . ' champ(s) copié(s) depuis la source.';
-        }
-
-        // 2. Membres tiers avec membre_payeur = source → destination
-        $nb = $this->db->where('membre_payeur', $source)->where('mlogin !=', $source)->count_all_results('membres');
-        if ($nb > 0) {
-            $this->db->where('membre_payeur', $source)->where('mlogin !=', $source)
-                     ->update('membres', array('membre_payeur' => $destination));
-            $log[] = "membres.membre_payeur : $nb mise(s) à jour.";
         }
 
         // 3. Gestion des comptes 411 (merge écritures si conflit de section)

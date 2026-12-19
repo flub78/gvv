@@ -6,7 +6,7 @@
 
 | Lot | Contenu | Conception | État |
 |---|---|---|---|
-| 1 | Retrait du payeur dans le code | §2, §4 | à faire |
+| 1 | Retrait du payeur dans le code | §2, §4 | fait |
 | 2 | Migration de suppression des colonnes | §3 | à faire |
 | 3 | Mise en production | — | à faire |
 
@@ -14,12 +14,13 @@ Les lots 1 et 2 forment une seule livraison. Le numéro de migration est pris au
 
 ## 2. Lot 1 — Retrait du payeur dans le code
 
-- [ ] `comptes_model` : `compte_pilote`, `get_pilote_comptes`, `has_compte_in_section` sur le seul compte du membre.
-- [ ] `achats` : retour sur le compte du membre.
-- [ ] Fiche membre : champ, sélecteur et compte des tickets retirés ; création d'un membre sans le drapeau `compte`.
-- [ ] Fusion et renommage de membres : plus de propagation du payeur ; aperçu de fusion sans le champ.
-- [ ] Métadonnées et textes (fr, en, nl) du champ retirés.
-- [ ] Tests existants adaptés (`ComptesModelSectionTest`, `MembresFusionTest`) ; test : un membre dont la fiche désignait un payeur est résolu vers son propre compte.
+- [x] `comptes_model` : `compte_pilote`, `get_pilote_comptes`, `has_compte_in_section` sur le seul compte du membre.
+- [x] `achats` : retour sur le compte du membre.
+- [x] Fiche membre : champ, sélecteur, rubrique « Facturation » et compte des tickets retirés ; création d'un membre sans le drapeau `compte`.
+- [x] Fusion et renommage de membres : plus de propagation du payeur, `compte` et `membre_payeur` retirés des champs fusionnés ; aperçu de fusion sans ces champs.
+- [x] Outil d'anonymisation (`membre/sync_accounts`, développement seulement) : les comptes sont rattachés par `comptes.pilote` uniquement (l'ancien rattachement renommait le compte du payeur au nom du membre payé).
+- [x] Métadonnées et textes (fr, en, nl) du champ retirés.
+- [x] Tests existants adaptés : `ComptesModelSectionTest` (un membre dont la fiche désignait un payeur est résolu vers son propre compte), `MembresFusionTest` (test de propagation du payeur retiré), `VolsPlaneurePayeurFacturationTest` et `ReservationsBalanceCheckTest` (plus de lecture ni d'écriture de `membres.compte`).
 
 ## 3. Lot 2 — Migration
 

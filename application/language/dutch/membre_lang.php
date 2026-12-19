@@ -25,7 +25,6 @@ $lang['membre_link_documents'] = "Mijn documenten";
 $lang['membre_tooltip_active'] = "Enkel actieve piloten zijn zichtbaar";
 
 $lang['membre_fieldset_perso'] = "Persoonlijke informatie";
-$lang['membre_fieldset_billing'] = "Facturatie";
 $lang['membre_fieldset_responsibility'] = "Verantwoordelijkheden club";
 $lang['membre_fieldset_airplane'] = "Ervaring motorvliegen";
 $lang['membre_fieldset_glider'] = "Ervaring zweefvliegen";
@@ -69,7 +68,6 @@ $lang['gvv_membres_field_country'] = "Land";
 $lang['gvv_membres_field_profession'] = "Beroep";
 $lang['gvv_membres_field_mdaten'] = "Geboortedatum";
 $lang['gvv_membres_field_compte'] = "Rekening piloot";
-$lang['gvv_membres_field_membre_payeur'] = "Betalend lid";
 $lang['gvv_membres_field_mbranum'] = "N° PPL";
 $lang['gvv_membres_field_mbradat'] = "Datum PPL";
 $lang['gvv_membres_field_mbraval'] = "Geldigheid PPL";

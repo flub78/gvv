@@ -23,7 +23,6 @@ $lang['membre_link_documents'] = "My documents";
 $lang['membre_tooltip_active'] = "Active pilots are shown in the menus";
 
 $lang['membre_fieldset_perso'] = "Personal informations";
-$lang['membre_fieldset_billing'] = "Billing";
 $lang['membre_fieldset_responsibility'] = "Club responsibilities";
 $lang['membre_fieldset_airplane'] = "Airplane experience";
 $lang['membre_fieldset_glider'] = "Glider experience";
@@ -66,7 +65,6 @@ $lang['gvv_membres_field_country'] = "Country";
 $lang['gvv_membres_field_profession'] = "Occupation";
 $lang['gvv_membres_field_mdaten'] = "Date of birth";
 $lang['gvv_membres_field_compte'] = "Pilote account";
-$lang['gvv_membres_field_membre_payeur'] = "Paying member";
 $lang['gvv_membres_field_mbranum'] = "PPL";
 $lang['gvv_membres_field_mbradat'] = "Date of PPL";
 $lang['gvv_membres_field_mbraval'] = "PPL validity date";

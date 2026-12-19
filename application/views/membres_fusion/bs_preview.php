@@ -20,12 +20,11 @@ $field_labels = array(
     'mdaten' => 'Date naissance', 'm25ans' => '< 25 ans', 'mlieun' => 'Lieu naissance',
     'msexe' => 'Sexe',
     'club' => 'Club', 'ext' => 'Ext.', 'actif' => 'Actif', 'username' => 'Username',
-    'photo' => 'Photo', 'compte' => 'Compte', 'comment' => 'Commentaire',
+    'photo' => 'Photo', 'comment' => 'Commentaire',
     'trigramme' => 'Trigramme', 'categorie' => 'Catégorie', 'profession' => 'Profession',
     'inst_glider' => 'Instr. planeur', 'inst_airplane' => 'Instr. avion',
     'licfed' => 'Licence fédérale', 'place_of_birth' => 'Lieu naissance (alt.)',
     'inscription_date' => 'Date inscription', 'validation_date' => 'Date validation',
-    'membre_payeur' => 'Membre payeur',
 );
 
 $total_records = array_sum(array_column($refs, 'count'));
