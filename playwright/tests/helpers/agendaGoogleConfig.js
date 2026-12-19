@@ -1,14 +1,60 @@
 /**
- * Réglages de program.php pour les tests de la synchronisation Google Agenda.
+ * Réglages de program.php pour les tests (synchronisation Google Agenda,
+ * secrets des tâches planifiées).
  *
- * Active le bouchon qui remplace Google (plateforme de test uniquement) et la
- * fonction pour le club, puis restaure exactement les valeurs d'origine des
- * clés touchées (les autres lignes du fichier ne sont jamais modifiées).
+ * Les clés sont écrites dans le program.php que GVV lit pour le club testé :
+ * celui de application/config en instance, celui du club en hébergement
+ * commun, seul lu pour les réglages propres au club (identifiants Google,
+ * secrets de déclenchement). La restauration remet exactement les valeurs
+ * d'origine des clés touchées ; les autres lignes du fichier ne sont jamais
+ * modifiées. Un fichier créé ici est marqué, et supprimé par la dernière
+ * restauration, quand il ne contient plus aucun réglage.
+ *
+ * Plusieurs specs s'en servent en parallèle : chaque lecture-écriture du
+ * fichier se fait sous un verrou, pour qu'aucune n'efface les clés d'une autre.
  */
 const fs = require('fs');
-const path = require('path');
+const { configWriteFile } = require('./gvvPaths');
 
-const PROGRAM_FILE = path.join(__dirname, '..', '..', '..', 'application', 'config', 'program.php');
+const PROGRAM_FILE = configWriteFile('program');
+const LOCK_FILE = PROGRAM_FILE + '.pw-lock';
+const LOCK_STALE_MS = 10000;
+// Contenu d'un fichier créé par les tests : supprimé quand il y revient
+const EMPTY = '<?php\n// Créé par les tests Playwright\n';
+
+function sleep(ms) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Exécute fn sous un verrou de fichier partagé par tous les workers */
+function withLock(fn) {
+    const limite = Date.now() + 2 * LOCK_STALE_MS;
+    for (;;) {
+        try {
+            fs.closeSync(fs.openSync(LOCK_FILE, 'wx'));
+            break;
+        } catch (e) {
+            if (e.code !== 'EEXIST') throw e;
+            try {
+                // Verrou laissé par un worker interrompu
+                if (Date.now() - fs.statSync(LOCK_FILE).mtimeMs > LOCK_STALE_MS) {
+                    fs.rmSync(LOCK_FILE, { force: true });
+                    continue;
+                }
+            } catch (e2) {
+                if (e2.code !== 'ENOENT') throw e2;
+                continue;
+            }
+            if (Date.now() > limite) throw new Error(`verrou ${LOCK_FILE} non obtenu`);
+            sleep(50);
+        }
+    }
+    try {
+        return fn();
+    } finally {
+        fs.rmSync(LOCK_FILE, { force: true });
+    }
+}
 
 function keyPattern(key) {
     return new RegExp(`^\\$config\\['${key}'\\]\\s*=.*;[^\\n]*\\n?`, 'm');
@@ -25,23 +71,31 @@ function literal(value) {
  * @param {Object} values clé => valeur (booléen ou chaîne)
  */
 function applyProgramConfig(values) {
-    const original = fs.readFileSync(PROGRAM_FILE, 'utf8');
     const previous = {};
-    let content = original;
-    for (const [key, value] of Object.entries(values)) {
-        const match = content.match(keyPattern(key));
-        previous[key] = match ? match[0] : null;
-        const line = `$config['${key}'] = ${literal(value)};\n`;
-        content = match ? content.replace(keyPattern(key), line) : content.replace(/\?>\s*$/, '') + (content.endsWith('\n') ? '' : '\n') + line;
-    }
-    fs.writeFileSync(PROGRAM_FILE, content);
+    withLock(() => {
+        let content = !fs.existsSync(PROGRAM_FILE) ? EMPTY : fs.readFileSync(PROGRAM_FILE, 'utf8');
+        for (const [key, value] of Object.entries(values)) {
+            const match = content.match(keyPattern(key));
+            previous[key] = match ? match[0] : null;
+            const line = `$config['${key}'] = ${literal(value)};\n`;
+            content = match ? content.replace(keyPattern(key), line) : content.replace(/\?>\s*$/, '') + (content.endsWith('\n') ? '' : '\n') + line;
+        }
+        fs.writeFileSync(PROGRAM_FILE, content);
+    });
 
     return function restore() {
-        let current = fs.readFileSync(PROGRAM_FILE, 'utf8');
-        for (const [key, line] of Object.entries(previous)) {
-            current = line === null ? current.replace(keyPattern(key), '') : current.replace(keyPattern(key), line);
-        }
-        fs.writeFileSync(PROGRAM_FILE, current);
+        withLock(() => {
+            if (!fs.existsSync(PROGRAM_FILE)) return;
+            let current = fs.readFileSync(PROGRAM_FILE, 'utf8');
+            for (const [key, line] of Object.entries(previous)) {
+                current = line === null ? current.replace(keyPattern(key), '') : current.replace(keyPattern(key), line);
+            }
+            if (current === EMPTY) {
+                fs.rmSync(PROGRAM_FILE, { force: true });
+            } else {
+                fs.writeFileSync(PROGRAM_FILE, current);
+            }
+        });
     };
 }
 

@@ -207,13 +207,14 @@ class RestaurationAncienneSauvegardeTest extends TestCase
     }
 
     /**
-     * Scénario: Restaurer avec effacement vide entièrement la base du club
-     *   Étant donné une base de club avec des tables anciennes et récentes
-     *   Et une vue
+     * Scénario: Restaurer avec effacement retire les tables de GVV et garde celles d'une autre application
+     *   Étant donné une base avec des tables de GVV, anciennes et récentes, liées entre elles
+     *   Et une table et une vue d'une autre application qui partage la base
      *   Quand la base est effacée avant une restauration
-     *   Alors il ne reste plus aucune table ni vue
+     *   Alors il ne reste plus aucune table de GVV
+     *   Mais la table et la vue de l'autre application sont intactes
      */
-    public function testEffacementSupprimeToutesLesTables()
+    public function testEffacementGardeLesTablesDUneAutreApplication()
     {
         $db = $this->base_de_travail();
         $db->query('CREATE TABLE membres (mlogin VARCHAR(25) PRIMARY KEY)'
@@ -221,11 +222,15 @@ class RestaurationAncienneSauvegardeTest extends TestCase
         $db->query('CREATE TABLE acceptance_items (id INT PRIMARY KEY,'
             . ' mlogin VARCHAR(25), FOREIGN KEY (mlogin)'
             . ' REFERENCES membres (mlogin)) ENGINE=InnoDB');
-        $db->query('CREATE VIEW vue_membres AS SELECT mlogin FROM membres');
+        $db->query('CREATE TABLE wp_posts (id INT PRIMARY KEY) ENGINE=InnoDB');
+        $db->query("INSERT INTO wp_posts VALUES (1)");
+        $db->query('CREATE VIEW wp_vue AS SELECT id FROM wp_posts');
 
         $this->bibliotheque_database()->drop_all();
 
-        $this->assertSame(array(), $this->tables($db));
+        $this->assertSame(array('wp_posts', 'wp_vue'), $this->tables($db));
+        $this->assertSame(1, (int) $db->query(
+            'SELECT COUNT(*) AS n FROM wp_posts')->row()->n);
     }
 
     /**

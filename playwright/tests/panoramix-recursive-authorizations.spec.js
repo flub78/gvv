@@ -32,6 +32,7 @@ const SKIP_PATTERNS = [
     /\/auth\/login/,
     /\/auth\/change_password/,
     /\/clear_opcache/,
+    /\/login_as\/switch_to\//, // Prend la session d'un membre : la suite du crawl se ferait sous son compte
     /\/ajout\b/,
     /\/modifier\b/,
     /\/delete\b/,
@@ -176,7 +177,13 @@ function isAccessDenied(url, content) {
     if (url.includes('/auth/deny') || url.includes('/auth/login')) return true;
     // Content-based detection: match only when the phrase appears outside of <option> or <select>
     // (audit_log uses "Accès refusé" as a filter option value — not a denial response)
-    const stripped = content.replace(/<option[^>]*>[\s\S]*?<\/option>/gi, '');
+    // Same for the title of a setting card on the configuration page
+    // ("Accès réservé aux administrateurs" names the site lock setting, it is
+    // not a denial): only the title right at the top of the card is removed.
+    const stripped = content
+        .replace(/<option[^>]*>[\s\S]*?<\/option>/gi, '')
+        .replace(/(data-param="[^"]*">\s*<div[^>]*>\s*<strong>)[^<]*(<\/strong>)/gi,
+            '$1$2');
     return stripped.includes('Accès non autorisé')
         || stripped.includes('Accès refusé')
         || stripped.includes('Accès réservé aux administrateurs');
