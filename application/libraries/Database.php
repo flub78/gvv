@@ -414,23 +414,61 @@ class Database {
 	}
 
 	/**
-	 * Supprime toutes les tables et vues de la base du club, pas seulement
-	 * celles de $gvv_tables : une table plus récente laissée en place
-	 * entrerait en conflit avec la migration qui la crée après la
-	 * restauration d'une ancienne sauvegarde. La base est dédiée au club.
+	 * Supprime les tables de GVV de la base, toutes celles qu'il a pu créer
+	 * (tables_gvv()), pas seulement celles de $gvv_tables : une table plus
+	 * récente laissée en place entrerait en conflit avec la migration qui la
+	 * crée après la restauration d'une ancienne sauvegarde. Les tables et
+	 * vues d'une autre application qui partagerait la base sont gardées.
 	 */
 	public function drop_all() {
 		$db = $this->CI->db;
+		$gvv = array_flip($this->tables_gvv());
+		$gardees = array();
 		$fk = $db->query('SELECT @@FOREIGN_KEY_CHECKS AS fk')->row()->fk;
 		$db->query('SET FOREIGN_KEY_CHECKS = 0');
 		$objets = $db->query('SHOW FULL TABLES')->result_array();
 		foreach ($objets as $objet) {
 			$valeurs = array_values($objet);
+			if (!isset($gvv[$valeurs[0]])) {
+				$gardees[] = $valeurs[0];
+				continue;
+			}
 			$genre = ($valeurs[1] === 'VIEW') ? 'VIEW' : 'TABLE';
 			$db->query("DROP $genre IF EXISTS "
 				. $db->_escape_identifiers($valeurs[0]));
 		}
 		$db->query('SET FOREIGN_KEY_CHECKS = ' . (int) $fk);
+		if ($gardees) {
+			gvv_info('Restauration : tables étrangères à GVV gardées : '
+				. implode(', ', $gardees));
+		}
+	}
+
+	/**
+	 * Noms des tables que GVV a pu créer : celles du schéma initial, celles
+	 * qu'une migration crée (même supprimées depuis) et la liste historique
+	 * des sauvegardes.
+	 *
+	 * @return string[]
+	 */
+	public function tables_gvv() {
+		$code = dirname(rtrim(APPPATH, '/'));
+		$fichiers = array_merge(array($code . '/install/gvv_init.sql'),
+			glob(APPPATH . 'migrations/*.php') ?: array(),
+			glob(APPPATH . 'migrations/*.sql') ?: array());
+		$noms = $this->table_list;
+		foreach ($fichiers as $fichier) {
+			$contenu = @file_get_contents($fichier);
+			if ($contenu === false) {
+				continue;
+			}
+			preg_match_all('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?'
+				. '([A-Za-z0-9_]+)/i', $contenu, $sql);
+			preg_match_all('/create_table\(\s*[\'"]([A-Za-z0-9_]+)/',
+				$contenu, $forge);
+			$noms = array_merge($noms, $sql[1], $forge[1]);
+		}
+		return array_values(array_unique($noms));
 	}
 
 	/**
