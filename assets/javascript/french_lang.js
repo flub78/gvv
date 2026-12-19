@@ -30,7 +30,7 @@ var olanguage = {
     "sInfoEmpty": "Affichage de l'&eacute;lement 0 &agrave; 0 sur 0 &eacute;l&eacute;ments",
     "sInfoFiltered": "(filtr&eacute; de _MAX_ &eacute;l&eacute;ments au total)",
     "sInfoPostFix": "",
-    "sSearch": "Rechercher&nbsp;:",
+    "sSearch": "Rechercher dans le tableau&nbsp;:",
     "sLoadingRecords": "Téléchargement...",
     "sEmptyTable": "Aucune donnée disponible dans le tableau",
     "sUrl": "",

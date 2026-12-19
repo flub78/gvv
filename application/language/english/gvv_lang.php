@@ -915,7 +915,7 @@ $lang['gvv_post_required_title'] = "Action refused";
 $lang['gvv_post_required_text']  = "This action can only be started from a GVV button. No data has been changed. Go back to the previous page and use the button provided.";
 
 // Menu search
-$lang['gvv_menu_search_placeholder'] = "Search…";
+$lang['gvv_menu_search_placeholder'] = "Search for a page";
 $lang['gvv_menu_search_home']        = "Home";
 $lang['gvv_menu_search_no_result']   = "No matching entry";
 $lang['gvv_menu_search_loading']     = "Searching the dashboards…";
