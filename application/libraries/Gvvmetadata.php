@@ -1548,6 +1548,104 @@ class GVVMetadata extends Metadata {
                 $this->field['vue_procedures']['attachments_count']['Type'] = 'int';
 
                 /**
+                 * Pages statiques (doc/design_notes/pages_statiques_design.md)
+                 */
+                $etats_page = array(
+                        'brouillon' => 'Brouillon',
+                        'publiee' => 'Publiée',
+                );
+                $acces_page = array(
+                        'public' => 'Public',
+                        'connectes' => 'Membres connectés',
+                        'roles' => 'Rôles choisis',
+                );
+                $this->field['pages']['id']['Name'] = 'ID';
+                $this->field['pages']['id']['Type'] = 'int';
+                $this->field['pages']['slug']['Name'] = 'Adresse';
+                $this->field['pages']['slug']['Type'] = 'varchar';
+                $this->field['pages']['slug']['Attrs'] = array('maxlength' => '100', 'pattern' => '[a-z0-9-]+');
+                $this->field['pages']['titre']['Name'] = 'Titre';
+                $this->field['pages']['titre']['Type'] = 'varchar';
+                $this->field['pages']['titre']['Required'] = true;
+                $this->field['pages']['titre']['Attrs'] = array('maxlength' => '255');
+                $this->field['pages']['markdown']['Name'] = 'Contenu';
+                $this->field['pages']['markdown']['Type'] = 'text';
+                $this->field['pages']['markdown']['Subtype'] = 'textarea';
+                $this->field['pages']['etat']['Name'] = 'État';
+                $this->field['pages']['etat']['Type'] = 'enum';
+                $this->field['pages']['etat']['Subtype'] = 'enumerate';
+                $this->field['pages']['etat']['Enumerate'] = $etats_page;
+                $this->field['pages']['etat']['Default'] = 'brouillon';
+                $this->field['pages']['acces']['Name'] = 'Accès';
+                $this->field['pages']['acces']['Type'] = 'enum';
+                $this->field['pages']['acces']['Subtype'] = 'enumerate';
+                $this->field['pages']['acces']['Enumerate'] = $acces_page;
+                $this->field['pages']['acces']['Default'] = 'roles';
+                $this->field['pages']['procedure_id']['Name'] = 'Procédure reprise';
+                $this->field['pages']['procedure_id']['Type'] = 'int';
+                $this->field['pages']['created_by']['Name'] = 'Créé par';
+                $this->field['pages']['created_by']['Type'] = 'varchar';
+                $this->field['pages']['created_at']['Name'] = 'Créé le';
+                $this->field['pages']['created_at']['Type'] = 'datetime';
+                $this->field['pages']['created_at']['Subtype'] = 'date_time';
+                $this->field['pages']['updated_by']['Name'] = 'Modifié par';
+                $this->field['pages']['updated_by']['Type'] = 'varchar';
+                $this->field['pages']['updated_at']['Name'] = 'Modifié le';
+                $this->field['pages']['updated_at']['Type'] = 'datetime';
+                $this->field['pages']['updated_at']['Subtype'] = 'date_time';
+
+                // Liste d'administration (pages_model::select_page)
+                $this->field['vue_pages']['id']['Name'] = 'ID';
+                $this->field['vue_pages']['slug']['Name'] = 'Adresse';
+                $this->field['vue_pages']['titre']['Name'] = 'Titre';
+                $this->field['vue_pages']['etat']['Name'] = 'État';
+                $this->field['vue_pages']['etat']['Subtype'] = 'enumerate';
+                $this->field['vue_pages']['etat']['Enumerate'] = $etats_page;
+                $this->field['vue_pages']['acces']['Name'] = 'Accès';
+                $this->field['vue_pages']['acces']['Subtype'] = 'enumerate';
+                $this->field['vue_pages']['acces']['Enumerate'] = $acces_page;
+                $this->field['vue_pages']['nb_emplacements']['Name'] = 'Rattachements';
+                $this->field['vue_pages']['nb_emplacements']['Type'] = 'int';
+                $this->field['vue_pages']['updated_at']['Name'] = 'Modifié le';
+                $this->field['vue_pages']['updated_at']['Subtype'] = 'date_time';
+                $this->field['vue_pages']['updated_by']['Name'] = 'Modifié par';
+
+                $this->field['pages_roles']['id']['Name'] = 'ID';
+                $this->field['pages_roles']['id']['Type'] = 'int';
+                $this->field['pages_roles']['page_id']['Name'] = 'Page';
+                $this->field['pages_roles']['page_id']['Type'] = 'int';
+                $this->field['pages_roles']['role']['Name'] = 'Rôle';
+                $this->field['pages_roles']['role']['Type'] = 'varchar';
+
+                $this->field['pages_emplacements']['id']['Name'] = 'ID';
+                $this->field['pages_emplacements']['id']['Type'] = 'int';
+                $this->field['pages_emplacements']['page_id']['Name'] = 'Page';
+                $this->field['pages_emplacements']['page_id']['Type'] = 'int';
+                $this->field['pages_emplacements']['type']['Name'] = 'Emplacement';
+                $this->field['pages_emplacements']['type']['Type'] = 'enum';
+                $this->field['pages_emplacements']['type']['Subtype'] = 'enumerate';
+                $this->field['pages_emplacements']['type']['Enumerate'] = array(
+                        'menu' => 'Menu',
+                        'tableau_de_bord' => 'Tableau de bord',
+                );
+                $this->field['pages_emplacements']['menu']['Name'] = 'Menu';
+                $this->field['pages_emplacements']['menu']['Type'] = 'varchar';
+                $this->field['pages_emplacements']['tableau_de_bord']['Name'] = 'Tableau de bord';
+                $this->field['pages_emplacements']['tableau_de_bord']['Type'] = 'varchar';
+                $this->field['pages_emplacements']['rubrique']['Name'] = 'Rubrique';
+                $this->field['pages_emplacements']['rubrique']['Type'] = 'varchar';
+                $this->field['pages_emplacements']['libelle']['Name'] = 'Libellé';
+                $this->field['pages_emplacements']['libelle']['Type'] = 'varchar';
+                $this->field['pages_emplacements']['libelle']['Required'] = true;
+                $this->field['pages_emplacements']['libelle']['Attrs'] = array('maxlength' => '100');
+                $this->field['pages_emplacements']['icone']['Name'] = 'Icône';
+                $this->field['pages_emplacements']['icone']['Type'] = 'varchar';
+                $this->field['pages_emplacements']['couleur']['Name'] = 'Couleur';
+                $this->field['pages_emplacements']['couleur']['Type'] = 'varchar';
+                $this->field['pages_emplacements']['ordre']['Name'] = 'Ordre';
+                $this->field['pages_emplacements']['ordre']['Type'] = 'int';
+
+                /**
                  * Email lists
                  */
                 $this->field['email_lists']['id']['Name'] = 'ID';

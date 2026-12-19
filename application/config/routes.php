@@ -55,6 +55,11 @@ $route['forms/subform-status/(:any)'] = 'forms_public/subform_status/$1';
 $route['forms/subform-reset/(:any)/(:any)'] = 'forms_public/subform_reset/$1/$2';
 $route['forms/(:any)'] = 'forms_public/index/$1';
 
+// Pages statiques : actions nommées, puis pages/<slug> pour la lecture.
+// Les noms d'action sont réservés (Pages_model::RESERVES).
+$route['pages/(voir|image)/(.+)'] = 'pages/$1/$2';
+$route['pages/([a-z0-9-]+)'] = 'pages/voir/$1';
+
 $route['default_controller'] = "welcome";
 $route['404_override'] = '';
 
