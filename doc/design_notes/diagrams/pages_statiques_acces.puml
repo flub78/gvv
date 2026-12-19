@@ -1,0 +1,36 @@
+@startuml
+title Pages statiques : accès à une page, à son image ou à ses exports
+start
+:Page demandée par son adresse;
+if (Page connue ?) then (non)
+  :Page introuvable (404);
+  stop
+endif
+if (Administrateur du club ?) then (oui)
+  :Page affichée, brouillon compris;
+  stop
+endif
+if (Page publiée ?) then (non)
+  :Page introuvable (404);
+  stop
+endif
+if (Accès public ?) then (oui)
+  :Page affichée;
+  stop
+endif
+if (Utilisateur connecté ?) then (non)
+  :Redirection vers la connexion,\npuis retour sur la page;
+  stop
+endif
+if (Accès « membres connectés » ?) then (oui)
+  :Page affichée;
+  stop
+endif
+if (Un des rôles choisis,\ndans une section quelconque ?) then (oui)
+  :Page affichée;
+  stop
+else (non)
+  :Message « accès refusé »\nexplicite;
+  stop
+endif
+@enduml

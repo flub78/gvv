@@ -1,0 +1,95 @@
+# Conception : pages statiques
+
+*Statut : brouillon — 2026-12-19. Exigences : [PRD pages statiques](../prds/pages_statiques_prd.md). Plan : [plan pages statiques](../plans/pages_statiques_plan.md).*
+
+## 1. Vue d'ensemble
+
+Un module neuf remplace le module Procédures. Il en reprend ce qui fonctionne (rendu markdown par Parsedown en mode sûr, PDF par TCPDF, envoi des fichiers par `File_response`) et y ajoute le contrôle d'accès, les rattachements et les échanges de contenu.
+
+![Composants](diagrams/pages_statiques_composants.png)
+
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#composants).*
+
+Séparation des responsabilités :
+
+* **`pages`** (contrôleur, dérivé de `MY_Controller`, sans connexion obligatoire) : tout ce qu'un lecteur fait sur une page (lire, image, `.md`, PDF, archive). Il ne décide rien lui-même : il demande l'accès à la bibliothèque.
+* **`pages_admin`** (contrôleur, dérivé de `Gvv_Controller`, réservé à `club-admin`) : liste, édition, images, rattachements, import. Tables et formulaires par `Gvvmetadata`.
+* **`Pages_statiques`** (bibliothèque) : règle d'accès, rendu, exports, import. Seul point qui connaît le répertoire des images et le format de l'archive.
+* **`pages_model`, `pages_emplacements_model`** : accès aux tables, sans règle métier.
+* **Navigation** (menu, tableaux de bord, recherche du menu) : demande à la bibliothèque les emplacements que l'utilisateur courant peut voir.
+
+## 2. Données
+
+![Schéma](diagrams/pages_statiques_schema.png)
+
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#entité-association).*
+
+* **Le markdown est en base**, pas dans un fichier : il suit la sauvegarde de la base, se copie et s'exporte sans lecture de fichier, et le multi-clubs l'isole avec la base du club.
+* **Les images sont des fichiers**, dans `uploads/pages/<id>/` sous la racine des données du club (`gvv_upload_path`). Le répertoire porte l'identifiant, pas le slug : changer le slug ne déplace rien. Elles sont incluses dans la sauvegarde des médias, qui archive `uploads/`.
+* **`slug`** : fixé à la création à partir du titre, modifiable seulement par une action explicite de l'administrateur. L'adresse publique est `pages/<slug>`.
+* **`acces`** : `public`, `connectes` ou `roles` ; la liste des rôles (`pages_roles.role`, nom de `types_roles`) n'a de sens que pour `roles`.
+* **`pages_emplacements`** : un rattachement par ligne. `menu` est une clé de menu fermée (§4.1) ; `tableau_de_bord` reprend les valeurs des raccourcis (`user`, `flights`…), `rubrique` le sous-titre où ranger la carte.
+* **`procedure_id`** : identifiant de la procédure reprise, seul moyen de rediriger ses anciennes adresses une fois la table `procedures` supprimée.
+
+## 3. Accès
+
+![Contrôle d'accès](diagrams/pages_statiques_acces.png)
+
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#activité).*
+
+* Une seule méthode de la bibliothèque, `peut_voir($page, $user_id)`, applique cette règle. Lecture, images, exports, menu, tableaux de bord et recherche l'appellent tous : une image ou un export n'est jamais plus accessible que sa page.
+* « Un des rôles, dans une section quelconque » s'appuie sur `Gvv_authorization::has_any_role($user_id, $roles, NULL)`.
+* Une page non publiée répond 404 à tout autre qu'un administrateur du club : son existence ne fuit pas.
+* La redirection vers la connexion conserve l'adresse demandée, comme pour les autres pages protégées.
+
+## 4. Navigation
+
+### 4.1 Menu
+
+* Les menus de la barre qui peuvent recevoir des pages ont une clé : `gestion`, `vols_decouverte`, `membres`, `planeurs`, `avions`, `compta`, `ecritures`, `aide`, `dev`. La liste et les libellés sont définis une fois dans la bibliothèque, qui sert aussi la liste de choix de l'administrateur.
+* Chaque menu se termine par l'appel d'un helper qui ajoute les entrées des pages placées sous sa clé et visibles par l'utilisateur. Le menu « Aide », défini dans les fichiers de menu propres au club (`bs_menu_<club>.php`), l'appelle aussi.
+* Une entrée n'apparaît que si son menu est lui-même affiché pour l'utilisateur. L'écran des rattachements le signale à l'administrateur : un menu réservé (Gestion, Dev) ne montre la page qu'à ceux qui voient ce menu.
+
+### 4.2 Tableaux de bord
+
+* Les cartes des pages se comportent comme les raccourcis de tableau de bord : `welcome::_section_data()` ajoute les emplacements de type tableau de bord, filtrés par `peut_voir`, à `shortcuts_by_section`, dans le format des raccourcis. Le rendu (`render_dashboard_shortcut_cards`) est donc le même et la carte se range dans la rubrique choisie.
+* Les raccourcis eux-mêmes ne changent pas : les cartes des pages ne sont pas stockées dans `dashboard_shortcuts`, pour que la règle d'accès des pages (plusieurs rôles, public) ne soit pas ramenée au seul `role_required` des raccourcis.
+
+### 4.3 Recherche du menu
+
+* La recherche trouve déjà les entrées de menu (lues dans la page) et les cartes (lues dans les tableaux de bord générés). Les pages placées y apparaissent donc sans autre travail.
+* `welcome/recherche_menu` ajoute les pages publiées et visibles qui n'ont aucun emplacement, avec le chemin « Pages ».
+
+## 5. Affichage et exports
+
+* **Rendu** : Parsedown en mode sûr (pas de HTML brut, pas de script). Après le rendu, une image dont la source est un simple nom de fichier est réécrite vers `pages/image/<slug>/<fichier>`. Les cases à cocher sont rendues comme dans les procédures.
+* **Cadre** : `bs_header`, `bs_menu`, `bs_banner`, `bs_footer`, comme toute page. `bs_menu` n'affiche les menus qu'à un utilisateur connecté : un visiteur voit la barre réduite.
+* **Copie** : le markdown est placé dans la page, dans un élément caché ; un bouton le copie avec l'API presse-papier du navigateur et affiche le résultat.
+* **`.md`** : le markdown tel quel, en `text/markdown`, nommé `<slug>.md`.
+* **PDF** : le HTML du rendu passé à TCPDF ; les images y sont données par leur chemin sur le disque, que TCPDF lit directement. Le titre ouvre le document, comme dans les procédures.
+* **Archive** : un zip à plat contenant `<slug>.md`, les images, et un `page.json` (`format: "gvv-page"`, `version`, `titre`, `slug`). Le markdown cite les images par leur nom : décompressée, l'archive s'affiche telle quelle dans un lecteur de markdown.
+
+## 6. Import
+
+* L'archive est lue avec `ZipArchive` sans jamais être décompressée telle quelle : chaque entrée est validée par son nom (sans répertoire, sans `..`) puis écrite sous le répertoire de la nouvelle page. Cela écarte le « zip slip » corrigé ailleurs dans GVV.
+* Validation avant toute écriture : `page.json` présent et de format connu, un seul `.md`, toute autre entrée est une image acceptée (§7). Une archive invalide ne crée rien ; le message donne la première raison.
+* La page est créée en brouillon, accès `roles` réservé à `club-admin`, sans emplacement. Si le slug existe, un suffixe numérique est ajouté et signalé.
+
+## 7. Images
+
+* Types acceptés : PNG, JPEG, GIF, WebP, vérifiés par le contenu (`getimagesize`) et non par l'extension. SVG refusé : il peut contenir du script.
+* Taille maximale fixée par un paramètre de configuration.
+* Nom de fichier normalisé (minuscules, caractères sûrs) ; un nom déjà présent est refusé avec un message, pour ne pas changer silencieusement une image citée par le markdown.
+
+## 8. Reprise des procédures
+
+* Une migration crée les tables puis reprend chaque procédure : une page par ligne de `procedures`, slug égal au nom de la procédure, markdown lu dans son fichier, images copiées depuis `uploads/procedures/<nom>/`, état brouillon, accès réservé à `club-admin`, `procedure_id` renseigné. Une procédure sans fichier donne une page au markdown vide.
+* La table `procedures` et ses fichiers ne sont pas supprimés par cette migration : son `down()` supprime seulement les tables des pages, et la reprise peut être rejouée.
+* Une seconde migration, au dernier lot, supprime la table `procedures` une fois le module retiré. Les anciennes adresses `procedures/view/<id>` (et `pdf`) restent routées vers `pages`, qui redirige grâce à `procedure_id`.
+
+## 9. Choix écartés
+
+* **Faire évoluer le module Procédures** : écarté par le PRD ; le nom resterait trompeur.
+* **Stocker les cartes dans `dashboard_shortcuts`** : une seule règle d'accès par carte (`role_required`) ne couvre ni le public ni plusieurs rôles (§4.2).
+* **Markdown dans un fichier** comme les procédures : la base suffit, et simplifie sauvegarde, copie et isolation.
+* **Rattachement à n'importe quel menu par son libellé** : fragile (libellés traduits ou propres au club) ; une liste fermée de clés est stable.

@@ -1,0 +1,34 @@
+@startuml
+title Pages statiques : composants
+
+actor "Administrateur du club" as admin
+actor "Lecteur\n(membre ou visiteur)" as lecteur
+
+package "Code servi par le web" {
+  [pages_admin\n(contrôleur, club-admin)] as ctrl_admin
+  [pages\n(contrôleur, accès par page)] as ctrl_pages
+  [Pages_statiques\n(bibliothèque)] as lib
+  [pages_model\npages_emplacements_model] as models
+  [bs_menu / welcome\nrecherche du menu] as nav
+  [Parsedown\n(markdown_helper)] as parsedown
+  [TCPDF] as tcpdf
+}
+
+database "Base du club" as db
+package "Données hors web du club" {
+  folder "uploads/pages/<id>/" as images
+}
+
+admin --> ctrl_admin : rédige, joint des images,\nplace, importe
+lecteur --> ctrl_pages : lit, copie, télécharge\n(.md, PDF, archive)
+lecteur --> nav : menu, tableau de bord,\nrecherche
+
+ctrl_admin --> lib
+ctrl_pages --> lib
+nav --> lib : pages et emplacements\naccessibles
+lib --> models
+lib --> parsedown : rendu HTML
+lib --> tcpdf : PDF
+lib --> images : lit, écrit
+models --> db
+@enduml
