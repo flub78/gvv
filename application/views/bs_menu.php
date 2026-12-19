@@ -575,6 +575,28 @@ if ($CI->dx_auth->is_logged_in()) {
 
         </ul> <!-- Fin des sous menus gauche -->
 
+        <!-- Recherche dans le menu et les tableaux de bord -->
+        <?php
+        $menu_search_cle = md5($CI->dx_auth->get_username() . '|'
+            . $this->session->userdata('section') . '|'
+            . $this->config->item('language'));
+        ?>
+        <div id="menu-search" class="position-relative ms-2"
+             data-url="<?= controller_url('welcome/recherche_menu') ?>"
+             data-cle="<?= $menu_search_cle ?>"
+             data-no-result="<?= htmlspecialchars(translation('gvv_menu_search_no_result'), ENT_QUOTES, 'UTF-8') ?>"
+             data-loading="<?= htmlspecialchars(translation('gvv_menu_search_loading'), ENT_QUOTES, 'UTF-8') ?>"
+             data-error="<?= htmlspecialchars(translation('gvv_menu_search_error'), ENT_QUOTES, 'UTF-8') ?>">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="search" class="form-control" autocomplete="off"
+                   aria-label="<?= htmlspecialchars(translation('gvv_menu_search_placeholder'), ENT_QUOTES, 'UTF-8') ?>"
+                   placeholder="<?= htmlspecialchars(translation('gvv_menu_search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
+          </div>
+          <ul class="menu-search-results dropdown-menu dropdown-menu-end"></ul>
+        </div>
+        <script src="<?= base_url() ?>assets/javascript/menu_search.js?v=<?= filemtime(FCPATH . 'assets/javascript/menu_search.js') ?>"></script>
+
         <!-- Nom, role et sous-menu utilisateur -->
         <?php
         $title = $this->config->item('nom_club');

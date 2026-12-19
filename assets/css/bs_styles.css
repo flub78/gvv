@@ -190,3 +190,14 @@ code {
 .tab-content .first_row .DataTables_sort_wrapper {
     color: #555555;
 }
+
+/* Recherche dans le menu */
+#menu-search { min-width: 12rem; }
+#menu-search .menu-search-results {
+    min-width: 22rem;
+    max-height: 70vh;
+    overflow-y: auto;
+    top: 100%;
+    right: 0;
+}
+#menu-search .menu-search-results .dropdown-item { white-space: normal; }
