@@ -192,12 +192,28 @@ code {
 }
 
 /* Recherche dans le menu */
-#menu-search { min-width: 12rem; }
+#menu-search { min-width: 10rem; }
 #menu-search .menu-search-results {
-    min-width: 22rem;
+    min-width: min(22rem, 90vw);
     max-height: 70vh;
     overflow-y: auto;
     top: 100%;
     right: 0;
 }
 #menu-search .menu-search-results .dropdown-item { white-space: normal; }
+
+/* Partie droite du menu (recherche, nom, section, quitter) : toujours
+   visible. Écran étroit : toute la largeur sous le menu replié. Au-delà :
+   le menu se partage la place restante et passe à la ligne au lieu de
+   pousser la partie droite hors de l'écran. */
+#menu-droite { width: 100%; flex-shrink: 0; }
+@media (max-width: 575.98px) {
+    #menu-droite { margin-top: 0.5rem; }
+    #menu-search .menu-search-results { left: 0; min-width: 0; }
+}
+@media (min-width: 576px) {
+    #menu-droite { width: auto; margin-left: auto; }
+    #menu-search { width: 11rem; min-width: 0; }
+    .navbar-expand-sm #mynavbar { flex-basis: 0; min-width: 0; }
+    #mynavbar .navbar-nav { flex-wrap: wrap; }
+}

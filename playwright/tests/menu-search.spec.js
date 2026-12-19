@@ -47,6 +47,23 @@ test.describe('Recherche dans le menu', () => {
     });
 
     /**
+     * Scénario: L'utilisateur sait que des résultats ne sont pas affichés
+     *   Étant donné un administrateur connecté
+     *   Quand il tape une recherche qui correspond à de très nombreuses entrées
+     *   Alors seule une partie des entrées lui est proposée
+     *   Et un message lui indique combien d'autres correspondent et l'invite à préciser
+     */
+    test('admin is told that more results exist', async ({ page }) => {
+        await connecter(page, 'testadmin');
+        const champ = page.locator('#menu-search input');
+        await champ.fill('e');
+        const resultats = page.locator('#menu-search .menu-search-results');
+        await expect(resultats).toContainText(/\d+ autres résultats/,
+            { timeout: 15000 });
+        await expect(resultats.locator('a')).toHaveCount(15);
+    });
+
+    /**
      * Scénario: Un membre retrouve une entrée du menu
      *   Étant donné un membre connecté
      *   Quand il tape une partie du nom d'une entrée de son menu
@@ -55,7 +72,9 @@ test.describe('Recherche dans le menu', () => {
      */
     test('member finds a menu entry and opens it', async ({ page }) => {
         await connecter(page, 'testuser');
-        const entree = page.locator('#mynavbar .dropdown-menu a.dropdown-item[href]')
+        // Entrée qui s'ouvre dans la page courante
+        const entree = page.locator(
+            '#mynavbar .dropdown-menu a.dropdown-item[href]:not([target="_blank"])')
             .filter({ hasNotText: '»' })
             .filter({ hasText: /\S{4,}/ });
         const lien = entree.first();

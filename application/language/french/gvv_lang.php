@@ -930,3 +930,4 @@ $lang['gvv_menu_search_home']        = "Accueil";
 $lang['gvv_menu_search_no_result']   = "Aucune entrée ne correspond";
 $lang['gvv_menu_search_loading']     = "Recherche dans les tableaux de bord…";
 $lang['gvv_menu_search_error']       = "Les cartes des tableaux de bord n'ont pas pu être chargées";
+$lang['gvv_menu_search_more']        = "%d autres résultats : précisez la recherche";
