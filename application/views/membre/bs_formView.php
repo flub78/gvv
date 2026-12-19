@@ -344,10 +344,10 @@ if ($action != CREATION) {
 echo form_fieldset_close();
 
 if (!$has_modification_rights) {
-// Add hidden field for original ID (required for MODIFICATION to work with race condition fix)
-if (isset($kid) && isset($$kid)) {
-    echo form_hidden('original_' . $kid, $$kid);
-}
+    // Add hidden field for original ID (required for MODIFICATION to work with race condition fix)
+    if (isset($kid) && isset($$kid)) {
+        echo form_hidden('original_' . $kid, $$kid);
+    }
 }
 
 

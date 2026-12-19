@@ -13,6 +13,10 @@ use PHPUnit\Framework\TestCase;
  * perdre), y place des rattachements entre membres qu'il crée lui-même, puis
  * remonte la migration. Il laisse toujours la base remontée et supprime ses
  * membres et ses comptes.
+ *
+ * Sur une base non migrée (colonnes encore présentes, peut-être remplies de
+ * rattachements réels), le test s'arrête sans rien toucher : il ne doit pas
+ * appliquer la migration à la place de l'administrateur.
  */
 class SuppressionMembrePayeurMigrationTest extends TestCase
 {
@@ -21,6 +25,8 @@ class SuppressionMembrePayeurMigrationTest extends TestCase
     private $migration;
     private $membres = array();
     private $comptes = array();
+    /** Base au niveau 195 au début du test : seul cas où le test agit */
+    private $base_migree = false;
 
     protected function setUp(): void
     {
@@ -31,16 +37,24 @@ class SuppressionMembrePayeurMigrationTest extends TestCase
         }
         require_once APPPATH . 'migrations/195_suppression_membre_payeur.php';
         $this->migration = new Migration_Suppression_membre_payeur();
+
+        if ($this->db->field_exists('membre_payeur', 'membres')
+            || $this->db->field_exists('compte', 'membres')) {
+            $this->markTestSkipped('Base non migrée au niveau 195 :'
+                . ' le test ne touche pas aux rattachements existants');
+        }
+        $this->base_migree = true;
     }
 
     protected function tearDown(): void
     {
-        // Base toujours laissée au niveau 195, colonnes supprimées
+        if (!$this->base_migree) {
+            return;
+        }
+        // Base remise au niveau 195 : les colonnes, recréées vides par la
+        // descente, ne contiennent que les rattachements du test.
         if ($this->db->field_exists('membre_payeur', 'membres')
             || $this->db->field_exists('compte', 'membres')) {
-            if ($this->db->field_exists('membre_payeur', 'membres')) {
-                $this->db->query('UPDATE membres SET membre_payeur = NULL');
-            }
             $this->migration->up();
         }
         foreach ($this->comptes as $id) {
