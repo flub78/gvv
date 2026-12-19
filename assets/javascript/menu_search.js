@@ -128,9 +128,10 @@
                 liste.classList.remove('show');
                 return;
             }
-            resultats = candidats().filter(function (e) {
+            var trouves = candidats().filter(function (e) {
                 return mots.every(function (m) { return e.texte.indexOf(m) >= 0; });
-            }).slice(0, MAX_RESULTATS);
+            });
+            resultats = trouves.slice(0, MAX_RESULTATS);
 
             resultats.forEach(function (e, i) {
                 var li = document.createElement('li');
@@ -161,6 +162,10 @@
                 message(boite.dataset.error, 'text-danger');
             } else if (!resultats.length) {
                 message(boite.dataset.noResult);
+            }
+            if (trouves.length > resultats.length) {
+                message(boite.dataset.more.replace('%d',
+                    trouves.length - resultats.length));
             }
             liste.classList.add('show');
         }

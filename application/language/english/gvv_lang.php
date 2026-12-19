@@ -920,3 +920,4 @@ $lang['gvv_menu_search_home']        = "Home";
 $lang['gvv_menu_search_no_result']   = "No matching entry";
 $lang['gvv_menu_search_loading']     = "Searching the dashboards…";
 $lang['gvv_menu_search_error']       = "The dashboard cards could not be loaded";
+$lang['gvv_menu_search_more']        = "%d more results: refine the search";

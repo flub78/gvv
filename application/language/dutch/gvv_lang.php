@@ -920,3 +920,4 @@ $lang['gvv_menu_search_home']        = "Startpagina";
 $lang['gvv_menu_search_no_result']   = "Geen overeenkomend item";
 $lang['gvv_menu_search_loading']     = "Zoeken in de dashboards…";
 $lang['gvv_menu_search_error']       = "De kaarten van de dashboards konden niet worden geladen";
+$lang['gvv_menu_search_more']        = "%d andere resultaten: verfijn de zoekopdracht";
