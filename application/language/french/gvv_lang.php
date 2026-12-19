@@ -923,3 +923,11 @@ $lang['gvv_base_a_migrer_title'] = "Base du club en cours de mise à jour";
 $lang['gvv_base_a_migrer_text'] = "La base du club doit être migrée par un administrateur avant de pouvoir être utilisée. Réessayez plus tard.";
 $lang['gvv_post_required_title'] = "Action refusée";
 $lang['gvv_post_required_text']  = "Cette action ne peut être lancée que depuis un bouton de GVV. Aucune donnée n'a été modifiée. Revenez à la page précédente et utilisez le bouton prévu.";
+
+// Recherche dans le menu
+$lang['gvv_menu_search_placeholder'] = "Rechercher…";
+$lang['gvv_menu_search_home']        = "Accueil";
+$lang['gvv_menu_search_no_result']   = "Aucune entrée ne correspond";
+$lang['gvv_menu_search_loading']     = "Recherche dans les tableaux de bord…";
+$lang['gvv_menu_search_error']       = "Les cartes des tableaux de bord n'ont pas pu être chargées";
+$lang['gvv_menu_search_more']        = "%d autres résultats : précisez la recherche";
