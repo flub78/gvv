@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 193.
+-- Schéma initial de GVV, niveau de migration 194.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2069,7 +2069,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (193);
+INSERT INTO `migrations` VALUES (194);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -2370,6 +2370,82 @@ CREATE TABLE `notification_history` (
 LOCK TABLES `notification_history` WRITE;
 /*!40000 ALTER TABLE `notification_history` DISABLE KEYS */;
 /*!40000 ALTER TABLE `notification_history` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `pages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `slug` varchar(100) NOT NULL COMMENT 'Adresse de la page : pages/<slug>',
+  `titre` varchar(255) NOT NULL,
+  `markdown` mediumtext DEFAULT NULL,
+  `etat` enum('brouillon','publiee') NOT NULL DEFAULT 'brouillon',
+  `acces` enum('public','connectes','roles') NOT NULL DEFAULT 'roles',
+  `procedure_id` bigint(20) unsigned DEFAULT NULL COMMENT 'Procédure reprise, pour rediriger ses anciennes adresses',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pages_slug` (`slug`),
+  KEY `idx_pages_procedure` (`procedure_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Pages statiques en markdown';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `pages` WRITE;
+/*!40000 ALTER TABLE `pages` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pages` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `pages_emplacements`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pages_emplacements` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `page_id` int(11) NOT NULL,
+  `type` enum('menu','tableau_de_bord') NOT NULL,
+  `menu` varchar(50) DEFAULT NULL COMMENT 'Clé du menu (type menu)',
+  `tableau_de_bord` varchar(50) DEFAULT NULL COMMENT 'Tableau de bord : user, flights… (type tableau_de_bord)',
+  `rubrique` varchar(100) DEFAULT NULL COMMENT 'Sous-titre du tableau de bord, NULL = non catégorisé',
+  `libelle` varchar(100) NOT NULL,
+  `icone` varchar(50) DEFAULT NULL COMMENT 'Classe Font Awesome, ex. fa-book',
+  `couleur` varchar(20) DEFAULT NULL COMMENT 'Classe Bootstrap text-*',
+  `ordre` int(11) NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_pages_emplacements_page` (`page_id`),
+  KEY `idx_pages_emplacements_menu` (`type`,`menu`),
+  KEY `idx_pages_emplacements_tdb` (`type`,`tableau_de_bord`),
+  CONSTRAINT `fk_pages_emplacements_page` FOREIGN KEY (`page_id`) REFERENCES `pages` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Entrées de menu et cartes de tableau de bord des pages';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `pages_emplacements` WRITE;
+/*!40000 ALTER TABLE `pages_emplacements` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pages_emplacements` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `pages_roles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pages_roles` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `page_id` int(11) NOT NULL,
+  `role` varchar(64) NOT NULL COMMENT 'types_roles.nom',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `created_by` varchar(50) DEFAULT NULL,
+  `updated_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pages_roles` (`page_id`,`role`),
+  CONSTRAINT `fk_pages_roles_page` FOREIGN KEY (`page_id`) REFERENCES `pages` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Rôles ayant accès à une page réservée';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `pages_roles` WRITE;
+/*!40000 ALTER TABLE `pages_roles` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pages_roles` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `paiements_en_ligne`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

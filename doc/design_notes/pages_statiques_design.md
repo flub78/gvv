@@ -30,6 +30,7 @@ Séparation des responsabilités :
 * **`acces`** : `public`, `connectes` ou `roles` ; la liste des rôles (`pages_roles.role`, nom de `types_roles`) n'a de sens que pour `roles`.
 * **`pages_emplacements`** : un rattachement par ligne. `menu` est une clé de menu fermée (§4.1) ; `tableau_de_bord` reprend les valeurs des raccourcis (`user`, `flights`…), `rubrique` le sous-titre où ranger la carte.
 * **`procedure_id`** : identifiant de la procédure reprise, seul moyen de rediriger ses anciennes adresses une fois la table `procedures` supprimée.
+* **Jeu de caractères** : les tables sont en `utf8mb4`, mais GVV se connecte en `utf8`, qui refuse les caractères sur 4 octets (emoji, fréquents dans les procédures) et les altère à la lecture. Les modèles des pages passent la connexion en `utf8mb4` le temps de leurs requêtes, puis rétablissent le jeu de caractères d'origine. Le reste de GVV n'est pas touché.
 
 ## 3. Accès
 
@@ -83,8 +84,9 @@ Séparation des responsabilités :
 
 ## 8. Reprise des procédures
 
-* Une migration crée les tables puis reprend chaque procédure : une page par ligne de `procedures`, slug égal au nom de la procédure, markdown lu dans son fichier, images copiées depuis `uploads/procedures/<nom>/`, état brouillon, accès réservé à `club-admin`, `procedure_id` renseigné. Une procédure sans fichier donne une page au markdown vide.
-* La table `procedures` et ses fichiers ne sont pas supprimés par cette migration : son `down()` supprime seulement les tables des pages, et la reprise peut être rejouée.
+* Une migration crée les tables puis reprend chaque procédure : une page par ligne de `procedures`, slug dérivé du nom de la procédure (`inscription_club` → `inscription-club`), markdown lu dans son fichier, images copiées depuis `uploads/procedures/<nom>/`, état brouillon, accès réservé à `club-admin`, `procedure_id` renseigné. Une procédure sans fichier donne une page au markdown vide.
+* La table `procedures` et ses fichiers ne sont pas supprimés par cette migration. Son `down()` supprime seulement les tables des pages ; il ne supprime aucun fichier, les images copiées restent sur le disque. La reprise peut être rejouée : une procédure déjà reprise est ignorée.
+* Seules les images sont reprises ; les autres fichiers joints d'une procédure sont signalés au journal et restent dans son répertoire. Toute insertion refusée par la base arrête la migration avec le message de la base.
 * Une seconde migration, au dernier lot, supprime la table `procedures` une fois le module retiré. Les anciennes adresses `procedures/view/<id>` (et `pdf`) restent routées vers `pages`, qui redirige grâce à `procedure_id`.
 
 ## 9. Choix écartés
