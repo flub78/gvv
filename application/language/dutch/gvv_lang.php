@@ -913,3 +913,10 @@ $lang['gvv_base_a_migrer_title'] = "Clubdatabase wordt bijgewerkt";
 $lang['gvv_base_a_migrer_text'] = "De clubdatabase moet door een beheerder gemigreerd worden voordat ze gebruikt kan worden. Probeer het later opnieuw.";
 $lang['gvv_post_required_title'] = "Actie geweigerd";
 $lang['gvv_post_required_text']  = "Deze actie kan alleen worden gestart met een knop van GVV. Er zijn geen gegevens gewijzigd. Ga terug naar de vorige pagina en gebruik de daarvoor bestemde knop.";
+
+// Zoeken in het menu
+$lang['gvv_menu_search_placeholder'] = "Zoeken…";
+$lang['gvv_menu_search_home']        = "Startpagina";
+$lang['gvv_menu_search_no_result']   = "Geen overeenkomend item";
+$lang['gvv_menu_search_loading']     = "Zoeken in de dashboards…";
+$lang['gvv_menu_search_error']       = "De kaarten van de dashboards konden niet worden geladen";

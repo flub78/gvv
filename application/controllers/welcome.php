@@ -107,7 +107,48 @@ class Welcome extends Gvv_Controller {
         $this->session->set_userdata('nav_from_url',   'welcome/section/' . $name);
         $this->session->set_userdata('nav_from_label', $this->lang->line($label_key));
 
-        $data = $this->_prepare_dashboard_data();
+        $data = $this->_section_data($name, $this->_prepare_dashboard_data());
+        load_last_view('sub_dashboard', $data);
+    }
+
+    /**
+     * Recherche dans le menu : cibles des tableaux de bord accessibles.
+     *
+     * Retourne en JSON les tableaux de bord que l'utilisateur peut ouvrir et
+     * leurs cartes. Les vues sont générées puis lues, ce qui garantit de ne
+     * proposer que ce que l'utilisateur verrait en les ouvrant. Les entrées
+     * du menu sont lues par le navigateur dans la page elle-même.
+     */
+    public function recherche_menu() {
+        $this->load->helper('recherche_menu');
+        $this->lang->load('gvv');
+        $base = $this->_prepare_dashboard_data();
+        $accueil = $this->lang->line('gvv_menu_search_home');
+
+        $html = $this->load->view('bs_dashboard', $base, TRUE);
+        $res = array();
+        foreach (recherche_menu_tuiles($html) as $tuile) {
+            $tuile['chemin'] = $accueil;
+            $res[] = $tuile;
+            if (!preg_match('#welcome/section/(\w+)#', $tuile['url'], $m)) {
+                continue;
+            }
+            $data = $this->_section_data($m[1], $base);
+            $page = $this->load->view('bs_sub_dashboard', $data, TRUE);
+            foreach (recherche_menu_cartes($page) as $carte) {
+                $carte['chemin'] = $tuile['titre'];
+                $res[] = $carte;
+            }
+        }
+
+        $this->output->set_content_type('application/json')
+            ->set_output(json_encode($res));
+    }
+
+    /**
+     * Données d'un sous-tableau de bord, à partir des données communes.
+     */
+    private function _section_data($name, $data) {
         $data['dashboard_section'] = $name;
 
         // Carte "Mes alarmes" de l'espace personnel : nombre d'alarmes actives
@@ -137,7 +178,7 @@ class Welcome extends Gvv_Controller {
             $data['shortcuts_by_section'][$key][] = $s;
         }
 
-        load_last_view('sub_dashboard', $data);
+        return $data;
     }
 
     /**
