@@ -16,22 +16,11 @@
  */
 
 const { test, expect } = require('@playwright/test');
-const fs   = require('fs');
-const { configReadFiles } = require('./helpers/gvvPaths');
+const { applyProgramConfig } = require('./helpers/agendaGoogleConfig');
 
-/** Secret du planificateur, tel que GVV le lit (réglage du club prioritaire) */
-function readSchedulerSecret() {
-  let secret = null;
-  for (const configPath of configReadFiles('program')) {
-    const content = fs.readFileSync(configPath, 'utf8');
-    const match = content.match(/\$config\['reservation_scheduler_secret'\]\s*=\s*'([^']+)'/);
-    if (match) secret = match[1];
-  }
-  if (!secret) throw new Error('reservation_scheduler_secret not found in program.php');
-  return secret;
-}
-
-const SCHEDULER_SECRET = readSchedulerSecret();
+// Secret du planificateur, posé par le test dans le réglage que GVV lit pour
+// le club (propre au club en hébergement commun) et retiré à la fin
+const SCHEDULER_SECRET = `pw-sched-${Date.now()}`;
 
 const LOGIN_URL        = '/index.php/auth/login';
 const MES_RESA_URL     = '/index.php/mes_reservations';
@@ -113,7 +102,25 @@ test.describe('Mes réservations — smoke tests', () => {
 });
 
 test.describe('Scheduler de rappels — smoke tests', () => {
+  test.describe.configure({ mode: 'serial' });
 
+  let restoreConfig;
+
+  test.beforeAll(() => {
+    restoreConfig = applyProgramConfig({ reservation_scheduler_secret: SCHEDULER_SECRET });
+  });
+
+  test.afterAll(() => {
+    if (restoreConfig) restoreConfig();
+  });
+
+  /**
+   * @feature Réservations
+   * Scénario: Le déclenchement des rappels est refusé sans le secret du club
+   *   Étant donné un club qui a choisi un secret de déclenchement des rappels
+   *   Quand quelqu'un appelle l'adresse de déclenchement avec un autre secret
+   *   Alors l'appel est refusé
+   */
   test('URL publique avec secret invalide retourne 403', async ({ page }) => {
     const response = await page.goto(SCHED_BAD_URL);
     expect(response.status()).toBe(403);
@@ -121,9 +128,21 @@ test.describe('Scheduler de rappels — smoke tests', () => {
     expect(body).toContain('Forbidden');
   });
 
+  /**
+   * @feature Réservations
+   * Scénario: Le déclenchement des rappels avec le secret du club envoie les rappels dus
+   *   Étant donné un club qui a choisi un secret de déclenchement des rappels
+   *   Quand la tâche planifiée appelle l'adresse de déclenchement avec ce secret
+   *   Alors les rappels dus sont traités
+   *   Et le compte rendu indique combien ont été envoyés
+   */
   test('URL publique avec secret valide retourne JSON avec clé sent', async ({ page }) => {
-    const response = await page.goto(SCHED_GOOD_URL);
-    expect(response.status()).toBe(200);
+    // Le serveur peut servir quelques instants l'ancien réglage (cache d'opcodes)
+    let response;
+    await expect.poll(async () => {
+      response = await page.goto(SCHED_GOOD_URL);
+      return response.status();
+    }, { timeout: 10000 }).toBe(200);
 
     const text = await page.textContent('body');
     let json;
