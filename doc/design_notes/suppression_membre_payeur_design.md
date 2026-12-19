@@ -7,7 +7,7 @@
 Deux colonnes de `membres` rattachent un membre au compte d'un autre :
 
 * **`membre_payeur`** (clé étrangère vers `membres.mlogin`) : mécanisme en vigueur depuis la migration 053. Le payeur est résolu à chaque recherche de compte, dans la section de la dépense.
-* **`compte`** (identifiant de compte) : ancien rattachement direct. La migration 053 devait la supprimer ; elle est restée et reste remplie pour les mêmes familles. Elle sert encore de drapeau dans la création d'un membre (« compte déjà fourni, ne pas en créer »).
+* **`compte`** (identifiant de compte) : ancien rattachement direct. La migration 053 devait la supprimer ; elle est restée et reste remplie pour les mêmes familles. Elle sert encore de drapeau dans la création d'un membre (« compte déjà fourni, ne pas en créer ») et la facturation la suit encore : un achat, ou un vol planeur facturé selon les règles ACES, est débité sur le compte qu'elle désigne.
 
 La résolution du payeur est concentrée dans `comptes_model` :
 
@@ -42,6 +42,7 @@ Aucun compte n'est ouvert par la suppression : la règle d'ouverture des comptes
 | `achats` : retour sur le compte du payeur après un achat | Retour sur le compte du membre |
 | Fiche membre : champ, sélecteur, compte des tickets | Retirés ; tickets sur le compte du membre |
 | Création d'un membre : drapeau `compte` | Comptes créés s'ils n'existent pas, sans drapeau |
+| Facturation (`Facturation`, `Facturation_aces`, vols planeur à facturer) : débit sur le compte désigné par `compte` | Débit sur le compte du pilote |
 | Fusion et renommage de membres | Plus de propagation du payeur |
 | Métadonnées, textes (fr, en, nl), aperçu de fusion | Champ retiré |
 
@@ -51,7 +52,7 @@ Aucun compte n'est ouvert par la suppression : la règle d'ouverture des comptes
   * colonnes absentes après la montée, présentes et vides après la descente ;
   * soldes des comptes inchangés.
 
-  Le test sauvegarde les rattachements existants et les rétablit à la fin.
+  La base de test étant déjà au niveau de la migration, les colonnes n'existent plus et ne contiennent rien à préserver : le test redescend, crée ses propres rattachements, remonte, et laisse toujours la base remontée.
 * **Comptes** : un membre dont la fiche désignait un payeur est résolu vers son propre compte.
 * **Parcours** (Playwright) : la fiche membre ne propose plus de payeur ; un membre voit ses propres comptes et sa carte de cotisation.
 * **Tests existants à adapter :**
