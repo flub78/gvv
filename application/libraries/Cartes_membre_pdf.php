@@ -6,6 +6,7 @@ if (!defined('PDF_PAGE_FORMAT')) define('PDF_PAGE_FORMAT', 'A4');
 if (!defined('PDF_CREATOR'))     define('PDF_CREATOR', 'GVV');
 
 require_once(APPPATH . 'third_party/tcpdf/tcpdf.php');
+require_once(APPPATH . 'libraries/Banniere_club.php');
 
 /**
  * Moteur de composition PDF pour les cartes de membre.
@@ -112,7 +113,8 @@ class Cartes_membre_pdf extends TCPDF {
     /**
      * Affiche une photo en la recadrant centrée si son ratio ne correspond pas
      * au cadre cible. Supprime une demi-bande de chaque côté (gauche+droite si
-     * trop large, haut+bas si trop haute).
+     * trop large, haut+bas si trop haute). Une photo JPEG est d'abord
+     * redressée selon son orientation EXIF, comme le fait le navigateur.
      *
      * @param string $photo_path  Chemin absolu vers le fichier image
      * @param float  $ox          Position X cible (mm)
@@ -128,23 +130,33 @@ class Cartes_membre_pdf extends TCPDF {
             return;
         }
 
-        $img_w     = $info[0];
-        $img_h     = $info[1];
-        $src_ratio = $img_w / $img_h;
-        $dst_ratio = $target_w / $target_h;
+        // Photo de téléphone : les pixels sont stockés couchés et
+        // l'orientation est notée à part (EXIF), ce que TCPDF ignore
+        $a_redresser = $info[2] === IMAGETYPE_JPEG
+            && self::orientation_exif($photo_path) !== 1;
+        $ratio_ok = abs($info[0] / $info[1] - $target_w / $target_h) < 0.02;
 
-        if (abs($src_ratio - $dst_ratio) < 0.02) {
+        $src = false;
+        if ($a_redresser || !$ratio_ok) {
+            if ($info[2] === IMAGETYPE_JPEG) {
+                $src = @imagecreatefromjpeg($photo_path);
+            } elseif ($info[2] === IMAGETYPE_PNG) {
+                $src = @imagecreatefrompng($photo_path);
+            }
+        }
+        if (!$src) {
+            // Ratio déjà bon, format non recadrable ou image illisible
             $this->Image($photo_path, $ox, $oy, $target_w, $target_h, '', '', '', false, $dpi, '', false, false, 0);
             return;
         }
-
-        switch ($info[2]) {
-            case IMAGETYPE_JPEG: $src = imagecreatefromjpeg($photo_path); break;
-            case IMAGETYPE_PNG:  $src = imagecreatefrompng($photo_path);  break;
-            default:
-                $this->Image($photo_path, $ox, $oy, $target_w, $target_h, '', '', '', false, $dpi, '', false, false, 0);
-                return;
+        if ($a_redresser) {
+            $src = Banniere_club::redresser($src, $photo_path);
         }
+
+        $img_w     = imagesx($src);
+        $img_h     = imagesy($src);
+        $src_ratio = $img_w / $img_h;
+        $dst_ratio = $target_w / $target_h;
 
         if ($src_ratio > $dst_ratio) {
             // Trop large : supprimer une demi-bande à gauche et à droite
@@ -170,6 +182,20 @@ class Cartes_membre_pdf extends TCPDF {
         imagedestroy($dst);
 
         $this->Image('@' . $img_data, $ox, $oy, $target_w, $target_h, 'JPEG', '', '', false, $dpi, '', false, false, 0);
+    }
+
+    /**
+     * Orientation EXIF d'un JPEG (1 : image déjà droite).
+     *
+     * @param string $path
+     * @return int
+     */
+    private static function orientation_exif($path) {
+        if (!function_exists('exif_read_data')) {
+            return 1;
+        }
+        $exif = @exif_read_data($path);
+        return isset($exif['Orientation']) ? (int)$exif['Orientation'] : 1;
     }
 
     /**

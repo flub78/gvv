@@ -4,10 +4,6 @@ $this->load->view('bs_header');
 $this->load->view('bs_menu');
 $this->load->view('bs_banner');
 
-function rgb_to_hex($color) {
-    return sprintf('#%02x%02x%02x', $color[0], $color[1], $color[2]);
-}
-
 $flash_msg = $this->session->flashdata('layout_message');
 $flash_err = $this->session->flashdata('layout_error');
 
@@ -28,7 +24,8 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
 
     <div class="row mb-3">
         <div class="col-12 d-flex justify-content-between align-items-center">
-            <h4><i class="fas fa-cog text-secondary"></i> <?= $this->lang->line('gvv_cartes_membre_config_title') ?></h4>
+            <h4><i class="fas fa-cog text-secondary"></i> <?= $this->lang->line('gvv_cartes_membre_config_title') ?>
+                <span class="badge bg-primary ms-1"><?= $year ?></span></h4>
             <a href="<?= controller_url('cartes_membre/generation') ?>?year=<?= $year ?>" class="btn btn-outline-primary btn-sm">
                 <i class="fas fa-id-card"></i> <?= $this->lang->line('gvv_cartes_membre_generation_title') ?>
             </a>
@@ -64,15 +61,17 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
     <div class="row mb-4 align-items-end g-3">
         <div class="col-md-4">
             <form method="get" action="<?= controller_url('cartes_membre/config') ?>">
-                <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_year') ?></label>
-                <div class="input-group">
-                    <select name="year" class="form-select">
-                        <?php foreach ($year_selector as $y => $label): ?>
-                            <option value="<?= $y ?>" <?= ($y == $year) ? 'selected' : '' ?>><?= $label ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <button type="submit" class="btn btn-outline-secondary"><?= $this->lang->line('gvv_button_select') ?></button>
-                </div>
+                <label class="form-label fw-bold" for="config_year"><?= $this->lang->line('gvv_cartes_membre_year') ?></label>
+                <!-- Changer d'année recharge la page : tout ce qui suit porte sur l'année affichée -->
+                <select name="year" id="config_year" class="form-select border-primary fw-bold"
+                        onchange="this.form.submit()">
+                    <?php foreach ($year_selector as $y => $label): ?>
+                        <option value="<?= $y ?>" <?= ($y == $year) ? 'selected' : '' ?>><?= $label ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <noscript>
+                    <button type="submit" class="btn btn-primary mt-2"><?= $this->lang->line('gvv_button_select') ?></button>
+                </noscript>
             </form>
         </div>
         <div class="col-md-8 d-flex gap-2 flex-wrap">
@@ -82,7 +81,25 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#importModal">
                 <i class="fas fa-upload"></i> <?= $this->lang->line('gvv_cartes_membre_layout_import') ?>
             </button>
-            <form method="post" action="<?= controller_url('cartes_membre/layout_reset') ?>" class="d-inline"
+            <form method="post" action="<?= controller_url('cartes_membre/layout_copy') ?>" class="d-inline bg-transparent border-0 p-0"
+                  <?php if ($has_config): ?>
+                  onsubmit="return confirm(<?= js_str(sprintf($this->lang->line('gvv_cartes_membre_copy_confirm'), $year, $year - 1)) ?>)"
+                  <?php endif; ?>>
+                <?= form_hidden($this->security->get_csrf_token_name(), $this->security->get_csrf_hash()) ?>
+                <input type="hidden" name="year" value="<?= $year ?>">
+                <?php if ($has_prev): ?>
+                    <button type="submit" class="btn btn-outline-primary btn-sm" id="copy_prev_year">
+                        <i class="fas fa-copy"></i> <?= sprintf($this->lang->line('gvv_cartes_membre_copy'), $year - 1) ?>
+                    </button>
+                <?php else: ?>
+                    <span class="d-inline-block" tabindex="0" title="<?= htmlspecialchars(sprintf($this->lang->line('gvv_cartes_membre_copy_none'), $year - 1)) ?>">
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="copy_prev_year" disabled>
+                            <i class="fas fa-copy"></i> <?= sprintf($this->lang->line('gvv_cartes_membre_copy'), $year - 1) ?>
+                        </button>
+                    </span>
+                <?php endif; ?>
+            </form>
+            <form method="post" action="<?= controller_url('cartes_membre/layout_reset') ?>" class="d-inline bg-transparent border-0 p-0"
                   onsubmit="return confirm(<?= js_str($this->lang->line('gvv_cartes_membre_reset_layout_confirm')) ?>)">
                 <?= form_hidden($this->security->get_csrf_token_name(), $this->security->get_csrf_hash()) ?>
                 <input type="hidden" name="year" value="<?= $year ?>">
@@ -96,7 +113,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
     <!-- ================================================================
          Section 1 : Fonds recto / verso
     ================================================================ -->
-    <h5 class="mb-3"><?= $this->lang->line('gvv_cartes_membre_config') ?></h5>
+    <h5 class="mb-3"><?= $this->lang->line('gvv_cartes_membre_config') ?> <?= $year ?></h5>
 
     <div class="row g-4 mb-5">
 
@@ -183,7 +200,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
     <!-- ================================================================
          Section 2 : Mise en page (onglets Recto / Verso)
     ================================================================ -->
-    <h5 class="mb-3"><?= $this->lang->line('gvv_cartes_membre_layout_title') ?></h5>
+    <h5 class="mb-3"><?= $this->lang->line('gvv_cartes_membre_layout_title') ?> <?= $year ?></h5>
 
     <form method="post" action="<?= controller_url('cartes_membre/layout_save') ?>">
         <?= form_hidden($this->security->get_csrf_token_name(), $this->security->get_csrf_hash()) ?>
@@ -242,9 +259,9 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                                value="1" <?= !empty($field['enabled']) ? 'checked' : '' ?>>
                                     </td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_var_x[]" value="<?= $field['x'] ?>"></td>
+                                               name="<?= $face ?>_var_x[]" value="<?= htmlspecialchars((string)($field['x'])) ?>"></td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_var_y[]" value="<?= $field['y'] ?>"></td>
+                                               name="<?= $face ?>_var_y[]" value="<?= htmlspecialchars((string)($field['y'])) ?>"></td>
                                     <td>
                                         <select class="form-select form-select-sm" name="<?= $face ?>_var_font[]" style="width:110px">
                                             <?php foreach ($font_options as $fo): ?>
@@ -257,7 +274,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                                value="1" <?= !empty($field['bold']) ? 'checked' : '' ?>>
                                     </td>
                                     <td><input type="number" min="4" max="24" class="form-control form-control-sm" style="width:60px"
-                                               name="<?= $face ?>_var_size[]" value="<?= $field['size'] ?>"></td>
+                                               name="<?= $face ?>_var_size[]" value="<?= htmlspecialchars((string)($field['size'])) ?>"></td>
                                     <td>
                                         <div class="d-flex align-items-center gap-1">
                                             <input type="color" class="form-control form-control-color flex-shrink-0"
@@ -276,7 +293,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                         </select>
                                     </td>
                                     <td><input type="number" step="0.5" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_var_width[]" value="<?= $field['width'] ?? 60 ?>"></td>
+                                               name="<?= $face ?>_var_width[]" value="<?= htmlspecialchars((string)($field['width'] ?? 60)) ?>"></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -316,9 +333,9 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                     <td><input type="text" class="form-control form-control-sm"
                                                name="<?= $face ?>_st_text[]" value="<?= htmlspecialchars($sf['text']) ?>" style="min-width:120px"></td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_st_x[]" value="<?= $sf['x'] ?>"></td>
+                                               name="<?= $face ?>_st_x[]" value="<?= htmlspecialchars((string)($sf['x'])) ?>"></td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_st_y[]" value="<?= $sf['y'] ?>"></td>
+                                               name="<?= $face ?>_st_y[]" value="<?= htmlspecialchars((string)($sf['y'])) ?>"></td>
                                     <td>
                                         <select class="form-select form-select-sm" name="<?= $face ?>_st_font[]" style="width:110px">
                                             <?php foreach ($font_options as $fo): ?>
@@ -331,7 +348,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                                value="1" <?= !empty($sf['bold']) ? 'checked' : '' ?>>
                                     </td>
                                     <td><input type="number" min="4" max="24" class="form-control form-control-sm" style="width:60px"
-                                               name="<?= $face ?>_st_size[]" value="<?= $sf['size'] ?>"></td>
+                                               name="<?= $face ?>_st_size[]" value="<?= htmlspecialchars((string)($sf['size'])) ?>"></td>
                                     <td>
                                         <div class="d-flex align-items-center gap-1">
                                             <input type="color" class="form-control form-control-color flex-shrink-0"
@@ -350,7 +367,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                         </select>
                                     </td>
                                     <td><input type="number" step="0.5" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_st_width[]" value="<?= $sf['width'] ?? 60 ?>"></td>
+                                               name="<?= $face ?>_st_width[]" value="<?= htmlspecialchars((string)($sf['width'] ?? 60)) ?>"></td>
                                     <td>
                                         <button type="button" class="btn btn-sm btn-outline-danger remove-row">
                                             <i class="fas fa-trash"></i>
@@ -385,22 +402,22 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_x') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_x" value="<?= $photo['x'] ?? 62 ?>">
+                                       name="<?= $face ?>_photo_x" value="<?= htmlspecialchars((string)($photo['x'] ?? 62)) ?>">
                             </div>
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_y') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_y" value="<?= $photo['y'] ?? 14 ?>">
+                                       name="<?= $face ?>_photo_y" value="<?= htmlspecialchars((string)($photo['y'] ?? 14)) ?>">
                             </div>
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_w') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_w" value="<?= $photo['w'] ?? 20 ?>">
+                                       name="<?= $face ?>_photo_w" value="<?= htmlspecialchars((string)($photo['w'] ?? 20)) ?>">
                             </div>
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_h') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_h" value="<?= $photo['h'] ?? 25 ?>">
+                                       name="<?= $face ?>_photo_h" value="<?= htmlspecialchars((string)($photo['h'] ?? 25)) ?>">
                             </div>
                         </div>
                     </div>
@@ -413,7 +430,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
 
         <div class="mt-3">
             <button type="submit" class="btn btn-primary">
-                <i class="fas fa-save"></i> <?= $this->lang->line('gvv_cartes_membre_layout_save') ?>
+                <i class="fas fa-save"></i> <?= sprintf($this->lang->line('gvv_cartes_membre_layout_save_year'), $year) ?>
             </button>
         </div>
 
@@ -429,15 +446,16 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                 <?= form_hidden($this->security->get_csrf_token_name(), $this->security->get_csrf_hash()) ?>
                 <input type="hidden" name="year" value="<?= $year ?>">
                 <div class="modal-header">
-                    <h5 class="modal-title"><?= $this->lang->line('gvv_cartes_membre_layout_import') ?></h5>
+                    <h5 class="modal-title"><?= sprintf($this->lang->line('gvv_cartes_membre_layout_import_year'), $year) ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
+                    <p class="small text-muted"><?= sprintf($this->lang->line('gvv_cartes_membre_import_help'), $year) ?></p>
                     <input type="file" name="layout_json" class="form-control" accept=".json" required>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= $this->lang->line('gvv_button_cancel') ?></button>
-                    <button type="submit" class="btn btn-primary"><?= $this->lang->line('gvv_cartes_membre_layout_import') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= sprintf($this->lang->line('gvv_cartes_membre_layout_import_year'), $year) ?></button>
                 </div>
             </form>
         </div>

@@ -100,8 +100,9 @@ Controller : cartes_membre
 ├── lot_pdf()                → PDF planches recto/verso (admin)
 ├── config()                 → fonds + export/import JSON mise en page (admin)
 ├── layout_save()            → sauvegarde configuration JSON (POST, admin)
-├── layout_export($annee)    → télécharge le fichier JSON (admin)
+├── layout_export($annee)    → télécharge le JSON : mise en page + fonds en base64 (admin)
 ├── layout_import()          → import depuis fichier JSON uploadé (admin)
+├── layout_copy()            → copie la config de l'année précédente (POST, admin)
 └── carte($mlogin, $year)    → PDF individuel (Lot 3)
 
 Model : cartes_membre_model
@@ -113,7 +114,11 @@ Model : cartes_membre_model
 ├── get_fond_path($annee, $face)
 ├── save_fond_path($annee, $face, $valeur)
 ├── get_layout($annee)           → retourne la config JSON décodée (défaut embarqué si absente)
-└── save_layout($annee, $layout) → encode et stocke le JSON
+├── save_layout($annee, $layout) → encode et stocke le JSON
+├── has_config($annee)           → l'année a-t-elle une mise en page ou un fond enregistré
+├── export_config($annee)        → mise en page + clé `fonds` (recto/verso, base64)
+├── import_config($annee, $cfg)  → valide tout (structure, images PNG/JPEG) puis écrit
+└── copy_config($source, $cible) → export puis import ; mise en page copiée seulement si enregistrée
 
 Library : Cartes_membre_pdf extends TCPDF
 ├── render_recto($data, $layout, $fond, $ox, $oy)   ← layout injecté
@@ -258,5 +263,6 @@ cd playwright && npx playwright test --reporter=line
 - **Décalage recto/verso** : verrouiller l'ordre carte dans le modèle, recette physique obligatoire.
 - **Président introuvable** : bloquer la génération avec message explicite.
 - **Volume lot élevé** : génération en tranches de 10, alerter si > 30 secondes.
+- **Fichier d'export volumineux** : les fonds en base64 grossissent le JSON (≈ 1,3 Mo pour deux fonds usuels) et peuvent dépasser `upload_max_filesize` ; le message d'erreur indique la limite et oriente vers la copie depuis l'année précédente, qui ne passe pas par un fichier.
 - **Config JSON invalide à l'import** : valider le JSON et les champs obligatoires avant d'accepter l'import ; rejeter avec message d'erreur explicite.
 - **Régression layout** : la config par défaut embarquée doit reproduire exactement le comportement du Lot 1 — couvrir par des tests de non-régression avant de supprimer le code statique.
