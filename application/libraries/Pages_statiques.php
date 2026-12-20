@@ -652,6 +652,15 @@ class Pages_statiques {
     }
 
     /**
+     * Les tables des pages existent-elles ? La navigation (menu, tableaux
+     * de bord, recherche) s'affiche aussi pour une base pas encore migrée,
+     * par exemple celle d'un autre club hébergé.
+     */
+    private function tables_presentes() {
+        return $this->CI->db->table_exists('pages_emplacements');
+    }
+
+    /**
      * Utilisateur connecté, NULL pour un visiteur.
      */
     public function utilisateur() {
@@ -684,7 +693,7 @@ class Pages_statiques {
     public function entrees_menu($menu) {
         if ($this->entrees_menu === NULL) {
             $this->entrees_menu = array();
-            if (!$this->CI->db->table_exists('pages_emplacements')) {
+            if (!$this->tables_presentes()) {
                 return array();
             }
             $this->CI->load->model('pages_emplacements_model');
@@ -712,6 +721,9 @@ class Pages_statiques {
      * @return array[] comme les lignes de dashboard_shortcuts
      */
     public function cartes($tableau) {
+        if (!$this->tables_presentes()) {
+            return array();
+        }
         $this->CI->load->model('pages_emplacements_model');
         $user_id = $this->utilisateur();
         $res = array();
@@ -743,6 +755,9 @@ class Pages_statiques {
      * @return array[] titre, url
      */
     public function pages_sans_emplacement() {
+        if (!$this->tables_presentes()) {
+            return array();
+        }
         $user_id = $this->utilisateur();
         $res = array();
         foreach ($this->CI->pages_model->sans_emplacement() as $p) {

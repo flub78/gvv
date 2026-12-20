@@ -75,5 +75,5 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 9. Clôture
 
-- [ ] Suites PHPUnit et Playwright complètes ; documentation des tests regénérée.
-- [ ] PRD et conception passés au statut « validé ».
+- [x] Suites PHPUnit et Playwright complètes ; documentation des tests regénérée. PHPUnit : 2728 tests, aucun échec. Playwright (2026-12-20) : 1025 réussis, 13 échecs, tous étrangers aux pages statiques et passés en relançant leurs fichiers, sauf trois : deux intermittents (bulletins de maintenance, terrains) et une réservation de test impossible, les aéronefs de la base étant tous réservés sur le créneau visé. La navigation ignore les pages tant que leurs tables n'existent pas (base d'un autre club hébergé pas encore migrée).
+- [x] PRD et conception passés au statut « validé ».

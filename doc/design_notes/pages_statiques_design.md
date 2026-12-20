@@ -1,6 +1,6 @@
 # Conception : pages statiques
 
-*Statut : brouillon — 2026-12-19. Exigences : [PRD pages statiques](../prds/pages_statiques_prd.md). Plan : [plan pages statiques](../plans/pages_statiques_plan.md).*
+*Statut : validé — 2026-12-20. Exigences : [PRD pages statiques](../prds/pages_statiques_prd.md). Plan : [plan pages statiques](../plans/pages_statiques_plan.md).*
 
 ## 1. Vue d'ensemble
 
