@@ -4,15 +4,6 @@ $this->load->view('bs_header');
 $this->load->view('bs_menu');
 $this->load->view('bs_banner');
 
-function rgb_to_hex($color) {
-    if (!is_array($color) || count($color) < 3) {
-        return '#000000';
-    }
-    $c = array_values($color);
-    return sprintf('#%02x%02x%02x', (int)$c[0] & 255, (int)$c[1] & 255,
-                   (int)$c[2] & 255);
-}
-
 $flash_msg = $this->session->flashdata('layout_message');
 $flash_err = $this->session->flashdata('layout_error');
 
