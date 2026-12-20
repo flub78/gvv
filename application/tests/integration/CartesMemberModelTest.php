@@ -485,4 +485,70 @@ class CartesMemberModelTest extends TestCase
         $this->assertSame('image', $result['error']);
         $this->assertFalse($this->model->has_config(7788));
     }
+
+    /**
+     * @feature Cartes de membre
+     * Scénario: Un fichier de mise en page piégé ou abîmé est assaini à l'import
+     *   Étant donné un fichier de configuration venu d'ailleurs
+     *   Et dont une position contient du code au lieu d'un nombre
+     *   Et dont la police, la taille, la couleur et un champ sont inconnus ou hors limites
+     *   Quand le responsable l'importe pour une année
+     *   Alors la mise en page enregistrée ne contient que des valeurs utilisables
+     *   Et le code injecté n'a pas été conservé
+     */
+    public function testImportSanitizesHostileLayoutValues()
+    {
+        $this->track_year(7791);
+        $config = $this->model->get_layout(1899);
+        $champ  = $config['recto']['variable_fields'][0];
+        $champ['x']     = '"><script>alert(1)</script>';
+        $champ['font']  = 'comic';
+        $champ['size']  = 999;
+        $champ['color'] = 'rouge';
+        $champ['align'] = 'X';
+        $config['recto']['variable_fields'] = array(
+            $champ,
+            array('id' => 'champ_inconnu', 'x' => 1),
+        );
+        $config['recto']['static_fields'] = array(
+            array('text' => 'Club <b>', 'color' => array(300, -5, 'a')),
+        );
+
+        $result = $this->model->import_config(7791, $config);
+
+        $this->assertTrue($result['ok']);
+        $recto = $this->model->get_layout(7791)['recto'];
+        $this->assertCount(1, $recto['variable_fields']);
+        $v = $recto['variable_fields'][0];
+        $this->assertIsNumeric($v['x']);
+        $this->assertEquals(0, $v['x']);
+        $this->assertSame('helvetica', $v['font']);
+        $this->assertSame(24, $v['size']);
+        $this->assertSame(array(0, 0, 0), $v['color']);
+        $this->assertSame('L', $v['align']);
+        $st = $recto['static_fields'][0];
+        $this->assertSame('Club <b>', $st['text']);
+        $this->assertSame(array(255, 0, 0), $st['color']);
+    }
+
+    /**
+     * @feature Cartes de membre
+     * Scénario: Un fichier dont une face est inexploitable est rejeté
+     *   Étant donné un fichier de configuration dont la liste des champs du verso est illisible
+     *   Quand le responsable l'importe pour une année
+     *   Alors l'import est refusé avec un motif
+     *   Et rien n'est enregistré pour cette année
+     */
+    public function testImportRejectsUnusableFace()
+    {
+        $this->track_year(7792);
+        $config = $this->model->get_layout(1899);
+        $config['verso']['static_fields'] = 'pas une liste';
+
+        $result = $this->model->import_config(7792, $config);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('structure', $result['error']);
+        $this->assertFalse($this->model->has_config(7792));
+    }
 }

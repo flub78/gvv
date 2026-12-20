@@ -88,7 +88,6 @@ class CartesMembrePdfTest extends TestCase
         $pdf = new Cartes_membre_pdf_espion();
         $methode = new ReflectionMethod('Cartes_membre_pdf',
             'render_photo_cropped');
-        $methode->setAccessible(true);
 
         $methode->invoke($pdf, $this->photo_telephone(), 0, 0, 20, 25);
 
@@ -106,5 +105,25 @@ class CartesMembrePdfTest extends TestCase
     private function couleur_au_milieu($image, $l, $y)
     {
         return $this->couleur($image, intdiv($l, 2), $y);
+    }
+
+    /**
+     * Scénario: Une photo déjà droite et au bon format est reprise telle quelle
+     *   Étant donné un membre dont la photo est droite et au format du cadre
+     *   Quand sa carte de membre est générée
+     *   Alors la photo d'origine est placée sur la carte sans être retravaillée
+     */
+    public function testUprightPhotoWithFrameRatioIsNotReencoded()
+    {
+        $image = imagecreatetruecolor(40, 50);
+        $source = $this->dir . '/droite.jpg';
+        imagejpeg($image, $source, 95);
+        $pdf = new Cartes_membre_pdf_espion();
+        $methode = new ReflectionMethod('Cartes_membre_pdf',
+            'render_photo_cropped');
+
+        $methode->invoke($pdf, $source, 0, 0, 20, 25);
+
+        $this->assertSame(array($source), $pdf->images);
     }
 }
