@@ -238,8 +238,16 @@ class Banniere_club {
         );
     }
 
-    /** Photo de téléphone : l'orientation est notée à part, dans le fichier. */
-    private static function redresser($vignette, $source) {
+    /**
+     * Photo de téléphone : l'orientation est notée à part, dans le fichier.
+     * Applique au point de vue $vignette l'orientation EXIF du JPEG $source.
+     * Aussi utilisé pour les photos des cartes de membre.
+     *
+     * @param resource|GdImage $vignette image décodée de $source
+     * @param string           $source   chemin du fichier JPEG
+     * @return resource|GdImage image redressée
+     */
+    public static function redresser($vignette, $source) {
         if (!function_exists('exif_read_data')) {
             return $vignette;
         }

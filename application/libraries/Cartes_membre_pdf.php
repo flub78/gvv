@@ -6,6 +6,7 @@ if (!defined('PDF_PAGE_FORMAT')) define('PDF_PAGE_FORMAT', 'A4');
 if (!defined('PDF_CREATOR'))     define('PDF_CREATOR', 'GVV');
 
 require_once(APPPATH . 'third_party/tcpdf/tcpdf.php');
+require_once(APPPATH . 'libraries/Banniere_club.php');
 
 /**
  * Moteur de composition PDF pour les cartes de membre.
@@ -112,7 +113,8 @@ class Cartes_membre_pdf extends TCPDF {
     /**
      * Affiche une photo en la recadrant centrée si son ratio ne correspond pas
      * au cadre cible. Supprime une demi-bande de chaque côté (gauche+droite si
-     * trop large, haut+bas si trop haute).
+     * trop large, haut+bas si trop haute). Une photo JPEG est d'abord
+     * redressée selon son orientation EXIF, comme le fait le navigateur.
      *
      * @param string $photo_path  Chemin absolu vers le fichier image
      * @param float  $ox          Position X cible (mm)
@@ -128,23 +130,28 @@ class Cartes_membre_pdf extends TCPDF {
             return;
         }
 
-        $img_w     = $info[0];
-        $img_h     = $info[1];
-        $src_ratio = $img_w / $img_h;
         $dst_ratio = $target_w / $target_h;
-
-        if (abs($src_ratio - $dst_ratio) < 0.02) {
+        $src = false;
+        if ($info[2] === IMAGETYPE_JPEG) {
+            // Photo de téléphone : les pixels sont stockés couchés et
+            // l'orientation est notée à part (EXIF), ce que TCPDF ignore
+            $src = @imagecreatefromjpeg($photo_path);
+            if ($src) {
+                $src = Banniere_club::redresser($src, $photo_path);
+            }
+        } elseif (abs($info[0] / $info[1] - $dst_ratio) >= 0.02
+                  && $info[2] === IMAGETYPE_PNG) {
+            $src = @imagecreatefrompng($photo_path);
+        }
+        if (!$src) {
+            // Ratio déjà bon, format non recadrable ou image illisible
             $this->Image($photo_path, $ox, $oy, $target_w, $target_h, '', '', '', false, $dpi, '', false, false, 0);
             return;
         }
 
-        switch ($info[2]) {
-            case IMAGETYPE_JPEG: $src = imagecreatefromjpeg($photo_path); break;
-            case IMAGETYPE_PNG:  $src = imagecreatefrompng($photo_path);  break;
-            default:
-                $this->Image($photo_path, $ox, $oy, $target_w, $target_h, '', '', '', false, $dpi, '', false, false, 0);
-                return;
-        }
+        $img_w     = imagesx($src);
+        $img_h     = imagesy($src);
+        $src_ratio = $img_w / $img_h;
 
         if ($src_ratio > $dst_ratio) {
             // Trop large : supprimer une demi-bande à gauche et à droite
