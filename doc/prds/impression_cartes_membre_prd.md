@@ -36,7 +36,8 @@ Le club doit pouvoir produire des cartes de membre physiques à partir des donn�
 - Insertion de la photo du membre si présente dans GVV.
 - Upload et gestion d'images de fond recto/verso par l'administrateur.
 - Configuration de la mise en page des cartes (position, police, taille, couleur de chaque zone).
-- Export et import de la configuration de mise en page au format JSON.
+- Export et import de la configuration d'une saison (mise en page et fonds) au format JSON.
+- Copie de la configuration de la saison précédente.
 
 ### Exclu
 - Gestion multi-modèles complexes avec versioning avancé.
@@ -76,12 +77,13 @@ Le club doit pouvoir produire des cartes de membre physiques à partir des donn�
 3. Les nouveaux fonds sont appliqués aux générations suivantes.
 
 ### Parcours 5 — Administrateur : configuration de la mise en page
-1. L'administrateur accède à l'écran de configuration de la mise en page pour une saison donnée.
+1. L'administrateur accède à l'écran de configuration de la mise en page pour une saison donnée ; choisir une autre saison affiche immédiatement sa configuration.
 2. Il configure chaque champ variable (activé/désactivé, face, X, Y, police, taille, couleur).
 3. Il ajoute, modifie ou supprime des champs texte statiques (identiques sur toutes les cartes).
 4. Il configure la position et les dimensions de la photo.
-5. Il peut exporter la configuration complète en fichier JSON.
-6. Il peut importer une configuration depuis un fichier JSON (pour réutiliser ou copier d'une saison à l'autre).
+5. Il peut exporter la configuration complète (mise en page et fonds) en fichier JSON.
+6. Il peut importer une configuration depuis un fichier JSON (pour réutiliser une configuration sur une autre saison ou une autre instance).
+7. Il peut préparer une nouvelle saison en copiant la configuration de la saison précédente.
 
 ## Exigences fonctionnelles
 
@@ -140,10 +142,12 @@ Chaque champ (variable ou statique) peut être configuré indépendamment : face
 2. Pour chaque champ (variable ou statique), l'administrateur doit pouvoir configurer : face (recto/verso), X, Y, police, taille, couleur.
 3. L'administrateur doit pouvoir ajouter des champs statiques, les modifier et les supprimer.
 4. L'administrateur doit pouvoir configurer la position et les dimensions de la photo (X, Y, largeur, hauteur).
-5. La configuration doit être exportable en fichier JSON.
-6. La configuration doit être importable depuis un fichier JSON.
+5. La configuration doit être exportable en fichier JSON, fonds recto/verso compris.
+6. La configuration doit être importable depuis un fichier JSON ; un fichier sans fonds reste accepté. Un fichier invalide, un fond qui n'est pas une image ou un fichier trop volumineux est rejeté en entier avec un message qui en donne la cause.
 7. La configuration est associée à une saison ; une configuration par défaut est fournie si aucune n'existe.
 8. Ce mécanisme de configuration est conçu pour être réutilisé pour d'autres documents imprimables (bons de vols de découverte).
+9. L'administrateur doit pouvoir copier sur la saison affichée la configuration enregistrée de la saison précédente (mise en page et fonds), après confirmation si la saison affichée a déjà une configuration. Seuls les éléments enregistrés pour la saison précédente sont copiés.
+10. L'écran doit toujours indiquer la saison en cours de modification, et chaque action (enregistrement, import, copie) doit nommer la saison qu'elle modifie.
 
 ## Exigences non fonctionnelles
 - Compatibilité : PDF imprimables depuis navigateurs modernes.
@@ -163,7 +167,7 @@ Chaque champ (variable ou statique) peut être configuré indépendamment : face
 - Réduction du temps de préparation des cartes en lot pour l'administration.
 - Taux d'erreur d'impression (mauvais membre/année) inférieur à 1 %.
 - Adoption par les clubs pour les campagnes annuelles de cartes.
-- Une configuration JSON peut être créée, exportée, importée et produit un résultat identique.
+- Une configuration JSON peut être créée, exportée, importée et produit un résultat identique, fonds compris.
 
 ## Décisions arrêtées
 

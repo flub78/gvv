@@ -322,6 +322,8 @@ class Cartes_membre extends MY_Controller {
             'fond_recto'    => $this->cartes_membre_model->get_fond_path($year, 'recto'),
             'fond_verso'    => $this->cartes_membre_model->get_fond_path($year, 'verso'),
             'layout'        => $this->cartes_membre_model->get_layout($year),
+            'has_config'    => $this->cartes_membre_model->has_config($year),
+            'has_prev'      => $this->cartes_membre_model->has_config($year - 1),
             'message'       => $message,
             'error'         => $error,
         );
@@ -361,7 +363,8 @@ class Cartes_membre extends MY_Controller {
         $layout = $this->_parse_layout_from_post();
         $this->cartes_membre_model->save_layout($year, $layout);
 
-        $this->session->set_flashdata('layout_message', $this->lang->line('gvv_cartes_membre_layout_save_ok'));
+        $this->session->set_flashdata('layout_message', sprintf(
+            $this->lang->line('gvv_cartes_membre_layout_save_ok'), $year));
         redirect(controller_url('cartes_membre/config') . '?year=' . $year);
     }
 
@@ -374,8 +377,8 @@ class Cartes_membre extends MY_Controller {
         }
 
         $year   = (int)($annee ?: $this->input->get('year') ?: date('Y'));
-        $layout = $this->cartes_membre_model->get_layout($year);
-        $json   = json_encode($layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        $config = $this->cartes_membre_model->export_config($year);
+        $json   = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
         $this->output
             ->set_content_type('application/json')
@@ -384,27 +387,47 @@ class Cartes_membre extends MY_Controller {
     }
 
     /**
-     * Importe une configuration de mise en page depuis un fichier JSON uploadé.
+     * Importe une configuration (mise en page et, si présents, fonds) depuis
+     * un fichier JSON uploadé, pour l'année affichée.
      */
     public function layout_import() {
         if (!has_role('ca')) {
             show_error($this->lang->line('gvv_error_not_authorized'), 403);
         }
 
-        $year  = (int)($this->input->post('year') ?: date('Y'));
-        $error = '';
+        $year = (int)($this->input->post('year') ?: date('Y'));
+        $code = isset($_FILES['layout_json'])
+            ? $_FILES['layout_json']['error'] : UPLOAD_ERR_NO_FILE;
 
-        if (isset($_FILES['layout_json']) && $_FILES['layout_json']['error'] === UPLOAD_ERR_OK) {
-            $raw     = file_get_contents($_FILES['layout_json']['tmp_name']);
-            $decoded = json_decode($raw, true);
-            if (is_array($decoded) && isset($decoded['recto'], $decoded['verso'])) {
-                $this->cartes_membre_model->save_layout($year, $decoded);
-                $this->session->set_flashdata('layout_message', $this->lang->line('gvv_cartes_membre_layout_import_ok'));
-            } else {
-                $error = $this->lang->line('gvv_cartes_membre_layout_import_err');
-                $this->session->set_flashdata('layout_error', $error);
-            }
+        if ($code === UPLOAD_ERR_INI_SIZE || $code === UPLOAD_ERR_FORM_SIZE) {
+            $this->_flash_error(sprintf(
+                $this->lang->line('gvv_cartes_membre_import_too_big'),
+                ini_get('upload_max_filesize')));
+        } elseif ($code !== UPLOAD_ERR_OK) {
+            $this->_flash_error(
+                $this->lang->line('gvv_cartes_membre_import_no_file'));
+        } else {
+            $raw    = file_get_contents($_FILES['layout_json']['tmp_name']);
+            $result = $this->cartes_membre_model->import_config(
+                $year, json_decode($raw, true));
+            $this->_flash_result($result, $year,
+                'gvv_cartes_membre_layout_import_ok');
         }
+
+        redirect(controller_url('cartes_membre/config') . '?year=' . $year);
+    }
+
+    /**
+     * Recopie la configuration de l'année précédente sur l'année affichée.
+     */
+    public function layout_copy() {
+        if (!has_role('ca')) {
+            show_error($this->lang->line('gvv_error_not_authorized'), 403);
+        }
+
+        $year   = (int)($this->input->post('year') ?: date('Y'));
+        $result = $this->cartes_membre_model->copy_config($year - 1, $year);
+        $this->_flash_result($result, $year, 'gvv_cartes_membre_copy_ok');
 
         redirect(controller_url('cartes_membre/config') . '?year=' . $year);
     }
@@ -428,6 +451,43 @@ class Cartes_membre extends MY_Controller {
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------
+
+    /**
+     * Message (flash) décrivant le résultat d'un import ou d'une copie :
+     * ce qui a été enregistré, ou la cause de l'échec.
+     */
+    private function _flash_result($result, $year, $ok_key) {
+        if (!$result['ok']) {
+            $errors = array(
+                'structure' => 'gvv_cartes_membre_layout_import_err',
+                'image'     => 'gvv_cartes_membre_import_bad_image',
+                'vide'      => 'gvv_cartes_membre_copy_empty',
+            );
+            $this->_flash_error(sprintf(
+                $this->lang->line($errors[$result['error']]), $year - 1));
+            return;
+        }
+        $faces = array();
+        foreach ($result['fonds'] as $face) {
+            $faces[] = $this->lang->line('gvv_cartes_membre_layout_' . $face);
+        }
+        $liste = implode(', ', $faces);
+        if (!$result['layout']) {
+            $detail = sprintf(
+                $this->lang->line('gvv_cartes_membre_import_fonds_only'), $liste);
+        } elseif ($faces) {
+            $detail = sprintf(
+                $this->lang->line('gvv_cartes_membre_import_with_fonds'), $liste);
+        } else {
+            $detail = $this->lang->line('gvv_cartes_membre_import_no_fonds');
+        }
+        $this->session->set_flashdata('layout_message', sprintf(
+            $this->lang->line($ok_key), $year) . ' ' . $detail);
+    }
+
+    private function _flash_error($message) {
+        $this->session->set_flashdata('layout_error', $message);
+    }
 
     /**
      * Convertit une couleur CSS hexadécimale (#rrggbb) en tableau [r, g, b].

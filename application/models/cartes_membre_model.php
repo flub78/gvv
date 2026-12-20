@@ -295,6 +295,139 @@ class Cartes_membre_model extends CI_Model {
     }
 
     /**
+     * Indique si une année a déjà une configuration enregistrée
+     * (mise en page ou fond recto/verso).
+     *
+     * @param int $annee
+     * @return bool
+     */
+    public function has_config($annee) {
+        $cles = array();
+        foreach (array('layout', 'recto', 'verso') as $type) {
+            $cles[] = 'carte_' . $type . '_' . (int)$annee;
+        }
+        return $this->db->where_in('cle', $cles)
+            ->count_all_results('configuration') > 0;
+    }
+
+    /**
+     * Configuration complète d'une année, prête à être exportée en JSON :
+     * la mise en page (clés recto/verso) et, sous la clé 'fonds', les images
+     * de fond présentes, encodées en base64.
+     *
+     * @param int $annee
+     * @return array
+     */
+    public function export_config($annee) {
+        $config = $this->get_layout($annee);
+        $fonds  = array();
+        foreach (array('recto', 'verso') as $face) {
+            $path = $this->get_fond_path($annee, $face);
+            if ($path === null || !is_file($path)) {
+                continue;
+            }
+            $contenu = file_get_contents($path);
+            $info    = @getimagesizefromstring($contenu);
+            $fonds[$face] = array(
+                'mime' => $info ? $info['mime'] : '',
+                'data' => base64_encode($contenu),
+            );
+        }
+        if ($fonds) {
+            $config['fonds'] = $fonds;
+        }
+        return $config;
+    }
+
+    /**
+     * Importe une configuration (produite par export_config, ou ancienne
+     * mise en page seule) pour une année. Tout est vérifié avant d'écrire :
+     * en cas d'erreur, rien n'est modifié.
+     *
+     * @param int   $annee
+     * @param mixed $config       JSON décodé
+     * @param bool  $avec_layout  false : n'enregistre que les fonds
+     * @return array ['ok' => bool, 'error' => string, 'layout' => bool,
+     *                'fonds' => string[]]
+     */
+    public function import_config($annee, $config, $avec_layout = true) {
+        $echec = array('ok' => false, 'layout' => false, 'fonds' => array());
+        if (!is_array($config) || !isset($config['recto'], $config['verso'])
+            || !is_array($config['recto']) || !is_array($config['verso'])) {
+            return $echec + array('error' => 'structure');
+        }
+
+        $images = array();
+        $fonds  = isset($config['fonds']) && is_array($config['fonds'])
+            ? $config['fonds'] : array();
+        foreach (array('recto', 'verso') as $face) {
+            if (empty($fonds[$face]['data'])) {
+                continue;
+            }
+            $contenu = base64_decode((string)$fonds[$face]['data'], true);
+            if ($contenu === false || strlen($contenu) > 4 * 1024 * 1024) {
+                return $echec + array('error' => 'image');
+            }
+            $info = @getimagesizefromstring($contenu);
+            $types = array(IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg');
+            if (!$info || !isset($types[$info[2]])) {
+                return $echec + array('error' => 'image');
+            }
+            $images[$face] = array('contenu' => $contenu,
+                                   'ext' => $types[$info[2]]);
+        }
+
+        unset($config['fonds']);
+        if ($avec_layout) {
+            $this->save_layout($annee, $config);
+        }
+        foreach ($images as $face => $image) {
+            $this->_save_fond_contenu($annee, $face, $image['contenu'],
+                                      $image['ext']);
+        }
+        return array('ok' => true, 'error' => '', 'layout' => $avec_layout,
+                     'fonds' => array_keys($images));
+    }
+
+    /**
+     * Recopie la configuration (mise en page et fonds) d'une année sur une
+     * autre. Seuls les éléments enregistrés pour l'année source sont copiés :
+     * sans mise en page personnalisée, celle de l'année cible est conservée.
+     *
+     * @param int $source
+     * @param int $cible
+     * @return array voir import_config()
+     */
+    public function copy_config($source, $cible) {
+        if (!$this->has_config($source)) {
+            return array('ok' => false, 'error' => 'vide', 'layout' => false,
+                         'fonds' => array());
+        }
+        $layout_enregistre = $this->db
+            ->where('cle', 'carte_layout_' . (int)$source)
+            ->count_all_results('configuration') > 0;
+        return $this->import_config($cible, $this->export_config($source),
+                                    $layout_enregistre);
+    }
+
+    /**
+     * Écrit une image de fond et la référence dans la configuration. Retire
+     * l'ancien fichier de cette année et de cette face s'il portait une
+     * autre extension.
+     */
+    private function _save_fond_contenu($annee, $face, $contenu, $ext) {
+        $upload_dir = gvv_upload_path('configuration/');
+        $chemin = $upload_dir . 'carte_' . $face . '_' . (int)$annee . '.' . $ext;
+
+        $ancien = $this->get_fond_path($annee, $face);
+        file_put_contents($chemin, $contenu);
+        if ($ancien !== null && $ancien !== $chemin && is_file($ancien)) {
+            @unlink($ancien);
+        }
+        $this->save_fond_path($annee, $face, gvv_file_ref('uploads', $chemin));
+    }
+
+    /**
      * Retourne la liste de tous les membres (actifs et inactifs) pour ajout manuel.
      *
      * @return array
