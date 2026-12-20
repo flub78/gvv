@@ -11,7 +11,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 | 1 | Tables, reprise des procédures, modèles | §2, §8 | fait |
 | 2 | Lecture d'une page et règle d'accès | §3, §5 (rendu, cadre) | fait |
 | 3 | Administration : pages, images, accès | §1, §7 | fait |
-| 4 | Rattachements : menu, tableaux de bord, recherche | §4 | à faire |
+| 4 | Rattachements : menu, tableaux de bord, recherche | §4 | fait |
 | 5 | Copie, `.md`, PDF, archive | §5 (exports) | à faire |
 | 6 | Import d'une archive | §6 | à faire |
 | 7 | Retrait du module Procédures | §8 | à faire |
@@ -44,11 +44,12 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 5. Lot 4 — Rattachements
 
-- [ ] Liste fermée des menus avec leurs libellés dans la bibliothèque ; helper d'entrées de menu appelé à la fin de chaque menu de `bs_menu.php` et des menus « Aide » des clubs.
-- [ ] Ajout des cartes des pages à `shortcuts_by_section` dans `welcome::_section_data()`.
-- [ ] Pages sans emplacement dans `welcome/recherche_menu`.
-- [ ] Écran des rattachements d'une page (menu ou tableau de bord, rubrique, libellé, icône, couleur, ordre) ; avertissement pour un menu réservé.
-- [ ] Tests Playwright : une page placée au menu et sur un tableau de bord y apparaît pour un rôle autorisé et pas pour un autre ; une page sans emplacement est trouvée par la recherche.
+- [x] Liste fermée des menus et des tableaux de bord, avec leurs libellés, dans la bibliothèque ; helper `pages_statiques` (`pages_menu_entrees()`) appelé à la fin de chaque menu de `bs_menu.php` (y compris le sous-menu Vols de découverte de Gestion) et des menus « Aide » des clubs. Les entrées de menu sont lues en une requête par page affichée.
+- [x] Ajout des cartes des pages à `shortcuts_by_section` dans `welcome::_section_data()`.
+- [x] Pages sans emplacement dans `welcome/recherche_menu`, avec le chemin « Pages ».
+- [x] Cadre « Rattachements » dans la modification d'une page : liste, ajout, modification, retrait (menu ou tableau de bord, rubrique, libellé, icône, couleur, ordre). Avertissement pour un menu réservé, à la saisie et dans le message de résultat ; rappel quand la page est un brouillon. Icône et couleur contrôlées (classe `fa-*`, couleurs proposées).
+- [x] Tests PHPUnit (`PagesStatiquesRattachementsTest`) : validation d'un emplacement ; entrées de menu et cartes selon le rôle ; brouillon placé invisible ; pages trouvées par la recherche.
+- [x] Tests Playwright (`pages-statiques-rattachements.spec.js`) : une page placée au menu et sur un tableau de bord y apparaît pour un rôle autorisé et pas pour un autre ; une page sans emplacement est trouvée par la recherche ; l'administrateur place une page dans un menu réservé puis la retire ; emplacement sans libellé refusé.
 
 ## 6. Lot 5 — Copie et exports
 

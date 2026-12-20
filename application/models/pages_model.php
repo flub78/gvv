@@ -105,6 +105,23 @@ class Pages_model extends Common_Model {
     }
 
     /**
+     * Pages publiées qui n'ont aucun emplacement (ni menu, ni tableau de
+     * bord), triées par titre.
+     */
+    public function sans_emplacement() {
+        return $this->en_utf8mb4(function () {
+            return $this->db->select('pages.*')
+                ->from($this->table)
+                ->join('pages_emplacements',
+                    'pages_emplacements.page_id = pages.id', 'left')
+                ->where('pages.etat', 'publiee')
+                ->where('pages_emplacements.id IS NULL', NULL, FALSE)
+                ->order_by('pages.titre')
+                ->get()->result_array();
+        });
+    }
+
+    /**
      * Slug normalisé (minuscules, lettres et chiffres séparés par des
      * tirets, accents retirés) et libre ; un suffixe -2, -3… est ajouté si
      * besoin.

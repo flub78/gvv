@@ -43,6 +43,55 @@ class Pages_statiques {
         IMAGETYPE_WEBP => array('webp'),
     );
 
+    /**
+     * Menus de la barre qui peuvent recevoir des pages : clé => clé de
+     * langue du libellé du menu (ou libellé tel quel si la clé n'existe
+     * pas). Liste fermée : un menu se désigne par sa clé, jamais par son
+     * libellé, qui est traduit ou propre au club.
+     */
+    const MENUS = array(
+        'gestion'         => 'gvv_menu_admin',
+        'vols_decouverte' => 'gvv_menu_vols_decouverte',
+        'membres'         => 'gvv_menu_membres',
+        'planeurs'        => 'gvv_menu_glider',
+        'avions'          => 'gvv_menu_airplane',
+        'compta'          => 'gvv_menu_accounting',
+        'ecritures'       => 'gvv_menu_entries',
+        'aide'            => 'Aide',
+        'dev'             => 'Dev',
+    );
+
+    /**
+     * Menus affichés à tous les membres connectés : pour les autres,
+     * l'écran des rattachements prévient l'administrateur.
+     */
+    const MENUS_OUVERTS = array('membres', 'aide');
+
+    /**
+     * Tableaux de bord : valeur des raccourcis => clé de langue du titre.
+     */
+    const TABLEAUX_DE_BORD = array(
+        'user'        => 'db_section_personal',
+        'flights'     => 'db_section_flights',
+        'treasurer'   => 'db_section_treasury',
+        'formation'   => 'db_section_training',
+        'maintenance' => 'db_section_maintenance',
+        'admin_club'  => 'db_section_admin_club',
+        'admin_sys'   => 'db_section_admin_sys',
+        'dev'         => 'db_section_dev',
+    );
+
+    /** Icône et couleur par défaut d'une entrée de menu ou d'une carte */
+    const ICONE_DEFAUT = 'fa-file-alt';
+    const COULEUR_DEFAUT = 'text-primary';
+
+    /** Couleurs proposées (classes Bootstrap) */
+    const COULEURS = array('text-primary', 'text-secondary', 'text-success',
+        'text-danger', 'text-warning', 'text-info', 'text-dark');
+
+    /** Entrées de menu visibles, par clé de menu, calculées une fois */
+    private $entrees_menu = NULL;
+
     private $CI;
 
     public function __construct() {
@@ -279,6 +328,206 @@ class Pages_statiques {
         // Rôles et emplacements suivent par clé étrangère (ON DELETE CASCADE)
         $this->CI->db->where('id', $page['id'])->delete('pages');
         return $this->CI->db->affected_rows() > 0;
+    }
+
+    /**
+     * Menus qui peuvent recevoir une page : clé => libellé.
+     */
+    public function menus() {
+        $this->CI->lang->load('gvv');
+        $res = array();
+        foreach (self::MENUS as $cle => $libelle) {
+            $ligne = $this->CI->lang->line($libelle);
+            $res[$cle] = $ligne ? $ligne : $libelle;
+        }
+        return $res;
+    }
+
+    /**
+     * Le menu n'est-il affiché qu'à une partie des membres ?
+     */
+    public function menu_reserve($menu) {
+        return !in_array($menu, self::MENUS_OUVERTS, TRUE);
+    }
+
+    /**
+     * Tableaux de bord qui peuvent recevoir une carte : valeur => titre.
+     */
+    public function tableaux_de_bord() {
+        $this->CI->lang->load('tableaux_de_bord');
+        $res = array();
+        foreach (self::TABLEAUX_DE_BORD as $cle => $libelle) {
+            $ligne = $this->CI->lang->line($libelle);
+            $res[$cle] = $ligne ? $ligne : $cle;
+        }
+        return $res;
+    }
+
+    /**
+     * Utilisateur connecté, NULL pour un visiteur.
+     */
+    public function utilisateur() {
+        $auth = $this->CI->dx_auth;
+        return $auth->is_logged_in() ? $auth->get_user_id() : NULL;
+    }
+
+    /**
+     * La page d'un emplacement (lu avec sa page) est-elle à montrer dans la
+     * navigation ? Seules les pages publiées y figurent, même pour
+     * l'administrateur, qui retrouve ses brouillons dans la liste des pages.
+     */
+    private function navigable(array $ligne, $user_id) {
+        if ($ligne['etat'] !== 'publiee') {
+            return FALSE;
+        }
+        $page = array('id' => $ligne['page_id'], 'etat' => $ligne['etat'],
+            'acces' => $ligne['acces']);
+        return $this->peut_voir($page, $user_id);
+    }
+
+    /**
+     * Entrées d'un menu que l'utilisateur courant peut ouvrir.
+     *
+     * Toutes les entrées de menu sont lues en une requête, à la première
+     * demande : la barre de menu appelle cette méthode pour chaque menu.
+     *
+     * @return array[] libelle, url, icone, couleur
+     */
+    public function entrees_menu($menu) {
+        if ($this->entrees_menu === NULL) {
+            $this->entrees_menu = array();
+            if (!$this->CI->db->table_exists('pages_emplacements')) {
+                return array();
+            }
+            $this->CI->load->model('pages_emplacements_model');
+            $user_id = $this->utilisateur();
+            foreach ($this->CI->pages_emplacements_model->des_menus() as $l) {
+                if (!$this->navigable($l, $user_id)) {
+                    continue;
+                }
+                $this->entrees_menu[$l['menu']][] = array(
+                    'libelle' => $l['libelle'],
+                    'url' => site_url('pages/' . $l['slug']),
+                    'icone' => $l['icone'] ?: self::ICONE_DEFAUT,
+                    'couleur' => $l['couleur'] ?: self::COULEUR_DEFAUT,
+                );
+            }
+        }
+        return isset($this->entrees_menu[$menu])
+            ? $this->entrees_menu[$menu] : array();
+    }
+
+    /**
+     * Cartes des pages d'un tableau de bord visibles par l'utilisateur
+     * courant, au format des raccourcis de tableau de bord.
+     *
+     * @return array[] comme les lignes de dashboard_shortcuts
+     */
+    public function cartes($tableau) {
+        $this->CI->load->model('pages_emplacements_model');
+        $user_id = $this->utilisateur();
+        $res = array();
+        $lignes = $this->CI->pages_emplacements_model
+            ->du_tableau_de_bord($tableau);
+        foreach ($lignes as $l) {
+            if (!$this->navigable($l, $user_id)) {
+                continue;
+            }
+            $res[] = array(
+                'title_key' => '',
+                'title' => $l['libelle'],
+                'description_key' => '',
+                'description' => $l['titre'] !== $l['libelle']
+                    ? $l['titre'] : '',
+                'url' => 'pages/' . $l['slug'],
+                'icon' => $l['icone'] ?: self::ICONE_DEFAUT,
+                'color' => $l['couleur'] ?: self::COULEUR_DEFAUT,
+                'section' => (string) $l['rubrique'],
+            );
+        }
+        return $res;
+    }
+
+    /**
+     * Pages publiées, sans emplacement, que l'utilisateur courant peut
+     * lire : la recherche du menu est le seul moyen de les trouver.
+     *
+     * @return array[] titre, url
+     */
+    public function pages_sans_emplacement() {
+        $user_id = $this->utilisateur();
+        $res = array();
+        foreach ($this->CI->pages_model->sans_emplacement() as $p) {
+            if ($this->peut_voir($p, $user_id)) {
+                $res[] = array('titre' => $p['titre'],
+                    'url' => site_url('pages/' . $p['slug']));
+            }
+        }
+        return $res;
+    }
+
+    /**
+     * Valide et normalise un emplacement saisi par l'administrateur.
+     *
+     * @param array $saisie type, menu, tableau_de_bord, rubrique, libelle,
+     *                      icone, couleur, ordre
+     * @return array ['donnees' => ligne à enregistrer] ou
+     *               ['erreurs' => clés de langue]
+     */
+    public function valider_emplacement(array $saisie) {
+        $val = function ($cle) use ($saisie) {
+            return isset($saisie[$cle]) ? trim((string) $saisie[$cle]) : '';
+        };
+        $erreurs = array();
+        $type = $val('type') === 'tableau_de_bord' ? 'tableau_de_bord' : 'menu';
+        $donnees = array(
+            'type' => $type,
+            'menu' => NULL,
+            'tableau_de_bord' => NULL,
+            'rubrique' => NULL,
+            'libelle' => mb_substr($val('libelle'), 0, 100),
+            'icone' => NULL,
+            'couleur' => NULL,
+            'ordre' => (int) $val('ordre'),
+        );
+        if ($type === 'menu') {
+            if (!isset(self::MENUS[$val('menu')])) {
+                $erreurs[] = 'pages_emplacement_menu_requis';
+            } else {
+                $donnees['menu'] = $val('menu');
+            }
+        } else {
+            if (!isset(self::TABLEAUX_DE_BORD[$val('tableau_de_bord')])) {
+                $erreurs[] = 'pages_emplacement_tableau_requis';
+            } else {
+                $donnees['tableau_de_bord'] = $val('tableau_de_bord');
+            }
+            $rubrique = mb_substr($val('rubrique'), 0, 100);
+            $donnees['rubrique'] = $rubrique !== '' ? $rubrique : NULL;
+        }
+        if ($donnees['libelle'] === '') {
+            $erreurs[] = 'pages_emplacement_libelle_requis';
+        }
+        $icone = $val('icone');
+        if ($icone !== '') {
+            // « fas fa-book » ou « fa-book » : on garde la classe fa-*
+            $icone = preg_replace('/^fa[srb]?\s+/', '', $icone);
+            if (!preg_match('/^fa-[a-z0-9-]{1,46}$/', $icone)) {
+                $erreurs[] = 'pages_emplacement_icone_invalide';
+            } else {
+                $donnees['icone'] = $icone;
+            }
+        }
+        $couleur = $val('couleur');
+        if ($couleur !== '') {
+            if (!in_array($couleur, self::COULEURS, TRUE)) {
+                $erreurs[] = 'pages_emplacement_couleur_invalide';
+            } else {
+                $donnees['couleur'] = $couleur;
+            }
+        }
+        return $erreurs ? array('erreurs' => $erreurs, 'donnees' => $donnees)
+            : array('donnees' => $donnees);
     }
 
     /**
