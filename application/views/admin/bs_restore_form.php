@@ -37,30 +37,43 @@ if (!empty($backups)) {
     echo '<div class="table-responsive mb-4">';
     echo '<table class="table table-striped table-hover table-sm align-middle">';
     echo '<thead class="table-dark"><tr>';
-    echo '<th>Nom</th><th>Date</th><th>Âge</th><th>Taille</th><th>Type</th><th>Actions</th>';
+    // Sur téléphone, seules les colonnes Nom et Actions restent : âge, taille
+    // et type passent sous le nom, les boutons ne gardent que leur icône
+    $col_md = ' class="d-none d-md-table-cell"';
+    echo '<th style="min-width:14rem">Nom</th><th' . $col_md . '>Date</th>'
+        . '<th' . $col_md . '>Âge</th><th' . $col_md . '>Taille</th>'
+        . '<th' . $col_md . '>Type</th><th>Actions</th>';
     echo '</tr></thead><tbody>';
     foreach ($backups as $b) {
         $type_label = $b['type'] === 'media' ? '<span class="badge bg-info">Médias</span>' : '<span class="badge bg-primary">Base de données</span>';
         if ($b['encrypted']) {
             $type_label .= ' <span class="badge bg-warning text-dark">Chiffré</span>';
         }
+        // Coupures permises seulement après « _ » et « . »
+        $nom = preg_replace('/([_.])/', '$1<wbr>', htmlspecialchars($b['name']));
         echo '<tr>';
-        echo '<td class="text-break">' . htmlspecialchars($b['name']) . '</td>';
-        echo '<td class="text-nowrap">' . $b['date'] . '</td>';
-        echo '<td class="text-nowrap">' . $b['age'] . '</td>';
-        echo '<td class="text-nowrap">' . $b['size'] . '</td>';
-        echo '<td>' . $type_label . '</td>';
+        echo '<td><span class="backup-name">' . $nom . '</span>'
+            . '<div class="small text-muted d-md-none">' . $b['age'] . ' · '
+            . $b['size'] . ' · ' . $type_label . '</div></td>';
+        echo '<td class="text-nowrap d-none d-md-table-cell">' . $b['date'] . '</td>';
+        echo '<td class="text-nowrap d-none d-md-table-cell">' . $b['age'] . '</td>';
+        echo '<td class="text-nowrap d-none d-md-table-cell">' . $b['size'] . '</td>';
+        echo '<td class="d-none d-md-table-cell">' . $type_label . '</td>';
         echo '<td class="text-nowrap">';
         echo '<button class="btn btn-sm btn-success me-1 btn-restore" '
             . 'data-filename="' . htmlspecialchars($b['name'], ENT_QUOTES) . '" '
             . 'data-type="' . $b['type'] . '" '
             . 'data-encrypted="' . ($b['encrypted'] ? '1' : '0') . '" '
+            . 'title="Restaurer" aria-label="Restaurer" '
             . 'data-bs-toggle="modal" data-bs-target="#restoreModal">'
-            . '<i class="fas fa-undo"></i> Restaurer</button>';
+            . '<i class="fas fa-undo"></i>'
+            . '<span class="d-none d-md-inline"> Restaurer</span></button>';
         echo '<button class="btn btn-sm btn-danger btn-delete" '
             . 'data-filename="' . htmlspecialchars($b['name'], ENT_QUOTES) . '" '
+            . 'title="Supprimer" aria-label="Supprimer" '
             . 'data-bs-toggle="modal" data-bs-target="#deleteModal">'
-            . '<i class="fas fa-trash"></i> Supprimer</button>';
+            . '<i class="fas fa-trash"></i>'
+            . '<span class="d-none d-md-inline"> Supprimer</span></button>';
         echo '</td>';
         echo '</tr>';
     }
