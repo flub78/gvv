@@ -13,7 +13,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 | 3 | Administration : pages, images, accès | §1, §7 | fait |
 | 4 | Rattachements : menu, tableaux de bord, recherche | §4 | fait |
 | 5 | Copie, `.md`, PDF, archive | §5 (exports) | fait |
-| 6 | Import d'une archive | §6 | à faire |
+| 6 | Import d'une archive | §6 | fait |
 | 7 | Retrait du module Procédures | §8 | à faire |
 
 ## 2. Lot 1 — Tables, reprise, modèles
@@ -61,8 +61,9 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 7. Lot 6 — Import
 
-- [ ] Import d'une archive dans `pages_admin` : validation complète avant écriture, entrées lues une à une sans décompression globale, page créée en brouillon réservée à `club-admin`, slug suffixé et signalé en cas de doublon.
-- [ ] Tests PHPUnit : archive exportée puis importée identique ; archives refusées (format inconnu, sans `.md`, entrée `../`, fichier non image) sans rien créer.
+- [x] Import d'une archive depuis la liste de `pages_admin` : validation complète avant écriture, entrées lues une à une en mémoire, lecture bornée quelle que soit la taille annoncée (200 entrées, 1 Mo de markdown, taille maximale d'une image), extension d'image conforme au contenu ; page créée en brouillon réservée à `club-admin`, sans emplacement, slug suffixé et signalé en cas de doublon ; la page importée s'ouvre en modification.
+- [x] Tests PHPUnit (`PagesStatiquesImportTest`) : archive exportée puis importée identique ; adresse libre conservée ; archives refusées (fichier non zip, format inconnu ou plus récent, sans `.md` ou avec deux, entrée `../` ou en sous-répertoire, fichier non image, extension trompeuse) sans rien créer.
+- [x] Test Playwright (`pages-statiques-import.spec.js`) : l'administrateur importe l'archive téléchargée d'une page ; une archive illisible est refusée avec sa raison.
 
 ## 8. Lot 7 — Retrait des procédures
 

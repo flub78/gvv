@@ -123,3 +123,26 @@ $lang['pages_archive_aide'] = "Télécharger une archive zip de la page : texte,
 $lang['pages_copie_ok'] = "Texte de la page copié dans le presse-papier.";
 $lang['pages_copie_echec'] = "La copie a échoué : votre navigateur l'a refusée. Téléchargez plutôt le fichier .md.";
 $lang['pages_archive_erreur'] = "L'archive de la page n'a pas pu être créée sur le serveur.";
+
+
+// Import d'une archive
+$lang['pages_import'] = "Importer une page";
+$lang['pages_import_envoyer'] = "Importer l'archive";
+$lang['pages_import_aide'] = "Archive zip téléchargée depuis une page (bouton « Archive »), de ce club ou d'un autre, %s au plus. La page est créée en brouillon, réservée aux administrateurs du club, placée nulle part.";
+$lang['pages_import_absente'] = "Aucune archive reçue. Choisissez le fichier zip à importer.";
+$lang['pages_import_trop_grande'] = "Archive refusée : elle dépasse la taille autorisée par le serveur (%s).";
+$lang['pages_import_refusee'] = "Archive refusée, aucune page créée : %s";
+$lang['pages_import_ok'] = "Page « %s » importée en brouillon, réservée aux administrateurs du club. Vérifiez-la, puis choisissez son accès et sa place.";
+$lang['pages_import_illisible'] = "ce fichier n'est pas une archive zip lisible.%s";
+$lang['pages_import_trop_entrees'] = "elle contient plus de %d fichiers.";
+$lang['pages_import_entree'] = "elle contient « %s », qui n'est pas un fichier à plat au nom simple.";
+$lang['pages_import_plusieurs_md'] = "elle contient plusieurs fichiers .md.%s";
+$lang['pages_import_md_trop_grand'] = "son texte dépasse 1 Mo.%s";
+$lang['pages_import_image_trop_grande'] = "l'image « %s » dépasse la taille autorisée pour une image.";
+$lang['pages_import_pas_image'] = "« %s » n'est pas une image PNG, JPEG, GIF ou WebP dont l'extension correspond au contenu.";
+$lang['pages_import_format'] = "ce n'est pas une archive de page GVV (description page.json absente ou inconnue).%s";
+$lang['pages_import_version'] = "elle vient d'une version plus récente de GVV.%s";
+$lang['pages_import_sans_md'] = "elle ne contient pas de texte (fichier .md).%s";
+$lang['pages_import_encodage'] = "son texte n'est pas en UTF-8.%s";
+$lang['pages_import_sans_titre'] = "sa description ne donne pas de titre.%s";
+$lang['pages_import_ecriture'] = "la page n'a pas pu être enregistrée sur le serveur.%s";

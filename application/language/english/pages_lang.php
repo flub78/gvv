@@ -123,3 +123,26 @@ $lang['pages_archive_aide'] = "Download a zip archive of the page: text, images 
 $lang['pages_copie_ok'] = "Page text copied to the clipboard.";
 $lang['pages_copie_echec'] = "Copy failed: your browser refused it. Download the .md file instead.";
 $lang['pages_archive_erreur'] = "The page archive could not be created on the server.";
+
+
+// Archive import
+$lang['pages_import'] = "Import a page";
+$lang['pages_import_envoyer'] = "Import the archive";
+$lang['pages_import_aide'] = "Zip archive downloaded from a page (\"Archive\" button), from this club or another, %s at most. The page is created as a draft, reserved to club administrators, placed nowhere.";
+$lang['pages_import_absente'] = "No archive received. Choose the zip file to import.";
+$lang['pages_import_trop_grande'] = "Archive rejected: it exceeds the size allowed by the server (%s).";
+$lang['pages_import_refusee'] = "Archive rejected, no page created: %s";
+$lang['pages_import_ok'] = "Page \"%s\" imported as a draft, reserved to club administrators. Check it, then choose its access and placement.";
+$lang['pages_import_illisible'] = "this file is not a readable zip archive.%s";
+$lang['pages_import_trop_entrees'] = "it contains more than %d files.";
+$lang['pages_import_entree'] = "it contains \"%s\", which is not a flat file with a simple name.";
+$lang['pages_import_plusieurs_md'] = "it contains several .md files.%s";
+$lang['pages_import_md_trop_grand'] = "its text exceeds 1 MB.%s";
+$lang['pages_import_image_trop_grande'] = "image \"%s\" exceeds the size allowed for an image.";
+$lang['pages_import_pas_image'] = "\"%s\" is not a PNG, JPEG, GIF or WebP image whose extension matches its content.";
+$lang['pages_import_format'] = "this is not a GVV page archive (page.json description missing or unknown).%s";
+$lang['pages_import_version'] = "it comes from a newer version of GVV.%s";
+$lang['pages_import_sans_md'] = "it contains no text (.md file).%s";
+$lang['pages_import_encodage'] = "its text is not UTF-8.%s";
+$lang['pages_import_sans_titre'] = "its description gives no title.%s";
+$lang['pages_import_ecriture'] = "the page could not be saved on the server.%s";

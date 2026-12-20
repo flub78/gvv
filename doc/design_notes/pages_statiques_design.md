@@ -75,7 +75,7 @@ Séparation des responsabilités :
 
 ## 6. Import
 
-* L'archive est lue avec `ZipArchive` sans jamais être décompressée telle quelle : chaque entrée est validée par son nom (sans répertoire, sans `..`) puis écrite sous le répertoire de la nouvelle page. Cela écarte le « zip slip » corrigé ailleurs dans GVV.
+* L'archive est lue avec `ZipArchive` sans jamais être décompressée telle quelle : chaque entrée est validée par son nom (sans répertoire, sans `..`), lue en mémoire avec une longueur bornée (la taille annoncée par l'archive n'est pas crue), puis écrite sous le répertoire de la nouvelle page. Cela écarte le « zip slip » corrigé ailleurs dans GVV et les archives qui gonflent à la décompression.
 * Validation avant toute écriture : `page.json` présent et de format connu, un seul `.md`, toute autre entrée est une image acceptée (§7). Une archive invalide ne crée rien ; le message donne la première raison.
 * La page est créée en brouillon, accès `roles` réservé à `club-admin`, sans emplacement. Si le slug existe, un suffixe numérique est ajouté et signalé.
 

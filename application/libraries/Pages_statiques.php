@@ -292,6 +292,169 @@ class Pages_statiques {
         return $tmp;
     }
 
+    /** Nombre maximal d'entrées d'une archive importée */
+    const IMPORT_MAX_ENTREES = 200;
+    /** Taille maximale du markdown d'une archive importée, en octets */
+    const IMPORT_MAX_MARKDOWN = 1048576;
+
+    /**
+     * Lit et valide une archive de page, sans rien écrire.
+     *
+     * L'archive n'est jamais décompressée telle quelle : chaque entrée est
+     * contrôlée par son nom (à plat, sans répertoire ni « .. ») puis lue
+     * en mémoire, sa lecture étant bornée quelle que soit la taille
+     * annoncée par l'archive.
+     *
+     * @param string $chemin fichier zip
+     * @return array ['titre', 'slug', 'markdown', 'images' => nom => octets]
+     *               ou ['erreur' => clé de langue, 'param' => complément]
+     */
+    public function lire_archive($chemin) {
+        $refus = function ($cle, $param = '') {
+            return array('erreur' => $cle, 'param' => $param);
+        };
+        $zip = new ZipArchive();
+        if (!is_file($chemin) || $zip->open($chemin) !== TRUE) {
+            return $refus('pages_import_illisible');
+        }
+        try {
+            if ($zip->numFiles > self::IMPORT_MAX_ENTREES) {
+                return $refus('pages_import_trop_entrees',
+                    self::IMPORT_MAX_ENTREES);
+            }
+            $max_image = (int) $this->config_max_ko() * 1024;
+            $description = NULL;
+            $markdown = NULL;
+            $images = array();
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $nom = (string) $zip->getNameIndex($i);
+                if (!$this->est_nom_image($nom)) {
+                    // Répertoire, chemin, « .. » ou nom inattendu
+                    return $refus('pages_import_entree', $nom);
+                }
+                if ($nom === 'page.json') {
+                    $description = $this->lire_entree($zip, $i, 65536);
+                    continue;
+                }
+                if (strtolower(pathinfo($nom, PATHINFO_EXTENSION)) === 'md') {
+                    if ($markdown !== NULL) {
+                        return $refus('pages_import_plusieurs_md');
+                    }
+                    $markdown = $this->lire_entree($zip, $i,
+                        self::IMPORT_MAX_MARKDOWN);
+                    if ($markdown === FALSE) {
+                        return $refus('pages_import_md_trop_grand');
+                    }
+                    continue;
+                }
+                $octets = $this->lire_entree($zip, $i, $max_image);
+                if ($octets === FALSE) {
+                    return $refus('pages_import_image_trop_grande', $nom);
+                }
+                $info = @getimagesizefromstring($octets);
+                $type = $info ? $info[2] : 0;
+                $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION));
+                if (!isset(self::TYPES_IMAGE[$type])
+                    || !in_array($ext, self::TYPES_IMAGE[$type], TRUE)) {
+                    return $refus('pages_import_pas_image', $nom);
+                }
+                $images[$nom] = $octets;
+            }
+        } finally {
+            $zip->close();
+        }
+
+        $json = is_string($description) ? json_decode($description, TRUE)
+            : NULL;
+        if (!is_array($json) || !isset($json['format'])
+            || $json['format'] !== self::ARCHIVE_FORMAT) {
+            return $refus('pages_import_format');
+        }
+        if (!isset($json['version']) || !is_int($json['version'])
+            || $json['version'] > self::ARCHIVE_VERSION) {
+            return $refus('pages_import_version');
+        }
+        if ($markdown === NULL) {
+            return $refus('pages_import_sans_md');
+        }
+        if (!mb_check_encoding($markdown, 'UTF-8')) {
+            return $refus('pages_import_encodage');
+        }
+        $titre = isset($json['titre']) && is_string($json['titre'])
+            ? trim($json['titre']) : '';
+        if ($titre === '' || !mb_check_encoding($titre, 'UTF-8')) {
+            return $refus('pages_import_sans_titre');
+        }
+        return array(
+            'titre' => mb_substr($titre, 0, 255),
+            'slug' => isset($json['slug']) && is_string($json['slug'])
+                ? $json['slug'] : '',
+            'markdown' => $markdown,
+            'images' => $images,
+        );
+    }
+
+    /**
+     * Contenu d'une entrée, ou FALSE s'il dépasse $max octets.
+     */
+    private function lire_entree(ZipArchive $zip, $index, $max) {
+        $contenu = $zip->getFromIndex($index, $max + 1);
+        if ($contenu === FALSE || strlen($contenu) > $max) {
+            return FALSE;
+        }
+        return $contenu;
+    }
+
+    /**
+     * Crée une page à partir d'une archive exportée : brouillon réservé
+     * aux administrateurs du club, sans emplacement. Rien n'est créé si
+     * l'archive est refusée ou si l'écriture échoue.
+     *
+     * @param string $chemin fichier zip
+     * @return array ['page' => page créée, 'slug_voulu' => adresse de
+     *               l'archive] ou ['erreur' => clé de langue, 'param']
+     */
+    public function importer($chemin) {
+        $contenu = $this->lire_archive($chemin);
+        if (isset($contenu['erreur'])) {
+            return $contenu;
+        }
+        $model = $this->CI->pages_model;
+        $voulu = Pages_model::normaliser_slug(
+            $contenu['slug'] !== '' ? $contenu['slug'] : $contenu['titre']);
+        $id = $model->create(array(
+            'titre' => $contenu['titre'],
+            'slug' => $model->slug_libre($voulu),
+            'markdown' => $contenu['markdown'],
+            'etat' => 'brouillon',
+            'acces' => 'roles',
+        ));
+        if (!$id) {
+            return array('erreur' => 'pages_import_ecriture', 'param' => '');
+        }
+        $model->definir_roles($id, array('club-admin'));
+        $page = $model->get_by_id('id', $id);
+        if ($contenu['images']) {
+            $dir = $this->repertoire_images($id);
+            $ok = is_dir($dir) || @mkdir($dir, 0770, TRUE);
+            @chmod($dir, 0770);
+            foreach ($contenu['images'] as $nom => $octets) {
+                if (!$ok || file_put_contents($dir . '/' . $nom, $octets)
+                    !== strlen($octets)) {
+                    $ok = FALSE;
+                    break;
+                }
+                @chmod($dir . '/' . $nom, 0660);
+            }
+            if (!$ok) {
+                $this->supprimer_page($page);
+                return array('erreur' => 'pages_import_ecriture',
+                    'param' => '');
+            }
+        }
+        return array('page' => $page, 'slug_voulu' => $voulu);
+    }
+
     /**
      * Nom simple d'image jointe : ni chemin, ni adresse, ni « .. ».
      */

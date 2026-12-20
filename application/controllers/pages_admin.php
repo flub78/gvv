@@ -25,7 +25,7 @@ class Pages_admin extends Gvv_Controller {
     protected $rules = array();
     protected $post_only_methods = array('delete', 'enregistrer',
         'apercu', 'televerser', 'supprimer_image', 'enregistrer_emplacement',
-        'supprimer_emplacement');
+        'supprimer_emplacement', 'importer');
 
     function __construct() {
         parent::__construct();
@@ -380,6 +380,44 @@ class Pages_admin extends Gvv_Controller {
                 $this->lang->line('pages_emplacement_inconnu'));
         }
         redirect('pages_admin/edit/' . $page['id'] . '#rattachements');
+    }
+
+    /**
+     * Crée une page à partir d'une archive exportée (d'ici ou d'un autre
+     * club). Succès : la page importée s'ouvre en modification ; refus :
+     * retour à la liste avec la raison.
+     */
+    public function importer() {
+        $fichier = isset($_FILES['archive']) ? $_FILES['archive'] : NULL;
+        if (!$fichier || $fichier['error'] !== UPLOAD_ERR_OK
+            || !is_uploaded_file($fichier['tmp_name'])) {
+            $trop_grand = $fichier && in_array($fichier['error'],
+                array(UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE), TRUE);
+            $this->session->set_flashdata('error', $trop_grand
+                ? sprintf($this->lang->line('pages_import_trop_grande'),
+                    ini_get('upload_max_filesize'))
+                : $this->lang->line('pages_import_absente'));
+            redirect('pages_admin/page');
+            return;
+        }
+        $res = $this->pages_statiques->importer($fichier['tmp_name']);
+        if (isset($res['erreur'])) {
+            $this->session->set_flashdata('error', sprintf(
+                $this->lang->line('pages_import_refusee'),
+                sprintf($this->lang->line($res['erreur']), $res['param'])));
+            redirect('pages_admin/page');
+            return;
+        }
+        $page = $res['page'];
+        $message = sprintf($this->lang->line('pages_import_ok'),
+            $page['titre']);
+        if ($page['slug'] !== $res['slug_voulu']) {
+            $message .= ' ' . sprintf(
+                $this->lang->line('pages_admin_slug_change'),
+                $res['slug_voulu'], $page['slug']);
+        }
+        $this->session->set_flashdata('success', $message);
+        redirect('pages_admin/edit/' . $page['id']);
     }
 
     /**
