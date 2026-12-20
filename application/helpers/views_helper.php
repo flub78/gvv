@@ -220,6 +220,22 @@ if (!function_exists('js_str')) {
     }
 }
 
+if (!function_exists('rgb_to_hex')) {
+    /**
+     * Couleur [r, g, b] (mise en page des cartes de membre et des bons de
+     * vol de découverte) en notation CSS #rrggbb, pour un champ de couleur.
+     * Une valeur mal formée donne du noir.
+     */
+    function rgb_to_hex($color) {
+        if (!is_array($color) || count($color) < 3) {
+            return '#000000';
+        }
+        $c = array_values($color);
+        return sprintf('#%02x%02x%02x', (int) $c[0] & 255, (int) $c[1] & 255,
+            (int) $c[2] & 255);
+    }
+}
+
 if (!function_exists('peut_corriger_donnees_club')) {
     /**
      * TRUE si l'utilisateur connecté peut corriger les données du club :

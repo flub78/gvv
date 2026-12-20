@@ -216,6 +216,79 @@ test.describe('Cartes de membre — smoke tests', () => {
         }
     });
 
+    /**
+     * @feature Cartes de membre
+     * Scénario: Choisir une année dans la liste affiche sa configuration
+     *   Étant donné l'administrateur sur la configuration des cartes de membre
+     *   Quand il choisit l'année suivante dans la liste des années
+     *   Alors la page affiche la configuration de l'année suivante
+     *   Sans qu'il ait à cliquer sur un autre bouton
+     */
+    test('changing the year reloads the config page for that year', async ({ page }) => {
+        const suivante = String(new Date().getFullYear() + 1);
+        await page.goto('/index.php/cartes_membre/config');
+        await page.waitForLoadState('networkidle');
+
+        await Promise.all([
+            page.waitForURL(`**/cartes_membre/config?year=${suivante}`),
+            page.selectOption('select#config_year', suivante),
+        ]);
+
+        await expect(page.locator('h4 .badge')).toHaveText(suivante);
+        await expect(page.locator('select#config_year')).toHaveValue(suivante);
+        await expect(page.locator('button[type="submit"]:has-text("Enregistrer la mise en page")'))
+            .toContainText(suivante);
+    });
+
+    /**
+     * @feature Cartes de membre
+     * Scénario: Recopier le fond de l'année précédente
+     *   Étant donné une année qui a un fond recto configuré
+     *   Et l'année suivante qui n'a encore aucune configuration
+     *   Quand l'administrateur, sur l'année suivante, demande la copie depuis l'année précédente
+     *   Alors un message confirme la copie du fond recto
+     *   Et le fond recto apparaît pour l'année suivante
+     */
+    test('copy from previous year brings the backgrounds', async ({ page }) => {
+        const source = 2010;
+        const cible = 2011;
+        const motif = 'carte_(layout|recto|verso)_(2010|2011)';
+        const dossier = clubPath('uploads', 'configuration');
+        const fichiersAnnees = () => fs.readdirSync(dossier)
+            .filter((f) => /^carte_(layout|recto|verso)_(2010|2011)\./.test(f));
+        const db = await mysql.createConnection(DB_CONFIG_EXACT);
+        const avant = await releverLignes(db, 'configuration', 'cle REGEXP ?', [motif]);
+        if (avant.length > 0 || fichiersAnnees().length > 0) {
+            await db.end();
+            test.skip(true, 'Configuration des cartes 2010/2011 déjà présente');
+            return;
+        }
+        // PNG de 1 × 1 pixel
+        const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+            + 'AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+        try {
+            fs.writeFileSync(`${dossier}/carte_recto_${source}.png`, png);
+            await db.query('INSERT INTO configuration (cle, valeur) VALUES (?, ?)',
+                [`carte_recto_${source}`, `configuration/carte_recto_${source}.png`]);
+
+            await page.goto(`/index.php/cartes_membre/config?year=${cible}`);
+            await page.waitForLoadState('networkidle');
+            await page.click('#copy_prev_year');
+            await page.waitForLoadState('networkidle');
+
+            await expect(page).toHaveURL(new RegExp(`config\\?year=${cible}`));
+            const alert = page.locator('.alert-success');
+            await expect(alert).toContainText(String(cible));
+            await expect(alert).toContainText('Recto');
+            await expect(page.locator(`img[src*="cartes_membre/fond/recto/${cible}"]`))
+                .toBeVisible();
+        } finally {
+            await remettreLignes(db, 'configuration', 'cle REGEXP ?', [motif], avant);
+            await db.end();
+            for (const f of fichiersAnnees()) fs.unlinkSync(`${dossier}/${f}`);
+        }
+    });
+
     // -----------------------------------------------------------------------
     // Lot 3 — Cartes individuelles (admin access)
     // -----------------------------------------------------------------------

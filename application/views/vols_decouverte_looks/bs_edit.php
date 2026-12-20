@@ -4,10 +4,6 @@ $this->load->view('bs_header');
 $this->load->view('bs_menu');
 $this->load->view('bs_banner');
 
-function rgb_to_hex($color) {
-    return sprintf('#%02x%02x%02x', $color[0], $color[1], $color[2]);
-}
-
 $var_field_labels = array(
     'numero'        => $this->lang->line('gvv_vd_looks_field_numero'),
     'date_vente'    => $this->lang->line('gvv_vd_looks_field_date_vente'),

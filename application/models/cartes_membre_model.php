@@ -278,11 +278,16 @@ class Cartes_membre_model extends CI_Model {
      *
      * @param int   $annee
      * @param array $layout
+     * @return bool false si le fichier n'a pas pu être écrit (rien n'est
+     *              alors enregistré en base)
      */
     public function save_layout($annee, $layout) {
         $upload_dir = gvv_upload_path('configuration/');
         $filename = 'carte_layout_' . (int)$annee . '.json';
-        file_put_contents($upload_dir . $filename, json_encode($layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        $json = json_encode($layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        if (@file_put_contents($upload_dir . $filename, $json) === false) {
+            return false;
+        }
 
         $cle      = 'carte_layout_' . (int)$annee;
         $relative = gvv_file_ref('uploads', $upload_dir . $filename);
@@ -292,6 +297,236 @@ class Cartes_membre_model extends CI_Model {
         } else {
             $this->db->insert('configuration', array('cle' => $cle, 'valeur' => $relative));
         }
+        return true;
+    }
+
+    /**
+     * Indique si une année a déjà une configuration enregistrée
+     * (mise en page ou fond recto/verso).
+     *
+     * @param int $annee
+     * @return bool
+     */
+    public function has_config($annee) {
+        $cles = array();
+        foreach (array('layout', 'recto', 'verso') as $type) {
+            $cles[] = 'carte_' . $type . '_' . (int)$annee;
+        }
+        return $this->db->where_in('cle', $cles)
+            ->count_all_results('configuration') > 0;
+    }
+
+    /**
+     * Configuration complète d'une année, prête à être exportée en JSON :
+     * la mise en page (clés recto/verso) et, sous la clé 'fonds', les images
+     * de fond présentes, encodées en base64.
+     *
+     * @param int $annee
+     * @return array
+     */
+    public function export_config($annee) {
+        $config = $this->get_layout($annee);
+        $fonds  = array();
+        foreach (array('recto', 'verso') as $face) {
+            $path = $this->get_fond_path($annee, $face);
+            if ($path === null || !is_file($path)) {
+                continue;
+            }
+            $fonds[$face] = array(
+                'data' => base64_encode(file_get_contents($path)),
+            );
+        }
+        if ($fonds) {
+            $config['fonds'] = $fonds;
+        }
+        return $config;
+    }
+
+    /**
+     * Importe une configuration (produite par export_config, ou ancienne
+     * mise en page seule) pour une année. Tout est vérifié avant d'écrire :
+     * en cas d'erreur, rien n'est modifié.
+     *
+     * @param int   $annee
+     * @param mixed $config       JSON décodé
+     * @param bool  $avec_layout  false : n'enregistre que les fonds
+     * @return array ['ok' => bool, 'error' => string, 'layout' => bool,
+     *                'fonds' => string[]]
+     */
+    public function import_config($annee, $config, $avec_layout = true) {
+        $echec = array('ok' => false, 'layout' => false, 'fonds' => array());
+        $layout = is_array($config) ? $this->_sanitize_layout($config) : null;
+        if ($layout === null) {
+            return $echec + array('error' => 'structure');
+        }
+
+        $images = array();
+        $fonds  = isset($config['fonds']) && is_array($config['fonds'])
+            ? $config['fonds'] : array();
+        foreach (array('recto', 'verso') as $face) {
+            if (empty($fonds[$face]['data'])) {
+                continue;
+            }
+            $contenu = base64_decode((string)$fonds[$face]['data'], true);
+            if ($contenu === false || strlen($contenu) > 4 * 1024 * 1024) {
+                return $echec + array('error' => 'image');
+            }
+            $info = @getimagesizefromstring($contenu);
+            $types = array(IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg');
+            if (!$info || !isset($types[$info[2]])) {
+                return $echec + array('error' => 'image');
+            }
+            $images[$face] = array('contenu' => $contenu,
+                                   'ext' => $types[$info[2]]);
+        }
+
+        // Fonds d'abord : un échec d'écriture laisse la mise en page intacte
+        foreach ($images as $face => $image) {
+            if (!$this->_save_fond_contenu($annee, $face, $image['contenu'],
+                                           $image['ext'])) {
+                return $echec + array('error' => 'ecriture');
+            }
+        }
+        if ($avec_layout && !$this->save_layout($annee, $layout)) {
+            return $echec + array('error' => 'ecriture');
+        }
+        return array('ok' => true, 'error' => '', 'layout' => $avec_layout,
+                     'fonds' => array_keys($images));
+    }
+
+    /**
+     * Mise en page reconstruite à partir d'un JSON importé, avec les mêmes
+     * règles que le formulaire : nombres convertis, police, alignement et
+     * champs variables pris dans des listes connues, couleur [r, g, b] bornée.
+     *
+     * @param array $config
+     * @return array|null null si une face est inexploitable
+     */
+    private function _sanitize_layout(array $config) {
+        $ids_connus = array('nom_club', 'saison', 'nom_prenom',
+                            'numero_membre', 'activites', 'numero_carte');
+        $layout = array('version' => 1);
+        foreach (array('recto', 'verso') as $face) {
+            $f = $config[$face] ?? null;
+            if (!is_array($f)) {
+                return null;
+            }
+            $variables = $f['variable_fields'] ?? array();
+            $statiques = $f['static_fields'] ?? array();
+            $photo     = $f['photo'] ?? null;
+            if (!is_array($variables) || !is_array($statiques)
+                || ($photo !== null && !is_array($photo))) {
+                return null;
+            }
+
+            $layout[$face] = array('variable_fields' => array(),
+                                   'static_fields' => array(),
+                                   'photo' => null);
+            foreach ($variables as $champ) {
+                if (!is_array($champ)) {
+                    return null;
+                }
+                $id = $champ['id'] ?? null;
+                if (!is_string($id) || !in_array($id, $ids_connus, true)) {
+                    continue; // champ obsolète ou inconnu
+                }
+                $layout[$face]['variable_fields'][] = array('id' => $id,
+                    'enabled' => !empty($champ['enabled']))
+                    + $this->_sanitize_texte($champ);
+            }
+            foreach ($statiques as $champ) {
+                if (!is_array($champ) || !is_scalar($champ['text'] ?? '')) {
+                    return null;
+                }
+                $layout[$face]['static_fields'][] = array(
+                    'text' => (string)($champ['text'] ?? ''))
+                    + $this->_sanitize_texte($champ);
+            }
+            if ($photo !== null) {
+                $layout[$face]['photo'] = array(
+                    'enabled' => !empty($photo['enabled']),
+                    'x' => $this->_nombre($photo['x'] ?? 62),
+                    'y' => $this->_nombre($photo['y'] ?? 14),
+                    'w' => $this->_nombre($photo['w'] ?? 20),
+                    'h' => $this->_nombre($photo['h'] ?? 25),
+                );
+            }
+        }
+        return $layout;
+    }
+
+    /** Position et style d'un champ texte, normalisés */
+    private function _sanitize_texte(array $champ) {
+        $couleur = $champ['color'] ?? null;
+        $rgb = array(0, 0, 0);
+        if (is_array($couleur) && count($couleur) === 3) {
+            $rgb = array();
+            foreach (array_values($couleur) as $c) {
+                $rgb[] = max(0, min(255, (int)$this->_nombre($c)));
+            }
+        }
+        $font  = $champ['font'] ?? '';
+        $align = $champ['align'] ?? '';
+        return array(
+            'x'     => $this->_nombre($champ['x'] ?? 0),
+            'y'     => $this->_nombre($champ['y'] ?? 0),
+            'font'  => in_array($font, array('helvetica', 'times', 'courier'),
+                                true) ? $font : 'helvetica',
+            'bold'  => !empty($champ['bold']),
+            'size'  => max(4, min(24, (int)$this->_nombre($champ['size'] ?? 7))),
+            'color' => $rgb,
+            'align' => in_array($align, array('L', 'C', 'R'), true)
+                ? $align : 'L',
+            'width' => $this->_nombre($champ['width'] ?? 60),
+        );
+    }
+
+    /** Nombre lu dans le JSON ; toute autre valeur vaut 0 */
+    private function _nombre($valeur) {
+        return is_numeric($valeur) ? (float)$valeur : 0.0;
+    }
+
+    /**
+     * Recopie la configuration (mise en page et fonds) d'une année sur une
+     * autre. Seuls les éléments enregistrés pour l'année source sont copiés :
+     * sans mise en page personnalisée, celle de l'année cible est conservée.
+     *
+     * @param int $source
+     * @param int $cible
+     * @return array voir import_config()
+     */
+    public function copy_config($source, $cible) {
+        if (!$this->has_config($source)) {
+            return array('ok' => false, 'error' => 'vide', 'layout' => false,
+                         'fonds' => array());
+        }
+        $layout_enregistre = $this->db
+            ->where('cle', 'carte_layout_' . (int)$source)
+            ->count_all_results('configuration') > 0;
+        return $this->import_config($cible, $this->export_config($source),
+                                    $layout_enregistre);
+    }
+
+    /**
+     * Écrit une image de fond et la référence dans la configuration. Retire
+     * l'ancien fichier de cette année et de cette face s'il portait une
+     * autre extension.
+     *
+     * @return bool false si le fichier n'a pas pu être écrit
+     */
+    private function _save_fond_contenu($annee, $face, $contenu, $ext) {
+        $upload_dir = gvv_upload_path('configuration/');
+        $chemin = $upload_dir . 'carte_' . $face . '_' . (int)$annee . '.' . $ext;
+
+        $ancien = $this->get_fond_path($annee, $face);
+        if (@file_put_contents($chemin, $contenu) === false) {
+            return false;
+        }
+        if ($ancien !== null && $ancien !== $chemin && is_file($ancien)) {
+            @unlink($ancien);
+        }
+        $this->save_fond_path($annee, $face, gvv_file_ref('uploads', $chemin));
+        return true;
     }
 
     /**
