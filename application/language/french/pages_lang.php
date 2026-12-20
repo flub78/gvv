@@ -111,3 +111,15 @@ $lang['pages_emplacement_libelle_requis'] = "Le libellé est obligatoire.";
 $lang['pages_emplacement_icone_invalide'] = "Icône refusée : indiquez une classe Font Awesome comme fa-book.";
 $lang['pages_emplacement_couleur_invalide'] = "Couleur inconnue.";
 $lang['pages_recherche_chemin'] = "Pages";
+
+// Copie et exports d'une page
+$lang['pages_actions'] = "Copier ou télécharger la page";
+$lang['pages_copier'] = "Copier";
+$lang['pages_copier_aide'] = "Copier le texte de la page (markdown) dans le presse-papier";
+$lang['pages_markdown_aide'] = "Télécharger le texte de la page (markdown), sans les images";
+$lang['pages_pdf_aide'] = "Télécharger la page en PDF, images comprises";
+$lang['pages_archive'] = "Archive";
+$lang['pages_archive_aide'] = "Télécharger une archive zip de la page : texte, images et description, à importer dans un autre club";
+$lang['pages_copie_ok'] = "Texte de la page copié dans le presse-papier.";
+$lang['pages_copie_echec'] = "La copie a échoué : votre navigateur l'a refusée. Téléchargez plutôt le fichier .md.";
+$lang['pages_archive_erreur'] = "L'archive de la page n'a pas pu être créée sur le serveur.";

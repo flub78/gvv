@@ -70,7 +70,7 @@ Séparation des responsabilités :
 * **Cadre** : `bs_header`, `bs_menu`, `bs_banner`, `bs_footer`, comme toute page. `bs_menu` n'affiche les menus qu'à un utilisateur connecté : un visiteur voit la barre réduite.
 * **Copie** : le markdown est placé dans la page, dans un élément caché ; un bouton le copie avec l'API presse-papier du navigateur et affiche le résultat.
 * **`.md`** : le markdown tel quel, en `text/markdown`, nommé `<slug>.md`.
-* **PDF** : le HTML du rendu passé à TCPDF ; les images y sont données par leur chemin sur le disque, que TCPDF lit directement. Le titre ouvre le document, comme dans les procédures.
+* **PDF** : le HTML du rendu passé à TCPDF. Les images jointes y sont intégrées (`@` suivi des données), TCPDF refusant les chemins locaux, et réduites à la largeur de la page ; une image absente ou d'un autre site est omise, TCPDF n'allant rien chercher sur le réseau. Le titre ouvre le document, comme dans les procédures.
 * **Archive** : un zip à plat contenant `<slug>.md`, les images, et un `page.json` (`format: "gvv-page"`, `version`, `titre`, `slug`). Le markdown cite les images par leur nom : décompressée, l'archive s'affiche telle quelle dans un lecteur de markdown.
 
 ## 6. Import

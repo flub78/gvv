@@ -111,3 +111,15 @@ $lang['pages_emplacement_libelle_requis'] = "The label is required.";
 $lang['pages_emplacement_icone_invalide'] = "Icon rejected: enter a Font Awesome class such as fa-book.";
 $lang['pages_emplacement_couleur_invalide'] = "Unknown color.";
 $lang['pages_recherche_chemin'] = "Pages";
+
+// Copy and exports of a page
+$lang['pages_actions'] = "Copy or download the page";
+$lang['pages_copier'] = "Copy";
+$lang['pages_copier_aide'] = "Copy the page text (markdown) to the clipboard";
+$lang['pages_markdown_aide'] = "Download the page text (markdown), without images";
+$lang['pages_pdf_aide'] = "Download the page as PDF, images included";
+$lang['pages_archive'] = "Archive";
+$lang['pages_archive_aide'] = "Download a zip archive of the page: text, images and description, to import into another club";
+$lang['pages_copie_ok'] = "Page text copied to the clipboard.";
+$lang['pages_copie_echec'] = "Copy failed: your browser refused it. Download the .md file instead.";
+$lang['pages_archive_erreur'] = "The page archive could not be created on the server.";

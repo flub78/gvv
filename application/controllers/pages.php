@@ -58,6 +58,57 @@ class Pages extends MY_Controller {
     }
 
     /**
+     * Le markdown seul : pages/markdown/<slug>
+     */
+    public function markdown($slug = '') {
+        $page = $this->page_accessible($slug);
+        $this->telecharger((string) $page['markdown'],
+            'text/markdown; charset=UTF-8', $page['slug'] . '.md');
+    }
+
+    /**
+     * La page en PDF, images comprises : pages/pdf/<slug>
+     */
+    public function pdf($slug = '') {
+        $page = $this->page_accessible($slug);
+        $this->telecharger($this->pages_statiques->pdf($page),
+            'application/pdf', $page['slug'] . '.pdf', TRUE);
+    }
+
+    /**
+     * Archive de la page (markdown, images, page.json) : pages/archive/<slug>
+     */
+    public function archive($slug = '') {
+        $page = $this->page_accessible($slug);
+        $fichier = $this->pages_statiques->archive($page);
+        if ($fichier === NULL) {
+            $this->session->set_flashdata('error',
+                $this->lang->line('pages_archive_erreur'));
+            redirect('pages/' . $page['slug']);
+            return;
+        }
+        $contenu = file_get_contents($fichier);
+        unlink($fichier);
+        $this->telecharger($contenu, 'application/zip',
+            $page['slug'] . '.zip');
+    }
+
+    /**
+     * Envoie un contenu à télécharger (ou à afficher dans le navigateur
+     * pour un PDF).
+     */
+    private function telecharger($contenu, $type, $nom, $en_ligne = FALSE) {
+        $this->output
+            ->set_content_type($type)
+            ->set_header('Content-Disposition: '
+                . ($en_ligne ? 'inline' : 'attachment')
+                . '; filename="' . $nom . '"')
+            ->set_header('Cache-Control: private, no-store')
+            ->set_header('X-Content-Type-Options: nosniff')
+            ->set_output($contenu);
+    }
+
+    /**
      * La page désignée par son slug, si l'utilisateur peut la voir. Sinon
      * la requête se termine : 404, connexion puis retour, ou refus.
      */

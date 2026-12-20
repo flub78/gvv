@@ -111,3 +111,15 @@ $lang['pages_emplacement_libelle_requis'] = "Het label is verplicht.";
 $lang['pages_emplacement_icone_invalide'] = "Icoon geweigerd: geef een Font Awesome-klasse zoals fa-book.";
 $lang['pages_emplacement_couleur_invalide'] = "Onbekende kleur.";
 $lang['pages_recherche_chemin'] = "Pagina's";
+
+// Kopiëren en exporteren van een pagina
+$lang['pages_actions'] = "De pagina kopiëren of downloaden";
+$lang['pages_copier'] = "Kopiëren";
+$lang['pages_copier_aide'] = "De tekst van de pagina (markdown) naar het klembord kopiëren";
+$lang['pages_markdown_aide'] = "De tekst van de pagina (markdown) downloaden, zonder afbeeldingen";
+$lang['pages_pdf_aide'] = "De pagina als PDF downloaden, met afbeeldingen";
+$lang['pages_archive'] = "Archief";
+$lang['pages_archive_aide'] = "Een zip-archief van de pagina downloaden: tekst, afbeeldingen en beschrijving, om in een andere club te importeren";
+$lang['pages_copie_ok'] = "Tekst van de pagina naar het klembord gekopieerd.";
+$lang['pages_copie_echec'] = "Kopiëren mislukt: uw browser weigerde het. Download in plaats daarvan het .md-bestand.";
+$lang['pages_archive_erreur'] = "Het archief van de pagina kon niet op de server worden aangemaakt.";

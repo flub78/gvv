@@ -148,23 +148,148 @@ class Pages_statiques {
      * l'adresse qui les sert, cases à cocher des listes rendues.
      */
     public function rendu(array $page) {
-        $html = markdown((string) $page['markdown']);
         $slug = $page['slug'];
-        $html = preg_replace_callback('/(<img\b[^>]*\bsrc=")([^"]*)(")/i',
-            function ($m) use ($slug) {
-                $src = html_entity_decode($m[2], ENT_QUOTES, 'UTF-8');
-                if (!$this->est_nom_image($src)) {
-                    return $m[0];
-                }
-                return $m[1] . htmlspecialchars($this->url_image($slug, $src),
-                    ENT_QUOTES, 'UTF-8') . $m[3];
-            }, $html);
+        $html = $this->images_reecrites($page, function ($nom) use ($slug) {
+            return $this->url_image($slug, $nom);
+        });
         return preg_replace_callback('/<li>\[( |x|X)?\]\s*/',
             function ($m) {
                 $coche = isset($m[1]) && strtolower($m[1]) === 'x';
                 return '<li class="tache"><input type="checkbox" disabled'
                     . ($coche ? ' checked' : '') . '> ';
             }, $html);
+    }
+
+    /**
+     * Markdown rendu, chaque image jointe citée par son nom remplacée par
+     * ce que $src en fait ; les autres images sont laissées telles quelles.
+     */
+    private function images_reecrites(array $page, callable $src) {
+        $html = markdown((string) $page['markdown']);
+        return preg_replace_callback('/(<img\b[^>]*\bsrc=")([^"]*)(")/i',
+            function ($m) use ($src) {
+                $nom = html_entity_decode($m[2], ENT_QUOTES, 'UTF-8');
+                if (!$this->est_nom_image($nom)) {
+                    return $m[0];
+                }
+                return $m[1] . htmlspecialchars($src($nom), ENT_QUOTES,
+                    'UTF-8') . $m[3];
+            }, $html);
+    }
+
+    /**
+     * Largeur maximale d'une image dans le PDF, en points (A4 moins les
+     * marges)
+     */
+    const PDF_LARGEUR_MAX = 500;
+
+    /**
+     * HTML de la page pour TCPDF : images jointes intégrées au HTML (TCPDF
+     * refuse les chemins locaux) et ramenées à la largeur de la page, cases
+     * à cocher en champs de formulaire du PDF.
+     */
+    public function rendu_pdf(array $page) {
+        $dir = $this->repertoire_images($page['id']);
+        $html = $this->images_reecrites($page, function ($nom) use ($dir) {
+            return $dir . '/' . $nom;
+        });
+        // Une image absente ferait échouer TCPDF : elle est retirée ; une
+        // image trop large est réduite
+        $html = preg_replace_callback('/<img\b[^>]*>/i', function ($m) use ($dir) {
+            if (!preg_match('/\bsrc="([^"]*)"/i', $m[0], $s)) {
+                return '';
+            }
+            $chemin = html_entity_decode($s[1], ENT_QUOTES, 'UTF-8');
+            if (strpos($chemin, $dir . '/') !== 0) {
+                return ''; // image externe : pas de téléchargement
+            }
+            $info = is_file($chemin) ? @getimagesize($chemin) : FALSE;
+            if (!$info) {
+                return '';
+            }
+            list($l, $h) = $info;
+            if ($l > self::PDF_LARGEUR_MAX) {
+                $h = (int) round($h * self::PDF_LARGEUR_MAX / $l);
+                $l = self::PDF_LARGEUR_MAX;
+            }
+            return '<img src="@' . base64_encode(file_get_contents($chemin))
+                . '" width="' . (int) $l . '" height="' . (int) $h . '">';
+        }, $html);
+        // Tableaux bordés, comme à l'écran
+        $html = str_replace('<table>',
+            '<table border="1" cellpadding="3">', $html);
+        $n = 0;
+        return preg_replace_callback('/<li>\[( |x|X)?\]\s*/',
+            function ($m) use (&$n) {
+                $n++;
+                $coche = isset($m[1]) && strtolower($m[1]) === 'x';
+                return '<li><input type="checkbox" name="case_' . $n
+                    . '" value="1"' . ($coche ? ' checked="checked"' : '')
+                    . '> ';
+            }, $html);
+    }
+
+    /**
+     * La page en PDF, titre en tête.
+     *
+     * @return string contenu du PDF
+     */
+    public function pdf(array $page) {
+        require_once APPPATH . 'third_party/tcpdf/tcpdf.php';
+        $club = (string) $this->CI->config->item('nom_club');
+        $pdf = new TCPDF('P', 'mm', 'A4', TRUE, 'UTF-8', FALSE);
+        $pdf->SetCreator($club);
+        $pdf->SetAuthor($club);
+        $pdf->SetTitle($page['titre']);
+        $pdf->setPrintHeader(FALSE);
+        $pdf->setPrintFooter(FALSE);
+        $pdf->SetMargins(15, 15, 15);
+        $pdf->SetAutoPageBreak(TRUE, 15);
+        $pdf->AddPage();
+        // DejaVu couvre les accents et la plupart des symboles
+        $pdf->SetFont('dejavusans', '', 10);
+        $pdf->writeHTML('<h1>' . htmlspecialchars($page['titre'], ENT_QUOTES,
+            'UTF-8') . '</h1>' . $this->rendu_pdf($page),
+            TRUE, FALSE, TRUE, FALSE, '');
+        return $pdf->Output('', 'S');
+    }
+
+    /** Format et version du page.json des archives */
+    const ARCHIVE_FORMAT = 'gvv-page';
+    const ARCHIVE_VERSION = 1;
+
+    /**
+     * Archive zip à plat de la page : <slug>.md, les images jointes et
+     * page.json. Le markdown cite les images par leur nom : décompressée,
+     * l'archive s'affiche telle quelle dans un lecteur de markdown.
+     *
+     * @return string|null chemin d'un fichier temporaire, à supprimer par
+     *                     l'appelant ; NULL si l'archive n'a pas pu être créée
+     */
+    public function archive(array $page) {
+        $this->CI->load->helper('gvv_paths');
+        $tmp = tempnam(gvv_tmp_path(), 'gvv-page-');
+        $zip = new ZipArchive();
+        if ($tmp === FALSE
+            || $zip->open($tmp, ZipArchive::OVERWRITE) !== TRUE) {
+            return NULL;
+        }
+        $zip->addFromString($page['slug'] . '.md', (string) $page['markdown']);
+        $dir = $this->repertoire_images($page['id']);
+        foreach ($this->images($page) as $img) {
+            $zip->addFile($dir . '/' . $img['nom'], $img['nom']);
+        }
+        $zip->addFromString('page.json', json_encode(array(
+            'format' => self::ARCHIVE_FORMAT,
+            'version' => self::ARCHIVE_VERSION,
+            'titre' => $page['titre'],
+            'slug' => $page['slug'],
+        ), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        if (!$zip->close()) {
+            @unlink($tmp);
+            return NULL;
+        }
+        return $tmp;
     }
 
     /**
