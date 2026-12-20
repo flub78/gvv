@@ -11,10 +11,10 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 | 1 | Tables, reprise des procédures, modèles | §2, §8 | fait |
 | 2 | Lecture d'une page et règle d'accès | §3, §5 (rendu, cadre) | fait |
 | 3 | Administration : pages, images, accès | §1, §7 | fait |
-| 4 | Rattachements : menu, tableaux de bord, recherche | §4 | à faire |
-| 5 | Copie, `.md`, PDF, archive | §5 (exports) | à faire |
-| 6 | Import d'une archive | §6 | à faire |
-| 7 | Retrait du module Procédures | §8 | à faire |
+| 4 | Rattachements : menu, tableaux de bord, recherche | §4 | fait |
+| 5 | Copie, `.md`, PDF, archive | §5 (exports) | fait |
+| 6 | Import d'une archive | §6 | fait |
+| 7 | Retrait du module Procédures | §8 | fait |
 
 ## 2. Lot 1 — Tables, reprise, modèles
 
@@ -44,34 +44,36 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 5. Lot 4 — Rattachements
 
-- [ ] Liste fermée des menus avec leurs libellés dans la bibliothèque ; helper d'entrées de menu appelé à la fin de chaque menu de `bs_menu.php` et des menus « Aide » des clubs.
-- [ ] Ajout des cartes des pages à `shortcuts_by_section` dans `welcome::_section_data()`.
-- [ ] Pages sans emplacement dans `welcome/recherche_menu`.
-- [ ] Écran des rattachements d'une page (menu ou tableau de bord, rubrique, libellé, icône, couleur, ordre) ; avertissement pour un menu réservé.
-- [ ] Tests Playwright : une page placée au menu et sur un tableau de bord y apparaît pour un rôle autorisé et pas pour un autre ; une page sans emplacement est trouvée par la recherche.
+- [x] Liste fermée des menus et des tableaux de bord, avec leurs libellés, dans la bibliothèque ; helper `pages_statiques` (`pages_menu_entrees()`) appelé à la fin de chaque menu de `bs_menu.php` (y compris le sous-menu Vols de découverte de Gestion) et des menus « Aide » des clubs. Les entrées de menu sont lues en une requête par page affichée.
+- [x] Ajout des cartes des pages à `shortcuts_by_section` dans `welcome::_section_data()`.
+- [x] Pages sans emplacement dans `welcome/recherche_menu`, avec le chemin « Pages ».
+- [x] Cadre « Rattachements » dans la modification d'une page : liste, ajout, modification, retrait (menu ou tableau de bord, rubrique, libellé, icône, couleur, ordre). Avertissement pour un menu réservé, à la saisie et dans le message de résultat ; rappel quand la page est un brouillon. Icône et couleur contrôlées (classe `fa-*`, couleurs proposées).
+- [x] Tests PHPUnit (`PagesStatiquesRattachementsTest`) : validation d'un emplacement ; entrées de menu et cartes selon le rôle ; brouillon placé invisible ; pages trouvées par la recherche.
+- [x] Tests Playwright (`pages-statiques-rattachements.spec.js`) : une page placée au menu et sur un tableau de bord y apparaît pour un rôle autorisé et pas pour un autre ; une page sans emplacement est trouvée par la recherche ; l'administrateur place une page dans un menu réservé puis la retire ; emplacement sans libellé refusé.
 
 ## 6. Lot 5 — Copie et exports
 
-- [ ] Bouton de copie du markdown, avec message de résultat.
-- [ ] `markdown/<slug>` : `.md` seul.
-- [ ] `pdf/<slug>` : PDF avec les images.
-- [ ] `archive/<slug>` : zip à plat (`.md`, images, `page.json`).
-- [ ] Tests PHPUnit du contenu de l'archive et du PDF (images présentes) ; test Playwright : les quatre actions répondent pour un lecteur autorisé, aucune pour un visiteur sur une page réservée.
+- [x] Barre d'actions de la page : bouton de copie du markdown (presse-papier, repli par sélection copiée hors HTTPS), avec message de résultat ; liens `.md`, PDF, archive.
+- [x] `markdown/<slug>` : `.md` seul.
+- [x] `pdf/<slug>` : PDF avec les images (intégrées au HTML, réduites à la largeur de la page), tableaux bordés, cases à cocher en champs du PDF ; une image absente ou d'un autre site est omise.
+- [x] `archive/<slug>` : zip à plat (`.md`, images, `page.json`).
+- [x] Tests PHPUnit (`PagesStatiquesExportsTest`) du contenu de l'archive et du PDF (images présentes, image large réduite, images absentes ou externes omises, cases à cocher) ; test Playwright (`pages-statiques-exports.spec.js`) : copie vérifiée par collage, les trois téléchargements pour un lecteur autorisé, aucun pour un visiteur ni pour un membre sans le rôle.
 
 ## 7. Lot 6 — Import
 
-- [ ] Import d'une archive dans `pages_admin` : validation complète avant écriture, entrées lues une à une sans décompression globale, page créée en brouillon réservée à `club-admin`, slug suffixé et signalé en cas de doublon.
-- [ ] Tests PHPUnit : archive exportée puis importée identique ; archives refusées (format inconnu, sans `.md`, entrée `../`, fichier non image) sans rien créer.
+- [x] Import d'une archive depuis la liste de `pages_admin` : validation complète avant écriture, entrées lues une à une en mémoire, lecture bornée quelle que soit la taille annoncée (200 entrées, 1 Mo de markdown, taille maximale d'une image, 50 Mo décompressés au total, réglables dans `config/pages_statiques.php`), extension d'image conforme au contenu ; page créée en brouillon réservée à `club-admin`, sans emplacement, slug suffixé et signalé en cas de doublon ; la page importée s'ouvre en modification.
+- [x] Tests PHPUnit (`PagesStatiquesImportTest`) : archive exportée puis importée identique ; adresse libre conservée ; archives refusées (fichier non zip, format inconnu ou plus récent, sans `.md` ou avec deux, entrée `../` ou en sous-répertoire, fichier non image, extension trompeuse) sans rien créer.
+- [x] Test Playwright (`pages-statiques-import.spec.js`) : l'administrateur importe l'archive téléchargée d'une page ; une archive illisible est refusée avec sa raison.
 
 ## 8. Lot 7 — Retrait des procédures
 
-- [ ] Routes `procedures/view/<id>` et `procedures/pdf/<id>` vers `pages`, qui redirige par `procedure_id`.
-- [ ] Suppression du contrôleur, du modèle, des vues, des fichiers de langue et des métadonnées des procédures, et de l'entrée de menu « Procédures ».
-- [ ] Migration 195 : suppression de la table `procedures` (le `down()` la recrée vide).
-- [ ] Tests Playwright des procédures supprimés ; test de la redirection d'une ancienne adresse.
-- [ ] Vérifier qu'aucun écran ni entrée de menu ne mentionne plus les procédures.
+- [x] Routes `procedures/view/<id>` et `procedures/pdf/<id>` vers `pages/procedure`, qui redirige (302, l'adresse d'une page pouvant changer) par `procedure_id`, après la règle d'accès de la page ; `procedure` ajouté aux slugs réservés.
+- [x] Suppression du contrôleur, du modèle, des vues, des fichiers de langue et des métadonnées des procédures, de l'entrée de menu « Procédures », de la clé de carte `db_card_procedures` et de la bibliothèque `File_manager`, qui ne servait qu'aux procédures.
+- [x] Migration 196 (la 195 est prise par la suppression du membre payeur) : suppression de la table `procedures`, chaque procédure écrite au journal avec sa page ; le `down()` la recrée vide. Les fichiers `uploads/procedures/` restent sur le disque. `install/gvv_init.sql` regénéré.
+- [x] Tests des procédures supprimés (`ProceduresIntegrationTest`, `procedures-edit-markdown-smoke.spec.js`, cas des procédures de `ModuleFileRoutesTest` et des quatre tests d'autorisation) ; `PagesStatiquesMigrationTest` recrée la table le temps du test ; tests `SuppressionProceduresMigrationTest` et `pages-statiques-anciennes-adresses.spec.js`. Ligne « Procédures » retirée du tableau des fonctionnalités de `CLAUDE.md`.
+- [x] Aucun écran, texte affiché, entrée de menu ni raccourci ne mentionne plus les procédures. Les anciens PRD, plan et note de conception des procédures portent la mention « Retiré ».
 
 ## 9. Clôture
 
-- [ ] Suites PHPUnit et Playwright complètes ; documentation des tests regénérée.
-- [ ] PRD et conception passés au statut « validé ».
+- [x] Suites PHPUnit et Playwright complètes ; documentation des tests regénérée. PHPUnit : 2728 tests, aucun échec. Playwright (2026-12-20) : 1025 réussis, 13 échecs, tous étrangers aux pages statiques et passés en relançant leurs fichiers, sauf trois : deux intermittents (bulletins de maintenance, terrains) et une réservation de test impossible, les aéronefs de la base étant tous réservés sur le créneau visé. La navigation ignore les pages tant que leurs tables n'existent pas (base d'un autre club hébergé pas encore migrée).
+- [x] PRD et conception passés au statut « validé ».

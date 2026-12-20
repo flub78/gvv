@@ -1,6 +1,6 @@
 # PRD : Pages statiques
 
-*Statut : brouillon — 2026-12-19*
+*Statut : validé — 2026-12-20*
 
 ## 1. Contexte
 
@@ -71,7 +71,8 @@ Ce PRD décrit un module « Pages statiques » qui remplace le module Procédure
 * Une page peut être rattachée à zéro, un ou plusieurs emplacements.
 * **Menu** : l'administrateur choisit un menu de la barre de menu (Gestion, Membres, Planeurs…) et le libellé de l'entrée.
 * **Tableau de bord** : l'administrateur choisit un tableau de bord (Mon espace personnel, Gestion des vols…), la rubrique où placer la carte, son libellé et son icône. Ces cartes se présentent et se gèrent comme les raccourcis de tableau de bord existants.
-* Une entrée ou une carte n'apparaît que pour les utilisateurs qui ont accès à la page.
+* Une entrée ou une carte n'apparaît que pour les utilisateurs qui ont accès à la page, et seulement une fois la page publiée.
+* Quand l'administrateur choisit un menu qui n'est pas affiché à tous les membres, il en est prévenu.
 * Une page sans rattachement reste accessible par son adresse et par la recherche du menu.
 
 ### 5.4 Accès

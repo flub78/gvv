@@ -20,7 +20,7 @@ class Pages_model extends Common_Model {
      * l'adresse pages/<action>/… (config/routes.php).
      */
     const RESERVES = array('index', 'voir', 'image', 'markdown', 'pdf',
-        'archive');
+        'archive', 'procedure');
 
     /**
      * Exécute $f avec une connexion utf8mb4 : le markdown et le titre
@@ -101,6 +101,23 @@ class Pages_model extends Common_Model {
         }
         return $this->en_utf8mb4(function () {
             return $this->db->get()->result_array();
+        });
+    }
+
+    /**
+     * Pages publiées qui n'ont aucun emplacement (ni menu, ni tableau de
+     * bord), triées par titre.
+     */
+    public function sans_emplacement() {
+        return $this->en_utf8mb4(function () {
+            return $this->db->select('pages.*')
+                ->from($this->table)
+                ->join('pages_emplacements',
+                    'pages_emplacements.page_id = pages.id', 'left')
+                ->where('pages.etat', 'publiee')
+                ->where('pages_emplacements.id IS NULL', NULL, FALSE)
+                ->order_by('pages.titre')
+                ->get()->result_array();
         });
     }
 

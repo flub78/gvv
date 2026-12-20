@@ -54,6 +54,7 @@ class UploadsNoDirectUrlTest extends TestCase
         'controllers/vols_decouverte_looks.php' => array('layout_export'),
         'controllers/paiements_en_ligne.php'    => array('liste_csv'),
         'controllers/programmes.php'            => array('export'),
+        'controllers/pages.php'                 => array('telecharger'),
         'controllers/compta.php'                => array('export', 'export_ecritures'),
         'controllers/reports.php'               => array('gen_csv'),
         'helpers/csv_helper.php'                => array('csv_file'),

@@ -50,17 +50,40 @@ class Pages_emplacements_model extends Common_Model {
     }
 
     /**
-     * Entrées placées dans un menu, avec leur page.
+     * Toutes les entrées de menu, avec leur page, dans l'ordre d'affichage.
      */
-    public function du_menu($menu) {
-        return $this->lire(function () use ($menu) {
+    public function des_menus() {
+        return $this->lire(function () {
             return $this->avec_page()
                 ->where('pages_emplacements.type', 'menu')
-                ->where('pages_emplacements.menu', (string) $menu)
+                ->order_by('pages_emplacements.menu')
                 ->order_by('pages_emplacements.ordre')
                 ->order_by('pages_emplacements.libelle')
                 ->get()->result_array();
         });
+    }
+
+    /**
+     * Emplacement d'une page, ou NULL s'il n'appartient pas à cette page.
+     */
+    public function de_la_page_par_id($page_id, $id) {
+        return $this->lire(function () use ($page_id, $id) {
+            $row = $this->db->where('id', (int) $id)
+                ->where('page_id', (int) $page_id)
+                ->get($this->table)->row_array();
+            return $row ?: NULL;
+        });
+    }
+
+    /**
+     * Supprime un emplacement d'une page.
+     *
+     * @return bool FALSE si l'emplacement n'appartient pas à la page
+     */
+    public function supprimer($page_id, $id) {
+        $this->db->where('id', (int) $id)->where('page_id', (int) $page_id)
+            ->delete($this->table);
+        return $this->db->affected_rows() > 0;
     }
 
     /**
@@ -73,6 +96,7 @@ class Pages_emplacements_model extends Common_Model {
                 ->where('pages_emplacements.tableau_de_bord', (string) $tableau)
                 ->order_by('pages_emplacements.rubrique')
                 ->order_by('pages_emplacements.ordre')
+                ->order_by('pages_emplacements.libelle')
                 ->get()->result_array();
         });
     }
