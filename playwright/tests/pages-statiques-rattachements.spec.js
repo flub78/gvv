@@ -141,10 +141,12 @@ test.describe('Pages statiques : rattachements', () => {
      *   Alors il est prévenu que ce menu n'est pas affiché à tous les membres
      *   Et après l'enregistrement, un message confirme l'emplacement et rappelle cette limite
      *   Et l'entrée apparaît dans son menu
+     *   Quand il modifie le libellé de cet emplacement
+     *   Alors un message le confirme et le menu affiche le nouveau libellé, une seule fois
      *   Quand il retire la page de cet emplacement
      *   Alors un message le confirme et l'entrée disparaît du menu
      */
-    test('admin places a page in a restricted menu, then removes it', async ({ page }) => {
+    test('admin places a page in a restricted menu, edits it, then removes it', async ({ page }) => {
         const libelle = `Entrée gestion ${suffixe}`;
         await connecter(page, 'testadmin');
         await page.goto(`/index.php/pages_admin/edit/${PAGES.admin.id}`);
@@ -164,11 +166,22 @@ test.describe('Pages statiques : rattachements', () => {
         await expect(page.locator('#liste-emplacements')).toContainText(libelle);
         await expect(page.locator('#mynavbar a.dropdown-item', { hasText: libelle })).toHaveCount(1);
 
+        const nouveau = `Entrée renommée ${suffixe}`;
+        await page.locator('#liste-emplacements a[href*="emplacement="]').click();
+        await expect(form.locator('#emplacement-libelle')).toHaveValue(libelle);
+        await form.locator('#emplacement-libelle').fill(nouveau);
+        await form.locator('#enregistrer-emplacement').click();
+        await expect(page.locator('#rattachements .alert-success')).toContainText('Emplacement enregistré');
+        await expect(page.locator('#liste-emplacements tbody tr')).toHaveCount(1);
+        await expect(page.locator('#liste-emplacements')).toContainText(nouveau);
+        await expect(page.locator('#mynavbar a.dropdown-item', { hasText: nouveau })).toHaveCount(1);
+        await expect(page.locator('#mynavbar a.dropdown-item', { hasText: libelle })).toHaveCount(0);
+
         page.once('dialog', d => d.accept());
         await page.locator('#liste-emplacements a.btn-danger').click();
         await expect(page.locator('#rattachements .alert-success')).toContainText('Page retirée');
         await expect(page.locator('#liste-emplacements')).toHaveCount(0);
-        await expect(page.locator('#mynavbar a.dropdown-item', { hasText: libelle })).toHaveCount(0);
+        await expect(page.locator('#mynavbar a.dropdown-item', { hasText: nouveau })).toHaveCount(0);
     });
 
     /**

@@ -139,6 +139,7 @@ $lang['pages_import_entree'] = "it contains \"%s\", which is not a flat file wit
 $lang['pages_import_plusieurs_md'] = "it contains several .md files.%s";
 $lang['pages_import_md_trop_grand'] = "its text exceeds 1 MB.%s";
 $lang['pages_import_image_trop_grande'] = "image \"%s\" exceeds the size allowed for an image.";
+$lang['pages_import_trop_volumineuse'] = "its uncompressed content exceeds %s MB.";
 $lang['pages_import_pas_image'] = "\"%s\" is not a PNG, JPEG, GIF or WebP image whose extension matches its content.";
 $lang['pages_import_format'] = "this is not a GVV page archive (page.json description missing or unknown).%s";
 $lang['pages_import_version'] = "it comes from a newer version of GVV.%s";

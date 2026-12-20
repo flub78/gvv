@@ -50,20 +50,6 @@ class Pages_emplacements_model extends Common_Model {
     }
 
     /**
-     * Entrées placées dans un menu, avec leur page.
-     */
-    public function du_menu($menu) {
-        return $this->lire(function () use ($menu) {
-            return $this->avec_page()
-                ->where('pages_emplacements.type', 'menu')
-                ->where('pages_emplacements.menu', (string) $menu)
-                ->order_by('pages_emplacements.ordre')
-                ->order_by('pages_emplacements.libelle')
-                ->get()->result_array();
-        });
-    }
-
-    /**
      * Toutes les entrées de menu, avec leur page, dans l'ordre d'affichage.
      */
     public function des_menus() {

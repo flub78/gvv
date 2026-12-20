@@ -14,6 +14,8 @@ class PagesStatiquesImportTest extends TestCase
 {
     private $CI;
     private $lib;
+    /** Configuration des pages d'origine, NULL tant qu'elle est intacte */
+    private $config_pages = NULL;
     private $pages = array();
     private $temporaires = array();
 
@@ -28,6 +30,10 @@ class PagesStatiquesImportTest extends TestCase
 
     protected function tearDown(): void
     {
+        if ($this->config_pages !== NULL) {
+            $this->CI->config->set_item('pages_statiques',
+                $this->config_pages);
+        }
         foreach ($this->pages as $id) {
             $page = $this->CI->pages_model->get_by_id('id', $id);
             if ($page) {
@@ -272,5 +278,38 @@ class PagesStatiquesImportTest extends TestCase
         $mauvaise = $this->entrees_valides();
         $mauvaise['photo.jpg'] = $this->png();
         $this->importer_refuse($this->archive($mauvaise), 'pages_import_pas_image');
+    }
+
+    /**
+     * Scénario: Une archive dont le contenu décompressé est trop volumineux est refusée
+     *   Étant donné une archive de page valide
+     *   Et dont les images, chacune de taille autorisée, dépassent ensemble le volume permis à l'import
+     *   Quand un administrateur l'importe
+     *   Alors l'archive est refusée parce qu'elle est trop volumineuse
+     *   Et aucune page n'est créée
+     *   Mais une archive dont le volume reste dans la limite est importée
+     */
+    public function testImport_ContenuTotalTropVolumineux_Refuse()
+    {
+        $this->config_pages = $this->CI->config->item('pages_statiques');
+        // 40 Ko au total, pour des images de 15 Ko chacune
+        $this->CI->config->set_item('pages_statiques',
+            array('pages_import_max_ko' => 40) + $this->config_pages);
+        $image = $this->png() . str_repeat("\0", 15000);
+
+        // Sous le plafond : acceptée
+        $deux = $this->entrees_valides();
+        $deux['a.png'] = $image;
+        $deux['b.png'] = $image;
+        $res = $this->lib->importer($this->archive($deux));
+        $this->assertArrayHasKey('page', $res);
+        $this->pages[] = $res['page']['id'];
+
+        $quatre = $this->entrees_valides();
+        foreach (array('a', 'b', 'c', 'd') as $nom) {
+            $quatre[$nom . '.png'] = $image;
+        }
+        $this->importer_refuse($this->archive($quatre),
+            'pages_import_trop_volumineuse');
     }
 }

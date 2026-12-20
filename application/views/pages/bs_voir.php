@@ -64,6 +64,7 @@ $this->load->view('bs_banner');
     <?php endif; ?>
 </div>
 
+<script src="<?= base_url() ?>assets/javascript/copie_presse_papier.js?v=<?= filemtime(FCPATH . 'assets/javascript/copie_presse_papier.js') ?>"></script>
 <script>
 (function () {
     var bouton = document.getElementById('copier-markdown');
@@ -74,31 +75,9 @@ $this->load->view('bs_banner');
             ? <?= json_encode($this->lang->line('pages_copie_ok')) ?>
             : <?= json_encode($this->lang->line('pages_copie_echec')) ?>;
     }
-    // Le presse-papier asynchrone n'existe qu'en HTTPS : repli sur une
-    // sélection copiée
-    function copierSelection(texte) {
-        var t = document.createElement('textarea');
-        t.value = texte;
-        t.style.position = 'fixed';
-        t.style.opacity = '0';
-        document.body.appendChild(t);
-        t.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-        document.body.removeChild(t);
-        return ok;
-    }
     bouton.addEventListener('click', function () {
-        var texte = document.getElementById('page-markdown').value;
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(texte).then(function () {
-                afficher(true);
-            }, function () {
-                afficher(copierSelection(texte));
-            });
-        } else {
-            afficher(copierSelection(texte));
-        }
+        gvvCopierTexte(document.getElementById('page-markdown').value)
+            .then(afficher);
     });
 })();
 </script>
