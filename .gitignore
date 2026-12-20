@@ -91,3 +91,11 @@ __pycache__/
 # en hébergement commun (elles contiennent les secrets d'un club)
 *.avant-multiclubs
 *.avant-multiclubs.*
+
+# Fichiers de travail locaux (les fichiers SQL suivis sont sous install/,
+# doc/ et application/)
+/*.sql
+/*.sql.gz
+/*.zip
+**/backup*.sql
+**/*dump*.sql
