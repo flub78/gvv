@@ -1,6 +1,6 @@
 # Conception : pages statiques
 
-*Statut : brouillon — 2026-12-19. Exigences : [PRD pages statiques](../prds/pages_statiques_prd.md). Plan : [plan pages statiques](../plans/pages_statiques_plan.md).*
+*Statut : validé — 2026-12-20. Exigences : [PRD pages statiques](../prds/pages_statiques_prd.md). Plan : [plan pages statiques](../plans/pages_statiques_plan.md).*
 
 ## 1. Vue d'ensemble
 
@@ -51,7 +51,8 @@ Séparation des responsabilités :
 
 * Les menus de la barre qui peuvent recevoir des pages ont une clé : `gestion`, `vols_decouverte`, `membres`, `planeurs`, `avions`, `compta`, `ecritures`, `aide`, `dev`. La liste et les libellés sont définis une fois dans la bibliothèque, qui sert aussi la liste de choix de l'administrateur.
 * Chaque menu se termine par l'appel d'un helper qui ajoute les entrées des pages placées sous sa clé et visibles par l'utilisateur. Le menu « Aide », défini dans les fichiers de menu propres au club (`bs_menu_<club>.php`), l'appelle aussi.
-* Une entrée n'apparaît que si son menu est lui-même affiché pour l'utilisateur. L'écran des rattachements le signale à l'administrateur : un menu réservé (Gestion, Dev) ne montre la page qu'à ceux qui voient ce menu.
+* Une entrée n'apparaît que si son menu est lui-même affiché pour l'utilisateur. L'écran des rattachements le signale à l'administrateur : un menu réservé (tous sauf Membres et Aide) ne montre la page qu'à ceux qui voient ce menu.
+* Menu, tableaux de bord et recherche ne montrent que les pages publiées, administrateur compris : un brouillon se retrouve dans la liste des pages.
 
 ### 4.2 Tableaux de bord
 
@@ -69,12 +70,12 @@ Séparation des responsabilités :
 * **Cadre** : `bs_header`, `bs_menu`, `bs_banner`, `bs_footer`, comme toute page. `bs_menu` n'affiche les menus qu'à un utilisateur connecté : un visiteur voit la barre réduite.
 * **Copie** : le markdown est placé dans la page, dans un élément caché ; un bouton le copie avec l'API presse-papier du navigateur et affiche le résultat.
 * **`.md`** : le markdown tel quel, en `text/markdown`, nommé `<slug>.md`.
-* **PDF** : le HTML du rendu passé à TCPDF ; les images y sont données par leur chemin sur le disque, que TCPDF lit directement. Le titre ouvre le document, comme dans les procédures.
+* **PDF** : le HTML du rendu passé à TCPDF. Les images jointes y sont intégrées (`@` suivi des données), TCPDF refusant les chemins locaux, et réduites à la largeur de la page ; une image absente ou d'un autre site est omise, TCPDF n'allant rien chercher sur le réseau. Le titre ouvre le document, comme dans les procédures.
 * **Archive** : un zip à plat contenant `<slug>.md`, les images, et un `page.json` (`format: "gvv-page"`, `version`, `titre`, `slug`). Le markdown cite les images par leur nom : décompressée, l'archive s'affiche telle quelle dans un lecteur de markdown.
 
 ## 6. Import
 
-* L'archive est lue avec `ZipArchive` sans jamais être décompressée telle quelle : chaque entrée est validée par son nom (sans répertoire, sans `..`) puis écrite sous le répertoire de la nouvelle page. Cela écarte le « zip slip » corrigé ailleurs dans GVV.
+* L'archive est lue avec `ZipArchive` sans jamais être décompressée telle quelle : chaque entrée est validée par son nom (sans répertoire, sans `..`), lue en mémoire avec une longueur bornée (la taille annoncée par l'archive n'est pas crue), le total lu étant lui aussi plafonné par un paramètre de `config/pages_statiques.php`, puis écrite sous le répertoire de la nouvelle page. Cela écarte le « zip slip » corrigé ailleurs dans GVV et les archives qui gonflent à la décompression.
 * Validation avant toute écriture : `page.json` présent et de format connu, un seul `.md`, toute autre entrée est une image acceptée (§7). Une archive invalide ne crée rien ; le message donne la première raison.
 * La page est créée en brouillon, accès `roles` réservé à `club-admin`, sans emplacement. Si le slug existe, un suffixe numérique est ajouté et signalé.
 
@@ -92,7 +93,7 @@ Séparation des responsabilités :
 * Une migration crée les tables puis reprend chaque procédure : une page par ligne de `procedures`, slug dérivé du nom de la procédure (`inscription_club` → `inscription-club`), markdown lu dans son fichier, images copiées depuis `uploads/procedures/<nom>/`, état brouillon, accès réservé à `club-admin`, `procedure_id` renseigné. Une procédure sans fichier donne une page au markdown vide.
 * La table `procedures` et ses fichiers ne sont pas supprimés par cette migration. Son `down()` supprime seulement les tables des pages ; il ne supprime aucun fichier, les images copiées restent sur le disque. La reprise peut être rejouée : une procédure déjà reprise est ignorée.
 * Seules les images sont reprises ; les autres fichiers joints d'une procédure sont signalés au journal et restent dans son répertoire. Toute insertion refusée par la base arrête la migration avec le message de la base.
-* Une seconde migration, au dernier lot, supprime la table `procedures` une fois le module retiré. Les anciennes adresses `procedures/view/<id>` (et `pdf`) restent routées vers `pages`, qui redirige grâce à `procedure_id`.
+* Une seconde migration (196), au dernier lot, supprime la table `procedures` une fois le module retiré, après avoir écrit au journal chaque procédure et sa page ; les fichiers de `uploads/procedures/` restent sur le disque. Les anciennes adresses `procedures/view/<id>` (et `pdf`) restent routées vers `pages`, qui redirige grâce à `procedure_id`, après la règle d'accès de la page.
 
 ## 9. Choix écartés
 

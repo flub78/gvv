@@ -129,10 +129,6 @@ test.describe('Goudurix Authorization - New Auth System', () => {
             await expectAccessGranted(page, 'tickets/page');
         });
 
-        test('procedures/page - procedures list', async ({ page }) => {
-            await loginAndGoto(page, 'procedures/page');
-            await expectAccessGranted(page, 'procedures/page');
-        });
 
         test('alarmes - pilot conditions', async ({ page }) => {
             await loginAndGoto(page, 'alarmes');

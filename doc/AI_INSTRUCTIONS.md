@@ -373,7 +373,6 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 | Événements et qualifications | `event` |
 | Terrains | `terrain` |
 | Pages statiques | `pages_?statiques` `PagesModel` `pages_?emplacements` |
-| Procédures | `procedure` |
 | Recherche dans le menu | `menu.?search` `recherche.?menu` |
 | Tableau de bord | `dashboard` `shortcut` |
 | Sections | `section` |

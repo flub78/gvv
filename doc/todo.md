@@ -6,8 +6,6 @@
 
 ## Reste à faire
 
-* [] Déplacer les cartes Correction des données club vers Administration système.
-
 * [] AJouter une liste des machines sur laquelle les pilotes sont lachés.
   
 * [~] Support de la gestion de la maintenance,  

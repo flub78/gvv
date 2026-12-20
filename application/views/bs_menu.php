@@ -106,6 +106,9 @@ if ($CI->dx_auth->is_logged_in()) {
     $acceptance_pending_count = count($CI->acceptance_items_model->get_pending_items_for_user($CI->dx_auth->get_username()));
 }
 
+// Entrées des pages statiques placées dans les menus
+$CI->load->helper('pages_statiques');
+
 ?>
 
 <body>
@@ -146,6 +149,7 @@ if ($CI->dx_auth->is_logged_in()) {
                           <?php if (has_briefing_admin_role() && $current_section_id === 2) : ?>
                           <li><a class="dropdown-item" href="<?= controller_url("forms_admin/submissions/briefing_passager_ulm") ?>"><i class="fas fa-clipboard-check text-success"></i> <?= translation("briefing_passager_menu") ?></a></li>
                           <?php endif; ?>
+                          <?= pages_menu_entrees('vols_decouverte') ?>
                         <?php endif; ?>
                       </ul>
                     </li>
@@ -219,7 +223,6 @@ if ($CI->dx_auth->is_logged_in()) {
                     <?php endif; ?>
                     <li><a class="dropdown-item" href="<?= controller_url("welcome/ca") ?>"><i class="fas fa-chart-bar text-primary"></i> <?= translation("welcome_reports_title") ?></a></li>
                     <?php if (has_role('club-admin')) : ?>
-                    <li><a class="dropdown-item" href="<?= controller_url('procedures') ?>"><i class="fas fa-book text-primary"></i> Procédures</a></li>
                     <?php $this->lang->load('pages'); ?>
                     <li><a class="dropdown-item" href="<?= controller_url('pages_admin/page') ?>"><i class="fas fa-file-alt text-primary"></i> <?= $this->lang->line('pages_admin_menu') ?></a></li>
                     <?php endif; ?>
@@ -290,6 +293,7 @@ if ($CI->dx_auth->is_logged_in()) {
 
               <?php endif; ?>
 
+              <?= pages_menu_entrees('gestion') ?>
           </ul>
           </li>
         <?php endif; ?>
@@ -306,6 +310,7 @@ if ($CI->dx_auth->is_logged_in()) {
             <li><a class="dropdown-item" href="<?= $public_vd_url ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-globe text-info"></i> <?= translation("gvv_menu_public_page") ?></a></li>
             <?php endif; ?>
             <li><a class="dropdown-item" href="<?= controller_url("vols_decouverte/select_by_id") ?>"><i class="fas fa-search text-primary"></i> <?= translation("gvv_menu_vols_decouverte_select") ?></a></li>
+            <?= pages_menu_entrees('vols_decouverte') ?>
           </ul>
         </li>
         <?php endif; ?>
@@ -346,6 +351,7 @@ if ($CI->dx_auth->is_logged_in()) {
                 <?php endif; ?>
               </a>
             </li>
+            <?= pages_menu_entrees('membres') ?>
 
           </ul>
         </li>
@@ -370,6 +376,7 @@ if ($CI->dx_auth->is_logged_in()) {
                   <li><a class="dropdown-item" href="<?= controller_url("vols_planeur/age") ?>"><i class="fas fa-birthday-cake text-warning"></i> <?= translation("gvv_menu_statistic_age") ?></a></li>
                 </ul>
               </li>
+              <?= pages_menu_entrees('planeurs') ?>
             </ul>
           </li>
         <?php endif; ?>
@@ -412,6 +419,7 @@ if ($CI->dx_auth->is_logged_in()) {
             <?php if (has_role('club-admin') || has_role('ca')) : ?>
               <li><a class="dropdown-item" href="<?= controller_url('carnets_route/page') ?>"><i class="fas fa-book text-warning"></i> <?= translation('gvv_menu_carnets_route') ?></a></li>
             <?php endif; ?>
+            <?= pages_menu_entrees('avions') ?>
           </ul>
         </li>
         <?php endif; ?>
@@ -448,6 +456,7 @@ if ($CI->dx_auth->is_logged_in()) {
                   <li><a class="dropdown-item" href="<?= controller_url('rapprochements/select_releve') ?>"><i class="fas fa-list-check text-warning"></i> <?= translation("gvv_menu_rapprochements") ?></a></li>
                 <?php endif; ?>
               <?php endif; ?>
+              <?= pages_menu_entrees('compta') ?>
 
             </ul>
           </li>
@@ -522,6 +531,7 @@ if ($CI->dx_auth->is_logged_in()) {
               </li>
 
               <li><a class="dropdown-item" href="<?= controller_url("ecritures") ?>"><i class="fas fa-ellipsis-h text-secondary"></i> <?= $entry_label(translation("gvv_menu_entries_autres")) ?></a></li>
+              <?= pages_menu_entrees('ecritures', 'dropdown-menu-2col-full') ?>
             </ul>
           </li>
         <?php endif; ?>
@@ -570,6 +580,7 @@ if ($CI->dx_auth->is_logged_in()) {
               <li><a class="dropdown-item" href="<?= controller_url('newsletter_admin/test_imap') ?>"><i class="fas fa-inbox text-success"></i> Newsletter — Test IMAP</a></li>
               <li><a class="dropdown-item" href="<?= controller_url('newsletter_admin/test_ai') ?>"><i class="fas fa-robot text-secondary"></i> Newsletter — Test IA (Anthropic)</a></li>
               <?php endif; ?>
+              <?= pages_menu_entrees('dev') ?>
             </ul>
           </li>
         <?php endif; ?>

@@ -23,7 +23,6 @@ class ModuleFileRoutesTest extends TestCase
     private $dirs = array();
     private $ecriture_id;
     private $attachment_id;
-    private $procedure_ids = array();
     private $config_ids = array();
     private $cookies = array();
 
@@ -44,9 +43,6 @@ class ModuleFileRoutesTest extends TestCase
         }
         if ($this->ecriture_id) {
             $this->db->where('id', $this->ecriture_id)->delete('ecritures');
-        }
-        if ($this->procedure_ids) {
-            $this->db->where_in('id', $this->procedure_ids)->delete('procedures');
         }
         if ($this->config_ids) {
             $this->db->where_in('id', $this->config_ids)->delete('configuration');
@@ -110,20 +106,6 @@ class ModuleFileRoutesTest extends TestCase
         $this->assertSame($type, $this->header($response, 'Content-Type'), $message);
     }
 
-    private function add_procedure($status)
-    {
-        $name = 'tp' . substr(md5($this->marker . $status), 0, 10);
-        $this->db->insert('procedures', array(
-            'name' => $name, 'title' => 'Test fichiers ' . $status, 'status' => $status,
-            'created_by' => 'phpunit', 'created_at' => date('Y-m-d H:i:s'),
-        ));
-        $this->procedure_ids[] = $this->db->insert_id();
-        $dir = gvv_upload_path('procedures/' . $name . '/');
-        $this->dirs[] = rtrim($dir, '/');
-        $this->put($dir . 'schema.png', $this->png());
-        return $this->db->insert_id();
-    }
-
     /**
      * @feature Comptabilité
      * Scénario: Le titulaire d'un compte voit les justificatifs de ses écritures
@@ -166,60 +148,6 @@ class ModuleFileRoutesTest extends TestCase
         $this->assertServed($this->get('compta/attachment_thumbnail/' . $this->attachment_id, $owner_cookie), 'image/jpeg', 'vignette');
         $this->assertServed($this->get('compta/attachment_file/' . $this->attachment_id, $this->login('testbureau')), 'application/pdf', 'bureau');
         $this->assertSame(404, $this->get('compta/attachment_file/' . $this->attachment_id, $this->login('testplanchiste'))['status']);
-    }
-
-    /**
-     * @feature Procédures
-     * Scénario: Les fichiers d'une procédure suivent sa publication
-     *   Étant donné une procédure publiée et une procédure en préparation,
-     *     chacune avec une image jointe
-     *   Quand un membre affiche l'image de la procédure publiée
-     *   Alors elle lui est montrée
-     *   Mais l'image de la procédure en préparation ne lui est pas montrée
-     *   Et un membre du conseil d'administration la voit
-     *   Et un nom de fichier qui sort du répertoire de la procédure est refusé
-     */
-    public function testProcedureFiles_FollowPublicationRights()
-    {
-        $published = $this->add_procedure('published');
-        $draft = $this->add_procedure('draft');
-
-        $member = $this->login('testuser');
-        $this->assertServed($this->get("procedures/file/$published/schema.png", $member), 'image/png', 'publiée');
-        $download = $this->get("procedures/download/$published/schema.png", $member);
-        $this->assertStringStartsWith('attachment', (string) $this->header($download, 'Content-Disposition'));
-        $this->assertSame(404, $this->get("procedures/file/$draft/schema.png", $member)['status']);
-        $this->assertServed($this->get("procedures/file/$draft/schema.png", $this->login('testca')), 'image/png', 'CA');
-        $this->assertSame(404, $this->get("procedures/file/$published/..%2F..%2Fattachments", $member)['status']);
-    }
-
-    /**
-     * @feature Procédures
-     * Scénario: Seul le conseil d'administration gère les fichiers d'une procédure
-     *   Étant donné une procédure publiée avec une image jointe
-     *   Quand un simple membre ouvre la gestion des fichiers ou supprime l'image
-     *   Alors l'accès lui est refusé
-     *   Et l'image est toujours là
-     *   Mais un membre du conseil d'administration ouvre la gestion des fichiers
-     *   Et sa suppression d'un fichier désigné hors du répertoire de la procédure n'a aucun effet
-     */
-    public function testProcedureFiles_ManagementReservedToCa()
-    {
-        $published = $this->add_procedure('published');
-        $published_file = end($this->files);
-        $this->add_procedure('draft');
-        $other_file = end($this->files);
-        $other_name = basename(dirname($other_file));
-
-        $member = $this->login('testuser');
-        $this->assertNotSame(200, $this->get("procedures/attachments/$published", $member)['status']);
-        $this->get("procedures/delete_file/$published/schema.png", $member);
-        $this->assertFileExists($published_file, 'image après la demande du membre');
-
-        $ca = $this->login('testca');
-        $this->assertSame(200, $this->get("procedures/attachments/$published", $ca)['status']);
-        $this->get("procedures/delete_file/$published/..%2F$other_name%2Fschema.png", $ca);
-        $this->assertFileExists($other_file, 'fichier de l\'autre procédure');
     }
 
     /**

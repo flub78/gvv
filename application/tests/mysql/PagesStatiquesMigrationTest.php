@@ -20,6 +20,8 @@ class PagesStatiquesMigrationTest extends TestCase
     private $CI;
     private $procedure_ids = array();
     private $procedure_noms = array();
+    /** Table des procédures recréée pour le test (supprimée par la 196) */
+    private $table_recreee = FALSE;
 
     protected function setUp(): void
     {
@@ -31,6 +33,13 @@ class PagesStatiquesMigrationTest extends TestCase
             require_once BASEPATH . 'libraries/Migration.php';
         }
         require_once APPPATH . 'migrations/194_pages_statiques.php';
+        // La reprise lit la table des procédures, supprimée depuis par la
+        // migration 196 : elle est recréée vide le temps du test
+        if (!$this->db->table_exists('procedures')) {
+            require_once APPPATH . 'migrations/196_suppression_procedures.php';
+            (new Migration_Suppression_procedures())->down();
+            $this->table_recreee = TRUE;
+        }
     }
 
     protected function tearDown(): void
@@ -45,6 +54,9 @@ class PagesStatiquesMigrationTest extends TestCase
         }
         foreach ($this->procedure_noms as $nom) {
             $this->supprimer_repertoire(gvv_upload_path('procedures/' . $nom));
+        }
+        if ($this->table_recreee) {
+            $this->db->query('DROP TABLE IF EXISTS `procedures`');
         }
     }
 

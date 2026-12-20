@@ -141,6 +141,15 @@ class Welcome extends Gvv_Controller {
             }
         }
 
+        // Pages sans emplacement : ni menu ni carte ne les montre
+        $this->load->library('pages_statiques');
+        $this->lang->load('pages');
+        $chemin = $this->lang->line('pages_recherche_chemin');
+        foreach ($this->pages_statiques->pages_sans_emplacement() as $p) {
+            $res[] = array('titre' => $p['titre'], 'url' => $p['url'],
+                'nouvel_onglet' => FALSE, 'chemin' => $chemin);
+        }
+
         $this->output->set_content_type('application/json')
             ->set_output(json_encode($res));
     }
@@ -172,6 +181,12 @@ class Welcome extends Gvv_Controller {
         // each card into the matching existing section title, falling back to a
         // dedicated new section (or "Raccourcis" for uncategorized) — see
         // render_dashboard_shortcut_cards() in dashboard_shortcuts_helper.php.
+        // Cartes des pages statiques placées sur ce tableau de bord, filtrées
+        // par la règle d'accès des pages et rangées comme les raccourcis
+        $this->load->library('pages_statiques');
+        $shortcuts = array_merge($shortcuts,
+            $this->pages_statiques->cartes($name));
+
         $data['shortcuts_by_section'] = array();
         foreach ($shortcuts as $s) {
             $key = (isset($s['section']) && trim((string) $s['section']) !== '') ? trim($s['section']) : '';

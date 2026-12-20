@@ -1,5 +1,7 @@
 # PRD — Moteur de procédures guidées
 
+> **Retiré (2026-12-20).** Le module Procédures a été remplacé par les pages statiques ([PRD](pages_statiques_prd.md), [plan](../plans/pages_statiques_plan.md)) ; le besoin de parcours guidés est couvert par les formulaires. Ce document est conservé pour l'historique.
+
 Date : 24 mars 2026
 
 ## Objectif
