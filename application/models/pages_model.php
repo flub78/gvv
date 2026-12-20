@@ -20,7 +20,7 @@ class Pages_model extends Common_Model {
      * l'adresse pages/<action>/… (config/routes.php).
      */
     const RESERVES = array('index', 'voir', 'image', 'markdown', 'pdf',
-        'archive');
+        'archive', 'procedure');
 
     /**
      * Exécute $f avec une connexion utf8mb4 : le markdown et le titre

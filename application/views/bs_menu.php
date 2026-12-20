@@ -223,7 +223,6 @@ $CI->load->helper('pages_statiques');
                     <?php endif; ?>
                     <li><a class="dropdown-item" href="<?= controller_url("welcome/ca") ?>"><i class="fas fa-chart-bar text-primary"></i> <?= translation("welcome_reports_title") ?></a></li>
                     <?php if (has_role('club-admin')) : ?>
-                    <li><a class="dropdown-item" href="<?= controller_url('procedures') ?>"><i class="fas fa-book text-primary"></i> Procédures</a></li>
                     <?php $this->lang->load('pages'); ?>
                     <li><a class="dropdown-item" href="<?= controller_url('pages_admin/page') ?>"><i class="fas fa-file-alt text-primary"></i> <?= $this->lang->line('pages_admin_menu') ?></a></li>
                     <?php endif; ?>

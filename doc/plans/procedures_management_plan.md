@@ -1,5 +1,7 @@
 # Plan de Développement - Gestion des Procédures GVV
 
+> **Retiré (2026-12-20).** Le module Procédures a été remplacé par les pages statiques ([PRD](../prds/pages_statiques_prd.md), [plan](pages_statiques_plan.md)) ; le besoin de parcours guidés est couvert par les formulaires. Ce document est conservé pour l'historique.
+
 ## Vue d'ensemble
 
 Développement d'un système CRUD complet pour la gestion des procédures dans GVV, avec support markdown et gestion de fichiers attachés.

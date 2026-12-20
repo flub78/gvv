@@ -58,6 +58,23 @@ class Pages extends MY_Controller {
     }
 
     /**
+     * Ancienne adresse d'une procédure (procedures/view/<id> ou
+     * procedures/pdf/<id>) : renvoie vers la page qui l'a reprise, selon la
+     * même règle d'accès que la page. Redirection temporaire : l'adresse
+     * de la page peut encore changer.
+     */
+    public function procedure($id = '', $format = '') {
+        $page = $this->pages_model->get_by_procedure((int) $id);
+        if (empty($page)) {
+            show_404();
+            return;
+        }
+        $page = $this->page_accessible($page['slug']);
+        redirect(($format === 'pdf' ? 'pages/pdf/' : 'pages/')
+            . $page['slug']);
+    }
+
+    /**
      * Le markdown seul : pages/markdown/<slug>
      */
     public function markdown($slug = '') {
