@@ -1,6 +1,6 @@
 # PRD : Pages statiques
 
-*Statut : brouillon — 2026-12-19*
+*Statut : validé — 2026-12-20*
 
 ## 1. Contexte
 
