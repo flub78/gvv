@@ -93,7 +93,7 @@ Séparation des responsabilités :
 * Une migration crée les tables puis reprend chaque procédure : une page par ligne de `procedures`, slug dérivé du nom de la procédure (`inscription_club` → `inscription-club`), markdown lu dans son fichier, images copiées depuis `uploads/procedures/<nom>/`, état brouillon, accès réservé à `club-admin`, `procedure_id` renseigné. Une procédure sans fichier donne une page au markdown vide.
 * La table `procedures` et ses fichiers ne sont pas supprimés par cette migration. Son `down()` supprime seulement les tables des pages ; il ne supprime aucun fichier, les images copiées restent sur le disque. La reprise peut être rejouée : une procédure déjà reprise est ignorée.
 * Seules les images sont reprises ; les autres fichiers joints d'une procédure sont signalés au journal et restent dans son répertoire. Toute insertion refusée par la base arrête la migration avec le message de la base.
-* Une seconde migration, au dernier lot, supprime la table `procedures` une fois le module retiré. Les anciennes adresses `procedures/view/<id>` (et `pdf`) restent routées vers `pages`, qui redirige grâce à `procedure_id`.
+* Une seconde migration (196), au dernier lot, supprime la table `procedures` une fois le module retiré, après avoir écrit au journal chaque procédure et sa page ; les fichiers de `uploads/procedures/` restent sur le disque. Les anciennes adresses `procedures/view/<id>` (et `pdf`) restent routées vers `pages`, qui redirige grâce à `procedure_id`, après la règle d'accès de la page.
 
 ## 9. Choix écartés
 

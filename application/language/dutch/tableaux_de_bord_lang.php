@@ -152,7 +152,6 @@ $lang['db_card_authorizations']     = "Autorisaties";
 $lang['db_card_sections']           = "Secties";
 $lang['db_card_session_types']      = "Sessietypes";
 $lang['db_card_events_types']       = "Type evenementen";
-$lang['db_card_procedures']         = "Procedures";
 $lang['db_card_doc_types']          = "Documenttypes";
 $lang['db_card_new_auth']           = "Nieuw auth-systeem";
 $lang['db_card_gen_test_db']        = "Testdatabase genereren";

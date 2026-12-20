@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 195.
+-- Schéma initial de GVV, niveau de migration 196.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2065,7 +2065,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (195);
+INSERT INTO `migrations` VALUES (196);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -2689,35 +2689,6 @@ CREATE TABLE `preparation_cards` (
 LOCK TABLES `preparation_cards` WRITE;
 /*!40000 ALTER TABLE `preparation_cards` DISABLE KEYS */;
 /*!40000 ALTER TABLE `preparation_cards` ENABLE KEYS */;
-UNLOCK TABLES;
-DROP TABLE IF EXISTS `procedures`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `procedures` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(128) NOT NULL COMMENT 'Nom unique de la procédure',
-  `title` varchar(255) NOT NULL COMMENT 'Titre affiché de la procédure',
-  `description` text DEFAULT NULL COMMENT 'Description courte de la procédure',
-  `markdown_file` varchar(255) DEFAULT NULL COMMENT 'Chemin vers le fichier markdown',
-  `section_id` int(11) DEFAULT NULL COMMENT 'Section associée (NULL = globale)',
-  `status` enum('draft','published','archived') DEFAULT 'draft' COMMENT 'Statut de la procédure',
-  `version` varchar(20) DEFAULT '1.0' COMMENT 'Version de la procédure',
-  `created_by` varchar(25) DEFAULT NULL COMMENT 'Utilisateur créateur',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp() COMMENT 'Date de création',
-  `updated_by` varchar(25) DEFAULT NULL COMMENT 'Dernier utilisateur modificateur',
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Date de dernière modification',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_name` (`name`),
-  KEY `idx_section` (`section_id`),
-  KEY `idx_status` (`status`),
-  KEY `idx_created_by` (`created_by`),
-  CONSTRAINT `fk_procedures_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Gestion des procédures du club';
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-LOCK TABLES `procedures` WRITE;
-/*!40000 ALTER TABLE `procedures` DISABLE KEYS */;
-/*!40000 ALTER TABLE `procedures` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `produits`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

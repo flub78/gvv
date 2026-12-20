@@ -14,7 +14,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 | 4 | Rattachements : menu, tableaux de bord, recherche | §4 | fait |
 | 5 | Copie, `.md`, PDF, archive | §5 (exports) | fait |
 | 6 | Import d'une archive | §6 | fait |
-| 7 | Retrait du module Procédures | §8 | à faire |
+| 7 | Retrait du module Procédures | §8 | fait |
 
 ## 2. Lot 1 — Tables, reprise, modèles
 
@@ -67,11 +67,11 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 8. Lot 7 — Retrait des procédures
 
-- [ ] Routes `procedures/view/<id>` et `procedures/pdf/<id>` vers `pages`, qui redirige par `procedure_id`.
-- [ ] Suppression du contrôleur, du modèle, des vues, des fichiers de langue et des métadonnées des procédures, et de l'entrée de menu « Procédures ».
-- [ ] Migration 195 : suppression de la table `procedures` (le `down()` la recrée vide).
-- [ ] Tests Playwright des procédures supprimés ; test de la redirection d'une ancienne adresse.
-- [ ] Vérifier qu'aucun écran ni entrée de menu ne mentionne plus les procédures.
+- [x] Routes `procedures/view/<id>` et `procedures/pdf/<id>` vers `pages/procedure`, qui redirige (302, l'adresse d'une page pouvant changer) par `procedure_id`, après la règle d'accès de la page ; `procedure` ajouté aux slugs réservés.
+- [x] Suppression du contrôleur, du modèle, des vues, des fichiers de langue et des métadonnées des procédures, de l'entrée de menu « Procédures », de la clé de carte `db_card_procedures` et de la bibliothèque `File_manager`, qui ne servait qu'aux procédures.
+- [x] Migration 196 (la 195 est prise par la suppression du membre payeur) : suppression de la table `procedures`, chaque procédure écrite au journal avec sa page ; le `down()` la recrée vide. Les fichiers `uploads/procedures/` restent sur le disque. `install/gvv_init.sql` regénéré.
+- [x] Tests des procédures supprimés (`ProceduresIntegrationTest`, `procedures-edit-markdown-smoke.spec.js`, cas des procédures de `ModuleFileRoutesTest` et des quatre tests d'autorisation) ; `PagesStatiquesMigrationTest` recrée la table le temps du test ; tests `SuppressionProceduresMigrationTest` et `pages-statiques-anciennes-adresses.spec.js`. Ligne « Procédures » retirée du tableau des fonctionnalités de `CLAUDE.md`.
+- [x] Aucun écran, texte affiché, entrée de menu ni raccourci ne mentionne plus les procédures. Les anciens PRD, plan et note de conception des procédures portent la mention « Retiré ».
 
 ## 9. Clôture
 
