@@ -358,6 +358,7 @@ $nouvelle = empty($page['id']);
     </div>
 </div>
 
+<script src="<?= base_url() ?>assets/javascript/copie_presse_papier.js?v=<?= filemtime(FCPATH . 'assets/javascript/copie_presse_papier.js') ?>"></script>
 <script>
 (function () {
     // Rôles proposés seulement pour l'accès « rôles choisis »
@@ -391,23 +392,6 @@ $nouvelle = empty($page['id']);
         });
     });
 
-    // Le presse-papier asynchrone n'existe qu'en HTTPS : repli sur une
-    // sélection copiée
-    function copier(texte) {
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(texte);
-            return;
-        }
-        var t = document.createElement('textarea');
-        t.value = texte;
-        t.style.position = 'fixed';
-        t.style.opacity = '0';
-        document.body.appendChild(t);
-        t.select();
-        document.execCommand('copy');
-        document.body.removeChild(t);
-    }
-
     // Rattachements : champs du type choisi, avertissement pour un menu
     // qui n'est pas affiché à tous les membres
     var formEmpl = document.getElementById('form-emplacement');
@@ -439,8 +423,12 @@ $nouvelle = empty($page['id']);
     // Copie de la citation d'une image, à coller dans le markdown
     document.querySelectorAll('.copier-citation').forEach(function (b) {
         b.addEventListener('click', function () {
-            copier(b.dataset.citation);
-            b.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>';
+            gvvCopierTexte(b.dataset.citation).then(function (ok) {
+                // Un échec se voit : croix rouge au lieu de la coche
+                b.innerHTML = ok
+                    ? '<i class="fas fa-check" aria-hidden="true"></i>'
+                    : '<i class="fas fa-times text-danger" aria-hidden="true"></i>';
+            });
             setTimeout(function () {
                 b.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i>';
             }, 1500);

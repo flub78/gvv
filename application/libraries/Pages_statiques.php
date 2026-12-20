@@ -152,11 +152,24 @@ class Pages_statiques {
         $html = $this->images_reecrites($page, function ($nom) use ($slug) {
             return $this->url_image($slug, $nom);
         });
+        return $this->cases_a_cocher($html, function ($coche) {
+            return '<li class="tache"><input type="checkbox" disabled'
+                . ($coche ? ' checked' : '') . '> ';
+        });
+    }
+
+    /**
+     * Remplace chaque élément de liste commençant par « [ ] » ou « [x] »
+     * par ce que $case en fait.
+     *
+     * @param callable $case reçoit l'état coché et le rang de la case
+     *                       (à partir de 1)
+     */
+    private function cases_a_cocher($html, callable $case) {
+        $n = 0;
         return preg_replace_callback('/<li>\[( |x|X)?\]\s*/',
-            function ($m) {
-                $coche = isset($m[1]) && strtolower($m[1]) === 'x';
-                return '<li class="tache"><input type="checkbox" disabled'
-                    . ($coche ? ' checked' : '') . '> ';
+            function ($m) use ($case, &$n) {
+                return $case(isset($m[1]) && strtolower($m[1]) === 'x', ++$n);
             }, $html);
     }
 
@@ -218,15 +231,10 @@ class Pages_statiques {
         // Tableaux bordés, comme à l'écran
         $html = str_replace('<table>',
             '<table border="1" cellpadding="3">', $html);
-        $n = 0;
-        return preg_replace_callback('/<li>\[( |x|X)?\]\s*/',
-            function ($m) use (&$n) {
-                $n++;
-                $coche = isset($m[1]) && strtolower($m[1]) === 'x';
-                return '<li><input type="checkbox" name="case_' . $n
-                    . '" value="1"' . ($coche ? ' checked="checked"' : '')
-                    . '> ';
-            }, $html);
+        return $this->cases_a_cocher($html, function ($coche, $n) {
+            return '<li><input type="checkbox" name="case_' . $n
+                . '" value="1"' . ($coche ? ' checked="checked"' : '') . '> ';
+        });
     }
 
     /**
@@ -323,6 +331,7 @@ class Pages_statiques {
                     self::IMPORT_MAX_ENTREES);
             }
             $max_image = (int) $this->config_max_ko() * 1024;
+            $budget = $this->config_import_max_ko() * 1024;
             $description = NULL;
             $markdown = NULL;
             $images = array();
@@ -334,6 +343,7 @@ class Pages_statiques {
                 }
                 if ($nom === 'page.json') {
                     $description = $this->lire_entree($zip, $i, 65536);
+                    $budget -= strlen((string) $description);
                     continue;
                 }
                 if (strtolower(pathinfo($nom, PATHINFO_EXTENSION)) === 'md') {
@@ -345,12 +355,20 @@ class Pages_statiques {
                     if ($markdown === FALSE) {
                         return $refus('pages_import_md_trop_grand');
                     }
+                    $budget -= strlen($markdown);
                     continue;
                 }
-                $octets = $this->lire_entree($zip, $i, $max_image);
+                // Chaque image est bornée, et leur total aussi : tout le
+                // contenu est gardé en mémoire jusqu'à l'écriture
+                $octets = $this->lire_entree($zip, $i,
+                    max(0, min($max_image, $budget)));
                 if ($octets === FALSE) {
-                    return $refus('pages_import_image_trop_grande', $nom);
+                    return $budget < $max_image
+                        ? $refus('pages_import_trop_volumineuse',
+                            $this->config_import_max_ko() / 1024)
+                        : $refus('pages_import_image_trop_grande', $nom);
                 }
+                $budget -= strlen($octets);
                 $info = @getimagesizefromstring($octets);
                 $type = $info ? $info[2] : 0;
                 $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION));
@@ -585,6 +603,15 @@ class Pages_statiques {
     private function config_max_ko() {
         $max = $this->CI->config->item('pages_image_max_ko', 'pages_statiques');
         return $max ? $max : 5120;
+    }
+
+    /**
+     * Taille maximale du contenu décompressé d'une archive importée, en Ko
+     */
+    private function config_import_max_ko() {
+        $max = $this->CI->config->item('pages_import_max_ko',
+            'pages_statiques');
+        return $max ? (int) $max : 51200;
     }
 
     /**

@@ -61,7 +61,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 7. Lot 6 — Import
 
-- [x] Import d'une archive depuis la liste de `pages_admin` : validation complète avant écriture, entrées lues une à une en mémoire, lecture bornée quelle que soit la taille annoncée (200 entrées, 1 Mo de markdown, taille maximale d'une image), extension d'image conforme au contenu ; page créée en brouillon réservée à `club-admin`, sans emplacement, slug suffixé et signalé en cas de doublon ; la page importée s'ouvre en modification.
+- [x] Import d'une archive depuis la liste de `pages_admin` : validation complète avant écriture, entrées lues une à une en mémoire, lecture bornée quelle que soit la taille annoncée (200 entrées, 1 Mo de markdown, taille maximale d'une image, 50 Mo décompressés au total, réglables dans `config/pages_statiques.php`), extension d'image conforme au contenu ; page créée en brouillon réservée à `club-admin`, sans emplacement, slug suffixé et signalé en cas de doublon ; la page importée s'ouvre en modification.
 - [x] Tests PHPUnit (`PagesStatiquesImportTest`) : archive exportée puis importée identique ; adresse libre conservée ; archives refusées (fichier non zip, format inconnu ou plus récent, sans `.md` ou avec deux, entrée `../` ou en sous-répertoire, fichier non image, extension trompeuse) sans rien créer.
 - [x] Test Playwright (`pages-statiques-import.spec.js`) : l'administrateur importe l'archive téléchargée d'une page ; une archive illisible est refusée avec sa raison.
 

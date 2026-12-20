@@ -139,6 +139,7 @@ $lang['pages_import_entree'] = "het bevat \"%s\", dat geen plat bestand met een 
 $lang['pages_import_plusieurs_md'] = "het bevat meerdere .md-bestanden.%s";
 $lang['pages_import_md_trop_grand'] = "de tekst is groter dan 1 MB.%s";
 $lang['pages_import_image_trop_grande'] = "afbeelding \"%s\" overschrijdt de toegestane grootte voor een afbeelding.";
+$lang['pages_import_trop_volumineuse'] = "de uitgepakte inhoud is groter dan %s MB.";
 $lang['pages_import_pas_image'] = "\"%s\" is geen PNG-, JPEG-, GIF- of WebP-afbeelding waarvan de extensie overeenkomt met de inhoud.";
 $lang['pages_import_format'] = "dit is geen GVV-paginaarchief (beschrijving page.json ontbreekt of is onbekend).%s";
 $lang['pages_import_version'] = "het komt van een recentere versie van GVV.%s";
