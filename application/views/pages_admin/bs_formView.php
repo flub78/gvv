@@ -198,6 +198,164 @@ $nouvelle = empty($page['id']);
             <?php endif; ?>
         </div>
     </div>
+
+    <div class="card mb-4" id="rattachements">
+        <div class="card-header">
+            <i class="fas fa-sitemap me-1"></i><?= $this->lang->line('pages_emplacements') ?>
+        </div>
+        <div class="card-body">
+            <?php if ($nouvelle): ?>
+            <p class="text-muted mb-0"><?= $this->lang->line('pages_emplacements_apres_creation') ?></p>
+            <?php else: ?>
+            <?php foreach (array('emplacement_succes' => 'success', 'emplacement_erreur' => 'danger') as $cle => $classe): ?>
+            <?php if ($this->session->flashdata($cle)): ?>
+            <div class="alert alert-<?= $classe ?> alert-dismissible fade show" role="alert">
+                <?= $e($this->session->flashdata($cle)) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <?php endif; ?>
+            <?php endforeach; ?>
+
+            <?php if ($emplacements): ?>
+            <table class="table table-sm align-middle" id="liste-emplacements">
+                <thead>
+                    <tr>
+                        <th><?= $this->lang->line('pages_emplacement_ou') ?></th>
+                        <th><?= $this->lang->line('pages_emplacement_libelle') ?></th>
+                        <th class="text-end"><?= $this->lang->line('pages_emplacement_ordre') ?></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($emplacements as $l): ?>
+                    <tr>
+                        <td>
+                            <?php if ($l['type'] === 'menu'): ?>
+                            <i class="fas fa-bars text-muted me-1"></i>
+                            <?= $e(sprintf($this->lang->line('pages_emplacement_dans_menu'),
+                                isset($menus[$l['menu']]) ? $menus[$l['menu']] : $l['menu'])) ?>
+                            <?php if (in_array($l['menu'], $menus_reserves, TRUE)): ?>
+                            <span class="badge bg-warning text-dark"
+                                title="<?= $e(sprintf($this->lang->line('pages_emplacement_menu_reserve'),
+                                    $this->lang->line('pages_menu_visible_' . $l['menu']))) ?>">
+                                <i class="fas fa-user-lock"></i> <?= $this->lang->line('pages_emplacement_reserve') ?>
+                            </span>
+                            <?php endif; ?>
+                            <?php else: ?>
+                            <i class="fas fa-th-large text-muted me-1"></i>
+                            <?= $e(sprintf($this->lang->line('pages_emplacement_sur_tableau'),
+                                isset($tableaux[$l['tableau_de_bord']]) ? $tableaux[$l['tableau_de_bord']] : $l['tableau_de_bord'])) ?>
+                            <?php if ($l['rubrique'] !== NULL && $l['rubrique'] !== ''): ?>
+                            <span class="text-muted">› <?= $e($l['rubrique']) ?></span>
+                            <?php endif; ?>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <i class="fas <?= $e($l['icone'] ?: Pages_statiques::ICONE_DEFAUT) ?> <?= $e($l['couleur'] ?: Pages_statiques::COULEUR_DEFAUT) ?>"></i>
+                            <?= $e($l['libelle']) ?>
+                        </td>
+                        <td class="text-end"><?= (int) $l['ordre'] ?></td>
+                        <td class="text-end text-nowrap">
+                            <a href="<?= site_url('pages_admin/edit/' . (int) $page['id']) ?>?emplacement=<?= (int) $l['id'] ?>#rattachements"
+                                class="btn btn-sm btn-outline-primary"
+                                title="<?= $e($this->lang->line('gvv_button_edit')) ?>"
+                                aria-label="<?= $e($this->lang->line('gvv_button_edit')) ?>">
+                                <i class="fas fa-edit" aria-hidden="true"></i>
+                            </a>
+                            <a href="<?= site_url('pages_admin/supprimer_emplacement/' . (int) $page['id'] . '/' . (int) $l['id']) ?>"
+                                class="btn btn-sm btn-danger" data-gvv-post="1"
+                                onclick="return confirm(<?= $e(json_encode($this->lang->line('pages_emplacement_confirmer'))) ?>)"
+                                title="<?= $e($this->lang->line('gvv_button_delete')) ?>"
+                                aria-label="<?= $e($this->lang->line('gvv_button_delete')) ?>">
+                                <i class="fas fa-trash" aria-hidden="true"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php else: ?>
+            <p class="text-muted"><?= $this->lang->line('pages_emplacements_aucun') ?></p>
+            <?php endif; ?>
+
+            <?php $em = $emplacement; $modif = !empty($em['id']); ?>
+            <h6 class="mt-3"><?= $this->lang->line($modif ? 'pages_emplacement_modifier' : 'pages_emplacement_ajouter') ?></h6>
+            <form method="post" id="form-emplacement" class="bg-transparent border-0 p-0"
+                action="<?= site_url('pages_admin/enregistrer_emplacement/' . (int) $page['id']) ?>">
+                <input type="hidden" name="emplacement_id" value="<?= (int) $em['id'] ?>">
+                <div class="mb-2">
+                    <?php foreach (array('menu' => 'pages_emplacement_type_menu', 'tableau_de_bord' => 'pages_emplacement_type_tableau') as $val => $cle): ?>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="type" id="type-<?= $val ?>"
+                            value="<?= $val ?>" <?= $em['type'] === $val ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="type-<?= $val ?>"><?= $this->lang->line($cle) ?></label>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4 champ-menu">
+                        <label class="form-label" for="emplacement-menu"><?= $this->lang->line('pages_emplacement_menu') ?></label>
+                        <select class="form-select" name="menu" id="emplacement-menu">
+                            <?php foreach ($menus as $cle => $libelle): ?>
+                            <option value="<?= $e($cle) ?>" <?= (string) $em['menu'] === $cle ? 'selected' : '' ?>><?= $e($libelle) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-md-4 champ-tableau">
+                        <label class="form-label" for="emplacement-tableau"><?= $this->lang->line('pages_emplacement_tableau') ?></label>
+                        <select class="form-select" name="tableau_de_bord" id="emplacement-tableau">
+                            <?php foreach ($tableaux as $cle => $libelle): ?>
+                            <option value="<?= $e($cle) ?>" <?= (string) $em['tableau_de_bord'] === $cle ? 'selected' : '' ?>><?= $e($libelle) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-md-4 champ-tableau">
+                        <label class="form-label" for="emplacement-rubrique"><?= $this->lang->line('pages_emplacement_rubrique') ?></label>
+                        <input class="form-control" type="text" name="rubrique" id="emplacement-rubrique"
+                            maxlength="100" value="<?= $e($em['rubrique']) ?>">
+                        <div class="form-text"><?= $this->lang->line('pages_emplacement_rubrique_aide') ?></div>
+                    </div>
+                </div>
+                <div class="alert alert-warning py-2" id="avertissement-menu" style="display:none"></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4">
+                        <label class="form-label" for="emplacement-libelle"><?= $this->lang->line('pages_emplacement_libelle') ?></label>
+                        <input class="form-control" type="text" name="libelle" id="emplacement-libelle"
+                            maxlength="100" required value="<?= $e($em['libelle']) ?>">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="emplacement-icone"><?= $this->lang->line('pages_emplacement_icone') ?></label>
+                        <input class="form-control font-monospace" type="text" name="icone" id="emplacement-icone"
+                            maxlength="50" placeholder="<?= Pages_statiques::ICONE_DEFAUT ?>" value="<?= $e($em['icone']) ?>">
+                        <div class="form-text"><?= $this->lang->line('pages_emplacement_icone_aide') ?></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="emplacement-couleur"><?= $this->lang->line('pages_emplacement_couleur') ?></label>
+                        <select class="form-select" name="couleur" id="emplacement-couleur">
+                            <option value=""><?= $this->lang->line('pages_emplacement_couleur_defaut') ?></option>
+                            <?php foreach ($couleurs as $c): ?>
+                            <option value="<?= $e($c) ?>" class="<?= $e($c) ?>" <?= (string) $em['couleur'] === $c ? 'selected' : '' ?>><?= $e($this->lang->line('pages_couleur_' . substr($c, 5))) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="emplacement-ordre"><?= $this->lang->line('pages_emplacement_ordre') ?></label>
+                        <input class="form-control" type="number" name="ordre" id="emplacement-ordre"
+                            value="<?= (int) $em['ordre'] ?>">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-success" id="enregistrer-emplacement">
+                    <i class="fas fa-<?= $modif ? 'save' : 'plus' ?> me-1"></i><?= $this->lang->line($modif ? 'pages_emplacement_enregistrer' : 'pages_emplacement_ajouter') ?>
+                </button>
+                <?php if ($modif): ?>
+                <a href="<?= site_url('pages_admin/edit/' . (int) $page['id']) ?>#rattachements" class="btn btn-sm btn-outline-secondary">
+                    <?= $this->lang->line('pages_emplacement_annuler') ?>
+                </a>
+                <?php endif; ?>
+            </form>
+            <?php endif; ?>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -248,6 +406,34 @@ $nouvelle = empty($page['id']);
         t.select();
         document.execCommand('copy');
         document.body.removeChild(t);
+    }
+
+    // Rattachements : champs du type choisi, avertissement pour un menu
+    // qui n'est pas affiché à tous les membres
+    var formEmpl = document.getElementById('form-emplacement');
+    if (formEmpl) {
+        var reserves = <?= json_encode(empty($menus_reserves) ? array() : array_combine($menus_reserves, array_map(function ($m) {
+            return sprintf($this->lang->line('pages_emplacement_menu_reserve'), $this->lang->line('pages_menu_visible_' . $m));
+        }, $menus_reserves))) ?>;
+        var majEmplacement = function () {
+            var type = formEmpl.querySelector('input[name="type"]:checked').value;
+            formEmpl.querySelectorAll('.champ-menu').forEach(function (el) {
+                el.style.display = type === 'menu' ? '' : 'none';
+            });
+            formEmpl.querySelectorAll('.champ-tableau').forEach(function (el) {
+                el.style.display = type === 'menu' ? 'none' : '';
+            });
+            var menu = document.getElementById('emplacement-menu').value;
+            var avert = document.getElementById('avertissement-menu');
+            var texte = type === 'menu' ? reserves[menu] : '';
+            avert.textContent = texte || '';
+            avert.style.display = texte ? '' : 'none';
+        };
+        formEmpl.querySelectorAll('input[name="type"]').forEach(function (r) {
+            r.addEventListener('change', majEmplacement);
+        });
+        document.getElementById('emplacement-menu').addEventListener('change', majEmplacement);
+        majEmplacement();
     }
 
     // Copie de la citation d'une image, à coller dans le markdown

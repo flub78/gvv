@@ -44,6 +44,7 @@
     </li>
 
     <li><a class="dropdown-item" href="<?= controller_url("welcome/about") ?>"><i class="fas fa-info-circle text-info"></i> <?= "A propos de GVV" ?></a></li>
+    <?= pages_menu_entrees('aide') ?>
 
   </ul>
 </li>

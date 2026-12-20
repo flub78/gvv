@@ -51,7 +51,8 @@ Séparation des responsabilités :
 
 * Les menus de la barre qui peuvent recevoir des pages ont une clé : `gestion`, `vols_decouverte`, `membres`, `planeurs`, `avions`, `compta`, `ecritures`, `aide`, `dev`. La liste et les libellés sont définis une fois dans la bibliothèque, qui sert aussi la liste de choix de l'administrateur.
 * Chaque menu se termine par l'appel d'un helper qui ajoute les entrées des pages placées sous sa clé et visibles par l'utilisateur. Le menu « Aide », défini dans les fichiers de menu propres au club (`bs_menu_<club>.php`), l'appelle aussi.
-* Une entrée n'apparaît que si son menu est lui-même affiché pour l'utilisateur. L'écran des rattachements le signale à l'administrateur : un menu réservé (Gestion, Dev) ne montre la page qu'à ceux qui voient ce menu.
+* Une entrée n'apparaît que si son menu est lui-même affiché pour l'utilisateur. L'écran des rattachements le signale à l'administrateur : un menu réservé (tous sauf Membres et Aide) ne montre la page qu'à ceux qui voient ce menu.
+* Menu, tableaux de bord et recherche ne montrent que les pages publiées, administrateur compris : un brouillon se retrouve dans la liste des pages.
 
 ### 4.2 Tableaux de bord
 
