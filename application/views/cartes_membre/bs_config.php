@@ -5,7 +5,12 @@ $this->load->view('bs_menu');
 $this->load->view('bs_banner');
 
 function rgb_to_hex($color) {
-    return sprintf('#%02x%02x%02x', $color[0], $color[1], $color[2]);
+    if (!is_array($color) || count($color) < 3) {
+        return '#000000';
+    }
+    $c = array_values($color);
+    return sprintf('#%02x%02x%02x', (int)$c[0] & 255, (int)$c[1] & 255,
+                   (int)$c[2] & 255);
 }
 
 $flash_msg = $this->session->flashdata('layout_message');
@@ -263,9 +268,9 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                                value="1" <?= !empty($field['enabled']) ? 'checked' : '' ?>>
                                     </td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_var_x[]" value="<?= $field['x'] ?>"></td>
+                                               name="<?= $face ?>_var_x[]" value="<?= htmlspecialchars((string)($field['x'])) ?>"></td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_var_y[]" value="<?= $field['y'] ?>"></td>
+                                               name="<?= $face ?>_var_y[]" value="<?= htmlspecialchars((string)($field['y'])) ?>"></td>
                                     <td>
                                         <select class="form-select form-select-sm" name="<?= $face ?>_var_font[]" style="width:110px">
                                             <?php foreach ($font_options as $fo): ?>
@@ -278,7 +283,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                                value="1" <?= !empty($field['bold']) ? 'checked' : '' ?>>
                                     </td>
                                     <td><input type="number" min="4" max="24" class="form-control form-control-sm" style="width:60px"
-                                               name="<?= $face ?>_var_size[]" value="<?= $field['size'] ?>"></td>
+                                               name="<?= $face ?>_var_size[]" value="<?= htmlspecialchars((string)($field['size'])) ?>"></td>
                                     <td>
                                         <div class="d-flex align-items-center gap-1">
                                             <input type="color" class="form-control form-control-color flex-shrink-0"
@@ -297,7 +302,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                         </select>
                                     </td>
                                     <td><input type="number" step="0.5" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_var_width[]" value="<?= $field['width'] ?? 60 ?>"></td>
+                                               name="<?= $face ?>_var_width[]" value="<?= htmlspecialchars((string)($field['width'] ?? 60)) ?>"></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -337,9 +342,9 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                     <td><input type="text" class="form-control form-control-sm"
                                                name="<?= $face ?>_st_text[]" value="<?= htmlspecialchars($sf['text']) ?>" style="min-width:120px"></td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_st_x[]" value="<?= $sf['x'] ?>"></td>
+                                               name="<?= $face ?>_st_x[]" value="<?= htmlspecialchars((string)($sf['x'])) ?>"></td>
                                     <td><input type="number" step="0.1" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_st_y[]" value="<?= $sf['y'] ?>"></td>
+                                               name="<?= $face ?>_st_y[]" value="<?= htmlspecialchars((string)($sf['y'])) ?>"></td>
                                     <td>
                                         <select class="form-select form-select-sm" name="<?= $face ?>_st_font[]" style="width:110px">
                                             <?php foreach ($font_options as $fo): ?>
@@ -352,7 +357,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                                value="1" <?= !empty($sf['bold']) ? 'checked' : '' ?>>
                                     </td>
                                     <td><input type="number" min="4" max="24" class="form-control form-control-sm" style="width:60px"
-                                               name="<?= $face ?>_st_size[]" value="<?= $sf['size'] ?>"></td>
+                                               name="<?= $face ?>_st_size[]" value="<?= htmlspecialchars((string)($sf['size'])) ?>"></td>
                                     <td>
                                         <div class="d-flex align-items-center gap-1">
                                             <input type="color" class="form-control form-control-color flex-shrink-0"
@@ -371,7 +376,7 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                                         </select>
                                     </td>
                                     <td><input type="number" step="0.5" class="form-control form-control-sm" style="width:70px"
-                                               name="<?= $face ?>_st_width[]" value="<?= $sf['width'] ?? 60 ?>"></td>
+                                               name="<?= $face ?>_st_width[]" value="<?= htmlspecialchars((string)($sf['width'] ?? 60)) ?>"></td>
                                     <td>
                                         <button type="button" class="btn btn-sm btn-outline-danger remove-row">
                                             <i class="fas fa-trash"></i>
@@ -406,22 +411,22 @@ $align_options = array('L' => 'Gauche', 'C' => 'Centre', 'R' => 'Droite');
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_x') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_x" value="<?= $photo['x'] ?? 62 ?>">
+                                       name="<?= $face ?>_photo_x" value="<?= htmlspecialchars((string)($photo['x'] ?? 62)) ?>">
                             </div>
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_y') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_y" value="<?= $photo['y'] ?? 14 ?>">
+                                       name="<?= $face ?>_photo_y" value="<?= htmlspecialchars((string)($photo['y'] ?? 14)) ?>">
                             </div>
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_w') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_w" value="<?= $photo['w'] ?? 20 ?>">
+                                       name="<?= $face ?>_photo_w" value="<?= htmlspecialchars((string)($photo['w'] ?? 20)) ?>">
                             </div>
                             <div class="col-auto">
                                 <label class="form-label"><?= $this->lang->line('gvv_cartes_membre_layout_photo_h') ?></label>
                                 <input type="number" step="0.5" class="form-control form-control-sm" style="width:80px"
-                                       name="<?= $face ?>_photo_h" value="<?= $photo['h'] ?? 25 ?>">
+                                       name="<?= $face ?>_photo_h" value="<?= htmlspecialchars((string)($photo['h'] ?? 25)) ?>">
                             </div>
                         </div>
                     </div>

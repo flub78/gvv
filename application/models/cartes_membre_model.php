@@ -278,11 +278,16 @@ class Cartes_membre_model extends CI_Model {
      *
      * @param int   $annee
      * @param array $layout
+     * @return bool false si le fichier n'a pas pu être écrit (rien n'est
+     *              alors enregistré en base)
      */
     public function save_layout($annee, $layout) {
         $upload_dir = gvv_upload_path('configuration/');
         $filename = 'carte_layout_' . (int)$annee . '.json';
-        file_put_contents($upload_dir . $filename, json_encode($layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        $json = json_encode($layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        if (@file_put_contents($upload_dir . $filename, $json) === false) {
+            return false;
+        }
 
         $cle      = 'carte_layout_' . (int)$annee;
         $relative = gvv_file_ref('uploads', $upload_dir . $filename);
@@ -292,6 +297,7 @@ class Cartes_membre_model extends CI_Model {
         } else {
             $this->db->insert('configuration', array('cle' => $cle, 'valeur' => $relative));
         }
+        return true;
     }
 
     /**
@@ -326,11 +332,8 @@ class Cartes_membre_model extends CI_Model {
             if ($path === null || !is_file($path)) {
                 continue;
             }
-            $contenu = file_get_contents($path);
-            $info    = @getimagesizefromstring($contenu);
             $fonds[$face] = array(
-                'mime' => $info ? $info['mime'] : '',
-                'data' => base64_encode($contenu),
+                'data' => base64_encode(file_get_contents($path)),
             );
         }
         if ($fonds) {
@@ -352,8 +355,8 @@ class Cartes_membre_model extends CI_Model {
      */
     public function import_config($annee, $config, $avec_layout = true) {
         $echec = array('ok' => false, 'layout' => false, 'fonds' => array());
-        if (!is_array($config) || !isset($config['recto'], $config['verso'])
-            || !is_array($config['recto']) || !is_array($config['verso'])) {
+        $layout = is_array($config) ? $this->_sanitize_layout($config) : null;
+        if ($layout === null) {
             return $echec + array('error' => 'structure');
         }
 
@@ -377,16 +380,110 @@ class Cartes_membre_model extends CI_Model {
                                    'ext' => $types[$info[2]]);
         }
 
-        unset($config['fonds']);
-        if ($avec_layout) {
-            $this->save_layout($annee, $config);
-        }
+        // Fonds d'abord : un échec d'écriture laisse la mise en page intacte
         foreach ($images as $face => $image) {
-            $this->_save_fond_contenu($annee, $face, $image['contenu'],
-                                      $image['ext']);
+            if (!$this->_save_fond_contenu($annee, $face, $image['contenu'],
+                                           $image['ext'])) {
+                return $echec + array('error' => 'ecriture');
+            }
+        }
+        if ($avec_layout && !$this->save_layout($annee, $layout)) {
+            return $echec + array('error' => 'ecriture');
         }
         return array('ok' => true, 'error' => '', 'layout' => $avec_layout,
                      'fonds' => array_keys($images));
+    }
+
+    /**
+     * Mise en page reconstruite à partir d'un JSON importé, avec les mêmes
+     * règles que le formulaire : nombres convertis, police, alignement et
+     * champs variables pris dans des listes connues, couleur [r, g, b] bornée.
+     *
+     * @param array $config
+     * @return array|null null si une face est inexploitable
+     */
+    private function _sanitize_layout(array $config) {
+        $ids_connus = array('nom_club', 'saison', 'nom_prenom',
+                            'numero_membre', 'activites', 'numero_carte');
+        $layout = array('version' => 1);
+        foreach (array('recto', 'verso') as $face) {
+            $f = $config[$face] ?? null;
+            if (!is_array($f)) {
+                return null;
+            }
+            $variables = $f['variable_fields'] ?? array();
+            $statiques = $f['static_fields'] ?? array();
+            $photo     = $f['photo'] ?? null;
+            if (!is_array($variables) || !is_array($statiques)
+                || ($photo !== null && !is_array($photo))) {
+                return null;
+            }
+
+            $layout[$face] = array('variable_fields' => array(),
+                                   'static_fields' => array(),
+                                   'photo' => null);
+            foreach ($variables as $champ) {
+                if (!is_array($champ)) {
+                    return null;
+                }
+                $id = $champ['id'] ?? null;
+                if (!is_string($id) || !in_array($id, $ids_connus, true)) {
+                    continue; // champ obsolète ou inconnu
+                }
+                $layout[$face]['variable_fields'][] = array('id' => $id,
+                    'enabled' => !empty($champ['enabled']))
+                    + $this->_sanitize_texte($champ);
+            }
+            foreach ($statiques as $champ) {
+                if (!is_array($champ) || !is_scalar($champ['text'] ?? '')) {
+                    return null;
+                }
+                $layout[$face]['static_fields'][] = array(
+                    'text' => (string)($champ['text'] ?? ''))
+                    + $this->_sanitize_texte($champ);
+            }
+            if ($photo !== null) {
+                $layout[$face]['photo'] = array(
+                    'enabled' => !empty($photo['enabled']),
+                    'x' => $this->_nombre($photo['x'] ?? 62),
+                    'y' => $this->_nombre($photo['y'] ?? 14),
+                    'w' => $this->_nombre($photo['w'] ?? 20),
+                    'h' => $this->_nombre($photo['h'] ?? 25),
+                );
+            }
+        }
+        return $layout;
+    }
+
+    /** Position et style d'un champ texte, normalisés */
+    private function _sanitize_texte(array $champ) {
+        $couleur = $champ['color'] ?? null;
+        $rgb = array(0, 0, 0);
+        if (is_array($couleur) && count($couleur) === 3) {
+            $rgb = array();
+            foreach (array_values($couleur) as $c) {
+                $rgb[] = max(0, min(255, (int)$this->_nombre($c)));
+            }
+        }
+        $font  = $champ['font'] ?? '';
+        $align = $champ['align'] ?? '';
+        return array(
+            'x'     => $this->_nombre($champ['x'] ?? 0),
+            'y'     => $this->_nombre($champ['y'] ?? 0),
+            'font'  => in_array($font, array('helvetica', 'times', 'courier'),
+                                true) ? $font : 'helvetica',
+            'bold'  => !empty($champ['bold']),
+            'size'  => max(4, min(24, (int)$this->_nombre($champ['size'] ?? 7))),
+            'color' => $rgb,
+            'align' => in_array($align, array('L', 'C', 'R'), true)
+                ? $align : 'L',
+            'width' => $this->_nombre($champ['width'] ?? 60),
+        );
+    }
+
+    /** Nombre lu dans le JSON ; toute autre valeur vaut 0 */
+    private function _nombre($valeur) {
+        return is_numeric($valeur) ? (float)$valeur : 0.0;
     }
 
     /**
@@ -414,17 +511,22 @@ class Cartes_membre_model extends CI_Model {
      * Écrit une image de fond et la référence dans la configuration. Retire
      * l'ancien fichier de cette année et de cette face s'il portait une
      * autre extension.
+     *
+     * @return bool false si le fichier n'a pas pu être écrit
      */
     private function _save_fond_contenu($annee, $face, $contenu, $ext) {
         $upload_dir = gvv_upload_path('configuration/');
         $chemin = $upload_dir . 'carte_' . $face . '_' . (int)$annee . '.' . $ext;
 
         $ancien = $this->get_fond_path($annee, $face);
-        file_put_contents($chemin, $contenu);
+        if (@file_put_contents($chemin, $contenu) === false) {
+            return false;
+        }
         if ($ancien !== null && $ancien !== $chemin && is_file($ancien)) {
             @unlink($ancien);
         }
         $this->save_fond_path($annee, $face, gvv_file_ref('uploads', $chemin));
+        return true;
     }
 
     /**

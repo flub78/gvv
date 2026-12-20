@@ -361,10 +361,13 @@ class Cartes_membre extends MY_Controller {
 
         $year   = (int)($this->input->post('year') ?: date('Y'));
         $layout = $this->_parse_layout_from_post();
-        $this->cartes_membre_model->save_layout($year, $layout);
-
-        $this->session->set_flashdata('layout_message', sprintf(
-            $this->lang->line('gvv_cartes_membre_layout_save_ok'), $year));
+        if ($this->cartes_membre_model->save_layout($year, $layout)) {
+            $this->session->set_flashdata('layout_message', sprintf(
+                $this->lang->line('gvv_cartes_membre_layout_save_ok'), $year));
+        } else {
+            $this->_flash_error(
+                $this->lang->line('gvv_cartes_membre_write_error'));
+        }
         redirect(controller_url('cartes_membre/config') . '?year=' . $year);
     }
 
@@ -427,7 +430,12 @@ class Cartes_membre extends MY_Controller {
 
         $year   = (int)($this->input->post('year') ?: date('Y'));
         $result = $this->cartes_membre_model->copy_config($year - 1, $year);
-        $this->_flash_result($result, $year, 'gvv_cartes_membre_copy_ok');
+        if (!$result['ok'] && $result['error'] === 'vide') {
+            $this->_flash_error(sprintf(
+                $this->lang->line('gvv_cartes_membre_copy_empty'), $year - 1));
+        } else {
+            $this->_flash_result($result, $year, 'gvv_cartes_membre_copy_ok');
+        }
 
         redirect(controller_url('cartes_membre/config') . '?year=' . $year);
     }
@@ -461,10 +469,10 @@ class Cartes_membre extends MY_Controller {
             $errors = array(
                 'structure' => 'gvv_cartes_membre_layout_import_err',
                 'image'     => 'gvv_cartes_membre_import_bad_image',
-                'vide'      => 'gvv_cartes_membre_copy_empty',
+                'ecriture'  => 'gvv_cartes_membre_write_error',
             );
-            $this->_flash_error(sprintf(
-                $this->lang->line($errors[$result['error']]), $year - 1));
+            $this->_flash_error($this->lang->line($errors[$result['error']]
+                ?? 'gvv_cartes_membre_layout_import_err'));
             return;
         }
         $faces = array();
