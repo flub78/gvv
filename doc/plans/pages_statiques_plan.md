@@ -12,7 +12,7 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 | 2 | Lecture d'une page et règle d'accès | §3, §5 (rendu, cadre) | fait |
 | 3 | Administration : pages, images, accès | §1, §7 | fait |
 | 4 | Rattachements : menu, tableaux de bord, recherche | §4 | fait |
-| 5 | Copie, `.md`, PDF, archive | §5 (exports) | à faire |
+| 5 | Copie, `.md`, PDF, archive | §5 (exports) | fait |
 | 6 | Import d'une archive | §6 | à faire |
 | 7 | Retrait du module Procédures | §8 | à faire |
 
@@ -53,11 +53,11 @@ Chaque lot laisse GVV utilisable et se termine par ses tests. Les lots 1 à 3 do
 
 ## 6. Lot 5 — Copie et exports
 
-- [ ] Bouton de copie du markdown, avec message de résultat.
-- [ ] `markdown/<slug>` : `.md` seul.
-- [ ] `pdf/<slug>` : PDF avec les images.
-- [ ] `archive/<slug>` : zip à plat (`.md`, images, `page.json`).
-- [ ] Tests PHPUnit du contenu de l'archive et du PDF (images présentes) ; test Playwright : les quatre actions répondent pour un lecteur autorisé, aucune pour un visiteur sur une page réservée.
+- [x] Barre d'actions de la page : bouton de copie du markdown (presse-papier, repli par sélection copiée hors HTTPS), avec message de résultat ; liens `.md`, PDF, archive.
+- [x] `markdown/<slug>` : `.md` seul.
+- [x] `pdf/<slug>` : PDF avec les images (intégrées au HTML, réduites à la largeur de la page), tableaux bordés, cases à cocher en champs du PDF ; une image absente ou d'un autre site est omise.
+- [x] `archive/<slug>` : zip à plat (`.md`, images, `page.json`).
+- [x] Tests PHPUnit (`PagesStatiquesExportsTest`) du contenu de l'archive et du PDF (images présentes, image large réduite, images absentes ou externes omises, cases à cocher) ; test Playwright (`pages-statiques-exports.spec.js`) : copie vérifiée par collage, les trois téléchargements pour un lecteur autorisé, aucun pour un visiteur ni pour un membre sans le rôle.
 
 ## 7. Lot 6 — Import
 

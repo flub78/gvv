@@ -57,7 +57,7 @@ $route['forms/(:any)'] = 'forms_public/index/$1';
 
 // Pages statiques : actions nommées, puis pages/<slug> pour la lecture.
 // Les noms d'action sont réservés (Pages_model::RESERVES).
-$route['pages/(voir|image)/(.+)'] = 'pages/$1/$2';
+$route['pages/(voir|image|markdown|pdf|archive)/(.+)'] = 'pages/$1/$2';
 $route['pages/([a-z0-9-]+)'] = 'pages/voir/$1';
 
 $route['default_controller'] = "welcome";
