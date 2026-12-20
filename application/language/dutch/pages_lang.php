@@ -123,3 +123,26 @@ $lang['pages_archive_aide'] = "Een zip-archief van de pagina downloaden: tekst, 
 $lang['pages_copie_ok'] = "Tekst van de pagina naar het klembord gekopieerd.";
 $lang['pages_copie_echec'] = "Kopiëren mislukt: uw browser weigerde het. Download in plaats daarvan het .md-bestand.";
 $lang['pages_archive_erreur'] = "Het archief van de pagina kon niet op de server worden aangemaakt.";
+
+
+// Import van een archief
+$lang['pages_import'] = "Een pagina importeren";
+$lang['pages_import_envoyer'] = "Het archief importeren";
+$lang['pages_import_aide'] = "Zip-archief gedownload van een pagina (knop \"Archief\"), van deze club of een andere, hoogstens %s. De pagina wordt aangemaakt als concept, voorbehouden aan de clubbeheerders, nergens geplaatst.";
+$lang['pages_import_absente'] = "Geen archief ontvangen. Kies het zip-bestand om te importeren.";
+$lang['pages_import_trop_grande'] = "Archief geweigerd: het overschrijdt de door de server toegestane grootte (%s).";
+$lang['pages_import_refusee'] = "Archief geweigerd, geen pagina aangemaakt: %s";
+$lang['pages_import_ok'] = "Pagina \"%s\" geïmporteerd als concept, voorbehouden aan de clubbeheerders. Controleer ze en kies daarna haar toegang en plaats.";
+$lang['pages_import_illisible'] = "dit bestand is geen leesbaar zip-archief.%s";
+$lang['pages_import_trop_entrees'] = "het bevat meer dan %d bestanden.";
+$lang['pages_import_entree'] = "het bevat \"%s\", dat geen plat bestand met een eenvoudige naam is.";
+$lang['pages_import_plusieurs_md'] = "het bevat meerdere .md-bestanden.%s";
+$lang['pages_import_md_trop_grand'] = "de tekst is groter dan 1 MB.%s";
+$lang['pages_import_image_trop_grande'] = "afbeelding \"%s\" overschrijdt de toegestane grootte voor een afbeelding.";
+$lang['pages_import_pas_image'] = "\"%s\" is geen PNG-, JPEG-, GIF- of WebP-afbeelding waarvan de extensie overeenkomt met de inhoud.";
+$lang['pages_import_format'] = "dit is geen GVV-paginaarchief (beschrijving page.json ontbreekt of is onbekend).%s";
+$lang['pages_import_version'] = "het komt van een recentere versie van GVV.%s";
+$lang['pages_import_sans_md'] = "het bevat geen tekst (.md-bestand).%s";
+$lang['pages_import_encodage'] = "de tekst is niet in UTF-8.%s";
+$lang['pages_import_sans_titre'] = "de beschrijving geeft geen titel.%s";
+$lang['pages_import_ecriture'] = "de pagina kon niet op de server worden opgeslagen.%s";

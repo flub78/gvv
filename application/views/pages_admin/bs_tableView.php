@@ -26,11 +26,33 @@ foreach ($select_result as $row) {
 
     <?= render_flash($this->session) ?>
 
-    <div class="mb-3">
+    <div class="mb-3 d-flex flex-wrap gap-2 align-items-start">
         <a href="<?= site_url('pages_admin/create') ?>" class="btn btn-sm btn-success">
             <i class="fas fa-plus" aria-hidden="true"></i>
             <?= $this->lang->line('pages_admin_nouvelle') ?>
         </a>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse"
+            data-bs-target="#import-page" aria-expanded="false" aria-controls="import-page" id="ouvrir-import">
+            <i class="fas fa-file-import" aria-hidden="true"></i>
+            <?= $this->lang->line('pages_import') ?>
+        </button>
+    </div>
+    <div class="collapse mb-3" id="import-page">
+        <form method="post" enctype="multipart/form-data" class="row g-2 align-items-center"
+            action="<?= site_url('pages_admin/importer') ?>">
+            <div class="col-auto">
+                <input type="file" name="archive" id="archive" class="form-control form-control-sm"
+                    accept=".zip,application/zip" required>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-primary" id="importer">
+                    <i class="fas fa-upload me-1" aria-hidden="true"></i><?= $this->lang->line('pages_import_envoyer') ?>
+                </button>
+            </div>
+            <div class="col-12 form-text">
+                <?= sprintf($this->lang->line('pages_import_aide'), ini_get('upload_max_filesize')) ?>
+            </div>
+        </form>
     </div>
 
     <?= $this->gvvmetadata->table('vue_pages', array(
