@@ -347,7 +347,13 @@ test.describe('Isolation entre deux clubs hébergés', () => {
     } finally {
       await dbB.query('DELETE FROM membres WHERE mlogin = ?', [sauve]);
       await dbA.query('DELETE FROM membres WHERE mlogin = ?', [sentinelle]);
-      if (sauvegarde) fs.rmSync(path.join(P.b.backupsDir, sauvegarde), { force: true });
+      // Toute sauvegarde apparue pendant le test, même si leur nombre était faux
+      for (const f of listerB().filter((x) => !avantB.includes(x))) {
+        fs.rmSync(path.join(P.b.backupsDir, f), { force: true });
+      }
+      for (const f of listerA().filter((x) => !avantA.includes(x))) {
+        fs.rmSync(path.join(P.a.backupsDir, f), { force: true });
+      }
     }
   });
 
