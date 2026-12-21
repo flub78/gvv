@@ -225,10 +225,11 @@ class Database {
 		}
 
 		// check if backup file exists
-		if (!file_exists($filename)) {
+		if ($returnVar != 0 || !file_exists($filename)) {
+			// Pas de dump partiel laissé parmi les sauvegardes
+			@unlink($filename);
 			chdir($original_dir);
 			gvv_error("backup: $filename does not exist");
-			chdir($dirname);
 			throw new Exception("mysqldump backup file $filename does not exist");
 		}
 
@@ -249,15 +250,16 @@ class Database {
 			chdir($dirname);
 		}
 
+		unlink($filename);
+
 		// check if zip file exists
-		if (!file_exists($zipname)) {
+		if ($returnVar != 0 || !file_exists($zipname)) {
+			// Pas d'archive partielle laissée parmi les sauvegardes
+			@unlink($zipname);
 			chdir($original_dir);
 			gvv_error("backup: $zipname does not exist");
-			chdir($dirname);
 			throw new Exception("mysqldump backup file $zipname not found");
 		}
-
-		unlink($filename);
 
 		// If encryption is requested, encrypt the file
 		$final_filename = $zipname;
@@ -272,19 +274,24 @@ class Database {
 				$final_filename = $encrypted_filename;
 				gvv_info("backup: Encrypted successfully");
 			} else {
+				// Ni l'archive en clair ni un chiffrement partiel ne restent
+				@unlink($zipname);
+				@unlink($encrypted_filename);
 				chdir($original_dir);
 				throw new Exception("Failed to encrypt backup file");
 			}
 		}
 
 		chdir($original_dir);
-		$this->CI->load->library('file_response');
-		if (!$this->CI->file_response->send('backups', $final_filename, array('inline' => false))) {
-			throw new Exception("Backup file not found: $final_filename");
+		// Sauvegarde à télécharger seulement : supprimée même si l'envoi échoue
+		try {
+			$this->CI->load->library('file_response');
+			if (!$this->CI->file_response->send('backups', $final_filename, array('inline' => false))) {
+				throw new Exception("Backup file not found: $final_filename");
+			}
+		} finally {
+			@unlink($dirname . $final_filename);
 		}
-
-		// Clean up the backup file after download
-		unlink($dirname . $final_filename);
 	}
 
 	/**
@@ -396,6 +403,8 @@ class Database {
 
 		$returnVar = $this->mysqldump($mysqldump, $filename);
 		if ($returnVar != 0 || !file_exists($filename)) {
+			// Pas de dump partiel laissé parmi les sauvegardes
+			@unlink($filename);
 			chdir($original_dir);
 			throw new Exception("mysqldump failed (code $returnVar)");
 		}
@@ -404,6 +413,8 @@ class Database {
 		exec($cmd, $output, $returnVar);
 		unlink($filename);
 		if ($returnVar != 0 || !file_exists($zipname)) {
+			// Pas d'archive partielle laissée parmi les sauvegardes
+			@unlink($zipname);
 			chdir($original_dir);
 			throw new Exception("zip failed (code $returnVar)");
 		}
