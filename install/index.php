@@ -495,24 +495,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     mysqli_query($conn, "DROP TABLE IF EXISTS `{$row[0]}`");
                                 mysqli_query($conn, 'SET FOREIGN_KEY_CHECKS=1');
                             }
-                            $base_de_test = isset($_POST['use_test_db']);
-                            $sql_file = $base_de_test
-                                ? INSTALL_DIR . '/dusk_tests.sql'
-                                : INSTALL_DIR . '/gvv_init.sql';
+                            $sql_file = INSTALL_DIR . '/gvv_init.sql';
                             $errs = Schema_initial::charger($sql_file, $conn);
                             if (!empty($errs)) {
                                 foreach (array_slice($errs, 0, 8) as $e)
                                     $errors[] = htmlspecialchars($e);
                             } else {
                                 $notices[] = 'Base initialisée avec succès.';
-                                // Comptes de test : tous retirés d'une base vide, dont l'administrateur
-                                // saisi sera le seul compte ; la base de test garde ses autres comptes
+                                // Comptes de test : tous retirés de la base vide, dont
+                                // l'administrateur saisi sera le seul compte
                                 try {
-                                    Premier_administrateur::retirer_comptes($conn, $base_de_test
-                                        ? ['testadmin','testuser','testplanchiste',
-                                           'asterix','abraracourcix','panoramix','goudurix']
-                                        : null);
-                                    $_SESSION['install']['comptes_de_test'] = $base_de_test;
+                                    Premier_administrateur::retirer_comptes($conn, null);
+                                    $_SESSION['install']['comptes_de_test'] = false;
                                 } catch (RuntimeException $e) {
                                     $errors[] = htmlspecialchars($e->getMessage());
                                 }
@@ -1249,13 +1243,6 @@ body { background: #f0f4f8; }
     </label>
   </div>
   <?php endif; ?>
-
-  <div class="form-check mb-4">
-    <input class="form-check-input" type="checkbox" name="use_test_db" id="use_test_db">
-    <label class="form-check-label" for="use_test_db">
-      Utiliser la base de test (<code>dusk_tests.sql</code>) à la place de la base vide
-    </label>
-  </div>
 
   <?php $admin_required = $cnt9 < 22; ?>
   <div id="admin-section" class="border rounded p-3 mb-4 bg-light<?= $admin_required ? '' : ' d-none' ?>">

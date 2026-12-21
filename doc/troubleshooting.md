@@ -13,9 +13,6 @@ Regardez les fichiers journaux. Ils contiennent des informations sur les erreurs
 * `cat /var/log/apache2/access.log`
 * `cat /var/log/apache2/other_vhosts_access.log`
  
-### Logs des tests Dusk (depreccated)
-* `dusk_gvv/storage/logs/laravel.log`
-
 ## Investigation sur une machine locale
 
 ## Le mode debug dans index.php
