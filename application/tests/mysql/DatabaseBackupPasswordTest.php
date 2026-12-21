@@ -71,6 +71,34 @@ class DatabaseBackupPasswordTest extends TestCase
     }
 
     /**
+     * Scénario: Une sauvegarde qui échoue ne laisse aucun fichier partiel
+     *   Étant donné une base de données que l'outil d'export ne peut pas lire
+     *   Quand l'administrateur lance une sauvegarde sur le serveur
+     *   Alors l'échec lui est signalé
+     *   Et aucun fichier n'a été ajouté parmi les sauvegardes du club
+     */
+    public function testFailedServerBackup_LeavesNoPartialFile()
+    {
+        $dir = gvv_backup_path();
+        $avant = glob($dir . '*') ?: array();
+        $base = $this->CI->db->database;
+        $this->CI->db->database = 'gvv_base_inexistante_' . uniqid();
+        try {
+            $this->CI->database->backup_to_server();
+            $this->fail('la sauvegarde aurait dû échouer');
+        } catch (Exception $e) {
+            $this->assertStringContainsString('mysqldump failed', $e->getMessage());
+        } finally {
+            $this->CI->db->database = $base;
+            // Ce test ne laisse rien, même si le code testé est fautif
+            $this->crees = array_merge($this->crees,
+                array_diff(glob($dir . '*') ?: array(), $avant));
+        }
+        $this->assertSame($avant, glob($dir . '*') ?: array(),
+            'fichier partiel resté parmi les sauvegardes');
+    }
+
+    /**
      * Scénario: Les outils de développement transmettent le mot de passe de la base sans le divulguer
      *   Étant donné un outil qui exporte ou recharge la base sur le serveur
      *   Et un mot de passe de base contenant des guillemets et des barres obliques

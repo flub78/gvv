@@ -12,7 +12,8 @@
  * Single sequential test using only web interface
  *
  * The test performs actual backup/restore operations:
- * - Downloads the backup ZIP file to build/test-backup-*.zip
+ * - Downloads the backup ZIP file to the system temp directory, never into
+ *   the git tree (it holds the real data of the tested database)
  * - Uploads and restores the same file after migration testing
  * - Verifies database integrity after restore
  *
@@ -33,6 +34,8 @@
 
 const { test, expect } = require('@playwright/test');
 const fs = require('fs').promises;
+const os = require('os');
+const path = require('path');
 
 // Skip unless explicitly requested — this test modifies the DB and must not
 // run in parallel with the rest of the suite.
@@ -242,7 +245,7 @@ test.describe('Database Migration End-to-End Test', () => {
       await page.locator('button[type="submit"][name="type"][value=""]').first().click();
       const download = await downloadPromise;
       console.log(`   📦 Backup download started: ${download.suggestedFilename()}`);
-      backupFilePath = `build/test-backup-${Date.now()}.zip`;
+      backupFilePath = path.join(os.tmpdir(), `gvv-test-backup-${Date.now()}.zip`);
       await download.saveAs(backupFilePath);
       console.log(`   ✅ Backup saved to: ${backupFilePath}`);
 
