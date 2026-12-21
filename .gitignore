@@ -42,9 +42,11 @@ application/tests/data/string_images.php
 build/results/Correlatiion_test_result.txt
 build/coverage-data/*
 
-# Test database files (only .gpg should be committed)
+# Base de test générée par admin/generate_test_database : jamais versionnée
 install/base_de_test.sql
 install/base_de_test.zip
+install/base_de_test.enc.zip
+install/base_de_test.sql.gpg
 playwright/test-data/fixtures.json
 playwright/build/*
 playwright/playwright/*
