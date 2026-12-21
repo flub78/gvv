@@ -149,7 +149,7 @@ Problèmes constatés :
 
 ## Hors périmètre
 
-- `install/dusk_tests.sql`, base de test proposée par l'assistant d'installation : même problème de retard, à traiter séparément si besoin.
+- `install/dusk_tests.sql`, ancienne base de test proposée par l'assistant d'installation : retirée le 2026-12-21 avec les tests Dusk, aucune base de données n'est plus versionnée.
 - Réécriture des anciennes migrations : on ne corrige que celles qui échouent sur une base neuve, comme la migration 130.
 
 ## Suivi
