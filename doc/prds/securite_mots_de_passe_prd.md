@@ -1,6 +1,8 @@
 # PRD - Sécurité des mots de passe
 
 Statut : proposition, à valider. Date : 2026-12-24.
+Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).
+Plan : [plan de développement](../plans/securite_mots_de_passe_plan.md).
 
 ## 1. Problème
 

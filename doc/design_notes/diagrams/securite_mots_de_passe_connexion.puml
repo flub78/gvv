@@ -1,0 +1,28 @@
+@startuml
+start
+:Identifiant et mot de passe saisis;
+if (Compte connu et mot de passe exact ?) then (non)
+  :Échec : message unique, qui
+  propose « mot de passe oublié »;
+  stop
+endif
+if (Compte exclu ?) then (oui)
+  :Page « compte exclu »;
+  stop
+endif
+if (Inactif au-delà du délai activé ?) then (oui)
+  :Échec : même message unique;
+  stop
+endif
+if (Ancien format ou coût dépassé ?) then (oui)
+  :Nouvelle empreinte bcrypt
+  (si la colonne est agrandie);
+endif
+:Session ouverte;
+if (Renouvellement dû ?) then (oui)
+  :Page de changement, avec le motif;
+  stop
+endif
+:Page demandée au départ;
+stop
+@enduml

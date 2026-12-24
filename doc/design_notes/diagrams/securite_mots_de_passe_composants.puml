@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+actor "Membre" as membre
+actor "Administrateur" as admin
+
+package "Contrôleurs" {
+  [auth] as auth
+  [backend\n(liste des utilisateurs)] as backend
+  [mots_de_passe\n(renouvellements)] as ctrl
+  [plateforme, installeur] as install
+}
+package "Bibliothèques" {
+  [DX_Auth] as dx
+  [Renouvellement_mot_de_passe] as renouv
+  [Mot_de_passe] as mdp
+  [Robustesse_mot_de_passe] as rob
+  [Premier_administrateur] as premier
+}
+[zxcvbn-php\n(third_party)] as zx
+database "Base du club" as db
+
+membre --> auth : se connecte, change
+admin --> backend : suit, attribue
+admin --> ctrl : impose
+auth --> dx : authentifie, enregistre
+backend --> dx : enregistre
+ctrl --> renouv : crée, annule
+install --> premier : premier compte
+dx --> renouv : obligation due ?
+dx --> mdp : hache, vérifie
+dx --> rob : évalue
+premier --> mdp : hache
+premier --> rob : évalue
+rob --> zx : score
+dx --> db : comptes
+renouv --> db : demandes, règles
+premier --> db : comptes
+@enduml

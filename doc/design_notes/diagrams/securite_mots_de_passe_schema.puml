@@ -1,0 +1,54 @@
+@startuml
+hide circle
+entity users {
+  * id
+  --
+  password (agrandi : 255)
+  password_changed_at
+  password_is_login
+  last_login
+  created
+}
+entity password_renewals {
+  * id
+  --
+  user_id
+  reason
+  completed_at
+  cancelled_at
+  cancelled_by
+}
+entity password_rules {
+  * id
+  --
+  user_id
+  types_roles_id
+  months
+  reason
+  ended_at
+  ended_by
+}
+entity types_roles {
+  * id
+  --
+  nom
+}
+entity user_roles_per_section {
+  * id
+  --
+  user_id
+  types_roles_id
+  section_id
+  revoked_at
+}
+users ||--o{ password_renewals : user_id
+users |o--o{ password_rules : user_id
+types_roles |o--o{ password_rules : types_roles_id
+users ||--o{ user_roles_per_section : user_id
+types_roles ||--o{ user_roles_per_section : types_roles_id
+note bottom of password_rules
+  Une règle vise un utilisateur
+  ou un rôle, jamais les deux.
+  Colonnes d'audit omises.
+end note
+@enduml
