@@ -18,4 +18,6 @@ $lang['gvv_backend_header'] = array('', 'User', 'Email', 'Disabled', 'IP', 'logi
 $lang['gvv_backend_delete_confirm'] = "Confirm delete";
 $lang['gvv_backend_delete_yes'] = "Yes";
 $lang['gvv_backend_delete_no'] = "No";
+$lang['gvv_backend_yes'] = "Yes";
 $lang['gvv_backend_no'] = "No";
+$lang['gvv_backend_never'] = "Never";

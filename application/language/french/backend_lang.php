@@ -18,4 +18,6 @@ $lang['gvv_backend_header'] = array('', 'Utilisateur', 'Email', 'Exclu', 'IP', '
 $lang['gvv_backend_delete_confirm'] = "Etes vous sur de vouloir supprimer";
 $lang['gvv_backend_delete_yes'] = "Oui";
 $lang['gvv_backend_delete_no'] = "Non";
+$lang['gvv_backend_yes'] = "Oui";
 $lang['gvv_backend_no'] = "Non";
+$lang['gvv_backend_never'] = "Jamais";

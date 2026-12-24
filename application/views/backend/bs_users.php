@@ -45,6 +45,15 @@ foreach ($users as $user)
 				'controller' => 'backend',
 			    'param' => $user->id));
 	
+	// Date nulle : compte jamais connecté. La clé de tri masquée classe
+	// ces comptes avant la connexion la plus ancienne.
+	$never = empty($user->last_login)
+		|| strpos($user->last_login, '0000-00-00') === 0;
+	$login_date = $never
+		? '0000-00-00' : date('Y-m-d', strtotime($user->last_login));
+	$last_login = '<span class="d-none">' . $login_date . '</span>'
+		. ($never ? $this->lang->line("gvv_backend_never") : $login_date);
+
 	$banned = ($user->banned == 1) ? $this->lang->line("gvv_backend_yes") : $this->lang->line("gvv_backend_no");
 
 	$this->table->add_row(
@@ -53,7 +62,7 @@ foreach ($users as $user)
 	$user->email,
 	$banned,
 	$user->last_ip,
-	date('Y-m-d', strtotime($user->last_login)),
+	$last_login,
 	date('Y-m-d', strtotime($user->created)),
 	$edit_button->image(),
 	$delete_button->image());
