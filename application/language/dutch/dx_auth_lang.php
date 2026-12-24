@@ -1,12 +1,8 @@
 <?php
 
-/*
-	It is recommended for you to change 'auth_login_incorrect_password' and 'auth_login_username_not_exist' into something vague.
-	For example: Username and password do not match.
-*/
+// Même message que le compte existe ou non
 
-$lang['auth_login_incorrect_password'] = "Uw wachtwoord was foutief";
-$lang['auth_login_username_not_exist'] = "Gebruikersnaam bestaat niet.";
+$lang['auth_login_failed'] = "Gebruikersnaam of wachtwoord onjuist.";
 
 $lang['auth_username_or_email_not_exist'] = "Gebruikersnaam of e-mailadres bestaat niet.";
 $lang['auth_not_activated'] = "Uw account werd nog niet geactiveerd, gelieve uw mailbox te controleren.";
@@ -29,7 +25,6 @@ U kan inloggen met volgende gegevens:
 
 Login: %s
 E-mail: %s
-Wachtwoord: %s
 
 U kan aanloggen door volgende link te volgen: %s
 
@@ -48,7 +43,6 @@ U kan inloggen met volgende gegevens:
 
 Login: %s
 Email: %s
-Password: %s
 
 
 Groeten,

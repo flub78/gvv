@@ -2,6 +2,9 @@
 if (! defined('BASEPATH'))
     exit('No direct script access allowed');
 
+require_once dirname(__FILE__) . '/Mot_de_passe.php';
+require_once dirname(__FILE__) . '/Robustesse_mot_de_passe.php';
+
 /**
  * DX Auth Class
  *
@@ -92,67 +95,6 @@ class DX_Auth {
         $this->register_disabled_view = $this->ci->config->item('DX_register_disabled_view');
         $this->activate_failed_view = $this->ci->config->item('DX_activate_failed_view');
         $this->reset_password_failed_view = $this->ci->config->item('DX_reset_password_failed_view');
-    }
-    function _gen_pass($len = 8) {
-        // No Zero (for user clarity);
-        $pool = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-        $str = '';
-        for($i = 0; $i < $len; $i ++) {
-            $str .= substr($pool, mt_rand(0, strlen($pool) - 1), 1);
-        }
-
-        return $str;
-    }
-
-    /*
-     * Function: _encode
-     * Modified for DX_Auth
-     * Original Author: FreakAuth_light 1.1
-     */
-    function _encode($password) {
-        $majorsalt = $this->ci->config->item('DX_salt');
-
-        // if PHP5
-        if (function_exists('str_split')) {
-            $_pass = str_split($password);
-        }         // if PHP4
-        else {
-            $_pass = array ();
-            if (is_string($password)) {
-                for($i = 0; $i < strlen($password); $i ++) {
-                    array_push($_pass, $password [$i]);
-                }
-            }
-        }
-
-        // encrypts every single letter of the password
-        foreach ( $_pass as $_hashpass ) {
-            $majorsalt .= md5($_hashpass);
-        }
-
-        // encrypts the string combinations of every single encrypted letter
-        // and finally returns the encrypted password
-        return md5($majorsalt);
-    }
-
-    /**
-     * Generates an explicit MD5-crypt salt ("$1$" + 8 chars + "$") for crypt().
-     *
-     * PHP 7.4 let crypt($hash) auto-pick a salt (deprecated fallback, MD5-crypt
-     * on this server); PHP 8.0 made the salt argument mandatory, throwing
-     * ArgumentCountError otherwise. We generate the same MD5-crypt format
-     * explicitly so crypt() keeps producing a 34-char hash — the users.password
-     * column is varchar(34), and password_hash()'s bcrypt output (60 chars)
-     * would silently fail to insert (or get rejected under strict SQL mode).
-     */
-    function _crypt_salt() {
-        $chars = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-        $salt = '$1$';
-        for ($i = 0; $i < 8; $i++) {
-            $salt .= $chars[random_int(0, 63)];
-        }
-        return $salt . '$';
     }
     function _array_in_array($needle, $haystack) {
         // Make sure $needle is an array for foreach
@@ -336,7 +278,7 @@ class DX_Auth {
 
         // User wants to be remembered
         $user = array (
-                'key_id' => substr(md5(uniqid(rand() . $this->ci->input->cookie($this->ci->config->item('sess_cookie_name')))), 0, 16),
+                'key_id' => bin2hex(random_bytes(16)),
                 'user_id' => $user_id
         );
 
@@ -358,51 +300,58 @@ class DX_Auth {
     function autologin() {
         $result = FALSE;
 
-        if ($auto = $this->ci->input->cookie($this->ci->config->item('DX_autologin_cookie_name')) and ! $this->ci->session->userdata('DX_logged_in')) {
-            // Extract data
-            $auto = unserialize($auto);
+        if (! $this->ci->session->userdata('DX_logged_in') and $auto = $this->_lire_cookie_autologin()) {
+            // Load Models
+            $this->ci->load->model('dx_auth/user_autologin', 'user_autologin');
 
-            if (isset($auto ['key_id']) and $auto ['key_id'] and $auto ['user_id']) {
-                // Load Models
-                $this->ci->load->model('dx_auth/user_autologin', 'user_autologin');
+            // Get key
+            $query = $this->ci->user_autologin->get_key($auto ['key_id'], $auto ['user_id']);
 
-                // Get key
-                $query = $this->ci->user_autologin->get_key($auto ['key_id'], $auto ['user_id']);
+            if ($result = $query->row()) {
+                // User verified, log them in
+                $this->_set_session($result);
+                // Renew users cookie to prevent it from expiring
+                $this->_auto_cookie($auto);
 
-                if ($result = $query->row()) {
-                    // User verified, log them in
-                    $this->_set_session($result);
-                    // Renew users cookie to prevent it from expiring
-                    $this->_auto_cookie($auto);
+                // Set last ip and last login
+                $this->_set_last_ip_and_last_login($auto ['user_id']);
 
-                    // Set last ip and last login
-                    $this->_set_last_ip_and_last_login($auto ['user_id']);
-
-                    $result = TRUE;
-                }
+                $result = TRUE;
             }
         }
 
         return $result;
     }
     function _delete_autologin() {
-        if ($auto = $this->ci->input->cookie($this->ci->config->item('DX_autologin_cookie_name'))) {
-            // Load Cookie Helper
-            $this->ci->load->helper('cookie');
+        // Load Cookie Helper
+        $this->ci->load->helper('cookie');
 
+        if ($auto = $this->_lire_cookie_autologin()) {
             // Load Models
             $this->ci->load->model('dx_auth/user_autologin', 'user_autologin');
 
-            // Extract data
-            $auto = unserialize($auto);
-
             // Delete db entry
             $this->ci->user_autologin->delete_key($auto ['key_id'], $auto ['user_id']);
-
-            // Make cookie expired
-            set_cookie($this->ci->config->item('DX_autologin_cookie_name'), '', - 1);
         }
+
+        // Make cookie expired
+        set_cookie($this->ci->config->item('DX_autologin_cookie_name'), '', - 1);
     }
+
+    /**
+     * Cookie de connexion automatique : « <utilisateur>.<clé> ». Toute autre
+     * valeur est ignorée, dont l'ancien format, sérialisé.
+     *
+     * @return array|null user_id et key_id
+     */
+    private function _lire_cookie_autologin() {
+        $cookie = $this->ci->input->cookie($this->ci->config->item('DX_autologin_cookie_name'));
+        if (! is_string($cookie) or ! preg_match('/^(\d{1,10})\.([0-9a-f]{32})$/D', $cookie, $m)) {
+            return NULL;
+        }
+        return array('user_id' => (int) $m[1], 'key_id' => $m[2]);
+    }
+
     function _set_session($data) {
         // Get role data
         $role_data = $this->_get_role_data($data->role_id);
@@ -428,7 +377,7 @@ class DX_Auth {
 
         $cookie = array (
                 'name' => $this->ci->config->item('DX_autologin_cookie_name'),
-                'value' => serialize($data),
+                'value' => $data ['user_id'] . '.' . $data ['key_id'],
                 'expire' => $this->ci->config->item('DX_autologin_cookie_life')
         );
 
@@ -511,7 +460,152 @@ class DX_Auth {
      */
     function oublier_schema() {
         $this->_roles_par_section_disponibles = NULL;
+        $this->_mots_de_passe_migres = NULL;
     }
+
+    /** @var bool|null mémo de mots_de_passe_migres() */
+    private $_mots_de_passe_migres = NULL;
+
+    /**
+     * La base accepte-t-elle les empreintes bcrypt ? Non avant la migration
+     * 198 (mise à jour en cours, ancienne sauvegarde restaurée) : elles y
+     * seraient tronquées et le compte perdu. L'ancien format reste alors en
+     * vigueur.
+     */
+    function mots_de_passe_migres() {
+        if ($this->_mots_de_passe_migres === NULL) {
+            $query = $this->ci->db->query(
+                "SHOW COLUMNS FROM users LIKE 'password\\_is\\_login'");
+            $this->_mots_de_passe_migres = $query && $query->num_rows() > 0;
+        }
+        return $this->_mots_de_passe_migres;
+    }
+
+    /* Mots de passe */
+
+    /**
+     * Mot de passe d'un formulaire, tel que l'utilisateur l'a saisi. À
+     * utiliser à la place de input->post(), qui le rend filtré.
+     */
+    function saisie_mot_de_passe($champ) {
+        $brut = Mot_de_passe::saisie_brute($champ);
+        return ($brut !== NULL) ? $brut : (string) $this->ci->input->post($champ);
+    }
+
+    /**
+     * Saisie filtrée comme l'étaient les mots de passe de l'ancien format :
+     * filtre global de CodeIgniter, puis règles trim et xss_clean.
+     */
+    private function _saisie_filtree($brut) {
+        $filtre = trim($this->ci->input->_clean_input_data((string) $brut));
+        return $this->ci->security->xss_clean($filtre);
+    }
+
+    /** Mot de passe reconnu, tel qu'il est à hacher, ou NULL s'il est faux */
+    private function _reconnaitre($brut, $empreinte) {
+        $filtre = Mot_de_passe::est_ancien_format($empreinte)
+            ? $this->_saisie_filtree($brut) : '';
+        return Mot_de_passe::reconnaitre($brut, $filtre, $empreinte,
+            (string) $this->ci->config->item('DX_salt'));
+    }
+
+    /**
+     * Champs de la table users qui enregistrent un nouveau mot de passe.
+     */
+    private function _champs_mot_de_passe($brut, $username) {
+        if (! $this->mots_de_passe_migres()) {
+            return array('password' => Mot_de_passe::hacher_ancien(
+                $this->_saisie_filtree($brut),
+                (string) $this->ci->config->item('DX_salt')));
+        }
+        return array(
+            'password' => Mot_de_passe::hacher($brut,
+                $this->ci->config->item('DX_password_cost')),
+            'password_changed_at' => date('Y-m-d H:i:s'),
+            'password_is_login' => (int) ($brut === (string) $username)
+        );
+    }
+
+    /**
+     * Après une connexion réussie : remplace une empreinte à l'ancien format
+     * ou d'un autre coût, et note si le mot de passe est l'identifiant. La
+     * date du changement reste la même, comme le mot de passe.
+     */
+    private function _actualiser_mot_de_passe($row, $mot_de_passe) {
+        if (! $this->mots_de_passe_migres()) {
+            return;
+        }
+        $data = array();
+        $cout = $this->ci->config->item('DX_password_cost');
+        if (Mot_de_passe::a_remplacer($row->password, $cout)
+            && Mot_de_passe::hachable($mot_de_passe)) {
+            $data['password'] = Mot_de_passe::hacher($mot_de_passe, $cout);
+        }
+        $is_login = (int) ($mot_de_passe === (string) $row->username);
+        if ($is_login !== (int) $row->password_is_login) {
+            $data['password_is_login'] = $is_login;
+        }
+        if ($data) {
+            $this->ci->users->set_user($row->id, $data);
+        }
+    }
+
+    /**
+     * Ce qu'un proche connaît de la personne, pour refuser un mot de passe
+     * qui en est tiré. À n'utiliser que pour l'utilisateur lui-même ou un
+     * administrateur : le motif d'un refus révélerait sinon son nom.
+     */
+    function personne_du_compte($username, $email = '') {
+        $personne = array('identifiant' => (string) $username,
+            'email' => (string) $email,
+            'club' => (string) $this->ci->config->item('nom_club'));
+        if ((string) $username !== '') {
+            $query = $this->ci->db->select('mnom, mprenom')->from('membres')
+                ->where('mlogin', $username)->get();
+            if ($query && $membre = $query->row()) {
+                $personne['nom'] = $membre->mnom;
+                $personne['prenom'] = $membre->mprenom;
+            }
+        }
+        return $personne;
+    }
+
+    /**
+     * Évalue un nouveau mot de passe (Robustesse_mot_de_passe), avec le
+     * texte du refus dans « message ».
+     */
+    function evaluer_mot_de_passe($brut, array $personne) {
+        $r = Robustesse_mot_de_passe::evaluer($brut, $personne);
+        $r['message'] = ($r['motif'] === NULL)
+            ? '' : $this->_message_refus($r['motif']);
+        return $r;
+    }
+
+    private function _message_refus($motif) {
+        $this->ci->lang->load('mot_de_passe');
+        return Robustesse_mot_de_passe::message($motif, $this->ci->lang->language);
+    }
+
+    /**
+     * Applique les règles des nouveaux mots de passe. Le refus est expliqué
+     * par get_auth_error().
+     *
+     * @param string|null $empreinte empreinte actuelle du compte
+     */
+    private function _nouveau_mot_de_passe_accepte($brut, array $personne, $empreinte = NULL) {
+        $r = $this->evaluer_mot_de_passe($brut, $personne);
+        if ($r['accepte'] && $empreinte !== NULL
+            && $this->_reconnaitre($brut, $empreinte) !== NULL) {
+            $r = array('accepte' => FALSE,
+                'message' => $this->_message_refus('actuel'));
+        }
+        if (! $r['accepte']) {
+            $this->_auth_error = $r['message'];
+        }
+        return $r['accepte'];
+    }
+
+    /* Fin des mots de passe */
 
     /**
      * La base a-t-elle les rôles par section ? Non pour une base antérieure
@@ -630,6 +724,7 @@ class DX_Auth {
     /* Main function */
 
     // $login is username or email or both depending on setting in config file
+    // $password : saisie telle quelle (saisie_mot_de_passe())
     function login($login, $password, $remember = TRUE) {
         // Load Models
         $this->ci->load->model('dx_auth/users', 'users');
@@ -662,11 +757,11 @@ class DX_Auth {
                     $this->_ban_reason = $row->ban_reason;
                 }                 // If it's not a banned user then try to login
                 else {
-                    $password = $this->_encode($password);
-                    $stored_hash = $row->password;
-
                     // Is password matched with hash in database ?
-                    if (crypt($password, $stored_hash) === $stored_hash) {
+                    $reconnu = $this->_reconnaitre($password, $row->password);
+                    if ($reconnu !== NULL) {
+                        $this->_actualiser_mot_de_passe($row, $reconnu);
+
                         // Log in user
                         $this->_set_session($row);
 
@@ -694,7 +789,7 @@ class DX_Auth {
                         // Increase login attempts
                         $this->_increase_login_attempt();
                         // Set error message
-                        $this->_auth_error = $this->ci->lang->line('auth_login_incorrect_password');
+                        $this->_auth_error = $this->ci->lang->line('auth_login_failed');
                     }
                 }
             }            // Check if login is still not activated
@@ -705,7 +800,7 @@ class DX_Auth {
                 // Increase login attempts
                 $this->_increase_login_attempt();
                 // Set error message
-                $this->_auth_error = $this->ci->lang->line('auth_login_username_not_exist');
+                $this->_auth_error = $this->ci->lang->line('auth_login_failed');
             }
         }
 
@@ -723,7 +818,16 @@ class DX_Auth {
         // Destroy session
         $this->ci->session->sess_destroy();
     }
-    function register($username, $password, $email) {
+
+    /**
+     * Crée un compte.
+     *
+     * @param string $password saisie telle quelle
+     * @param bool $initial TRUE : mot de passe provisoire égal à
+     *        l'identifiant (création d'une fiche de membre), sans contrôle ;
+     *        l'utilisateur devra le changer à sa première connexion
+     */
+    function register($username, $password, $email, $initial = FALSE) {
         // Load Models
         $this->ci->load->model('dx_auth/users', 'users');
         $this->ci->load->model('dx_auth/user_temp', 'user_temp');
@@ -733,18 +837,25 @@ class DX_Auth {
         // Default return value
         $result = FALSE;
 
+        if (! $initial and ! $this->_nouveau_mot_de_passe_accepte($password,
+            $this->personne_du_compte($username, $email))) {
+            return FALSE;
+        }
+
         // New user array
-        $new_user = array (
+        $new_user = array_merge(array (
                 'username' => $username,
-                'password' => crypt($this->_encode($password), $this->_crypt_salt()),
                 'email' => $email,
                 'last_ip' => $this->ci->input->ip_address()
-        );
+        ), $this->_champs_mot_de_passe($password, $username));
 
         // Do we need to send email to activate user
         if ($this->ci->config->item('DX_email_activation')) {
             // Add activation key to user array
-            $new_user ['activation_key'] = md5(rand() . microtime());
+            $new_user ['activation_key'] = bin2hex(random_bytes(16));
+
+            // Repris à l'activation, voir activate()
+            unset($new_user ['password_changed_at'], $new_user ['password_is_login']);
 
             // Create temporary user in database which means the user still unactivated.
             $insert = $this->ci->user_temp->create_temp($new_user);
@@ -756,8 +867,7 @@ class DX_Auth {
         }
 
         if ($insert) {
-            // Replace password with plain for email
-            $new_user ['password'] = $password;
+            unset($new_user ['password']);
 
             $result = $new_user;
 
@@ -810,7 +920,6 @@ class DX_Auth {
 
         $this->ci->load->helper('url');
 
-        $password = $this->_encode($password);
         $user_data = $this->ci->users->get_user_by_username($username);
         if ($user_data === FALSE) {
             return false; // requête échouée (ex: table users absente/erreur SQL)
@@ -821,7 +930,8 @@ class DX_Auth {
         }
         $pass = $stored_hash [0] ['password'];
 
-        return (crypt($password, $pass) === $pass);
+        return Mot_de_passe::verifier($password, $password, $pass,
+            (string) $this->ci->config->item('DX_salt'));
     }
     function check_login() {
         // Check if user is logged in or not
@@ -829,8 +939,7 @@ class DX_Auth {
             redirect("auth/login");
         }
 
-        $gvv_user = $this->get_username();
-        if ($this->is_password($gvv_user, $gvv_user)) {
+        if ($this->_mot_de_passe_est_identifiant()) {
             // username and password are identical
             redirect("auth/change_password/duplicate");
         }
@@ -843,6 +952,32 @@ class DX_Auth {
         }
         $this->check_uri_permissions();
     }
+
+    /**
+     * Le mot de passe de l'utilisateur connecté est-il son identifiant ?
+     * Lu dans le compte, et vérifié seulement s'il est marqué : l'identifiant
+     * peut avoir été renommé depuis.
+     */
+    private function _mot_de_passe_est_identifiant() {
+        $username = $this->get_username();
+        $this->ci->load->model('dx_auth/users', 'users');
+        $query = $this->ci->users->get_user_by_username($username);
+        $row = $query ? $query->row() : NULL;
+        if (! $row) {
+            return FALSE;
+        }
+        $marque = isset($row->password_is_login);
+        if ($marque && ! $row->password_is_login) {
+            return FALSE;
+        }
+        $identique = $this->is_password($username, $username);
+        if ($marque && ! $identique) {
+            $this->ci->users->set_user($row->id,
+                array('password_is_login' => 0));
+        }
+        return $identique;
+    }
+
     function forgot_password($login, $force_resend = false) {
         $result = FALSE;
         $this->_forgot_state = NULL;
@@ -889,7 +1024,7 @@ class DX_Auth {
     }
 
     private function _send_reset_email($row) {
-        $data['key'] = md5(rand() . microtime());
+        $data['key'] = bin2hex(random_bytes(16));
         $this->ci->users->newpass($row->id, NULL, $data['key']);
 
         $data['reset_password_uri'] = site_url(
@@ -920,9 +1055,14 @@ class DX_Auth {
         $this->ci->load->model('dx_auth/users', 'users');
         $this->ci->load->model('dx_auth/user_autologin', 'user_autologin');
         if ($query = $this->ci->users->get_user_by_username($username) and $query->num_rows() == 1) {
-            $user_id = $query->row()->id;
-            $encoded = crypt($this->_encode($new_password), $this->_crypt_salt());
-            if ($this->ci->users->set_password_with_key($user_id, $key, $encoded)) {
+            $row = $query->row();
+            $user_id = $row->id;
+            if (! $this->_nouveau_mot_de_passe_accepte($new_password,
+                $this->personne_du_compte($row->username, $row->email), $row->password)) {
+                return FALSE;
+            }
+            $champs = $this->_champs_mot_de_passe($new_password, $row->username);
+            if ($this->ci->users->set_password_with_key($user_id, $key, $champs)) {
                 $this->ci->user_autologin->clear_keys($user_id);
                 return TRUE;
             }
@@ -930,31 +1070,6 @@ class DX_Auth {
         return FALSE;
     }
 
-    function reset_password($username, $key = '') {
-        // Kept for backward compatibility — use validate_reset_key + apply_reset_password instead
-        $this->ci->load->model('dx_auth/users', 'users');
-        $this->ci->load->model('dx_auth/user_autologin', 'user_autologin');
-
-        // Default return value
-        $result = FALSE;
-
-        // Default user_id set to none
-        $user_id = 0;
-
-        // Get user id
-        if ($query = $this->ci->users->get_user_by_username($username) and $query->num_rows() == 1) {
-            $user_id = $query->row()->id;
-
-            // Try to activate new password
-            if (! empty($username) and ! empty($key) and $this->ci->users->activate_newpass($user_id, $key) and $this->ci->db->affected_rows() > 0) {
-                // Clear previously setup new password and keys
-                $this->ci->user_autologin->clear_keys($user_id);
-
-                $result = TRUE;
-            }
-        }
-        return $result;
-    }
     function activate($username, $key = '') {
         // Load Models
         $this->ci->load->model('dx_auth/users', 'users');
@@ -978,6 +1093,10 @@ class DX_Auth {
             // Unset any unwanted fields
             unset($row ['id']); // We don't want to copy the id across
             unset($row ['activation_key']);
+
+            if ($this->mots_de_passe_migres()) {
+                $row ['password_changed_at'] = $row ['created'];
+            }
 
             // Create user
             if ($this->ci->users->create_user($row)) {
@@ -1005,20 +1124,19 @@ class DX_Auth {
             // Get current logged in user
             $row = $query->row();
 
-            $pass = $this->_encode($old_pass);
-
             // Check if old password correct
-            if (crypt($pass, $row->password) === $row->password) {
-                // Crypt and encode new password
-                $new_pass = crypt($this->_encode($new_pass), $this->_crypt_salt());
+            if ($this->_reconnaitre($old_pass, $row->password) !== NULL) {
+                if ($this->_nouveau_mot_de_passe_accepte($new_pass,
+                    $this->personne_du_compte($row->username, $row->email), $row->password)) {
+                    // Replace old password with new password
+                    $champs = $this->_champs_mot_de_passe($new_pass, $row->username);
+                    $this->ci->users->set_user($row->id, $champs);
 
-                // Replace old password with new password
-                $this->ci->users->change_password($this->ci->session->userdata('DX_user_id'), $new_pass);
+                    // Trigger event
+                    $this->ci->dx_auth_event->user_changed_password($row->id, $champs ['password']);
 
-                // Trigger event
-                $this->ci->dx_auth_event->user_changed_password($this->ci->session->userdata('DX_user_id'), $new_pass);
-
-                $result = TRUE;
+                    $result = TRUE;
+                }
             } else {
                 $this->_auth_error = $this->ci->lang->line('auth_incorrect_old_password');
             }
@@ -1026,19 +1144,34 @@ class DX_Auth {
 
         return $result;
     }
-    function force_password($id, $new_pass) {
+
+    /**
+     * Mot de passe attribué par un administrateur, selon les mêmes règles que
+     * celui choisi par l'utilisateur.
+     *
+     * @param string $new_pass saisie telle quelle
+     * @param string $username identifiant du compte, saisi en même temps
+     * @param string $email e-mail du compte, saisi en même temps
+     * @return bool FALSE si refusé, motif dans get_auth_error()
+     */
+    function force_password($id, $new_pass, $username, $email) {
         // Load Models
         $this->ci->load->model('dx_auth/users', 'users');
 
-        // Crypt and encode new password
-        $new_pass = crypt($this->_encode($new_pass), $this->_crypt_salt());
-
-        // Replace old password with new password
-        $this->ci->users->change_password($id, $new_pass);
-
-        // Trigger event
-        // $this->ci->dx_auth_event->user_changed_password($id, $new_pass);
-        return TRUE;
+        $query = $this->ci->users->get_user_by_id($id);
+        $row = $query ? $query->row() : NULL;
+        if (! $row) {
+            $this->_auth_error = $this->ci->lang->line('auth_username_or_email_not_exist');
+            return FALSE;
+        }
+        // Le nom du membre se lit avec l'identifiant enregistré
+        $personne = array_merge(
+            $this->personne_du_compte($row->username, $email),
+            array('identifiant' => $username));
+        if (! $this->_nouveau_mot_de_passe_accepte($new_pass, $personne, $row->password)) {
+            return FALSE;
+        }
+        return $this->ci->users->set_user($id, $this->_champs_mot_de_passe($new_pass, $username));
     }
     function cancel_account($password) {
         // Load Models
@@ -1052,10 +1185,8 @@ class DX_Auth {
             // Get current logged in user
             $row = $query->row();
 
-            $pass = $this->_encode($password);
-
             // Check if password correct
-            if (crypt($pass, $row->password) === $row->password) {
+            if ($this->_reconnaitre($password, $row->password) !== NULL) {
                 // Trigger event
                 $this->ci->dx_auth_event->user_canceling_account($this->ci->session->userdata('DX_user_id'));
 

@@ -11,8 +11,7 @@ $this->lang->load('auth');
 
 <h3><?php echo $this->lang->line('auth_password_reset') ?: 'Réinitialisation du mot de passe'; ?></h3>
 
-<?php echo $this->dx_auth->get_auth_error(); ?>
-<?php echo validation_errors('<div class="text-danger">', '</div>'); ?>
+<?php $this->load->view('auth/bs_alerte_erreur'); ?>
 
 <?php echo form_open($this->uri->uri_string()); ?>
 <?php echo form_hidden('username', $username); ?>
@@ -21,16 +20,17 @@ $this->lang->load('auth');
 <div class="mb-3">
     <label class="form-label" for="new_password"><?php echo $this->lang->line('auth_new_password'); ?></label>
     <div class="input-group">
-        <?php echo form_password(['name' => 'new_password', 'id' => 'new_password', 'class' => 'form-control', 'value' => '']); ?>
+        <?php echo form_password(['name' => 'new_password', 'id' => 'new_password', 'class' => 'form-control', 'value' => '', 'autocomplete' => 'new-password']); ?>
         <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('new_password', this)" tabindex="-1"><i class="fas fa-eye"></i></button>
     </div>
     <?php echo form_error('new_password', '<div class="text-danger">', '</div>'); ?>
+    <?php $this->load->view('auth/bs_indicateur_robustesse', array('champ' => 'new_password')); ?>
 </div>
 
 <div class="mb-3">
     <label class="form-label" for="confirm_new_password"><?php echo $this->lang->line('auth_confirm_password'); ?></label>
     <div class="input-group">
-        <?php echo form_password(['name' => 'confirm_new_password', 'id' => 'confirm_new_password', 'class' => 'form-control', 'value' => '']); ?>
+        <?php echo form_password(['name' => 'confirm_new_password', 'id' => 'confirm_new_password', 'class' => 'form-control', 'value' => '', 'autocomplete' => 'new-password']); ?>
         <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('confirm_new_password', this)" tabindex="-1"><i class="fas fa-eye"></i></button>
     </div>
     <?php echo form_error('confirm_new_password', '<div class="text-danger">', '</div>'); ?>

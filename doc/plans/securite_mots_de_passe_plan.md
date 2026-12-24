@@ -8,8 +8,8 @@ Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse
 
 | Lot | Contenu | Exigences | Réalisation | État |
 |---|---|---|---|---|
-| 0 | Vérification du moteur de robustesse | EF-10 à EF-13 | 5 à 10 min | fait, seuil à décider |
-| 1 | bcrypt et robustesse | EF-01 à EF-19, EF-60 (en partie), EF-63 | 25 à 40 min | à faire |
+| 0 | Vérification du moteur de robustesse | EF-10 à EF-13 | 5 à 10 min | fait |
+| 1 | bcrypt et robustesse | EF-01 à EF-19, EF-60 (en partie), EF-63 | 25 à 40 min | fait ; mesure en production à faire |
 | 2 | Renouvellement unique et parcours | EF-20 à EF-25, EF-29, EF-31, EF-40 à EF-49, EF-62 | 25 à 40 min | à faire |
 | 3 | Périodicité, comptes inactifs, suivi | EF-22, EF-26 à EF-30, EF-50 à EF-54, EF-60 à EF-62 | 20 à 30 min | à faire |
 
@@ -30,23 +30,23 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 **À prévoir au lot 1** : ajouter au contexte les combinaisons du nom et du prénom et la partie de l'e-mail avant `@` (sans elles, « jean.dupont80 » est accepté). Lexique : fréquences de mots français FrequencyWords (CC BY-SA 4.0, attribution à conserver), prénoms et termes du vol à voile.
 
-**Décision à prendre** : garder le seuil de 3 (10^8 essais), ou exiger 10^8,5 pour refuser « mot + année + symboles ». Aucune des phrases essayées n'est refusée à ce second seuil.
+**Décision** : le seuil est relevé à 10^8,5 essais, pour refuser « mot + année + symboles ». Aucune des phrases essayées n'est refusée à ce seuil.
 
 ## 3. Lot 1 — bcrypt et robustesse
 
 ### Réalisation
 
-- [ ] Migration : `users.password` et `user_temp.password` à 255 caractères, `password_changed_at`, `password_is_login` (calculé pour les comptes existants). `down()` sans réduction de `password`. `config/migration.php`, `install/gvv_init.sql`.
-- [ ] `Mot_de_passe` : hachage, vérification des deux formats, lecture de la saisie brute. Coût réglable dans `dx_auth.example.php`, avec une valeur par défaut si le réglage manque.
-- [ ] `DX_Auth` : connexion avec conversion, protection d'une base pas encore migrée, `password_is_login` à la place du recalcul à chaque page.
-- [ ] `Robustesse_mot_de_passe`, `third_party/zxcvbn`, lexique français.
-- [ ] Raccordement de tous les points d'écriture (conception §10), dont `Premier_administrateur` et l'installeur ; suppression du code mort.
-- [ ] Indicateur de saisie : point d'accès serveur et vue partielle sur les quatre formulaires.
-- [ ] Message d'échec de connexion unique.
-- [ ] Clés de réinitialisation et de connexion automatique tirées d'un générateur aléatoire sûr ; cookie de connexion automatique dans un format de données simple (conception §4).
-- [ ] Marque « ancien format » dans la liste des utilisateurs.
-- [ ] Comptes de test à bcrypt (`bin/create_test_users.sh`, `admin.php`).
-- [ ] Textes français, anglais, néerlandais.
+- [x] Migration : `users.password` et `user_temp.password` à 255 caractères, `password_changed_at`, `password_is_login` (calculé pour les comptes existants). `down()` sans réduction de `password`. `config/migration.php`, `install/gvv_init.sql`.
+- [x] `Mot_de_passe` : hachage, vérification des deux formats, lecture de la saisie brute. Coût réglable dans `dx_auth.example.php`, avec une valeur par défaut si le réglage manque.
+- [x] `DX_Auth` : connexion avec conversion, protection d'une base pas encore migrée, `password_is_login` à la place du recalcul à chaque page.
+- [x] `Robustesse_mot_de_passe`, `third_party/zxcvbn`, lexique français.
+- [x] Raccordement de tous les points d'écriture (conception §10), dont `Premier_administrateur` et l'installeur ; suppression du code mort.
+- [x] Indicateur de saisie : point d'accès serveur et vue partielle sur les quatre formulaires.
+- [x] Message d'échec de connexion unique.
+- [x] Clés de réinitialisation et de connexion automatique tirées d'un générateur aléatoire sûr ; cookie de connexion automatique dans un format de données simple (conception §4).
+- [x] Marque « ancien format » dans la liste des utilisateurs.
+- [x] Comptes de test à bcrypt (`bin/create_test_users.sh`, `admin.php`).
+- [x] Textes français, anglais, néerlandais.
 
 ### Tests
 
@@ -55,8 +55,8 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ### Validation
 
-- [ ] Connexion en moins de 0,5 s mesurée sur l'hébergement de référence (ET-03). La mesure en production demande votre accord ou votre exécution.
-- [ ] Une sauvegarde antérieure, restaurée puis migrée, laisse ses comptes se connecter.
+- [ ] Connexion en moins de 0,5 s (0,2 s sur gvv.net) mesurée sur l'hébergement de référence (ET-03). La mesure en production demande votre accord ou votre exécution.
+- [x] Une sauvegarde antérieure, restaurée puis migrée, laisse ses comptes se connecter (vérifié sur gvv.net, avant et après la migration).
 
 ## 4. Lot 2 — Renouvellement unique et parcours
 
@@ -103,10 +103,12 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ## 6. Documentation
 
-- [ ] `doc/users/fr/01_demarrage.md` : choisir un mot de passe, changement exigé à la connexion.
-- [ ] `doc/users/fr/09_autorisations.md` : imposer un renouvellement, comptes inactifs, lecture de la liste.
-- [ ] `doc/maj.md` : sauvegarde préalable, et avertissement sur le retour à une version antérieure (ET-05).
-- [ ] `CLAUDE.md` : mots-clés de fichiers des nouveaux tests, rattachés à « Authentification et autorisations ».
+- [x] `doc/users/fr/01_demarrage.md` : choisir un mot de passe.
+- [ ] `doc/users/fr/01_demarrage.md` : changement exigé à la connexion (lot 2).
+- [x] `doc/users/fr/09_autorisations.md` : format des mots de passe dans la liste.
+- [ ] `doc/users/fr/09_autorisations.md` : imposer un renouvellement, comptes inactifs (lots 2 et 3).
+- [x] `doc/maj.md` : sauvegarde préalable, et avertissement sur le retour à une version antérieure (ET-05).
+- [x] `CLAUDE.md` : mots-clés de fichiers des nouveaux tests, rattachés à « Authentification et autorisations ».
 
 ## 7. Risques
 

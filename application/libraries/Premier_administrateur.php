@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/Mot_de_passe.php';
+require_once __DIR__ . '/Robustesse_mot_de_passe.php';
+
 /**
  *    GVV Gestion vol à voile
  *    Copyright (C) 2011  Philippe Boissel & Frédéric Peignot
@@ -27,9 +30,6 @@
  */
 class Premier_administrateur {
 
-    /** Longueur minimale du mot de passe */
-    const MOT_DE_PASSE_MIN = 8;
-
     /** Rôle administrateur de l'authentification historique (table roles) */
     const ROLE_ADMIN = 2;
 
@@ -51,8 +51,12 @@ class Premier_administrateur {
         if (!is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $e[] = "l'email de l'administrateur est requis et doit être valide";
         }
-        if (!is_string($mot_de_passe) || strlen($mot_de_passe) < self::MOT_DE_PASSE_MIN) {
-            $e[] = sprintf("le mot de passe de l'administrateur doit compter au moins %d caractères", self::MOT_DE_PASSE_MIN);
+        $r = Robustesse_mot_de_passe::evaluer((string) $mot_de_passe,
+            array('identifiant' => $identifiant, 'email' => $email));
+        if (!$r['accepte']) {
+            $e[] = "mot de passe de l'administrateur : "
+                . Robustesse_mot_de_passe::message($r['motif'],
+                    Robustesse_mot_de_passe::textes_francais());
         } elseif ($confirmation !== null && $confirmation !== $mot_de_passe) {
             $e[] = "les deux saisies du mot de passe de l'administrateur diffèrent";
         }
@@ -60,21 +64,20 @@ class Premier_administrateur {
     }
 
     /**
-     * Empreinte d'un mot de passe, telle que DX_Auth la vérifie.
+     * Enregistre le mot de passe d'un compte. Une base antérieure à la
+     * migration 198 reçoit l'ancien format : sa colonne tronquerait bcrypt.
      *
      * @param string $sel réglage DX_salt de dx_auth.php
+     * @throws RuntimeException erreur SQL
      */
-    public static function empreinte($mot_de_passe, $sel = '') {
-        $majorsalt = (string) $sel;
-        foreach (str_split((string) $mot_de_passe) as $caractere) {
-            $majorsalt .= md5($caractere);
-        }
-        $alphabet = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-        $salt = '$1$';
-        for ($i = 0; $i < 8; $i++) {
-            $salt .= $alphabet[random_int(0, 63)];
-        }
-        return crypt(md5($majorsalt), $salt . '$');
+    private static function enregistrer_mot_de_passe(mysqli $cnx, $id, $mot_de_passe, $sel) {
+        $migree = self::requete($cnx,
+            "SHOW COLUMNS FROM users LIKE 'password\\_is\\_login'")->num_rows > 0;
+        $empreinte = $migree ? Mot_de_passe::hacher($mot_de_passe)
+            : Mot_de_passe::hacher_ancien($mot_de_passe, $sel);
+        self::requete($cnx, "UPDATE users SET password = '" . $cnx->real_escape_string($empreinte) . "'"
+            . ($migree ? ', password_is_login = 0, password_changed_at = NOW()' : '')
+            . ' WHERE id = ' . (int) $id);
     }
 
     /**
@@ -132,19 +135,19 @@ class Premier_administrateur {
         self::retirer_comptes($cnx, array($identifiant));
         $maintenant = date('Y-m-d H:i:s');
         $stmt = $cnx->prepare('INSERT INTO users (role_id, username, password, email, last_ip, last_login, created)'
-            . ' VALUES (?, ?, ?, ?, ?, ?, ?)');
+            . " VALUES (?, ?, '', ?, ?, ?, ?)");
         if (!$stmt) {
             throw new RuntimeException('création de l\'administrateur impossible : ' . $cnx->error);
         }
         $role = self::ROLE_ADMIN;
-        $empreinte = self::empreinte($mot_de_passe, $sel);
         $ip = '127.0.0.1';
-        $stmt->bind_param('issssss', $role, $identifiant, $empreinte, $email, $ip, $maintenant, $maintenant);
+        $stmt->bind_param('isssss', $role, $identifiant, $email, $ip, $maintenant, $maintenant);
         if (!$stmt->execute()) {
             throw new RuntimeException('création de l\'administrateur impossible : ' . $stmt->error);
         }
         $id = (int) $cnx->insert_id;
         $stmt->close();
+        self::enregistrer_mot_de_passe($cnx, $id, $mot_de_passe, $sel);
 
         $res = self::requete($cnx, "SELECT id FROM types_roles WHERE nom = '" . self::ROLE_CLUB_ADMIN . "'");
         $role_club = $res->fetch_row();
@@ -176,16 +179,10 @@ class Premier_administrateur {
         if ($erreurs) {
             throw new RuntimeException(implode(' ; ', $erreurs));
         }
-        $stmt = $cnx->prepare('UPDATE users SET password = ?, banned = 0, ban_reason = NULL WHERE username = ?');
-        if (!$stmt) {
-            throw new RuntimeException('mot de passe non modifié : ' . $cnx->error);
-        }
-        $empreinte = self::empreinte($mot_de_passe, $sel);
-        $stmt->bind_param('ss', $empreinte, $identifiant);
-        if (!$stmt->execute()) {
-            throw new RuntimeException('mot de passe non modifié : ' . $stmt->error);
-        }
-        $stmt->close();
+        $compte = "username = '" . $cnx->real_escape_string($identifiant) . "'";
+        $id = self::requete($cnx, "SELECT id FROM users WHERE $compte")->fetch_row()[0];
+        self::enregistrer_mot_de_passe($cnx, $id, $mot_de_passe, $sel);
+        self::requete($cnx, "UPDATE users SET banned = 0, ban_reason = NULL WHERE id = " . (int) $id);
         $res = self::requete($cnx, "SELECT COUNT(*) FROM user_roles_per_section r"
             . " JOIN types_roles t ON t.id = r.types_roles_id JOIN users u ON u.id = r.user_id"
             . " WHERE r.revoked_at IS NULL AND t.nom = '" . self::ROLE_CLUB_ADMIN . "'"

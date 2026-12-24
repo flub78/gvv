@@ -36,8 +36,8 @@ Le hachage est aujourd'hui écrit deux fois (`DX_Auth` et `Premier_administrateu
 * bcrypt est appliqué au mot de passe seul, sans l'ancien traitement ni `DX_salt`. `DX_salt` ne sert plus qu'à vérifier les anciennes empreintes.
 * Le coût vient de la configuration, 12 par défaut (environ 0,15 s sur le poste de développement, à mesurer en production).
 * **Saisie brute.** `global_xss_filtering` modifie tous les champs reçus avant que le code ne les voie : retirer `xss_clean` des règles ne suffit pas à EF-04. Les mots de passe sont donc lus dans le corps brut de la requête, par une fonction unique.
-* **Compatibilité.** Une ancienne empreinte a été calculée sur la saisie filtrée. Elle est vérifiée avec cette même saisie filtrée, puis remplacée par l'empreinte bcrypt de la saisie brute.
-* **Base pas encore migrée.** Le nouveau code peut servir une base ancienne (mise à jour en cours, sauvegarde restaurée). Tant que la colonne n'est pas agrandie, aucune empreinte bcrypt n'est écrite : elle serait tronquée et le compte perdu. La connexion fonctionne alors comme avant.
+* **Compatibilité.** Une ancienne empreinte a été calculée sur la saisie filtrée. Elle est vérifiée avec cette même saisie filtrée, puis remplacée par l'empreinte bcrypt de la saisie brute, sans les espaces au bord : l'ancien traitement les retirait. Pour la même raison, un espace en trop au bord est toléré à la connexion, aux deux formats.
+* **Base pas encore migrée.** Le nouveau code peut servir une base ancienne (mise à jour en cours, sauvegarde restaurée). Tant que la migration n'est pas faite, ce que montre l'absence de `password_is_login`, ajoutée en dernier, aucune empreinte bcrypt n'est écrite : elle serait tronquée et le compte perdu. La connexion fonctionne alors comme avant.
 * **Retour en arrière.** Le `down()` de la migration ne réduit pas la colonne `password`, pour ne tronquer aucune empreinte.
 
 ## 4. Connexion
@@ -66,12 +66,14 @@ Coût : une lecture du compte et de ses obligations par requête d'un utilisateu
 
 `check_login()` vérifie aujourd'hui à chaque page que le mot de passe n'est pas l'identifiant, en recalculant l'empreinte. Avec bcrypt, chaque page serait ralentie de 0,15 s.
 
-Le résultat est donc enregistré dans `password_is_login`, calculé par la migration pour les comptes existants, puis à chaque création, connexion ou changement. Le comportement pour l'utilisateur est inchangé.
+Le résultat est donc enregistré dans `password_is_login`, calculé par la migration pour les comptes existants, puis à chaque création, connexion ou changement. Un compte marqué est revérifié avant d'imposer le changement, car l'identifiant peut avoir été renommé. Le comportement pour l'utilisateur est inchangé.
 
 ## 7. Robustesse
 
-* **Moteur** : zxcvbn-php, copié dans `third_party/`. Il rend un score de 0 à 4 et la cause de la faiblesse.
-* **Contexte** : le moteur reçoit en plus l'identifiant, le nom, le prénom, l'e-mail, le nom du club, et un lexique français (prénoms, mots courants, vol à voile). Son dictionnaire d'origine est surtout anglais.
+* **Moteur** : zxcvbn-php, copié dans `third_party/`. Il rend un nombre d'essais estimé, un score de 0 à 4 et la cause de la faiblesse.
+* **Seuil** : 10^8,5 essais, un peu plus que le niveau 3 du moteur (10^8), pour refuser un mot suivi d'une année et de symboles. Un refus est affiché au niveau 2 au plus.
+* **Contexte** : le moteur reçoit en plus l'identifiant, le nom, le prénom, l'e-mail, le nom du club, les combinaisons du nom et du prénom, et un lexique français (prénoms, mots courants, vol à voile). Son dictionnaire d'origine est surtout anglais.
+* **Un seul point d'application** : `DX_Auth` applique les règles en enregistrant le mot de passe. Un formulaire ne peut pas les oublier.
 * **Contrôles fixes**, hors score : longueur de 10 caractères à 72 octets, caractère nul refusé, différent de l'identifiant, différent du mot de passe actuel.
 * **Un seul moteur.** L'indicateur de saisie interroge le serveur au lieu d'une seconde bibliothèque en JavaScript : même verdict à la saisie et à l'enregistrement, messages en trois langues, pas de lexique à télécharger. La saisie ne quitte pas le serveur de GVV et n'est ni enregistrée ni journalisée.
 * **Pas de fuite d'identité** : le contexte personnel n'est utilisé que pour l'utilisateur connecté, le porteur d'un lien de réinitialisation valide, ou un administrateur. Sinon, le conseil « contient votre prénom » révélerait des données.

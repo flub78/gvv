@@ -25,8 +25,6 @@ class Auth extends CI_Controller {
     // Used for registering and changing password form validation
     var $min_username = 4;
     var $max_username = 20;
-    var $min_password = 8;
-    var $max_password = 20;
 
     function __construct() {
         parent::__construct();
@@ -89,6 +87,20 @@ class Auth extends CI_Controller {
         return $result;
     }
 
+    /**
+     * Les deux saisies d'un nouveau mot de passe sont-elles identiques ?
+     * Compare les saisies telles quelles, avant tout filtre.
+     */
+    function confirmation_check($valeur, $champs) {
+        list($champ, $confirmation) = explode(',', $champs);
+        if ($this->dx_auth->saisie_mot_de_passe($champ)
+            === $this->dx_auth->saisie_mot_de_passe($confirmation)) {
+            return TRUE;
+        }
+        $this->form_validation->set_message('confirmation_check', $this->lang->line('gvv_error_confirm_password'));
+        return FALSE;
+    }
+
     /* End of Callback function */
 
     /**
@@ -136,7 +148,7 @@ class Auth extends CI_Controller {
 
             // Set form validation rules
             $val->set_rules('username', 'lang:auth_username', 'trim|required|xss_clean');
-            $val->set_rules('password', 'lang:auth_password', 'trim|required|xss_clean');
+            $val->set_rules('password', 'lang:auth_password', 'required');
             $val->set_rules('remember', 'lang:auth_remember_me', 'integer');
             $val->set_rules('section', 'lang:gvv_sections_element', 'trim|integer');
 
@@ -149,7 +161,7 @@ class Auth extends CI_Controller {
             // before others controls you have to be logged in with CodeIgniter
             if (
                 $val->run() and
-                $this->dx_auth->login($val->set_value('username'), $val->set_value('password'), $val->set_value('remember'))
+                $this->dx_auth->login($val->set_value('username'), $this->dx_auth->saisie_mot_de_passe('password'), $val->set_value('remember'))
             ) {
                 // Login success — resolve actual username (input may have been an email)
                 $logged_username = $this->dx_auth->get_username();
@@ -264,8 +276,8 @@ class Auth extends CI_Controller {
 
             // Set form validation rules
             $val->set_rules('username', 'lang:auth_user_name', 'trim|required|xss_clean|min_length[' . $this->min_username . ']|max_length[' . $this->max_username . ']|callback_username_check|alpha_dash');
-            $val->set_rules('password', 'lang:auth_password', 'trim|required|xss_clean|min_length[' . $this->min_password . ']|max_length[' . $this->max_password . ']|matches[confirm_password]');
-            $val->set_rules('confirm_password', "lang:auth_confirm_password", 'trim|required|xss_clean');
+            $val->set_rules('password', 'lang:auth_password', 'required');
+            $val->set_rules('confirm_password', "lang:auth_confirm_password", 'required|callback_confirmation_check[password,confirm_password]');
             $val->set_rules('email', 'lang:auth_mail', 'trim|required|xss_clean|valid_email|callback_email_check');
 
             if ($this->dx_auth->captcha_registration) {
@@ -273,7 +285,7 @@ class Auth extends CI_Controller {
             }
 
             // Run form validation and register user if it's pass the validation
-            if ($val->run() and $this->dx_auth->register($val->set_value('username'), $val->set_value('password'), $val->set_value('email'))) {
+            if ($val->run() and $this->dx_auth->register($val->set_value('username'), $this->dx_auth->saisie_mot_de_passe('password'), $val->set_value('email'))) {
                 // Set success message accordingly
                 if ($this->dx_auth->email_activation) {
                     $data['auth_message'] = $this->lang->line("auth_success_registration_email");
@@ -307,8 +319,8 @@ class Auth extends CI_Controller {
 
             // Set form validation rules
             $val->set_rules('username', 'lang:auth_sername', 'trim|required|xss_clean|min_length[' . $this->min_username . ']|max_length[' . $this->max_username . ']|callback_username_check|alpha_dash');
-            $val->set_rules('password', 'lang:auth_assword', 'trim|required|xss_clean|min_length[' . $this->min_password . ']|max_length[' . $this->max_password . ']|matches[confirm_password]');
-            $val->set_rules('confirm_password', 'lang:auth_confirm_password', 'trim|required|xss_clean');
+            $val->set_rules('password', 'lang:auth_password', 'required');
+            $val->set_rules('confirm_password', 'lang:auth_confirm_password', 'required|callback_confirmation_check[password,confirm_password]');
             $val->set_rules('email', 'lang:auth_email', 'trim|required|xss_clean|valid_email|callback_email_check');
 
             // Is registration using captcha
@@ -320,7 +332,7 @@ class Auth extends CI_Controller {
             }
 
             // Run form validation and register user if it's pass the validation
-            if ($val->run() and $this->dx_auth->register($val->set_value('username'), $val->set_value('password'), $val->set_value('email'))) {
+            if ($val->run() and $this->dx_auth->register($val->set_value('username'), $this->dx_auth->saisie_mot_de_passe('password'), $val->set_value('email'))) {
                 // Set success message accordingly
                 if ($this->dx_auth->email_activation) {
                     $data['auth_message'] = $this->lang->line("auth_success_registration_email");
@@ -386,31 +398,83 @@ class Auth extends CI_Controller {
         $username = $this->uri->segment(3);
         $key = $this->uri->segment(4);
 
+        if (!$this->dx_auth->validate_reset_key($username, $key)) {
+            $data['auth_message'] = $this->lang->line("auth_reinit_password_failed");
+            load_last_view($this->dx_auth->reset_password_failed_view, $data);
+            return;
+        }
+
         if ($this->input->post('submit_new_password')) {
             // Form submitted — validate and apply the new password
             $val = $this->form_validation;
-            $val->set_rules('new_password', 'lang:auth_new_password', 'trim|required|xss_clean|min_length[' . $this->min_password . ']|max_length[' . $this->max_password . ']|matches[confirm_new_password]');
-            $val->set_rules('confirm_new_password', 'lang:auth_confirm_password', 'trim|required|xss_clean');
+            $val->set_rules('new_password', 'lang:auth_new_password', 'required');
+            $val->set_rules('confirm_new_password', 'lang:auth_confirm_password', 'required|callback_confirmation_check[new_password,confirm_new_password]');
 
-            if ($val->run() && $this->dx_auth->apply_reset_password($username, $key, $this->input->post('new_password'))) {
+            if ($val->run() && $this->dx_auth->apply_reset_password($username, $key, $this->dx_auth->saisie_mot_de_passe('new_password'))) {
                 $data['auth_message'] = $this->lang->line("auth_reinit_password") . anchor(site_url($this->dx_auth->login_uri), $this->lang->line('auth_sign_in'));
                 load_last_view($this->dx_auth->reset_password_success_view, $data);
-            } else {
-                $data['username'] = $username;
-                $data['key'] = $key;
-                load_last_view('auth/bs_reset_password_form', $data);
-            }
-        } else {
-            // GET — validate key then show form
-            if ($this->dx_auth->validate_reset_key($username, $key)) {
-                $data['username'] = $username;
-                $data['key'] = $key;
-                load_last_view('auth/bs_reset_password_form', $data);
-            } else {
-                $data['auth_message'] = $this->lang->line("auth_reinit_password_failed");
-                load_last_view($this->dx_auth->reset_password_failed_view, $data);
+                return;
             }
         }
+        $data['username'] = $username;
+        $data['key'] = $key;
+        load_last_view('auth/bs_reset_password_form', $data);
+    }
+
+    /**
+     * Robustesse d'un mot de passe en cours de saisie, en JSON : niveau,
+     * accepte, message. Rien n'est enregistré ni journalisé.
+     *
+     * Le nom du titulaire n'entre dans l'évaluation que pour lui-même ou pour
+     * un administrateur : la réponse le révélerait sinon.
+     */
+    function robustesse() {
+        $personne = $this->_personne_evaluee();
+        if ($personne === NULL) {
+            $this->output->set_status_header(403);
+            return;
+        }
+        $r = $this->dx_auth->evaluer_mot_de_passe($this->dx_auth->saisie_mot_de_passe('mot_de_passe'), $personne);
+        $this->lang->load('mot_de_passe');
+        $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode(array(
+                'niveau' => $r['niveau'],
+                'accepte' => $r['accepte'],
+                'libelle' => $this->lang->line('mdp_niveau_' . $r['niveau']),
+                'message' => $r['message'],
+            )));
+    }
+
+    /**
+     * Personne dont le mot de passe est évalué, ou NULL si l'appelant n'a
+     * aucun mot de passe à choisir.
+     */
+    private function _personne_evaluee() {
+        $username = (string) $this->input->post('username');
+        $email = (string) $this->input->post('email');
+        $key = (string) $this->input->post('key');
+
+        if ($key !== '') {
+            if (!$this->dx_auth->validate_reset_key($username, $key)) {
+                return NULL;
+            }
+            $email = $this->users->get_user_by_username($username)->row()->email;
+            return $this->dx_auth->personne_du_compte($username, $email);
+        }
+        if ($this->dx_auth->is_logged_in()) {
+            if ($username !== '' && $this->dx_auth->is_admin()) {
+                return $this->dx_auth->personne_du_compte($username, $email);
+            }
+            $this->load->model('dx_auth/users', 'users');
+            $row = $this->users->get_user_by_id($this->dx_auth->get_user_id())->row();
+            return $row ? $this->dx_auth->personne_du_compte($row->username, $row->email) : NULL;
+        }
+        if ($this->dx_auth->allow_registration) {
+            // Inscription : seulement ce que la personne vient de saisir
+            return array('identifiant' => $username, 'email' => $email, 'club' => $this->config->item('nom_club'));
+        }
+        return NULL;
     }
 
     function change_password($duplicate = "") {
@@ -426,13 +490,13 @@ class Auth extends CI_Controller {
             $val = $this->form_validation;
 
             // Set form validation
-            // Ancien mot de passe : pas de longueur minimale, pour pouvoir remplacer un mot de passe trop court
-            $val->set_rules('old_password', 'lang:auth_previous_password', 'trim|required|xss_clean|max_length[' . $this->max_password . ']');
-            $val->set_rules('new_password', 'lang:auth_new_password', 'trim|required|xss_clean|min_length[' . $this->min_password . ']|max_length[' . $this->max_password . ']|matches[confirm_new_password]');
-            $val->set_rules('confirm_new_password', 'lang:auth_confirm_password', 'trim|required|xss_clean');
+            // Les règles du nouveau mot de passe sont appliquées par DX_Auth
+            $val->set_rules('old_password', 'lang:auth_previous_password', 'required');
+            $val->set_rules('new_password', 'lang:auth_new_password', 'required');
+            $val->set_rules('confirm_new_password', 'lang:auth_confirm_password', 'required|callback_confirmation_check[new_password,confirm_new_password]');
 
             // Validate rules and change password
-            if ($val->run() and $this->dx_auth->change_password($val->set_value('old_password'), $val->set_value('new_password'))) {
+            if ($val->run() and $this->dx_auth->change_password($this->dx_auth->saisie_mot_de_passe('old_password'), $this->dx_auth->saisie_mot_de_passe('new_password'))) {
                 $data['auth_message'] = $this->lang->line("auth_password_changed");
                 load_last_view($this->dx_auth->change_password_success_view, $data);
             } else {
@@ -453,10 +517,10 @@ class Auth extends CI_Controller {
             $val = $this->form_validation;
 
             // Set form validation rules
-            $val->set_rules('password', 'lang:auth_password', "trim|required|xss_clean");
+            $val->set_rules('password', 'lang:auth_password', 'required');
 
             // Validate rules and change password
-            if ($val->run() and $this->dx_auth->cancel_account($val->set_value('password'))) {
+            if ($val->run() and $this->dx_auth->cancel_account($this->dx_auth->saisie_mot_de_passe('password'))) {
                 // Redirect to homepage
                 redirect('', 'location');
             } else {

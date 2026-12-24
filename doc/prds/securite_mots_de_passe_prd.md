@@ -75,7 +75,9 @@ mot de passe est choisi ou vérifié, y compris le premier administrateur créé
   72 octets (limite de bcrypt ; un caractère accentué compte pour 2 octets).
   Au-delà, il est refusé avec un message, jamais tronqué.
 - EF-11 : La robustesse est évaluée sur une échelle de 0 à 4. Un score
-  inférieur à 3 est refusé.
+  inférieur à 3 est refusé. Le niveau 3 commence à 10^8,5 essais estimés pour
+  deviner le mot de passe : un mot suivi d'une année et de symboles
+  (« Vacances2026! ») reste en dessous.
 - EF-12 : L'évaluation pénalise les mots de passe courants, les mots du
   dictionnaire, les suites, les répétitions, les dates, et les mots liés à
   l'utilisateur ou au club : identifiant, nom, prénom, e-mail, nom du club,

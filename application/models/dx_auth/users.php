@@ -243,17 +243,6 @@ class Users extends Common_Model {
         return $this->set_user($user_id, $data);
     }
 
-    function activate_newpass($user_id, $key) {
-        $this->db->set('password', 'newpass', FALSE);
-        $this->db->set('newpass', NULL);
-        $this->db->set('newpass_key', NULL);
-        $this->db->set('newpass_time', NULL);
-        $this->db->where('id', $user_id);
-        $this->db->where('newpass_key', $key);
-
-        return $this->db->update($this->_table);
-    }
-
     function check_reset_key($user_id, $key) {
         $query = $this->db->select('id')
             ->from($this->_table)
@@ -264,8 +253,11 @@ class Users extends Common_Model {
         return $query->num_rows() > 0;
     }
 
-    function set_password_with_key($user_id, $key, $password) {
-        $this->db->set('password', $password)
+    /**
+     * @param array $champs champs du nouveau mot de passe
+     */
+    function set_password_with_key($user_id, $key, array $champs) {
+        $this->db->set($champs)
             ->set('newpass', NULL)
             ->set('newpass_key', NULL)
             ->set('newpass_time', NULL)
@@ -282,14 +274,6 @@ class Users extends Common_Model {
             'newpass_time' => NULL
         );
         return $this->set_user($user_id, $data);
-    }
-
-    // Change password function
-
-    function change_password($user_id, $new_pass) {
-        $this->db->set('password', $new_pass);
-        $this->db->where('id', $user_id);
-        return $this->db->update($this->_table);
     }
 
     /**

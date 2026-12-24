@@ -58,8 +58,6 @@ $lang['auth_delete_authorized'] = "Suppression autorisée";
 $lang['auth_delete_forbiden'] = "Suppression interdite";
 
 $lang['gvv_error_weak_password'] = "Changer, votre mot de passe, s'il vous plait.";
-$lang['gvv_error_reset_password_failed'] = "Échec de la réinitialisation du mot de passe.";
-$lang['gvv_reset_password_success'] = "Réinitialisation du mot de passe effectuée";
 $lang['gvv_error_saving_user'] = "Erreur sur l'enregistrement de l'utilisateur.";
 $lang['gvv_error_confirm_password'] = "Confirmation du mot de passe incorrecte";
 $lang['gvv_error_duplicate_user'] = "L'utilisateur existe déjà";

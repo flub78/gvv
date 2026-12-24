@@ -2315,8 +2315,8 @@ class Admin extends MY_Controller {
     private function _create_test_gaulois_users() {
         $result = array('created' => 0, 'errors' => array());
         
-        // Password hash for "password" (MD5 crypt)
-        $password_hash = '$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0';
+        // Password hash for "password" (bcrypt)
+        $password_hash = '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py';
         
         // Role bits from program.php
         $REMORQUEUR = 8192;     // 2**13
@@ -2705,42 +2705,42 @@ class Admin extends MY_Controller {
         $test_users = array(
             array(
                 'username' => 'testuser',
-                'password_hash' => '$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0',
+                'password_hash' => '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py',
                 'email' => 'testuser@free.fr',
                 'role_id' => 1,  // Legacy: membre
                 'types_roles_id' => $types_roles['user']  // New: user
             ),
             array(
                 'username' => 'testadmin',
-                'password_hash' => '$1$uM1.f95.$AnUHH1W/xLS9fxDbt8RPo0',
+                'password_hash' => '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py',
                 'email' => 'frederic.peignot@free.fr',
                 'role_id' => 2,  // Legacy: admin
                 'types_roles_id' => $types_roles['club-admin']  // New: club-admin
             ),
             array(
                 'username' => 'testplanchiste',
-                'password_hash' => '$1$DT0.QJ1.$yXqRz6gf/jWC4MzY2D05Y.',
+                'password_hash' => '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py',
                 'email' => 'testplanchiste@free.fr',
                 'role_id' => 7,  // Legacy: planchiste
                 'types_roles_id' => $types_roles['planchiste']  // New: planchiste
             ),
             array(
                 'username' => 'testca',
-                'password_hash' => '$1$9h..cY3.$NzkeKkCoSa2oxL7bQCq4v1',
+                'password_hash' => '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py',
                 'email' => 'testca@free.fr',
                 'role_id' => 8,  // Legacy: ca
                 'types_roles_id' => $types_roles['ca']  // New: ca
             ),
             array(
                 'username' => 'testbureau',
-                'password_hash' => '$1$NC0.SN5.$qwnSUxiPbyh6v2JrhA1fH1',
+                'password_hash' => '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py',
                 'email' => 'testbureau@free.fr',
                 'role_id' => 3,  // Legacy: bureau
                 'types_roles_id' => $types_roles['bureau']  // New: bureau
             ),
             array(
                 'username' => 'testtresorier',
-                'password_hash' => '$1$8XMCm61f$CS0gO5YjH.xHm2ZyaZNQt/',
+                'password_hash' => '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py',
                 'email' => 'testresorier@free.fr',
                 'role_id' => 9,  // Legacy: tresorier
                 'types_roles_id' => $types_roles['tresorier']  // New: tresorier

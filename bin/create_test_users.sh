@@ -26,8 +26,8 @@
 source "$(dirname "$0")/db_config.sh"
 echo "Base : $DB_NAME ($DB_USER@$DB_HOST), adresse : $CLUB_URL"
 
-# Common password hash for "password" (MD5 crypt)
-PASSWORD_HASH='$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0'
+# Common password hash for "password" (bcrypt, base au niveau 198 ou plus)
+PASSWORD_HASH='$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py'
 
 # Role bits from program.php (for mniveaux field)
 BIT_TRESORIER=8          # 2**3
@@ -201,26 +201,16 @@ echo "========================================="
 echo "Creating legacy test users (DX_Auth)"
 echo "========================================="
 
-# Legacy password hashes for "password"
-TESTUSER_HASH='$1$RMO5L0Z4$dK0agqu3OImkLjgIfi5BD1'
-TESTADMIN_HASH='$1$uM1.f95.$AnUHH1W/xLS9fxDbt8RPo0'
-TESTPLANCHISTE_HASH='$1$DT0.QJ1.$yXqRz6gf/jWC4MzY2D05Y.'
-TESTCA_HASH='$1$9h..cY3.$NzkeKkCoSa2oxL7bQCq4v1'
-TESTBUREAU_HASH='$1$NC0.SN5.$qwnSUxiPbyh6v2JrhA1fH1'
-TESTTRESORIER_HASH='$1$8XMCm61f$CS0gO5YjH.xHm2ZyaZNQt/'
-IDEFIX_HASH='$1$RMO5L0Z4$dK0agqu3OImkLjgIfi5BD1'
-AGECANONIX_HASH='$1$RMO5L0Z4$dK0agqu3OImkLjgIfi5BD1'
-
 # Format: create_legacy_user username password_hash email legacy_role_id types_roles_id
 # Legacy role_id: 1=membre, 2=admin, 3=bureau, 7=planchiste, 8=ca, 9=tresorier
-create_legacy_user "testuser"       "$TESTUSER_HASH"       "testuser@free.fr"           1 $TR_USER
-create_legacy_user "testadmin"      "$TESTADMIN_HASH"      "frederic.peignot@free.fr"   2 $TR_CLUB_ADMIN
-create_legacy_user "testplanchiste" "$TESTPLANCHISTE_HASH" "testplanchiste@free.fr"     7 $TR_PLANCHISTE
-create_legacy_user "testca"         "$TESTCA_HASH"         "testca@free.fr"             8 $TR_CA
-create_legacy_user "testbureau"     "$TESTBUREAU_HASH"     "testbureau@free.fr"         3 $TR_BUREAU
-create_legacy_user "testtresorier"  "$TESTTRESORIER_HASH"  "testresorier@free.fr"       9 $TR_TRESORIER
-create_legacy_user "idefix"         "$IDEFIX_HASH"         "idefix@village-gaulois.fr"  1 $TR_GESTION_VD
-create_legacy_user "agecanonix"     "$AGECANONIX_HASH"     "agecanonix@village-gaulois.fr" 1 $TR_PILOTE_VD
+create_legacy_user "testuser"       "$PASSWORD_HASH" "testuser@free.fr"           1 $TR_USER
+create_legacy_user "testadmin"      "$PASSWORD_HASH" "frederic.peignot@free.fr"   2 $TR_CLUB_ADMIN
+create_legacy_user "testplanchiste" "$PASSWORD_HASH" "testplanchiste@free.fr"     7 $TR_PLANCHISTE
+create_legacy_user "testca"         "$PASSWORD_HASH" "testca@free.fr"             8 $TR_CA
+create_legacy_user "testbureau"     "$PASSWORD_HASH" "testbureau@free.fr"         3 $TR_BUREAU
+create_legacy_user "testtresorier"  "$PASSWORD_HASH" "testresorier@free.fr"       9 $TR_TRESORIER
+create_legacy_user "idefix"         "$PASSWORD_HASH" "idefix@village-gaulois.fr"  1 $TR_GESTION_VD
+create_legacy_user "agecanonix"     "$PASSWORD_HASH" "agecanonix@village-gaulois.fr" 1 $TR_PILOTE_VD
 # VD test users need the 'user' role (TR_USER) in their section so _check_login_permission() passes
 for vd_user in idefix agecanonix; do
     vd_user_id=$(mysql_query "SELECT id FROM users WHERE username='$vd_user' LIMIT 1")

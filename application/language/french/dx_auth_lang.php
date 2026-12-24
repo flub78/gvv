@@ -1,18 +1,14 @@
 <?php
 
-/*
-	It is recommended for you to change 'auth_login_incorrect_password' and 'auth_login_username_not_exist' into something vague.
-	For example: Username and password do not match.
-*/
+// Même message que le compte existe ou non
 
-$lang['auth_login_incorrect_password'] = "Votre mot de passe est incorrect.";
-$lang['auth_login_username_not_exist'] = "Utilisateur inconnu.";
+$lang['auth_login_failed'] = "Identifiant ou mot de passe incorrect.";
 
 $lang['auth_username_or_email_not_exist'] = "Utilisateur ou courriel inconnu.";
 $lang['auth_not_activated'] = "Votre compte n'a pas encore été activé. Relevez votre courrier électronique SVP.";
 $lang['auth_no_user_role'] = "Vous n'avez pas le droit de vous connecter à cette section.";
 $lang['auth_request_sent'] = "Vous avez déjà demandé à changer de mot de passe. Relevez votre courrier électronique SVP.";
-$lang['auth_incorrect_old_password'] = "Mot de passe précédant incorrect.";
+$lang['auth_incorrect_old_password'] = "Mot de passe précédent incorrect.";
 $lang['auth_incorrect_password'] = "Mot de passe incorrect.";
 
 // Email subject
@@ -29,7 +25,6 @@ Vous pouvez vous connecter avec votre identifiant ou votre adresse email:
 
 Identifiant: %s
 Email: %s
-Mot de passe: %s
 
 Vous pouvez vous connecter à l'adresse %s
 
@@ -49,9 +44,6 @@ Vous pouvez vous connecter avec votre identifiant ou votre adresse email:
 
 Identifiant: %s
 Email: %s
-Mot de passe: %s
-
-Vous pouvez vous connecter à l'adresse %s
 
 Nous espérons que vous apprécierez le service.
 

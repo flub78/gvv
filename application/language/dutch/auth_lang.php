@@ -58,8 +58,6 @@ $lang['auth_delete_authorized'] = "Verwijderen toegelaten";
 $lang['auth_delete_forbiden'] = "Verwijderen niet toegelaten";
 
 $lang['gvv_error_weak_password'] = "Gelieve uw wachtwoord te wijzigen.";
-$lang['gvv_error_reset_password_failed'] = "Fout bij het wijzigen van het wachtwoord.";
-$lang['gvv_reset_password_success'] = "Het wachtwoord werd gewijzigd";
 $lang['gvv_error_saving_user'] = "Fout bij het bewaren van de gebruiker.";
 $lang['gvv_error_confirm_password'] = "Het bevestigde wachtwoord kwam niet overeen";
 $lang['gvv_error_duplicate_user'] = "De gebruiker bestaat reeds";

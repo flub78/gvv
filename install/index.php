@@ -1266,13 +1266,13 @@ body { background: #f0f4f8; }
       <div class="col-md-6">
         <label class="form-label fw-semibold">Mot de passe <?= $admin_required ? '<span class="text-danger">*</span>' : '' ?></label>
         <input type="password" name="adm_password" id="adm_password" class="form-control"
-               autocomplete="new-password" <?= $admin_required ? 'required' : '' ?> minlength="8">
-        <div class="form-text">8 caractères minimum.</div>
+               autocomplete="new-password" <?= $admin_required ? 'required' : '' ?> minlength="10">
+        <div class="form-text">10 caractères minimum. Une phrase de quelques mots convient très bien.</div>
       </div>
       <div class="col-md-6">
         <label class="form-label fw-semibold">Confirmer le mot de passe <?= $admin_required ? '<span class="text-danger">*</span>' : '' ?></label>
         <input type="password" name="adm_password2" id="adm_password2" class="form-control"
-               autocomplete="new-password" <?= $admin_required ? 'required' : '' ?> minlength="8">
+               autocomplete="new-password" <?= $admin_required ? 'required' : '' ?> minlength="10">
       </div>
     </div>
   </div>

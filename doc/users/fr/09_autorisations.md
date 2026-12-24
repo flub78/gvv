@@ -113,6 +113,14 @@ Le tableau affiche :
 - **Rôles actuels** : Badges colorés indiquant les rôles et sections
 - **Actions** : Bouton "Gérer les rôles"
 
+### Mots de passe des utilisateurs
+
+Dans la liste des utilisateurs, la colonne **Mot de passe** indique :
+- **À jour** : le mot de passe est enregistré au format actuel ;
+- **Ancien format** : l'utilisateur ne s'est pas connecté depuis la mise à jour de GVV. Son mot de passe reste valable et sera converti à sa prochaine connexion.
+
+Quand un administrateur attribue un mot de passe à un utilisateur, les règles sont les mêmes que si l'utilisateur le choisissait (voir [Choisir un mot de passe](01_demarrage.md#mot-de-passe)). Laisser le champ vide conserve le mot de passe actuel.
+
 ### Assigner des rôles à un utilisateur
 
 Pour assigner des rôles à un utilisateur :
