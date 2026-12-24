@@ -8,24 +8,29 @@ Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse
 
 | Lot | Contenu | Exigences | Réalisation | État |
 |---|---|---|---|---|
-| 0 | Vérification du moteur de robustesse | EF-10 à EF-13 | 5 à 10 min | à faire |
+| 0 | Vérification du moteur de robustesse | EF-10 à EF-13 | 5 à 10 min | fait, seuil à décider |
 | 1 | bcrypt et robustesse | EF-01 à EF-19, EF-60 (en partie), EF-63 | 25 à 40 min | à faire |
 | 2 | Renouvellement unique et parcours | EF-20 à EF-25, EF-29, EF-31, EF-40 à EF-49, EF-62 | 25 à 40 min | à faire |
 | 3 | Périodicité, comptes inactifs, suivi | EF-22, EF-26 à EF-30, EF-50 à EF-54, EF-60 à EF-62 | 20 à 30 min | à faire |
 
 Les durées sont des estimations du temps de Claude Code, corrections comprises. Elles ne comptent ni la suite Playwright complète, ni vos relectures et vos essais, qui fixeront le calendrier réel.
 
-**Ressources** : base de test de gvv.net, comptes de `bin/create_test_users.sh`, bibliothèque zxcvbn-php (licence MIT, à confirmer au lot 0). Aucun service externe.
+**Ressources** : base de test de gvv.net, comptes de `bin/create_test_users.sh`, bibliothèque zxcvbn-php (licence MIT). Aucun service externe.
 
 Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des utilisateurs (`f664ba21`).
 
 ## 2. Lot 0 — Vérification du moteur
 
-- [ ] Relever la version et la licence de zxcvbn-php, et l'exécuter sous PHP 8.4 sans Composer : ni erreur, ni avertissement de dépréciation. La compatibilité 8.4 n'est pas annoncée par le projet.
-- [ ] Mesurer le score d'une vingtaine de mots de passe français avec le lexique : prénom et année refusés, club et année refusés, quatre mots sans lien acceptés.
-- [ ] Mesurer le temps d'une évaluation à 72 octets, qui borne le coût de l'indicateur de saisie.
+- [x] zxcvbn-php 1.4.3, licence MIT. Fonctionne sous PHP 8.4 sans Composer, sans erreur ni avertissement, et sans l'extension GMP. Environ 1,2 Mo.
+- [x] Scores de mots de passe français, avec un lexique d'essai de 20 000 mots :
+  - toutes les phrases de passe essayées (trois mots et plus) obtiennent 4 ;
+  - prénom, nom, club ou mot courant suivi d'une année : refusé. Sans lexique, « volavoile80 » et « planeur2026! » obtiendraient 4 : le lexique est indispensable ;
+  - le même mot avec une année et deux symboles (« Abbeville2026!! », « Vacances2026! ») atteint 3 de justesse, à 10^8 essais estimés.
+- [x] Temps d'une évaluation sur le poste de développement : 4 à 17 ms, 118 ms au pire à 72 octets.
 
-**Décision à la fin du lot** : si le moteur ne convient pas, revenir vers l'utilisateur avec une alternative avant le lot 1.
+**À prévoir au lot 1** : ajouter au contexte les combinaisons du nom et du prénom et la partie de l'e-mail avant `@` (sans elles, « jean.dupont80 » est accepté). Lexique : fréquences de mots français FrequencyWords (CC BY-SA 4.0, attribution à conserver), prénoms et termes du vol à voile.
+
+**Décision à prendre** : garder le seuil de 3 (10^8 essais), ou exiger 10^8,5 pour refuser « mot + année + symboles ». Aucune des phrases essayées n'est refusée à ce second seuil.
 
 ## 3. Lot 1 — bcrypt et robustesse
 
