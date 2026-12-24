@@ -37,7 +37,11 @@ $confirm_new_password = array(
 <legend><?php echo $this->lang->line("auth_password_change"); ?></legend>
 <?php echo form_open($this->uri->uri_string()); ?>
 
-<?php $this->load->view('auth/bs_alerte_erreur');
+<?php $exige = $this->dx_auth->changement_exige();
+if ($exige) {
+	$this->load->view('auth/bs_changement_exige', $exige);
+}
+$this->load->view('auth/bs_alerte_erreur');
 if ($duplicate) {
 	echo '<div class="error">' . $this->lang->line("gvv_error_weak_password") . '</div>';
 }
@@ -73,7 +77,10 @@ if ($duplicate) {
 	</dd>
 
 	<dt></dt>
-	<dd><?php echo form_submit('change', $this->lang->line("gvv_button_validate")); ?></dd>
+	<dd><?php echo form_submit('change', $this->lang->line("gvv_button_validate")); ?>
+		<?php if ($exige) {
+			echo anchor('auth/logout', $this->lang->line('mdp_se_deconnecter'), 'class="btn btn-outline-secondary btn-sm ms-2"');
+		} ?></dd>
 </dl>
 
 <?php echo form_close(); ?>

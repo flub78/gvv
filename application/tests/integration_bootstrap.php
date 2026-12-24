@@ -1163,6 +1163,11 @@ class MockLang {
 
 // Mock Input class
 class MockInput {
+    /** Comme CI_Input : les tests s'exécutent en ligne de commande */
+    public function is_cli_request() {
+        return TRUE;
+    }
+
     public function ip_address() {
         return '127.0.0.1';
     }

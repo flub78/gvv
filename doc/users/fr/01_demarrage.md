@@ -144,6 +144,14 @@ La robustesse s'affiche pendant la saisie. En cas de refus, GVV indique la raiso
 
 > **Note** : la mise à jour de GVV ne change pas votre mot de passe actuel, même s'il est plus court. Ces règles s'appliquent quand vous en choisissez un nouveau.
 
+### Changement demandé par le club
+
+L'administrateur du club peut demander à certains utilisateurs, ou à tous, de changer leur mot de passe. GVV affiche alors la page de changement à la place de toute autre page, avec le motif de la demande. Saisissez votre mot de passe actuel, choisissez-en un nouveau, puis cliquez sur **Continuer** pour ouvrir la page que vous demandiez.
+
+Un changement de mot de passe vous déconnecte de vos autres appareils : reconnectez-vous-y avec le nouveau.
+
+Si le club vous prévient par e-mail, le message ne contient aucun lien. Méfiez-vous d'un message qui vous invite à cliquer pour changer votre mot de passe.
+
 ## Interface responsive
 
 GVV s'adapte automatiquement à votre écran :

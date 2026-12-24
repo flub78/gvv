@@ -154,7 +154,7 @@ class Login_as extends Gvv_Controller {
         gvv_log('info', "LOGIN_AS: '$original_user' se connecte en tant que '$username'");
 
         // Effectuer le changement de session (bypass du mot de passe)
-        $this->dx_auth->_set_session($target_user);
+        $this->dx_auth->_set_session($target_user, TRUE);
 
         // Message de succès
         $this->session->set_flashdata('success', 'Vous êtes maintenant connecté en tant que: ' . $username);

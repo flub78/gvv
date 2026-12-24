@@ -1,6 +1,6 @@
 # PRD - Sécurité des mots de passe
 
-Statut : proposition, à valider. Date : 2026-12-24.
+Statut : validé. Date : 2026-12-24.
 Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).
 Plan : [plan de développement](../plans/securite_mots_de_passe_plan.md).
 
@@ -143,8 +143,8 @@ mot de passe est choisi ou vérifié, y compris le premier administrateur créé
 - EF-43 : L'obligation vaut aussi pour les connexions automatiques et pour
   les sessions déjà ouvertes, dès la page suivante.
 - EF-44 : Le nouveau mot de passe doit être différent de l'actuel.
-- EF-45 : Après le changement, un message de succès s'affiche et l'utilisateur
-  accède à la page demandée au départ.
+- EF-45 : Après le changement, un message de succès s'affiche, avec un bouton
+  qui ouvre la page demandée au départ.
 - EF-46 : Le changement déconnecte les autres sessions de l'utilisateur et
   annule ses connexions automatiques.
 - EF-47 : Une réinitialisation par e-mail satisfait aussi l'obligation.

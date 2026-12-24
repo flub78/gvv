@@ -26,9 +26,9 @@ Le hachage est aujourd'hui écrit deux fois (`DX_Auth` et `Premier_administrateu
 * **`users.password`** passe de 34 à 255 caractères, comme `user_temp.password`, recopié à l'activation d'un compte. Le format se lit dans l'empreinte elle-même : pas de colonne dédiée.
 * **`password_changed_at`** : vide quand la date est inconnue. La conversion à bcrypt ne la modifie pas, puisque le mot de passe reste le même.
 * **`password_is_login`** : voir §6.
-* **`password_renewals`** : une ligne par utilisateur visé par un renouvellement unique. Un rôle est traduit en utilisateurs à la validation (EF-25).
+* **`password_renewals`** : une ligne par utilisateur visé par un renouvellement unique. Un rôle est traduit en utilisateurs à la validation (EF-25). Une seule demande est en attente par utilisateur : une nouvelle annule et remplace la précédente. Les comptes exclus ne sont pas visés.
 * **`password_rules`** : renouvellements périodiques. Le rôle est conservé et ses titulaires sont lus à chaque évaluation (EF-26).
-* **Historique** : une demande ou une règle n'est jamais effacée. Modifier une règle la termine et en crée une autre. Les deux tables suffisent ainsi à la traçabilité (EF-62).
+* **Historique** : une demande ou une règle n'est jamais effacée, sauf avec son compte. Modifier une règle la termine et en crée une autre. Les deux tables suffisent ainsi à la traçabilité (EF-62).
 * **Délai d'inactivité** : un paramètre de la table `configuration`, absent tant que l'administrateur n'a pas activé la règle.
 
 ## 3. Hachage et conversion
@@ -53,11 +53,12 @@ Aujourd'hui, l'échec distingue un compte inconnu d'un mot de passe faux. Les tr
 ## 5. Obligation de changement
 
 * **Un seul point de contrôle**, dans `DX_Auth`, chargée pour toutes les requêtes avant le constructeur du contrôleur. Il couvre donc aussi les contrôleurs qui ne dérivent pas de `MY_Controller`, et passe avant l'acceptation de documents (EF-48).
-* **Exceptions** : `auth` (changement, déconnexion), `legal`, et la ligne de commande. Un appel de script reçoit une erreur JSON au lieu d'une redirection.
+* **Exceptions** : `auth` (changement, déconnexion), `legal`, `banniere` (images affichées aussi sur la page de changement), et la ligne de commande. Un appel de script reçoit une erreur JSON au lieu d'une redirection.
 * **Motifs**, dans l'ordre : demande unique en attente, puis périodicité la plus courte dépassée. Sans date de changement connue, la périodicité est considérée comme dépassée (EF-28).
-* **Page demandée** : conservée en session et rouverte après le changement.
+* **Page demandée** : la première est conservée en session et proposée par un bouton après le changement, sous le message de succès.
 * **Connexion à la place d'un membre** : la session porte une marque qui suspend le contrôle (EF-49).
 * **Autres sessions** : la session garde la date de changement connue à la connexion. Si elle diffère de celle du compte, la session est fermée. Cela évite de chercher les sessions d'un utilisateur dans des données sérialisées. Les clés de connexion automatique sont effacées en base.
+* **Prévenir par e-mail** : envoi par groupes en copie cachée, repris adresse par adresse si un groupe est refusé, pour que l'échec d'une adresse ne prive pas les autres.
 * **Mot de passe attribué par un administrateur à un autre utilisateur** : la date de changement est mise à jour, mais une demande unique en attente reste due, car l'utilisateur ne l'a pas choisi lui-même.
 
 Coût : une lecture du compte et de ses obligations par requête d'un utilisateur connecté.

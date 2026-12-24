@@ -4,6 +4,7 @@ if (! defined('BASEPATH'))
 
 require_once dirname(__FILE__) . '/Mot_de_passe.php';
 require_once dirname(__FILE__) . '/Robustesse_mot_de_passe.php';
+require_once dirname(__FILE__) . '/Renouvellement_mot_de_passe.php';
 
 /**
  * DX Auth Class
@@ -46,6 +47,8 @@ class DX_Auth {
 
         // Initialize
         $this->_init();
+
+        $this->_controler_session();
     }
 
     /* Private function */
@@ -352,7 +355,12 @@ class DX_Auth {
         return array('user_id' => (int) $m[1], 'key_id' => $m[2]);
     }
 
-    function _set_session($data) {
+    /**
+     * @param object $data compte
+     * @param bool $a_la_place TRUE : un administrateur prend la place de
+     *        l'utilisateur, sans être soumis à ses obligations
+     */
+    function _set_session($data, $a_la_place = FALSE) {
         // Get role data
         $role_data = $this->_get_role_data($data->role_id);
 
@@ -366,10 +374,12 @@ class DX_Auth {
                 'DX_parent_roles_name' => $role_data ['parent_roles_name'], // Array of parent role_name
                 'DX_permission' => $role_data ['permission'],
                 'DX_parent_permissions' => $role_data ['parent_permissions'],
+                'DX_a_la_place' => (bool) $a_la_place,
                 'DX_logged_in' => TRUE
         );
 
         $this->ci->session->set_userdata($user);
+        $this->_noter_date_mot_de_passe($data->id);
     }
     function _auto_cookie($data) {
         // Load Cookie Helper
@@ -461,6 +471,7 @@ class DX_Auth {
     function oublier_schema() {
         $this->_roles_par_section_disponibles = NULL;
         $this->_mots_de_passe_migres = NULL;
+        $this->_renouvellement = NULL;
     }
 
     /** @var bool|null mémo de mots_de_passe_migres() */
@@ -625,6 +636,122 @@ class DX_Auth {
             $this->_auth_error = $this->ci->lang->line('auth_password_not_saved');
         }
         return (bool) $reussi;
+    }
+
+    /** @var Renouvellement_mot_de_passe|null */
+    private $_renouvellement = NULL;
+
+    /** @var array|null voir changement_exige() */
+    private $_changement_exige = NULL;
+
+    private function _renouvellement() {
+        if ($this->_renouvellement === NULL) {
+            $this->_renouvellement = new Renouvellement_mot_de_passe();
+        }
+        return $this->_renouvellement;
+    }
+
+    /**
+     * Changement de mot de passe exigé de l'utilisateur connecté, ou NULL.
+     *
+     * @return array|null motif (texte de l'administrateur, peut être vide)
+     */
+    function changement_exige() {
+        return $this->_changement_exige;
+    }
+
+    /**
+     * Contrôle d'une session ouverte, avant tout contrôleur : elle est fermée
+     * si le mot de passe a été changé ailleurs, et limitée au changement de
+     * mot de passe si celui-ci est exigé.
+     */
+    private function _controler_session() {
+        if ($this->ci->input->is_cli_request() || ! $this->is_logged_in()
+            || ! $this->mots_de_passe_migres()) {
+            return;
+        }
+        $etat = $this->_renouvellement()->etat($this->get_user_id());
+        if (! $etat) {
+            return;
+        }
+        $connue = $this->ci->session->userdata('DX_mot_de_passe_du');
+        if ($connue === FALSE) {
+            // Session ouverte avant la mise à jour de GVV
+            $this->_noter_date_mot_de_passe($this->get_user_id());
+        } elseif ($connue !== (string) $etat->password_changed_at) {
+            gvv_info('Session fermée, mot de passe changé : ' . $this->get_username());
+            $this->ci->session->sess_destroy();
+            $this->_interrompre('auth/login?error=password_changed', 401, 'mdp_session_fermee');
+        }
+        if ($etat->demande !== NULL && ! $this->ci->session->userdata('DX_a_la_place')) {
+            $this->_changement_exige = array('motif' => (string) $etat->motif);
+            // banniere : images affichées aussi sur la page de changement
+            if (! in_array(strtolower($this->ci->router->fetch_class()), array('auth', 'legal', 'banniere'), TRUE)) {
+                $this->_retenir_page_demandee();
+                $this->_interrompre('auth/change_password', 403, 'mdp_changement_exige');
+            }
+        }
+    }
+
+    /** Renvoie vers une page, ou répond en JSON à un script, et s'arrête */
+    private function _interrompre($page, $statut, $cle_message) {
+        if (! $this->ci->security->is_script_request()) {
+            redirect($page);
+        }
+        $this->ci->lang->load('mot_de_passe');
+        set_status_header($statut);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(array('success' => FALSE, 'error' => $cle_message,
+            'message' => $this->ci->lang->line($cle_message)));
+        exit;
+    }
+
+    /** Première page demandée, proposée après le changement */
+    private function _retenir_page_demandee() {
+        if ($this->ci->input->server('REQUEST_METHOD') === 'GET'
+            && ! $this->ci->security->is_script_request()
+            && ! $this->ci->session->userdata('DX_page_demandee')) {
+            $parametres = (string) $this->ci->input->server('QUERY_STRING');
+            $this->ci->session->set_userdata('DX_page_demandee',
+                $this->ci->uri->uri_string() . ($parametres === '' ? '' : '?' . $parametres));
+        }
+    }
+
+    /** Page à proposer après le changement ('' : l'accueil), à usage unique */
+    function page_demandee() {
+        $page = (string) $this->ci->session->userdata('DX_page_demandee');
+        $this->ci->session->unset_userdata('DX_page_demandee');
+        return $page;
+    }
+
+    /**
+     * La session retient la date du mot de passe avec lequel elle est
+     * ouverte ; vide si elle est inconnue.
+     */
+    private function _noter_date_mot_de_passe($user_id) {
+        if ($this->mots_de_passe_migres() && $etat = $this->_renouvellement()->etat($user_id)) {
+            $this->ci->session->set_userdata('DX_mot_de_passe_du', (string) $etat->password_changed_at);
+        }
+    }
+
+    /**
+     * Après l'enregistrement d'un nouveau mot de passe : les autres sessions
+     * se fermeront (_controler_session()), celle-ci continue si c'est la
+     * sienne, et les connexions automatiques sont annulées.
+     *
+     * @param bool $choisi TRUE si l'utilisateur l'a choisi lui-même : la
+     *        demande en attente est alors satisfaite
+     */
+    private function _apres_changement($user_id, $choisi) {
+        $this->ci->load->model('dx_auth/user_autologin', 'user_autologin');
+        $this->ci->user_autologin->clear_keys($user_id);
+        if ($choisi) {
+            $this->_renouvellement()->satisfaire($user_id);
+            $this->_changement_exige = NULL;
+        }
+        if ($this->is_logged_in() && (int) $this->get_user_id() === (int) $user_id) {
+            $this->_noter_date_mot_de_passe($user_id);
+        }
     }
 
     /* Fin des mots de passe */
@@ -1085,7 +1212,6 @@ class DX_Auth {
 
     function apply_reset_password($username, $key, $new_password) {
         $this->ci->load->model('dx_auth/users', 'users');
-        $this->ci->load->model('dx_auth/user_autologin', 'user_autologin');
         if ($query = $this->ci->users->get_user_by_username($username) and $query->num_rows() == 1) {
             $row = $query->row();
             $user_id = $row->id;
@@ -1095,7 +1221,7 @@ class DX_Auth {
             }
             $champs = $this->_champs_mot_de_passe($new_password, $row->username);
             if ($this->_enregistre($this->ci->users->set_password_with_key($user_id, $key, $champs))) {
-                $this->ci->user_autologin->clear_keys($user_id);
+                $this->_apres_changement($user_id, TRUE);
                 return TRUE;
             }
         }
@@ -1165,6 +1291,7 @@ class DX_Auth {
                     $result = $this->_enregistre($this->ci->users->set_user($row->id, $champs));
 
                     if ($result) {
+                        $this->_apres_changement($row->id, ! $this->ci->session->userdata('DX_a_la_place'));
                         // Trigger event
                         $this->ci->dx_auth_event->user_changed_password($row->id, $champs ['password']);
                     }
@@ -1203,8 +1330,13 @@ class DX_Auth {
         if (! $this->_nouveau_mot_de_passe_accepte($new_pass, $personne, $row->password)) {
             return FALSE;
         }
-        return $this->_enregistre($this->ci->users->set_user($id,
-            $this->_champs_mot_de_passe($new_pass, $username)));
+        if (! $this->_enregistre($this->ci->users->set_user($id,
+            $this->_champs_mot_de_passe($new_pass, $username)))) {
+            return FALSE;
+        }
+        // Attribué à un autre, il n'a pas été choisi par lui
+        $this->_apres_changement($id, (int) $id === (int) $this->get_user_id());
+        return TRUE;
     }
     function cancel_account($password) {
         // Load Models

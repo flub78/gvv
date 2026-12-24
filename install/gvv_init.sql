@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 198.
+-- Schéma initial de GVV, niveau de migration 199.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2066,7 +2066,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (198);
+INSERT INTO `migrations` VALUES (199);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -2528,6 +2528,30 @@ CREATE TABLE `parametres_history` (
 LOCK TABLES `parametres_history` WRITE;
 /*!40000 ALTER TABLE `parametres_history` DISABLE KEYS */;
 /*!40000 ALTER TABLE `parametres_history` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `password_renewals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `password_renewals` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL COMMENT 'Utilisateur qui doit changer son mot de passe',
+  `reason` varchar(255) DEFAULT NULL COMMENT 'Motif affiché à l''utilisateur',
+  `completed_at` datetime DEFAULT NULL COMMENT 'Date du changement qui a satisfait la demande',
+  `cancelled_at` datetime DEFAULT NULL COMMENT 'Date d''annulation ou de remplacement',
+  `cancelled_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_password_renewals_pending` (`user_id`,`completed_at`,`cancelled_at`),
+  CONSTRAINT `fk_password_renewals_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Changements de mot de passe exigés par un administrateur';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `password_renewals` WRITE;
+/*!40000 ALTER TABLE `password_renewals` DISABLE KEYS */;
+/*!40000 ALTER TABLE `password_renewals` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
