@@ -14,6 +14,9 @@ $CI->load->model('common_model');
  * @author Frédéric Peignot
  */
 class Reservations_model extends Common_Model {
+
+    /** Jours sans vol au-delà desquels un instructeur est exigé, par défaut */
+    const RECENT_FLIGHT_DAYS = 120;
     public $table = 'reservations';
     protected $primary_key = 'id';
 
@@ -532,6 +535,56 @@ class Reservations_model extends Common_Model {
     private function get_status_color($status) {
         $statuses = self::get_statuses();
         return isset($statuses[$status]) ? $statuses[$status]['color'] : '#20C997';
+    }
+
+    /**
+     * Dernier vol avion ou ULM (pilote ou instructeur) dans une section
+     *
+     * @param int         $section_id
+     * @param array       $logins membres recherchés
+     * @param string|null $since  ignore les vols antérieurs (Y-m-d)
+     * @return array login => Y-m-d, sans les membres qui n'ont pas volé
+     */
+    public function last_flights($section_id, $logins, $since = null) {
+        if (empty($logins)) {
+            return array();
+        }
+        $where = 'club = ' . (int) $section_id;
+        if ($since !== null) {
+            $where .= ' AND vadate >= ' . $this->db->escape($since);
+        }
+        $in = implode(',', array_map(array($this->db, 'escape'), $logins));
+        $rows = $this->db->query(
+            "SELECT login, MAX(d) AS last FROM (
+                SELECT vapilid AS login, vadate AS d FROM volsa WHERE $where
+                UNION ALL
+                SELECT vainst, vadate FROM volsa WHERE $where
+                   AND vainst IS NOT NULL AND vainst <> ''
+             ) v WHERE login IN ($in) GROUP BY login")->result_array();
+        return array_column($rows, 'last', 'login');
+    }
+
+    /**
+     * Absence de vol récent d'un pilote dans une section, selon le paramètre
+     * reservation_vol_recent_jours (0 : pas de contrôle)
+     *
+     * @param string $login
+     * @param int    $section_id
+     * @return array|null null si le pilote a volé récemment ou sans contrôle,
+     *         sinon 'days' (délai) et 'last' (dernier vol, null si aucun)
+     */
+    public function recent_flight_lapse($login, $section_id) {
+        $days = $this->config->item('reservation_vol_recent_jours');
+        $days = ($days === FALSE || $days === '') ? self::RECENT_FLIGHT_DAYS : (int) $days;
+        if ($days <= 0) {
+            return null;
+        }
+        $flights = $this->last_flights($section_id, array($login));
+        $last = $flights ? reset($flights) : null;
+        if ($last !== null && $last >= date('Y-m-d', strtotime("-$days days"))) {
+            return null;
+        }
+        return array('days' => $days, 'last' => $last);
     }
 
     /**

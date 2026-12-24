@@ -393,7 +393,7 @@ class Reservations extends MY_Controller {
             }
 
             // Access control
-            list($drop_username, $drop_can_edit_others, $drop_is_auto_planchiste, $drop_balance_exempt, $drop_can_book, $drop_is_mecano) = $this->_reservation_permissions();
+            list($drop_username, $drop_can_edit_others, $drop_is_auto_planchiste, $drop_balance_exempt, $drop_can_book, $drop_is_mecano, $drop_is_club_admin) = $this->_reservation_permissions();
 
             // Read-only members cannot create or modify reservations
             if (!$drop_can_book) {
@@ -412,6 +412,11 @@ class Reservations extends MY_Controller {
                     throw new Exception($this->lang->line('reservations_error_not_authorized'));
                 }
             }
+
+            $warning = $this->_check_pilot($reservation['pilot_member_id'],
+                $reservation['instructor_member_id'],
+                $resource_id ? $resource_id : $reservation['aircraft_id'], $start_datetime,
+                $reservation, !$drop_balance_exempt, $drop_is_club_admin);
 
             // Balance check on drag/resize: exclude current reservation to avoid double-counting
             if (!$drop_balance_exempt) {
@@ -486,6 +491,7 @@ class Reservations extends MY_Controller {
             echo json_encode(array(
                 'success' => true,
                 'message' => 'Reservation updated successfully',
+                'warning' => $warning,
                 'start_datetime' => $start_datetime,
                 'end_datetime' => $end_datetime
             ));
@@ -644,7 +650,7 @@ class Reservations extends MY_Controller {
                 $end_datetime = $this->_snap_to_increment($end_datetime, $increment);
             }
 
-            list($username, $can_edit_others, $is_auto_planchiste, $balance_exempt, $can_book, $is_mecano) = $this->_reservation_permissions();
+            list($username, $can_edit_others, $is_auto_planchiste, $balance_exempt, $can_book, $is_mecano, $is_club_admin) = $this->_reservation_permissions();
 
             // Read-only members cannot create or modify reservations
             if (!$can_book) {
@@ -655,9 +661,9 @@ class Reservations extends MY_Controller {
             // Determine if this is a create or update
             $is_create = empty($reservation_id);
 
+            $existing = $is_create ? null
+                : $this->db->get_where('reservations', array('id' => $reservation_id))->row_array();
             if (!$can_edit_others) {
-                $existing = $is_create ? null
-                    : $this->db->select('start_datetime, end_datetime')->get_where('reservations', array('id' => $reservation_id))->row_array();
                 $this->_assert_not_locked($existing, $start_datetime);
             }
 
@@ -670,17 +676,9 @@ class Reservations extends MY_Controller {
                 if ($is_create) {
                     // Force pilot to current user
                     $pilot_member_id = $username;
-                    // Require a valid cotisation for the reservation year
-                    $this->lang->load('reservations');
-                    $reservation_year = (int) substr($start_datetime, 0, 4);
-                    $this->load->model('licences_model');
-                    if (!$this->licences_model->check_cotisation_exists($username, $reservation_year)) {
-                        throw new Exception($this->lang->line('reservations_error_no_cotisation'));
-                    }
                 } else {
                     // Only allow editing own reservations
                     $this->lang->load('reservations');
-                    $existing = $this->db->get_where('reservations', array('id' => $reservation_id))->row_array();
                     if (!$existing || $existing['pilot_member_id'] !== $username) {
                         throw new Exception($this->lang->line('reservations_error_not_authorized'));
                     }
@@ -688,6 +686,9 @@ class Reservations extends MY_Controller {
                     $pilot_member_id = $username;
                 }
             }
+
+            $warning = $this->_check_pilot($pilot_member_id, $instructor_member_id,
+                $aircraft_id, $start_datetime, $existing, !$balance_exempt, $is_club_admin);
 
             // Balance check: applies to all non-privileged members (not admin/instructeur/pilote_vd)
             // On update, exclude the reservation being modified to avoid double-counting.
@@ -753,6 +754,7 @@ class Reservations extends MY_Controller {
                 echo json_encode(array(
                     'success' => true,
                     'message' => 'Reservation created successfully',
+                    'warning' => $warning,
                     'reservation_id' => $new_id
                 ));
 
@@ -782,7 +784,8 @@ class Reservations extends MY_Controller {
 
                 echo json_encode(array(
                     'success' => true,
-                    'message' => 'Reservation updated successfully'
+                    'message' => 'Reservation updated successfully',
+                    'warning' => $warning
                 ));
             }
 
@@ -1108,6 +1111,153 @@ class Reservations extends MY_Controller {
     }
 
     /**
+     * Checks on the pilot of a reservation: cotisation and recent flight.
+     *
+     * @param array|null $existing      stored reservation, null on creation
+     * @param bool       $simple_member the user only holds auto_planchiste: a
+     *        missing cotisation is refused. Club-admin, instructeur,
+     *        gestion_vd, pilote_vd and mecano (the profiles exempt from the
+     *        balance check) are only warned.
+     * @param bool       $is_club_admin may override the recent flight rule
+     * @return string|null warning to display, null if there is none
+     * @throws Exception when the reservation is refused
+     */
+    private function _check_pilot($pilot, $instructor, $aircraft_id, $start, $existing, $simple_member, $is_club_admin) {
+        $warnings = array_filter(array(
+            $this->_check_pilot_cotisation($pilot, $start, $existing, $simple_member),
+            $this->_check_recent_flight($pilot, $instructor, $aircraft_id, $start, $existing, $is_club_admin),
+        ));
+        return $warnings ? implode(' ', $warnings) : null;
+    }
+
+    /**
+     * Cotisation of the pilot for the year of the reservation. Checked on
+     * creation, and on modification when the pilot or the year changes: an
+     * existing reservation can still be edited otherwise.
+     *
+     * @param string|null $pilot    pilot of the reservation, null if none
+     * @param string      $start    requested start (Y-m-d H:i:s)
+     * @param array|null  $existing stored reservation, null on creation
+     * @param bool        $block    refuse the reservation instead of warning
+     * @return string|null warning to display, null if there is none
+     * @throws Exception when the reservation is refused
+     */
+    private function _check_pilot_cotisation($pilot, $start, $existing, $block) {
+        $year = (int) substr($start, 0, 4);
+        if (empty($pilot) || ($existing && $existing['pilot_member_id'] === $pilot
+                && (int) substr($existing['start_datetime'], 0, 4) === $year)) {
+            return null;
+        }
+        $this->load->model('licences_model');
+        if ($this->licences_model->check_cotisation_exists($pilot, $year)) {
+            return null;
+        }
+        $this->lang->load('reservations');
+        if ($block) {
+            throw new Exception($this->lang->line('reservations_error_no_cotisation'));
+        }
+        $this->load->model('membres_model');
+        return sprintf($this->lang->line('reservations_warning_no_cotisation'),
+            $this->membres_model->image($pilot), $year);
+    }
+
+    /**
+     * A pilot who has not flown recently must name an instructor. The club
+     * administrator may override the rule and only gets a warning.
+     *
+     * @return string|null warning to display, null if there is none
+     * @throws Exception when an instructor is required and missing
+     */
+    private function _check_recent_flight($pilot, $instructor, $aircraft_id, $start, $existing, $is_club_admin) {
+        $issue = $this->_recent_flight_issue($pilot, $instructor, $aircraft_id, $start, $existing);
+        if ($issue === null) {
+            return null;
+        }
+        if (!$is_club_admin) {
+            throw new Exception($issue . ' ' . $this->lang->line('reservations_instructor_required'));
+        }
+        return $issue . ' ' . $this->lang->line('reservations_instructor_overridden');
+    }
+
+    /**
+     * Reason why the reservation requires an instructor: the pilot has no
+     * recent flight in the section of the aircraft (parameter
+     * reservation_vol_recent_jours, 0 to disable) and is not exempted.
+     * Not concerned: reservations already started, and those already accepted
+     * for the same pilot, aircraft and start without instructor (their other
+     * fields remain editable, even after an administrator's override).
+     *
+     * @param array|null $existing stored reservation, null on creation
+     * @return string|null null when no instructor is required, or one is named
+     */
+    private function _recent_flight_issue($pilot, $instructor, $aircraft_id, $start, $existing) {
+        if (empty($pilot) || !empty($instructor) || $this->_is_past_datetime($start)) {
+            return null;
+        }
+        if ($existing && empty($existing['instructor_member_id'])
+                && $existing['pilot_member_id'] === $pilot
+                && $existing['aircraft_id'] === $aircraft_id
+                && $this->_same_start($start, $existing['start_datetime'])) {
+            return null;
+        }
+        $membre = $this->db->select('exemption_vol_recent')
+            ->get_where('membres', array('mlogin' => $pilot))->row_array();
+        if (!empty($membre['exemption_vol_recent'])) {
+            return null;
+        }
+        $aircraft = $this->db->select('club')
+            ->get_where('machinesa', array('macimmat' => $aircraft_id))->row_array();
+        if (empty($aircraft['club'])) {
+            return null; // Section unknown: the flights cannot be checked
+        }
+        $this->load->model('reservations_model');
+        $lapse = $this->reservations_model->recent_flight_lapse($pilot, $aircraft['club']);
+        if ($lapse === null) {
+            return null;
+        }
+        $this->lang->load('reservations');
+        $this->load->model('membres_model');
+        $name = $this->membres_model->image($pilot);
+        return $lapse['last'] === null
+            ? sprintf($this->lang->line('reservations_never_flown'), $name)
+            : sprintf($this->lang->line('reservations_no_recent_flight'),
+                $name, $lapse['days'], date('d/m/Y', strtotime($lapse['last'])));
+    }
+
+    /**
+     * JSON: message shown in the reservation form as soon as the pilot is
+     * chosen, when an instructor is required (null otherwise).
+     */
+    function instructor_requirement() {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+        list($username, , $is_auto_planchiste, , $can_book, , $is_club_admin) = $this->_reservation_permissions();
+        $pilot = (string) $this->input->get('pilot_member_id');
+        // Last flight dates are only given to whoever may book for this pilot
+        if (!$can_book || ($is_auto_planchiste && $pilot !== $username)) {
+            echo json_encode(array('message' => null));
+            return;
+        }
+        // Same rounding as when the reservation is saved
+        $start = (string) $this->input->get('start_datetime');
+        $increment = $this->config->item('timeline_increment');
+        if (strtotime($start) && is_numeric($increment) && $increment > 0) {
+            $start = $this->_snap_to_increment($start, $increment);
+        }
+        $id = $this->input->get('reservation_id');
+        $existing = $id ? $this->db->get_where('reservations', array('id' => $id))->row_array() : null;
+        $issue = $this->_recent_flight_issue($pilot,
+            $this->input->get('instructor_member_id'),
+            (string) $this->input->get('aircraft_id'),
+            $start, $existing);
+        if ($issue !== null) {
+            $issue .= ' ' . $this->lang->line($is_club_admin
+                ? 'reservations_instructor_override' : 'reservations_instructor_required');
+        }
+        echo json_encode(array('message' => $issue));
+    }
+
+    /**
      * Build the statuses array for views: adds translated labels to each status from get_statuses().
      * This is the only place where lang keys are paired with status codes.
      */
@@ -1123,7 +1273,7 @@ class Reservations extends MY_Controller {
 
     /**
      * Return reservation permission context for the current user.
-     * Returns array($username, $can_edit_others, $is_auto_planchiste, $balance_exempt, $can_book, $is_mecano)
+     * Returns array($username, $can_edit_others, $is_auto_planchiste, $balance_exempt, $can_book, $is_mecano, $is_club_admin)
      *
      * $can_edit_others  — may create/edit/delete reservations for other pilots (club-admin, instructeur, gestion_vd),
      *                     and is exempt from the past-reservation lock (see _assert_not_locked)
@@ -1147,7 +1297,7 @@ class Reservations extends MY_Controller {
                             && $this->gvv_authorization->has_role($this->user_id, 'auto_planchiste', $section_id);
         $balance_exempt     = $can_edit_others || $is_pilote_vd || $is_mecano;
         $can_book           = $can_edit_others || $is_auto_planchiste || $is_pilote_vd || $is_mecano;
-        return array($username, $can_edit_others, $is_auto_planchiste, $balance_exempt, $can_book, $is_mecano);
+        return array($username, $can_edit_others, $is_auto_planchiste, $balance_exempt, $can_book, $is_mecano, $is_club_admin);
     }
 
     /**

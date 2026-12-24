@@ -921,6 +921,17 @@ $config['parametres_registry'] = array(
         'write' => 'club-admin',
         'group' => 'parametres_group_facturation',
     ),
+    'reservation_vol_recent_jours' => array(
+        'tab'     => 'modules',
+        'store'   => 'file:program',
+        'type'    => 'int',
+        'label'   => 'parametres_reservation_vol_recent_jours',
+        'help'    => 'parametres_reservation_vol_recent_jours_help',
+        'read'    => 'ca',
+        'write'   => 'club-admin',
+        'rules'   => 'range[0,3650]',
+        'default' => 120,
+    ),
     'club' => array(
         'tab'            => 'finances',
         'store'          => 'file:club',

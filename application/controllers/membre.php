@@ -631,6 +631,10 @@ class Membre extends Gvv_Controller {
             $processed_data['memail'] = null;
         }
         if (!$processed_data['photo']) unset($processed_data['photo']);
+        // Un membre ne peut pas se dispenser lui-même du contrôle
+        if (!$this->user_has_role('ca')) {
+            unset($processed_data['exemption_vol_recent']);
+        }
         return $processed_data;
     }
 

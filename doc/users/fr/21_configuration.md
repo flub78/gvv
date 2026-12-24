@@ -101,6 +101,7 @@ Active ou désactive les fonctionnalités du club : vols de découverte, réserv
 - La page Configuration, elle, ne dépend d'aucun module : elle reste accessible pour réactiver un module.
 - Si un module actif a besoin d'un réglage qui manque, un avertissement jaune désigne l'onglet à compléter. Par exemple, les vols de découverte et la newsletter envoient des e-mails : en mode SMTP, il leur faut un serveur SMTP.
 - **Agenda Google** permet aux membres qui peuvent réserver de copier leurs réservations dans leur agenda Google (voir [Rappels de réservations, §8](14_rappels_reservations.md)). Il a besoin de l'application Google déclarée dans l'onglet Système. Quand il est actif, l'onglet propose le lien **Synchronisations Google Agenda suspendues** : la liste des membres dont l'agenda n'est plus mis à jour, avec la cause et la date.
+- **Vol récent exigé pour réserver sans instructeur** : nombre de jours sans vol au-delà duquel un pilote doit indiquer un instructeur (120 par défaut, 0 pour désactiver). Voir [Contrôles à la réservation](05_calendrier.md).
 
 ## Onglet Vols de découverte
 

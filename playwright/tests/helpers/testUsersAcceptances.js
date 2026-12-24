@@ -55,4 +55,4 @@ async function acceptForTestUsers(connection) {
     return result.affectedRows;
 }
 
-module.exports = { acceptForTestUsers, releaseTestUsersAcceptances };
+module.exports = { TEST_USERS, acceptForTestUsers, releaseTestUsersAcceptances };

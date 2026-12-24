@@ -10,13 +10,17 @@
  *    saved to a temp file to be restored by global-teardown.js;
  *  - let the test users accept the mandatory documents already in the
  *    shared database, which would otherwise redirect them to the acceptance
- *    page (removed by global-teardown.js, see helpers/testUsersAcceptances.js).
+ *    page (removed by global-teardown.js, see helpers/testUsersAcceptances.js);
+ *  - exempt the test users from the recent flight required to book without an
+ *    instructor (restored by global-teardown.js, see
+ *    helpers/testUsersRecentFlight.js).
  */
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
 const { DB_CONFIG } = require('./tests/helpers/gvv-config');
 const { acceptForTestUsers } = require('./tests/helpers/testUsersAcceptances');
+const { exemptTestUsersFromRecentFlight } = require('./tests/helpers/testUsersRecentFlight');
 
 const TEST_EMAIL = 'gvv-test@yopmail.com';
 const CONFIG_KEY = 'vd.email.sender_email';
@@ -58,6 +62,8 @@ module.exports = async function globalSetup() {
     if (accepted > 0) {
         console.log(`[global-setup] ${accepted} pre-existing mandatory acceptance(s) granted to the test users`);
     }
+
+    await exemptTestUsersFromRecentFlight(connection);
 
     // Save original value to temp file
     const [rows] = await connection.execute(

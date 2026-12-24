@@ -26,7 +26,9 @@ $this->load->view('bs_menu');
 $this->load->view('bs_banner');
 ?>
 
+<script src="<?= js_url('reservation_messages') ?>"></script>
 <div class="container-fluid p-4">
+    <div id="reservationMessages"></div>
     <h2><?php echo $this->lang->line('reservations_timeline_desc') ?: 'Disponibilité des aéronefs par jour'; ?></h2>
     <div id='calendar' style="height: 100%"></div>
 </div>
@@ -341,6 +343,7 @@ $fullcalendar_locale = isset($locale_map[$ci_language]) ? $locale_map[$ci_langua
                 updatePilotVisibility(this.value);
             });
             updatePilotVisibility(status);
+            watchInstructorRequirement('<?= site_url('reservations/instructor_requirement') ?>', event ? event.id : null);
 
         } catch (error) {
             console.error('Error in displayEventModal:', error);
@@ -409,6 +412,7 @@ $fullcalendar_locale = isset($locale_map[$ci_language]) ? $locale_map[$ci_langua
                 // Close modal and reload calendar
                 bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
                 calendar.refetchEvents();
+                showReservationWarning(data.warning);
             } else {
                 alert(TRANSLATIONS.error_prefix + ': ' + (data.error || TRANSLATIONS.error_unknown));
             }
@@ -692,6 +696,7 @@ $fullcalendar_locale = isset($locale_map[$ci_language]) ? $locale_map[$ci_langua
                         // Revert the change
                         info.revert();
                     } else {
+                        showReservationWarning(data.warning);
                         // Update event title with new times (format: "HH:MM-HH:MM ...")
                         const start = info.event.start;
                         const end = info.event.end || new Date(start.getTime() + 3600000);

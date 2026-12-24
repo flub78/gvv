@@ -92,6 +92,23 @@ Le calendrier est accessible :
 - **Nombre de vols** prévus
 - **Besoins spéciaux** (instructeur, remorquage)
 
+### Contrôles à la réservation d'un aéronef
+
+Dans le planning des réservations d'aéronefs, GVV vérifie le pilote indiqué.
+
+**Cotisation de l'année de la réservation**
+
+- Un membre qui réserve pour lui-même sans cotisation est refusé. Il ne peut pas non plus déplacer sa réservation vers une année pour laquelle il n'a pas de cotisation.
+- Pour les autres (administrateur du club, instructeur, gestionnaire ou pilote de vols de découverte, mécanicien), même quand il réserve pour lui-même, la réservation est enregistrée et un avertissement signale l'absence de cotisation.
+- La cotisation de l'instructeur indiqué n'est pas vérifiée.
+
+**Vol récent**
+
+- Un pilote qui n'a pas volé depuis 120 jours dans la section de l'aéronef doit indiquer un instructeur. Le formulaire le signale dès que le pilote est choisi, et la réservation est refusée sans instructeur. Les vols comme pilote et comme instructeur comptent ; le délai se calcule à la date du jour.
+- L'administrateur du club peut passer outre : la réservation est enregistrée et un avertissement s'affiche. On peut ensuite modifier ses notes ou son heure de fin, mais pour changer le début, l'aéronef ou le pilote, il faut indiquer un instructeur ou être administrateur du club.
+- Un membre qui vole ailleurs peut être dispensé de ce contrôle : le conseil d'administration coche **Exempté du contrôle de vol récent** sur sa fiche.
+- L'administrateur du club règle le nombre de jours dans la page Configuration, onglet Modules ; 0 désactive le contrôle. L'alarme « 120 jours sans voler » garde son propre seuil, fixe.
+
 ### Modification d'intentions
 
 Pour modifier une intention existante :
