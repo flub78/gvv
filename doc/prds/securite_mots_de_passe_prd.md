@@ -64,7 +64,8 @@ mot de passe est choisi ou vérifié, y compris le premier administrateur créé
   Aucun caractère n'est retiré ou modifié silencieusement.
 - EF-05 : La restauration d'une sauvegarde antérieure à cette évolution reste
   possible ; ses comptes fonctionnent selon EF-02.
-- EF-06 : L'administrateur voit quels comptes sont encore à l'ancien format.
+- EF-06 : Les comptes encore à l'ancien format sont marqués dans la liste des
+  utilisateurs existante. Aucune nouvelle vue n'est créée pour cela.
 
 ### 5.2 Robustesse
 
@@ -168,14 +169,19 @@ mot de passe est choisi ou vérifié, y compris le premier administrateur créé
 
 ### 5.6 Suivi
 
-- EF-60 : L'administrateur voit, pour chaque compte : date du dernier
-  changement, format d'enregistrement, obligation en attente et son origine,
-  prochaine échéance, dernière connexion.
-- EF-61 : La liste se filtre par rôle et par état.
+- EF-60 : Le suivi se fait dans la liste des utilisateurs existante, sans
+  nouvelle vue. Elle indique pour chaque compte : format du mot de passe, date
+  de son dernier changement, obligation en attente et son origine, prochaine
+  échéance, dernière connexion.
+- EF-61 : La liste se filtre par rôle et par état, dont : ancien format,
+  changement en attente, inactif, jamais connecté.
 - EF-62 : Sont tracés, avec auteur et date : création, modification et
   suppression d'une règle, demande de renouvellement, changement effectué.
 - EF-63 : Aucun mot de passe, ni en clair ni haché, n'apparaît dans les
   écrans, les journaux ou les e-mails de GVV.
+- EF-64 : Un compte qui ne s'est jamais connecté est affiché « Jamais », au
+  lieu de la date incohérente actuelle. Au tri, il est classé avant la
+  connexion la plus ancienne.
 
 ## 6. Exigences techniques
 
