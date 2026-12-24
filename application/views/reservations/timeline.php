@@ -438,8 +438,10 @@ $this->load->view('bs_banner');
         }
     </style>
 
+<script src="<?= js_url('reservation_messages') ?>"></script>
 <div id="body" class="body container-fluid">
-    
+    <div id="reservationMessages"></div>
+
     <div class="timeline-container">
         <!-- Header date navigation buttons-->
         <div class="timeline-header">
@@ -991,6 +993,7 @@ $this->load->view('bs_banner');
                 console.log('Drop response data:', data);
                 if (data.success) {
                     console.log('Event updated successfully, keeping new position');
+                    showReservationWarning(data.warning);
                     // Update the event object to reflect new times
                     event.start = newStart;
                     event.end = newEnd;
@@ -1487,6 +1490,7 @@ $this->load->view('bs_banner');
                     updatePilotVisibility(this.value);
                 });
                 updatePilotVisibility(status);
+                watchInstructorRequirement('<?= site_url('reservations/instructor_requirement') ?>', event.id);
 
                 console.log('Modal shown');
                 
@@ -1564,6 +1568,7 @@ $this->load->view('bs_banner');
                     // Close modal and reload data
                     bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
                     loadTimelineData();
+                    showReservationWarning(data.warning);
                 } else {
                     alert(TRANSLATIONS.error_prefix + ': ' + (data.error || TRANSLATIONS.error_unknown));
                 }

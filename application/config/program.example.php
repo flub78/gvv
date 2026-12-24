@@ -211,6 +211,10 @@ $config['timeline_increment'] = "15";
 
 $config['reservation_balance_check'] = TRUE;
 
+// Sans vol depuis ce nombre de jours dans la section de l'appareil, un pilote
+// doit indiquer un instructeur dans sa réservation (0 : pas de contrôle)
+$config['reservation_vol_recent_jours'] = 120;
+
 // Secret protégeant l'URL de déclenchement manuel du scheduler
 $config['reservation_scheduler_secret'] = 'CHANGE_ME_IN_PRODUCTION';
 

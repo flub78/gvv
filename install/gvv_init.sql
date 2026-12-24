@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 196.
+-- Schéma initial de GVV, niveau de migration 197.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2001,6 +2001,7 @@ CREATE TABLE `membres` (
   `signature_path` varchar(255) DEFAULT '',
   `reminder_channel` enum('email','sms','email+sms','none') NOT NULL DEFAULT 'email',
   `reminder_period_hours` smallint(5) unsigned NOT NULL DEFAULT 24,
+  `exemption_vol_recent` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`mlogin`),
   UNIQUE KEY `uk_membres_mnumero` (`mnumero`),
   UNIQUE KEY `idx_membres_memail` (`memail`)
@@ -2065,7 +2066,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (196);
+INSERT INTO `migrations` VALUES (197);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;

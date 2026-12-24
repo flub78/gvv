@@ -535,6 +535,22 @@ class Reservations_model extends Common_Model {
     }
 
     /**
+     * Date du dernier vol d'un membre, pilote ou instructeur, dans une
+     * section
+     *
+     * @param string $login
+     * @param int    $section_id
+     * @return string|null Y-m-d, null si aucun vol
+     */
+    public function last_flight_date($login, $section_id) {
+        $row = $this->db->query(
+            'SELECT MAX(vadate) AS last FROM volsa'
+            . ' WHERE club = ? AND (vapilid = ? OR vainst = ?)',
+            array((int) $section_id, $login, $login))->row_array();
+        return $row['last'];
+    }
+
+    /**
      * Get list of aircraft for selection/filtering
      *
      * @return array Array of aircraft [aircraft_id => aircraft_model]

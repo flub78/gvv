@@ -14,7 +14,7 @@
 
   A tester en fonction du guide dans doc/users/fr/16_maintenance_aeronefs.md
   
-* [] Blocage des réservations si la licence est expirée, ou si le certificat médical est expiré. Si le pilote n'a pas volé depuis 120 jours, il doit indiquer un instructeur (qui recevra un rappel de réservation). Prévoir de pouvoir dispenser certain membres qui volent ailleurs de ce contrôle
+* [] Blocage des réservations sur absence de licence ou visite médicale. Les autres cas sont traités.   
    
 * [] Écrans de gestion des listes qui n'en ont pas encore (reliquat de « Unifier la configuration ») : types de vol (tableaux de `program.php`), types d'écriture comptable, types d'alerte.
   

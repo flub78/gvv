@@ -288,6 +288,13 @@ echo form_fieldset($this->lang->line("membre_fieldset_perso"));
                     </label>
                 </div>
                 <div class="form-check mt-1">
+                    <?php echo form_hidden('exemption_vol_recent', 0); ?>
+                    <?php echo form_checkbox(array('name' => 'exemption_vol_recent', 'class' => 'form-check-input', 'id' => 'exemption_vol_recent', 'value' => 1, 'checked' => (!empty($exemption_vol_recent)))); ?>
+                    <label class="form-check-label" for="exemption_vol_recent" title="<?php echo $this->lang->line("gvv_membres_field_exemption_vol_recent_title"); ?>">
+                        <?php echo $this->lang->line("gvv_membres_field_exemption_vol_recent"); ?>
+                    </label>
+                </div>
+                <div class="form-check mt-1">
                     <?php echo form_hidden('ext', 0); ?>
                     <?php echo form_checkbox(array('name' => 'ext', 'class' => 'form-check-input', 'id' => 'ext', 'value' => 1, 'checked' => (!empty($ext)))); ?>
                     <label class="form-check-label" for="ext" title="<?php echo $this->lang->line("gvv_membres_field_ext_title"); ?>">

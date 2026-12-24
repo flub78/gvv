@@ -2,13 +2,14 @@
 /**
  * Global teardown: restore the original sender email after all tests, and
  * remove the temporary acceptances granted to the test users by
- * global-setup.js.
+ * global-setup.js, and restore their recent flight check.
  */
 const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
 const { DB_CONFIG } = require('./tests/helpers/gvv-config');
 const { releaseTestUsersAcceptances } = require('./tests/helpers/testUsersAcceptances');
+const { restoreRecentFlightCheck } = require('./tests/helpers/testUsersRecentFlight');
 const { removeTestStatements } = require('./tests/helpers/bankStatementsCleanup');
 
 const CONFIG_KEY = 'vd.email.sender_email';
@@ -27,6 +28,7 @@ module.exports = async function globalTeardown() {
 
     const cleanup = await mysql.createConnection(DB_CONFIG);
     const released = await releaseTestUsersAcceptances(cleanup);
+    await restoreRecentFlightCheck(cleanup);
     await cleanup.end();
     if (released > 0) {
         console.log(`[global-teardown] ${released} temporary acceptance(s) of the test users removed`);
