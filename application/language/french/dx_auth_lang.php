@@ -9,6 +9,7 @@ $lang['auth_not_activated'] = "Votre compte n'a pas encore été activé. Releve
 $lang['auth_no_user_role'] = "Vous n'avez pas le droit de vous connecter à cette section.";
 $lang['auth_request_sent'] = "Vous avez déjà demandé à changer de mot de passe. Relevez votre courrier électronique SVP.";
 $lang['auth_incorrect_old_password'] = "Mot de passe précédent incorrect.";
+$lang['auth_password_not_saved'] = "Le mot de passe n'a pas pu être enregistré. Réessayez, puis prévenez un administrateur si l'erreur persiste.";
 $lang['auth_incorrect_password'] = "Mot de passe incorrect.";
 
 // Email subject

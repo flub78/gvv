@@ -246,9 +246,6 @@ class Backend extends GVV_Controller {
             $password = $this->dx_auth->saisie_mot_de_passe('password');
             if ($action == CREATION) {
                 $accepte = $this->dx_auth->register($this->data['username'], $password, $this->data['email']);
-                if (!$accepte && !$this->dx_auth->get_auth_error()) {
-                    $this->data['message'] = $this->lang->line("gvv_error_saving_user");
-                }
             } else {
                 // Load Models
                 $this->load->model('dx_auth/users', 'users');
@@ -256,13 +253,14 @@ class Backend extends GVV_Controller {
                 // Mot de passe laissé vide : inchangé
                 $accepte = ($password === '') || $this->dx_auth->force_password($id, $password,
                     $this->data['username'], $this->data['email']);
-                if ($accepte) {
-                    $this->users->set_user($id, $this->data);
-                }
+                $accepte = $accepte && $this->users->set_user($id, $this->data);
             }
             if ($accepte) {
                 redirect("backend/users");
                 return;
+            }
+            if (!$this->dx_auth->get_auth_error()) {
+                $this->data['message'] = $this->lang->line("gvv_error_saving_user");
             }
         }
 

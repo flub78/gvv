@@ -9,6 +9,7 @@ $lang['auth_not_activated'] = "Your account hasn't been activated yet. Please ch
 $lang['auth_no_user_role'] = "You don't have permission to login to this section.";
 $lang['auth_request_sent'] = "Your request to change password is already sent. Please check your email.";
 $lang['auth_incorrect_old_password'] = "Your old password is incorrect.";
+$lang['auth_password_not_saved'] = "The password could not be saved. Try again, and tell an administrator if the error persists.";
 $lang['auth_incorrect_password'] = "Your password is incorrect.";
 
 // Email subject

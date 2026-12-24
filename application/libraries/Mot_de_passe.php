@@ -106,6 +106,15 @@ class Mot_de_passe {
     }
 
     /**
+     * Prend le temps d'une vérification bcrypt, sans rien vérifier : la durée
+     * d'un échec de connexion ne doit pas dire si le compte existe.
+     */
+    public static function simuler_verification($brut, $cout = null) {
+        self::reconnaitre($brut, '', sprintf('$2y$%02d$%s', self::cout($cout),
+            str_repeat('.', 53)));
+    }
+
+    /**
      * Champ de formulaire tel que l'utilisateur l'a saisi. CodeIgniter
      * filtre $_POST avant tout contrôleur (global_xss_filtering) : la valeur
      * est relue dans le corps de la requête.

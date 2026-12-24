@@ -42,7 +42,7 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 - [x] `Robustesse_mot_de_passe`, `third_party/zxcvbn`, lexique français.
 - [x] Raccordement de tous les points d'écriture (conception §10), dont `Premier_administrateur` et l'installeur ; suppression du code mort.
 - [x] Indicateur de saisie : point d'accès serveur et vue partielle sur les quatre formulaires.
-- [x] Message d'échec de connexion unique.
+- [x] Message et durée d'échec de connexion identiques, que le compte existe ou non.
 - [x] Clés de réinitialisation et de connexion automatique tirées d'un générateur aléatoire sûr ; cookie de connexion automatique dans un format de données simple (conception §4).
 - [x] Compte exclu refusé à la connexion automatique.
 - [x] Marque « ancien format » dans la liste des utilisateurs.
@@ -51,7 +51,7 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ### Tests
 
-- PHPUnit : ancien mot de passe accepté puis converti, y compris avec accents, espaces, `<`, `&` et guillemets ; saisie conservée à l'identique ; base non migrée laissée intacte ; coût relevé ; limites de 10 caractères et 72 octets ; identifiant refusé quelle que soit la casse ; mêmes refus pour l'utilisateur et l'administrateur ; premier administrateur ; cookie de connexion automatique valide accepté, ancien ou altéré ignoré sans erreur, compte exclu non reconnu.
+- PHPUnit : ancien mot de passe accepté puis converti, y compris avec accents, espaces, `<`, `&` et guillemets ; saisie conservée à l'identique ; base non migrée laissée intacte ; coût relevé ; limites de 10 caractères et 72 octets ; identifiant refusé quelle que soit la casse ; mêmes refus pour l'utilisateur et l'administrateur ; premier administrateur ; cookie de connexion automatique valide accepté, ancien ou altéré ignoré sans erreur, compte exclu non reconnu ; durée d'échec comparable ; inscription qui ne révèle pas le nom d'un membre ; échec d'enregistrement signalé.
 - Playwright : connexion d'un compte à l'ancien format, puis disparition de sa marque dans la liste ; refus expliqué, puis acceptation d'une phrase de passe ; refus de l'identifiant par le membre et par l'administrateur ; réinitialisation par lien.
 
 ### Validation

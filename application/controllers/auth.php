@@ -472,7 +472,7 @@ class Auth extends CI_Controller {
         }
         if ($this->dx_auth->allow_registration) {
             // Inscription : seulement ce que la personne vient de saisir
-            return array('identifiant' => $username, 'email' => $email, 'club' => $this->config->item('nom_club'));
+            return $this->dx_auth->personne_saisie($username, $email);
         }
         return NULL;
     }

@@ -509,6 +509,12 @@ class DX_Auth {
             (string) $this->ci->config->item('DX_salt'));
     }
 
+    /** Même durée d'échec, que le compte existe ou non */
+    private function _simuler_verification($brut) {
+        Mot_de_passe::simuler_verification($brut,
+            $this->ci->config->item('DX_password_cost'));
+    }
+
     /**
      * Champs de la table users qui enregistrent un nouveau mot de passe.
      */
@@ -556,9 +562,7 @@ class DX_Auth {
      * administrateur : le motif d'un refus révélerait sinon son nom.
      */
     function personne_du_compte($username, $email = '') {
-        $personne = array('identifiant' => (string) $username,
-            'email' => (string) $email,
-            'club' => (string) $this->ci->config->item('nom_club'));
+        $personne = $this->personne_saisie($username, $email);
         if ((string) $username !== '') {
             $query = $this->ci->db->select('mnom, mprenom')->from('membres')
                 ->where('mlogin', $username)->get();
@@ -568,6 +572,16 @@ class DX_Auth {
             }
         }
         return $personne;
+    }
+
+    /**
+     * Comme personne_du_compte(), sans le nom du membre : pour un visiteur
+     * qui s'inscrit, dont on ne connaît que la saisie.
+     */
+    function personne_saisie($username, $email = '') {
+        return array('identifiant' => (string) $username,
+            'email' => (string) $email,
+            'club' => (string) $this->ci->config->item('nom_club'));
     }
 
     /**
@@ -603,6 +617,14 @@ class DX_Auth {
             $this->_auth_error = $r['message'];
         }
         return $r['accepte'];
+    }
+
+    /** Explique par get_auth_error() un nouveau mot de passe non enregistré */
+    private function _enregistre($reussi) {
+        if (! $reussi) {
+            $this->_auth_error = $this->ci->lang->line('auth_password_not_saved');
+        }
+        return (bool) $reussi;
     }
 
     /* Fin des mots de passe */
@@ -786,6 +808,10 @@ class DX_Auth {
                         // Set return value
                         $result = TRUE;
                     } else {
+                        if (Mot_de_passe::est_ancien_format($row->password)) {
+                            // Vérification bien plus rapide que bcrypt
+                            $this->_simuler_verification($password);
+                        }
                         // Increase login attempts
                         $this->_increase_login_attempt();
                         // Set error message
@@ -797,6 +823,7 @@ class DX_Auth {
                 // Set error message
                 $this->_auth_error = $this->ci->lang->line('auth_not_activated');
             } else {
+                $this->_simuler_verification($password);
                 // Increase login attempts
                 $this->_increase_login_attempt();
                 // Set error message
@@ -837,9 +864,14 @@ class DX_Auth {
         // Default return value
         $result = FALSE;
 
-        if (! $initial and ! $this->_nouveau_mot_de_passe_accepte($password,
-            $this->personne_du_compte($username, $email))) {
-            return FALSE;
+        if (! $initial) {
+            // Seul un administrateur peut apprendre le nom du membre
+            $personne = $this->is_admin()
+                ? $this->personne_du_compte($username, $email)
+                : $this->personne_saisie($username, $email);
+            if (! $this->_nouveau_mot_de_passe_accepte($password, $personne)) {
+                return FALSE;
+            }
         }
 
         // New user array
@@ -1062,7 +1094,7 @@ class DX_Auth {
                 return FALSE;
             }
             $champs = $this->_champs_mot_de_passe($new_password, $row->username);
-            if ($this->ci->users->set_password_with_key($user_id, $key, $champs)) {
+            if ($this->_enregistre($this->ci->users->set_password_with_key($user_id, $key, $champs))) {
                 $this->ci->user_autologin->clear_keys($user_id);
                 return TRUE;
             }
@@ -1130,12 +1162,12 @@ class DX_Auth {
                     $this->personne_du_compte($row->username, $row->email), $row->password)) {
                     // Replace old password with new password
                     $champs = $this->_champs_mot_de_passe($new_pass, $row->username);
-                    $this->ci->users->set_user($row->id, $champs);
+                    $result = $this->_enregistre($this->ci->users->set_user($row->id, $champs));
 
-                    // Trigger event
-                    $this->ci->dx_auth_event->user_changed_password($row->id, $champs ['password']);
-
-                    $result = TRUE;
+                    if ($result) {
+                        // Trigger event
+                        $this->ci->dx_auth_event->user_changed_password($row->id, $champs ['password']);
+                    }
                 }
             } else {
                 $this->_auth_error = $this->ci->lang->line('auth_incorrect_old_password');
@@ -1171,7 +1203,8 @@ class DX_Auth {
         if (! $this->_nouveau_mot_de_passe_accepte($new_pass, $personne, $row->password)) {
             return FALSE;
         }
-        return $this->ci->users->set_user($id, $this->_champs_mot_de_passe($new_pass, $username));
+        return $this->_enregistre($this->ci->users->set_user($id,
+            $this->_champs_mot_de_passe($new_pass, $username)));
     }
     function cancel_account($password) {
         // Load Models

@@ -9,6 +9,7 @@ $lang['auth_not_activated'] = "Uw account werd nog niet geactiveerd, gelieve uw 
 $lang['auth_no_user_role'] = "U heeft geen toestemming om in te loggen op deze sectie.";
 $lang['auth_request_sent'] = "Uw aanvraag voor wijzigen wachtwoord werd reeds gestuurd, gelieve uw mailbox te controleren..";
 $lang['auth_incorrect_old_password'] = "Het oude wachtwoord is foutief.";
+$lang['auth_password_not_saved'] = "Het wachtwoord kon niet worden opgeslagen. Probeer het opnieuw en waarschuw een beheerder als de fout aanhoudt.";
 $lang['auth_incorrect_password'] = "Uw wachtwoord is foutief.";
 
 // Email subject

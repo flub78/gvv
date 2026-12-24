@@ -2,7 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 
-require_once APPPATH . 'libraries/Mot_de_passe.php';
+require_once APPPATH . 'libraries/DX_Auth.php';
 
 /**
  * Mots de passe sur le site : conversion à la connexion, choix d'un nouveau
@@ -28,6 +28,7 @@ class MotsDePasseTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->db->query('DROP TRIGGER IF EXISTS ' . $this->username);
         foreach ($this->cookies as $cookie) {
             GvvTestHttp::get($this->url('auth/logout'), $cookie);
         }
@@ -161,6 +162,119 @@ class MotsDePasseTest extends TestCase
             $this->assertStringContainsString(
                 'Identifiant ou mot de passe incorrect', $r['body']);
         }
+    }
+
+    /**
+     * Scénario: La durée d'un échec de connexion ne dit pas si le compte existe
+     *   Étant donné un compte, un compte resté à l'ancien format et un identifiant inconnu
+     *   Quand quelqu'un essaie de se connecter avec un mot de passe faux
+     *   Alors la réponse prend un temps comparable dans les trois cas
+     */
+    public function testLoginFailureTakesTheSameTime()
+    {
+        $bcrypt = Mot_de_passe::hacher(self::NOUVEAU);
+        $ancien = Mot_de_passe::hacher_ancien(self::NOUVEAU);
+        $this->creer_compte($bcrypt);
+        $cas = array('compte' => array($this->username, $bcrypt),
+            'inconnu' => array('inconnu_' . $this->username, $bcrypt),
+            'ancien format' => array($this->username, $ancien));
+        // Cas mesurés à tour de rôle, en gardant la plus courte durée de
+        // chacun : un pic de charge du poste n'en pénalise pas un seul
+        $durees = array_fill_keys(array_keys($cas), INF);
+        for ($i = 0; $i < 6; $i++) {
+            foreach ($cas as $nom => list($username, $empreinte)) {
+                $this->db->where('id', $this->user_id)
+                    ->update('users', array('password' => $empreinte));
+                $dernier = (int) $this->db->select_max('id')
+                    ->get('login_attempts')->row()->id;
+                $debut = microtime(true);
+                $r = $this->connecter('mauvais', $username);
+                $durees[$nom] = min($durees[$nom], microtime(true) - $debut);
+                // Trop d'échecs feraient demander un code, sans vérification
+                $this->db->where('id >', $dernier)->delete('login_attempts');
+                $this->assertStringContainsString(
+                    'Identifiant ou mot de passe incorrect', $r['body']);
+            }
+        }
+
+        $this->assertGreaterThan(0.5, min($durees) / max($durees),
+            json_encode($durees));
+    }
+
+    /**
+     * Scénario: Une inscription ne révèle pas le nom d'un membre
+     *   Étant donné un membre sans compte
+     *   Quand un visiteur s'inscrit avec son identifiant et un mot de passe tiré de son nom
+     *   Alors aucun motif de refus ne lui apprend ce nom
+     *   Mais un administrateur qui crée ce compte est averti que le mot de passe en est tiré
+     */
+    public function testRegistrationDoesNotRevealTheMemberName()
+    {
+        // L'inscription est fermée sur le site de test : appel direct
+        $this->db->insert('membres', array('mlogin' => $this->username,
+            'mnom' => 'Kerguelen', 'mprenom' => 'Zoé',
+            'memail' => $this->username . '@example.org'));
+        $auth = (new ReflectionClass('InscriptionPourTest'))
+            ->newInstanceWithoutConstructor();
+        $gvv = get_instance();
+        $auth->ci = new stdClass();
+        foreach (array('db', 'config', 'input') as $lib) {
+            $auth->ci->$lib = $gvv->$lib;
+        }
+        $auth->ci->load = $auth->ci->users = $auth->ci->user_temp
+            = new RienPourTest();
+        $auth->ci->dx_auth_event = $auth->ci->load;
+        $auth->ci->lang = new RienPourTest();
+        $auth->ci->lang->language = Robustesse_mot_de_passe::textes_francais();
+
+        $inscrire = function ($admin) use ($auth) {
+            $auth->admin = $admin;
+            $auth->_auth_error = null;
+            $auth->register($this->username, 'kerguelen99x', 'a@example.org');
+            return (string) $auth->get_auth_error();
+        };
+        $this->assertSame('', $inscrire(false));
+        $this->assertStringContainsString('contient un nom', $inscrire(true));
+    }
+
+    /**
+     * Scénario: Un mot de passe qui n'a pas pu être enregistré est signalé
+     *   Étant donné une panne qui empêche d'enregistrer un mot de passe
+     *   Quand le membre change le sien, ou qu'un administrateur lui en attribue un
+     *   Alors un message dit que le mot de passe n'a pas été enregistré
+     *   Et l'ancien mot de passe reste valable
+     */
+    public function testFailureToSaveIsReported()
+    {
+        $actuel = 'tulipe marteau canal';
+        $this->creer_compte(Mot_de_passe::hacher($actuel));
+        $this->assertConnexion(true, $actuel);
+        $membre = end($this->cookies);
+        $this->connecter('password', 'testadmin');
+        $admin = end($this->cookies);
+
+        // Panne limitée à ce compte, retirée par tearDown()
+        $this->assertTrue((bool) $this->db->query(
+            "CREATE TRIGGER {$this->username} BEFORE UPDATE ON users"
+            . " FOR EACH ROW IF NEW.username = '{$this->username}'"
+            . " AND NEW.password <> OLD.password THEN SIGNAL SQLSTATE '45000'"
+            . " SET MESSAGE_TEXT = 'panne simulee'; END IF"));
+
+        $this->cookies[] = $membre;
+        $page = $this->changer($actuel, self::NOUVEAU);
+        $this->assertStringContainsString("pas pu être enregistré", $page);
+        $this->assertStringNotContainsString('a été changé', $page);
+
+        $r = GvvTestHttp::post(
+            $this->url('backend/formValidation/' . MODIFICATION),
+            array('id' => (string) $this->user_id,
+                'username' => $this->username, 'password' => self::NOUVEAU,
+                'passconf' => self::NOUVEAU,
+                'email' => $this->username . '@example.org'), $admin);
+        $this->assertSame(200, $r['status']);
+        $this->assertStringContainsString("pas pu être enregistré", $r['body']);
+
+        $this->assertConnexion(true, $actuel);
     }
 
     /**
@@ -412,5 +526,28 @@ class MotsDePasseTest extends TestCase
         $autres['key'] = str_repeat('0', 32);
         $this->assertSame(403,
             $evaluer('kerouzec.maelwenn', null, $autres)['status']);
+    }
+}
+
+/** Inscription faite par un visiteur ou par un administrateur */
+#[AllowDynamicProperties]
+class InscriptionPourTest extends DX_Auth
+{
+    public $admin = false;
+
+    function is_admin()
+    {
+        return $this->admin;
+    }
+}
+
+/** Modèles et chargeur sans effet : aucun compte n'est créé */
+class RienPourTest
+{
+    public $language = array();
+
+    public function __call($nom, $arguments)
+    {
+        return false;
     }
 }
