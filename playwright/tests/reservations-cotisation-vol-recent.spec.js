@@ -17,10 +17,13 @@ const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
 
 const AVION_SECTION = '3';
+const ULM_SECTION = '2';
 const ADMIN = 'panoramix';          // administrateur du club
 const INSTRUCTOR = 'abraracourcix'; // instructeur de la section
+const MECANO = 'obelix';            // réserve pour lui-même et mécanicien, en ULM
 const MEMBER = 'goudurix';          // réserve pour lui-même, dispensé du vol récent
 const AIRCRAFT = 'F-ZZCV';
+const OTHER_AIRCRAFT = 'F-ZZCW';    // section ULM
 const PILOT = 'zzcotisvol';         // membre créé par le test
 const NOTE = 'PW cotisation et vol récent';
 const YEAR = new Date().getFullYear() + 2;
@@ -37,12 +40,19 @@ function daysAgo(days) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+async function deleteReservations() {
+  await db.query('DELETE FROM reservations WHERE aircraft_id IN (?)',
+    [[AIRCRAFT, OTHER_AIRCRAFT]]);
+}
+
 async function cleanup() {
-  await db.query('DELETE FROM reservations WHERE aircraft_id = ?', [AIRCRAFT]);
+  await deleteReservations();
+  await db.query('DELETE FROM user_roles_per_section WHERE notes = ?', [NOTE]);
   await db.query('DELETE FROM volsa WHERE vamacid = ?', [AIRCRAFT]);
   await db.query('DELETE FROM licences WHERE comment = ?', [NOTE]);
   await db.query('DELETE FROM membres WHERE mlogin = ?', [PILOT]);
-  await db.query('DELETE FROM machinesa WHERE macimmat = ?', [AIRCRAFT]);
+  await db.query('DELETE FROM machinesa WHERE macimmat IN (?)',
+    [[AIRCRAFT, OTHER_AIRCRAFT]]);
 }
 
 async function addCotisation(login, year) {
@@ -64,10 +74,10 @@ async function exempt(value) {
     [value, PILOT]);
 }
 
-async function openSession(page, username) {
+async function openSession(page, username, section = AVION_SECTION) {
   const lp = new LoginPage(page);
   await lp.open();
-  await lp.login(username, 'password', AVION_SECTION);
+  await lp.login(username, 'password', section);
   await lp.verifyLoggedIn();
 }
 
@@ -87,6 +97,17 @@ function slot(year) {
     end_datetime: `${year}-06-10 11:00:00` };
 }
 
+/** Création puis déplacement d'une année, sans cotisation : avertissements. */
+async function expectWarnedOnly(page, login) {
+  const created = await book(page, { pilot_member_id: login, ...slot(YEAR) });
+  expect(created.success, created.error).toBe(true);
+  expect(created.warning).toContain(String(YEAR));
+  const moved = await send(page, 'on_event_drop',
+    { event_id: String(created.reservation_id), ...slot(NEXT_YEAR) });
+  expect(moved.success, moved.error).toBe(true);
+  expect(moved.warning).toContain(String(NEXT_YEAR));
+}
+
 /** Ouvre le formulaire d'une nouvelle réservation. */
 async function openForm(page, view) {
   if (view.endsWith('timeline')) {
@@ -104,15 +125,17 @@ test.beforeAll(async () => {
   db = await mysql.createConnection(DB_CONFIG);
   await cleanup();
   const [[{ n }]] = await db.query(
-    'SELECT COUNT(*) AS n FROM licences WHERE type = 0 AND year >= ? AND pilote = ?',
-    [YEAR, MEMBER]);
+    'SELECT COUNT(*) AS n FROM licences WHERE type = 0 AND year >= ? AND pilote IN (?)',
+    [YEAR, [MEMBER, MECANO]]);
   expect(Number(n), 'le membre de test a déjà une cotisation future').toBe(0);
 
   // Appareil sans prix : le contrôle de solde ne s'applique pas
-  await db.query('INSERT INTO machinesa SET ?', [{
-    macimmat: AIRCRAFT, macconstruc: 'TestCo', macmodele: 'Test', macnbhdv: 0,
-    maprix: '', maprixdc: '', maprixproprio: '', maprive: 0,
-    club: AVION_SECTION, actif: 1 }]);
+  for (const [macimmat, club] of [[AIRCRAFT, AVION_SECTION], [OTHER_AIRCRAFT, ULM_SECTION]]) {
+    await db.query('INSERT INTO machinesa SET ?', [{
+      macimmat, macconstruc: 'TestCo', macmodele: 'Test', macnbhdv: 0,
+      maprix: '', maprixdc: '', maprixproprio: '', maprive: 0,
+      club, actif: 1 }]);
+  }
   const [[template]] = await db.query(
     'SELECT * FROM membres WHERE mlogin = ?', [MEMBER]);
   const member = { ...template, mlogin: PILOT, mnom: 'Zztest', mprenom: 'Pilote',
@@ -131,7 +154,7 @@ test.afterAll(async () => {
 });
 
 test.beforeEach(async () => {
-  await db.query('DELETE FROM reservations WHERE aircraft_id = ?', [AIRCRAFT]);
+  await deleteReservations();
   await db.query('DELETE FROM licences WHERE comment = ?', [NOTE]);
   await setLastFlight(null);
   await exempt(0);
@@ -208,6 +231,41 @@ test.describe('Cotisation du pilote', () => {
     expect(edited.warning).toBeNull();
   });
 
+  /**
+   * @feature Réservations
+   * Scénario: Un mécanicien sans cotisation est averti mais pas bloqué
+   *   Étant donné un membre qui réserve pour lui-même et qui est mécanicien
+   *   Et qui n'a pas de cotisation pour l'année de la réservation
+   *   Quand il réserve un aéronef puis le déplace à l'année suivante
+   *   Alors les deux opérations sont enregistrées avec un avertissement
+   */
+  test('mechanic is warned but not blocked', async ({ page }) => {
+    await openSession(page, MECANO, ULM_SECTION);
+    await expectWarnedOnly(page, MECANO);
+  });
+
+  /**
+   * @feature Réservations
+   * Scénario: Un pilote de vols de découverte sans cotisation est averti mais pas bloqué
+   *   Étant donné un membre qui réserve pour lui-même et qui est pilote de vols de découverte
+   *   Et qui n'a pas de cotisation pour l'année de la réservation
+   *   Quand il réserve un aéronef puis le déplace à l'année suivante
+   *   Alors les deux opérations sont enregistrées avec un avertissement
+   */
+  test('discovery flight pilot is warned but not blocked', async ({ page }) => {
+    const [added] = await db.query(
+      'INSERT INTO user_roles_per_section (user_id, types_roles_id, section_id, notes)'
+      + ' SELECT u.id, t.id, ?, ? FROM users u JOIN types_roles t ON t.nom = ?'
+      + ' WHERE u.username = ?', [AVION_SECTION, NOTE, 'pilote_vd', MEMBER]);
+    expect(added.affectedRows).toBe(1);
+    try {
+      await openSession(page, MEMBER);
+      await expectWarnedOnly(page, MEMBER);
+    } finally {
+      await db.query('DELETE FROM user_roles_per_section WHERE id = ?', [added.insertId]);
+    }
+  });
+
   for (const view of ['reservations/timeline', 'reservations']) {
     /**
      * @feature Réservations
@@ -274,6 +332,7 @@ test.describe('Vol récent', () => {
    *   Quand une réservation est faite pour lui sans instructeur
    *   Alors elle est acceptée
    *   Mais elle est refusée si ce vol a eu lieu dans une autre section
+   *   Et la réservation ne peut pas être déplacée sur l'aéronef d'une autre section
    */
   test('recent flight in the section is enough', async ({ page }) => {
     await openSession(page, INSTRUCTOR);
@@ -285,6 +344,11 @@ test.describe('Vol récent', () => {
     await setLastFlight(daysAgo(119));
     const accepted = await book(page, fields);
     expect(accepted.success, accepted.error).toBe(true);
+
+    const moved = await send(page, 'on_event_drop', { resource_id: OTHER_AIRCRAFT,
+      event_id: String(accepted.reservation_id), ...slot(YEAR) });
+    expect(moved.success).toBe(false);
+    expect(moved.error).toContain('instructeur');
   });
 
   /**

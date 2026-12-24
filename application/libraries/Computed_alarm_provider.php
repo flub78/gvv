@@ -365,28 +365,19 @@ class Computed_alarm_provider {
      * @return array login => Y-m-d
      */
     private function last_flights($section_id, $logins, $since) {
+        if (!$this->is_glider_section($section_id)) {
+            $this->CI->load->model('reservations_model');
+            return $this->CI->reservations_model->last_flights($section_id, $logins, $since);
+        }
         $in = implode(',', array_map(array($this->CI->db, 'escape'), $logins));
         $since = $this->CI->db->escape($since);
-        if ($this->is_glider_section($section_id)) {
-            $sql = "SELECT login, MAX(d) AS last FROM (
-                        SELECT vppilid AS login, vpdate AS d FROM volsp WHERE vpdate >= $since
-                        UNION ALL
-                        SELECT vpinst, vpdate FROM volsp WHERE vpdate >= $since AND vpinst IS NOT NULL AND vpinst <> ''
-                    ) v WHERE login IN ($in) GROUP BY login";
-        } else {
-            $club = (int) $section_id;
-            $sql = "SELECT login, MAX(d) AS last FROM (
-                        SELECT vapilid AS login, vadate AS d FROM volsa WHERE club = $club AND vadate >= $since
-                        UNION ALL
-                        SELECT vainst, vadate FROM volsa WHERE club = $club AND vadate >= $since
-                          AND vainst IS NOT NULL AND vainst <> ''
-                    ) v WHERE login IN ($in) GROUP BY login";
-        }
-        $result = array();
-        foreach ($this->CI->db->query($sql)->result_array() as $row) {
-            $result[$row['login']] = $row['last'];
-        }
-        return $result;
+        $rows = $this->CI->db->query(
+            "SELECT login, MAX(d) AS last FROM (
+                SELECT vppilid AS login, vpdate AS d FROM volsp WHERE vpdate >= $since
+                UNION ALL
+                SELECT vpinst, vpdate FROM volsp WHERE vpdate >= $since AND vpinst IS NOT NULL AND vpinst <> ''
+             ) v WHERE login IN ($in) GROUP BY login")->result_array();
+        return array_column($rows, 'last', 'login');
     }
 
     /** Sections : id => ['nom'] */

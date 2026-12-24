@@ -5,7 +5,8 @@
 /**
  * Avertissement affiché au-dessus des réservations (vues
  * chronologique et calendrier). La réservation est enregistrée : le message
- * reste affiché jusqu'à ce que l'utilisateur le ferme.
+ * reste affiché jusqu'à ce que l'utilisateur le ferme ou enregistre une
+ * autre réservation.
  */
 function showReservationWarning(message) {
     const zone = document.getElementById('reservationMessages');

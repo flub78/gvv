@@ -20,8 +20,6 @@ class Migration_Membres_exemption_vol_recent extends CI_Migration {
                     'constraint' => 1,
                     'default'    => 0,
                     'null'       => FALSE,
-                    'comment'    => 'Dispense de l\'instructeur exigé sans vol récent lors des réservations (0=contrôle actif, 1=exempté)',
-                    'after'      => 'exemption_solde',
                 ),
             ));
         }
