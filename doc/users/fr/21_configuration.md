@@ -80,7 +80,7 @@ L'identité du club ne se modifie plus que dans cet onglet. L'onglet contient au
 
 Titre de l'application (affiché dans l'onglet du navigateur) et bannière du club. Le changement se voit dès la page suivante.
 
-- **Couleur de la bannière** et **couleur du titre** : couleurs CSS, par exemple `#1f6f8b` ou `darkgreen`. Vides : vert et blanc.
+- **Couleur de la bannière** et **couleur du titre** : couleurs CSS, par exemple `#1f6f8b` ou `darkgreen`. Vides : vert et blanc. Le pied de page les reprend.
 - **Style** : *Horizon* (dégradé, relief et trajectoire), *Plaque* (nom sur une plaque translucide) ou *Sobre* (fond uni).
 - **Reflet sur le titre** : un reflet traverse le nom du club au passage de la souris.
 - **Images** : de 0 à 4, affichées dans des ronds à gauche ou à droite du nom, dans l'ordre de leur numéro.
@@ -89,7 +89,7 @@ Titre de l'application (affiché dans l'onglet du navigateur) et bannière du cl
   - Le serveur limite la taille totale d'un envoi. Si les images choisies la dépassent, un message l'indique avant l'envoi : enregistrez-les une par une.
   - Pour enlever une image, cochez **Retirer l'image** puis enregistrez. On peut y revenir depuis l'historique.
 
-La hauteur de la bannière ne change jamais ; un nom de club très long tient sur deux lignes, puis il est coupé. La bannière n'est pas affichée sur téléphone.
+La hauteur de la bannière ne change jamais ; un nom de club très long tient sur deux lignes, puis il est coupé. La bannière n'est pas affichée sur téléphone : le fond des pages y prend une teinte pâle de sa couleur.
 
 Les images du planeur et de l'avion, autrefois communes à tous les clubs, ne sont plus affichées : chaque club dépose les siennes.
 

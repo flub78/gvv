@@ -1,13 +1,11 @@
 <!-- VIEW: application/views/bs_footer.php -->
 <?php
 $CI =& get_instance();
-$CI->config->load('program');
-$banner_color = trim((string) $CI->config->item('banner_color'));
-if ($banner_color === '') {
-    $banner_color = 'green';
-}
+$CI->load->library('Banniere_club');
+$footer_css = 'background-color: ' . $CI->banniere_club->couleur()
+    . '; color: ' . $CI->banniere_club->couleur_titre() . ';';
 ?>
-<footer class="container-fluid p-3 mt-3 text-white text-center" style="background-color: <?= htmlspecialchars($banner_color, ENT_QUOTES, 'UTF-8') ?>;">
+<footer class="container-fluid p-3 mt-3 text-center" style="<?= htmlspecialchars($footer_css, ENT_QUOTES, 'UTF-8') ?>">
     <p>
         <?= $this->lang->line("gvv_copyright") ?>
         <?= $this->lang->line("gvv_generated") ?>

@@ -22,12 +22,20 @@ header {
 @media only screen and (max-width: 576px) {
 
 	/* bootstrap extra small devices */
-	body {
-		background-color: lightblue;
-	}
-
 	header {
 		background-image: none;
+	}
+}
+
+/* Écrans étroits : la bannière n'y est pas affichée, le fond en rappelle la
+   couleur, très claire pour que le texte reste lisible (--couleur-club est
+   définie par bs_header.php). Un navigateur sans color-mix() garde le fond
+   habituel. */
+@supports (background-color: color-mix(in srgb, red 15%, white)) {
+	@media only screen and (max-width: 576px) {
+		body {
+			background-color: color-mix(in srgb, var(--couleur-club, green) 15%, white);
+		}
 	}
 }
 
@@ -38,10 +46,6 @@ header h1 {
 /* Le pied de page (qui se trouve tout en bas, en général pour les copyrights) */
 footer {
 	background: #000;
-}
-
-footer p {
-	color: black;
 }
 
 .error {

@@ -19,9 +19,11 @@
  *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *    
  */
+$CI = &get_instance();
+$CI->load->library('Banniere_club');
 ?>
 <!DOCTYPE html>
-<html>
+<html style="--couleur-club: <?= htmlspecialchars($CI->banniere_club->couleur(), ENT_QUOTES, 'UTF-8') ?>">
 
 <head>
 	<title><?php echo $this->config->item("program_title"); ?></title>

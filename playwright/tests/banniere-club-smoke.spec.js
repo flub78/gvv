@@ -137,6 +137,72 @@ test.describe('Bannière du club', () => {
   });
 
   /**
+   * Scénario: Sur téléphone, le fond des pages rappelle la couleur du club
+   *   Étant donné un club qui a choisi une bannière bleue
+   *   Quand une page est affichée sur un écran étroit
+   *   Alors son fond est un bleu très clair, sur lequel le texte reste lisible
+   *   Et il change si le club choisit une bannière rouge
+   *   Et sur un écran large, le fond ne dépend pas de la bannière
+   */
+  test('narrow screens use a pale tint of the banner colour', async ({ page }) => {
+    // Composantes rouge, vert, bleu de 0 à 1, quelle que soit la notation
+    const background = async () => {
+      const css = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      const values = css.match(/[\d.]+/g).slice(0, 3).map(Number);
+      return css.startsWith('rgb') ? values.map(v => v / 255) : values;
+    };
+    const wide = page.viewportSize();
+    const saveColour = async (colour) => {
+      await page.setViewportSize(wide);
+      await openTab(page);
+      await page.fill('#f-banner_color', colour);
+      await page.click('#parametres-save');
+      await expect(page.locator('#parametres-saved')).toBeVisible();
+    };
+    const expectTint = async (strongest, weakest) => {
+      await expect(async () => {
+        await openTab(page);
+        const rgb = await background();
+        expect(Math.min(...rgb)).toBeGreaterThan(0.8);
+        expect(rgb[strongest] - rgb[weakest]).toBeGreaterThan(0.03);
+      }).toPass({ timeout: 15000 });
+    };
+
+    await login(page);
+    await saveColour('#1e5aa8');
+    const wideBackground = await background();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectTint(2, 0);
+
+    await saveColour('#a02828');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectTint(0, 2);
+    await page.setViewportSize(wide);
+    expect(await background()).toEqual(wideBackground);
+  });
+
+  /**
+   * Scénario: Le pied de page reprend les couleurs de la bannière
+   *   Étant donné un administrateur du club
+   *   Quand il choisit la couleur de la bannière et celle du titre
+   *   Alors le pied de page a la couleur de la bannière
+   *   Et son texte a la couleur du titre
+   */
+  test('footer uses the banner colours', async ({ page }) => {
+    await login(page);
+    await openTab(page);
+    await page.fill('#f-banner_color', '#203040');
+    await page.fill('#f-banner_title_color', '#ffe9a8');
+    await page.click('#parametres-save');
+    await expect(page.locator('#parametres-saved')).toBeVisible();
+    await expect(async () => {
+      await openTab(page);
+      await expect(page.locator('footer')).toHaveCSS('background-color', 'rgb(32, 48, 64)', { timeout: 500 });
+      await expect(page.locator('footer p')).toHaveCSS('color', 'rgb(255, 233, 168)', { timeout: 500 });
+    }).toPass({ timeout: 15000 });
+  });
+
+  /**
    * Scénario: L'administrateur du club retire une image
    *   Étant donné une bannière qui montre une image
    *   Quand l'administrateur retire cette image

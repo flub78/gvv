@@ -87,14 +87,29 @@ class Banniere_club {
         return array(
             'titre'         => $titre,
             'long'          => mb_strlen($titre) > self::TITRE_LONG,
-            'couleur'       => $this->texte('banner_color', 'green'),
-            'couleur_titre' => $this->texte('banner_title_color', '#ffffff'),
+            'couleur'       => $this->couleur(),
+            'couleur_titre' => $this->couleur_titre(),
             'style'         => in_array($style, self::STYLES, TRUE) ? $style : self::STYLES[0],
             // Actif tant que le club n'a rien choisi ; item() ne distingue pas
             // un réglage absent d'un réglage désactivé
             'reflet'        => !empty($config->config['banner_shine'] ?? TRUE),
             'images'        => $images,
         );
+    }
+
+    /**
+     * Couleur du club (CSS) : bannière, pied de page et teinte des écrans
+     * étroits.
+     */
+    public function couleur() {
+        return $this->texte('banner_color', 'green');
+    }
+
+    /**
+     * Couleur du texte (CSS) écrit sur la couleur du club.
+     */
+    public function couleur_titre() {
+        return $this->texte('banner_title_color', '#ffffff');
     }
 
     /**
