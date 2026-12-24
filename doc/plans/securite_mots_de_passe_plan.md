@@ -44,13 +44,14 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 - [x] Indicateur de saisie : point d'accès serveur et vue partielle sur les quatre formulaires.
 - [x] Message d'échec de connexion unique.
 - [x] Clés de réinitialisation et de connexion automatique tirées d'un générateur aléatoire sûr ; cookie de connexion automatique dans un format de données simple (conception §4).
+- [x] Compte exclu refusé à la connexion automatique.
 - [x] Marque « ancien format » dans la liste des utilisateurs.
 - [x] Comptes de test à bcrypt (`bin/create_test_users.sh`, `admin.php`).
 - [x] Textes français, anglais, néerlandais.
 
 ### Tests
 
-- PHPUnit : ancien mot de passe accepté puis converti, y compris avec accents, espaces, `<`, `&` et guillemets ; saisie conservée à l'identique ; base non migrée laissée intacte ; coût relevé ; limites de 10 caractères et 72 octets ; identifiant refusé quelle que soit la casse ; mêmes refus pour l'utilisateur et l'administrateur ; premier administrateur ; cookie de connexion automatique valide accepté, ancien ou altéré ignoré sans erreur.
+- PHPUnit : ancien mot de passe accepté puis converti, y compris avec accents, espaces, `<`, `&` et guillemets ; saisie conservée à l'identique ; base non migrée laissée intacte ; coût relevé ; limites de 10 caractères et 72 octets ; identifiant refusé quelle que soit la casse ; mêmes refus pour l'utilisateur et l'administrateur ; premier administrateur ; cookie de connexion automatique valide accepté, ancien ou altéré ignoré sans erreur, compte exclu non reconnu.
 - Playwright : connexion d'un compte à l'ancien format, puis disparition de sa marque dans la liste ; refus expliqué, puis acceptation d'une phrase de passe ; refus de l'identifiant par le membre et par l'administrateur ; réinitialisation par lien.
 
 ### Validation

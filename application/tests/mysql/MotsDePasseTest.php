@@ -350,6 +350,37 @@ class MotsDePasseTest extends TestCase
     }
 
     /**
+     * Scénario: Un membre exclu n'est plus reconnu automatiquement
+     *   Étant donné un membre qui a demandé à rester connecté
+     *   Quand il est exclu, puis revient sans session ouverte
+     *   Alors il n'est pas reconnu et doit s'identifier
+     *   Et sa tentative ne compte pas comme une connexion
+     *   Quand son exclusion est levée
+     *   Alors il est de nouveau reconnu
+     */
+    public function testBannedMemberIsNotRemembered()
+    {
+        $this->creer_compte(Mot_de_passe::hacher(self::NOUVEAU));
+        $r = $this->connecter(self::NOUVEAU, null, array('remember' => 1));
+        $cookie = 'autologin=' . $r['cookies']['autologin'];
+        $url = $this->url('auth/change_password');
+        $ancienne = '2020-01-01 00:00:00';
+
+        $this->db->where('id', $this->user_id)
+            ->update('users', array('banned' => 1, 'last_login' => $ancienne));
+        $r = GvvTestHttp::get($url, $cookie);
+        $this->assertStringContainsString('auth/login',
+            (string) $r['location'], 'exclu');
+        $this->assertSame($ancienne, $this->compte()->last_login);
+
+        $this->db->where('id', $this->user_id)
+            ->update('users', array('banned' => 0));
+        $r = GvvTestHttp::get($url, $cookie);
+        $this->assertSame(200, $r['status'], 'exclusion levée');
+        $this->cookies[] = GvvTestHttp::session_cookie($r['headers']);
+    }
+
+    /**
      * Scénario: L'aide à la saisie ne révèle rien sur les membres
      *   Étant donné un membre dont le nom est peu courant
      *   Quand il saisit un mot de passe tiré de son nom, connecté à son compte

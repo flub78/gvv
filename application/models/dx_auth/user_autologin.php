@@ -32,6 +32,8 @@ class User_Autologin extends CI_Model {
         $this->db->join($auto_table, "$auto_table.user_id = $users_table.id");
         $this->db->where("$users_table.id", $user_id);
         $this->db->where("$auto_table.key_id", md5($key));
+        // Un compte exclu n'est pas reconnu, comme à la connexion
+        $this->db->where("$users_table.banned", 0);
 
         return $this->db->get();
     }

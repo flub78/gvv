@@ -48,7 +48,7 @@ Le hachage est aujourd'hui écrit deux fois (`DX_Auth` et `Premier_administrateu
 
 Aujourd'hui, l'échec distingue un compte inconnu d'un mot de passe faux. Les trois causes d'échec reçoivent le même message, sinon il révélerait l'état du compte (EF-54).
 
-**Clés d'accès.** Celles du lien de réinitialisation et de la connexion automatique viennent d'un générateur aléatoire sûr. Le cookie de connexion automatique ne contient que deux valeurs simples, vérifiées à la lecture. Un cookie à l'ancien format est ignoré : ces utilisateurs saisissent une fois leur mot de passe après la mise à jour.
+**Clés d'accès.** Celles du lien de réinitialisation et de la connexion automatique viennent d'un générateur aléatoire sûr. Le cookie de connexion automatique ne contient que deux valeurs simples, vérifiées à la lecture. Un cookie à l'ancien format est ignoré : ces utilisateurs saisissent une fois leur mot de passe après la mise à jour. Un compte exclu n'est pas reconnu, comme à la connexion par mot de passe.
 
 ## 5. Obligation de changement
 
