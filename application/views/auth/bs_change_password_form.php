@@ -14,19 +14,21 @@ $old_password = array(
 	'name'	=> 'old_password',
 	'id'		=> 'old_password',
 	'size' 	=> 30,
-	'value' => set_value('old_password')
+	'autocomplete' => 'current-password'
 );
 
 $new_password = array(
 	'name'	=> 'new_password',
 	'id'		=> 'new_password',
-	'size'	=> 30
+	'size'	=> 30,
+	'autocomplete' => 'new-password'
 );
 
 $confirm_new_password = array(
 	'name'	=> 'confirm_new_password',
 	'id'		=> 'confirm_new_password',
-	'size' 	=> 30
+	'size' 	=> 30,
+	'autocomplete' => 'new-password'
 );
 
 ?>
@@ -35,7 +37,7 @@ $confirm_new_password = array(
 <legend><?php echo $this->lang->line("auth_password_change"); ?></legend>
 <?php echo form_open($this->uri->uri_string()); ?>
 
-<?php echo $this->dx_auth->get_auth_error();
+<?php $this->load->view('auth/bs_alerte_erreur');
 if ($duplicate) {
 	echo '<div class="error">' . $this->lang->line("gvv_error_weak_password") . '</div>';
 }
@@ -58,6 +60,7 @@ if ($duplicate) {
 			<button class="btn btn-outline-secondary btn-sm" type="button" onclick="togglePassword('new_password', this)" tabindex="-1"><i class="fas fa-eye"></i></button>
 		</div>
 		<?php echo form_error($new_password['name']); ?>
+		<?php $this->load->view('auth/bs_indicateur_robustesse', array('champ' => 'new_password')); ?>
 	</dd>
 
 	<dt><?php echo form_label($this->lang->line("auth_confirm_password"), $confirm_new_password['id']); ?></dt>

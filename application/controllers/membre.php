@@ -718,7 +718,7 @@ class Membre extends Gvv_Controller {
 
         // Création du compte utilisateur DX_Auth (si pas encore existant)
         if ($this->dx_auth->is_username_available($mlogin)) {
-            if (!$this->dx_auth->register($mlogin, $mlogin, $data['memail'])) {
+            if (!$this->dx_auth->register($mlogin, $mlogin, $data['memail'], TRUE)) {
                 gvv_error("Erreur sur la création de l'utilisateur $mlogin");
             }
         }

@@ -129,6 +129,21 @@ Si vous avez oublié votre mot de passe, GVV propose un système de récupérati
 
 > **📧 Note** : Si vous ne recevez pas l'email dans les 10 minutes, vérifiez votre dossier spam ou contactez votre administrateur.
 
+### Choisir un mot de passe
+
+Un nouveau mot de passe compte au moins 10 caractères et ne doit pas être facile à deviner. Une phrase de quelques mots sans lien entre eux convient très bien, par exemple quatre mots pris au hasard : ni majuscule, ni chiffre, ni symbole n'est exigé.
+
+Sont refusés :
+- votre identifiant ;
+- votre mot de passe actuel ;
+- votre nom, votre adresse email ou le nom du club, même suivis d'une année ;
+- un mot courant suivi d'une année ou de symboles, comme « Vacances2026! » ;
+- une suite de touches ou de chiffres, une répétition, une date.
+
+La robustesse s'affiche pendant la saisie. En cas de refus, GVV indique la raison et comment y remédier.
+
+> **Note** : la mise à jour de GVV ne change pas votre mot de passe actuel, même s'il est plus court. Ces règles s'appliquent quand vous en choisissez un nouveau.
+
 ## Interface responsive
 
 GVV s'adapte automatiquement à votre écran :

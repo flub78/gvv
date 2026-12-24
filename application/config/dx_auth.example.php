@@ -60,6 +60,22 @@ $config['DX_salt'] = '';
 
 /*
 |--------------------------------------------------------------------------
+| Password hash cost
+|--------------------------------------------------------------------------
+|
+| bcrypt cost. One more doubles the time needed to check a password, for GVV
+| and for an attacker alike. Passwords are converted to a new cost when their
+| users log in. Keep a login under half a second. Defaults to 12 when not set.
+|
+| DX_salt above is only used to check passwords in the former format, until
+| their users log in: do not change it.
+|
+*/
+
+$config['DX_password_cost'] = 12;
+
+/*
+|--------------------------------------------------------------------------
 | Registration related settings
 |--------------------------------------------------------------------------
 |

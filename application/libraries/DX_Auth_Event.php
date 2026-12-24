@@ -69,7 +69,7 @@ class DX_Auth_Event {
         $this->ci->load->helper('url');
 
         // Create content	
-        $content = sprintf($this->ci->lang->line('auth_account_content'), $this->ci->config->item('DX_website_name'), $data['username'], $data['email'], $data['password'], site_url($this->ci->config->item('DX_login_uri')), $this->ci->config->item('DX_website_name'));
+        $content = sprintf($this->ci->lang->line('auth_account_content'), $this->ci->config->item('DX_website_name'), $data['username'], $data['email'], site_url($this->ci->config->item('DX_login_uri')), $this->ci->config->item('DX_website_name'));
     }
 
     // This event occurs right before dx auth send activation email
@@ -78,7 +78,7 @@ class DX_Auth_Event {
     // You can customize email content here
     function sending_activation_email($data, & $content) {
         // Create content
-        $content = sprintf($this->ci->lang->line('auth_activate_content'), $this->ci->config->item('DX_website_name'), $data['activate_url'], $this->ci->config->item('DX_email_activation_expire') / 60 / 60, $data['username'], $data['email'], $data['password'], $this->ci->config->item('DX_website_name'));
+        $content = sprintf($this->ci->lang->line('auth_activate_content'), $this->ci->config->item('DX_website_name'), $data['activate_url'], $this->ci->config->item('DX_email_activation_expire') / 60 / 60, $data['username'], $data['email'], $this->ci->config->item('DX_website_name'));
     }
 
     // This event occurs right before dx auth send forgot password request email

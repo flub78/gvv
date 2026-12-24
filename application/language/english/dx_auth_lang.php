@@ -1,18 +1,15 @@
 <?php
 
-/*
-	It is recommended for you to change 'auth_login_incorrect_password' and 'auth_login_username_not_exist' into something vague.
-	For example: Username and password do not match.
-*/
+// Même message que le compte existe ou non
 
-$lang['auth_login_incorrect_password'] = "Your password was incorrect.";
-$lang['auth_login_username_not_exist'] = "Username not exist.";
+$lang['auth_login_failed'] = "Incorrect user name or password.";
 
 $lang['auth_username_or_email_not_exist'] = "Username or email address not exist.";
 $lang['auth_not_activated'] = "Your account hasn't been activated yet. Please check your email.";
 $lang['auth_no_user_role'] = "You don't have permission to login to this section.";
 $lang['auth_request_sent'] = "Your request to change password is already sent. Please check your email.";
 $lang['auth_incorrect_old_password'] = "Your old password is incorrect.";
+$lang['auth_password_not_saved'] = "The password could not be saved. Try again, and tell an administrator if the error persists.";
 $lang['auth_incorrect_password'] = "Your password is incorrect.";
 
 // Email subject
@@ -29,7 +26,6 @@ You can login with either your username or email address:
 
 Login: %s
 Email: %s
-Password: %s
 
 You can try logging in now by going to %s
 
@@ -50,7 +46,6 @@ Your login details are as follows:
 
 Login: %s
 Email: %s
-Password: %s
 
 We hope that you enjoy your stay with us :)
 

@@ -379,7 +379,7 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 | Sections | `section` |
 | Pièces jointes | `attachment` `upload` |
 | Exports | `export` |
-| Authentification et autorisations | `authoriz` `access-control` `auth-login` `login` `navigation-policy` `abraracourcix` `asterix` `goudurix` `obelix` `panoramix` `gaulois` `legacy-users` `roles` `DXAuth` |
+| Authentification et autorisations | `mots?_?de_?passe` `authoriz` `access-control` `auth-login` `login` `navigation-policy` `abraracourcix` `asterix` `goudurix` `obelix` `panoramix` `gaulois` `legacy-users` `roles` `DXAuth` |
 | Pages publiques | `legal` |
 | Configuration | `config` `parametres` `banniere` |
 | Opérations serveur | `OperationsServeur` `operations-serveur` |

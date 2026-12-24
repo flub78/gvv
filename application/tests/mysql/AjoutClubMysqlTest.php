@@ -292,13 +292,35 @@ class AjoutClubMysqlTest extends TestCase
         $this->assertTrue($this->mot_de_passe_reconnu('un-autre-mot-de-passe', $empreinte));
     }
 
-    /** Vérification d'un mot de passe comme DX_Auth, sel vide */
+    /**
+     * Scénario: L'opérateur accède à un club dont la base n'est pas encore à jour
+     *   Étant donné un club dont la base date d'avant le nouveau format des mots de passe
+     *   Quand l'opérateur demande un accès à ce club
+     *   Alors le mot de passe saisi est enregistré en entier, à l'ancien format
+     *   Et il est reconnu
+     */
+    public function testOperatorAccessToANotYetMigratedClub()
+    {
+        $this->exiger_base_de_test();
+        $this->ajout()->ajouter('nouveau', $this->saisie());
+        $cnx = $this->connecter();
+        try {
+            Premier_administrateur::retirer_comptes($cnx);
+            $this->assertTrue($cnx->query('ALTER TABLE users DROP password_is_login,'
+                . ' DROP password_changed_at, MODIFY password VARCHAR(34) NOT NULL'), $cnx->error);
+            Premier_administrateur::acces_operateur($cnx, 'operateur', 'op@example.org', 'un-autre-mot-de-passe');
+        } finally {
+            $cnx->close();
+        }
+
+        $empreinte = $this->valeurs("SELECT password FROM users WHERE username = 'operateur'")[0];
+        $this->assertTrue(Mot_de_passe::est_ancien_format($empreinte));
+        $this->assertTrue($this->mot_de_passe_reconnu('un-autre-mot-de-passe', $empreinte));
+    }
+
+    /** Vérification d'un mot de passe comme à la connexion, sel vide */
     private function mot_de_passe_reconnu($mot_de_passe, $empreinte)
     {
-        $sel = '';
-        foreach (str_split($mot_de_passe) as $c) {
-            $sel .= md5($c);
-        }
-        return crypt(md5($sel), $empreinte) === $empreinte;
+        return Mot_de_passe::verifier($mot_de_passe, $mot_de_passe, $empreinte);
     }
 }

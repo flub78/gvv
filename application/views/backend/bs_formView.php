@@ -34,6 +34,7 @@ if (isset($message)) {
 echo checkalert($this->session, isset($popup) ? $popup : "");
 
 echo validation_errors();
+$this->load->view('auth/bs_alerte_erreur');
 
 echo heading("gvv_backend_title", 3);
 
@@ -55,8 +56,9 @@ if (isset($kid) && isset($$kid)) {
 
 $backend_fields = array(
 	array($this->lang->line("gvv_backend_field_nom"), input_field('username', $username, array('type'  => 'text', 'size' => '25'))),
-	array($this->lang->line("gvv_backend_field_password"), form_password('password', $password, "'type'='text', 'size'='34'")),
-	array($this->lang->line("gvv_backend_field_passconf"), form_password('passconf', $passconf, "'type'='text', 'size'='34'")),
+	array($this->lang->line("gvv_backend_field_password"), form_password(array('name' => 'password', 'id' => 'password', 'size' => 34, 'autocomplete' => 'new-password'))
+		. $this->load->view('auth/bs_indicateur_robustesse', array('champ' => 'password'), TRUE)),
+	array($this->lang->line("gvv_backend_field_passconf"), form_password(array('name' => 'passconf', 'id' => 'passconf', 'size' => 34, 'autocomplete' => 'new-password'))),
 	array($this->lang->line("gvv_backend_field_email"), input_field('email', $email, array('type'  => 'text', 'size' => '100'))),
 );
 foreach ($backend_fields as $field) {

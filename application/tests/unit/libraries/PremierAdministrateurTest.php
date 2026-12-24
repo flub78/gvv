@@ -29,28 +29,18 @@ class PremierAdministrateurTest extends TestCase
     }
 
     /**
-     * Scénario: Le mot de passe de l'administrateur n'est pas conservé en clair
-     *   Étant donné un premier administrateur dont le mot de passe est saisi
-     *   Quand son compte est enregistré
-     *   Alors seule une empreinte du mot de passe est conservée
-     *   Et deux enregistrements du même mot de passe donnent des empreintes différentes
-     *   Et l'empreinte permet de reconnaître le bon mot de passe et lui seul
+     * Scénario: Le mot de passe du premier administrateur suit les mêmes règles que les autres
+     *   Étant donné un opérateur qui crée le premier administrateur d'un club
+     *   Quand il saisit l'identifiant du compte ou un mot courant suivi d'une année comme mot de passe
+     *   Alors la saisie est refusée et la raison est donnée
      */
-    public function testPasswordIsStoredAsSaltedFingerprint()
+    public function testPasswordFollowsTheCommonRules()
     {
-        $a = Premier_administrateur::empreinte('mot-de-passe');
-        $b = Premier_administrateur::empreinte('mot-de-passe');
-        $this->assertStringNotContainsString('mot-de-passe', $a);
-        $this->assertNotSame($a, $b);
-        $this->assertLessThanOrEqual(34, strlen($a));
-        $code = function ($mdp) {
-            $sel = '';
-            foreach (str_split($mdp) as $c) {
-                $sel .= md5($c);
-            }
-            return md5($sel);
-        };
-        $this->assertSame($a, crypt($code('mot-de-passe'), $a));
-        $this->assertNotSame($a, crypt($code('autre'), $a));
+        $e = Premier_administrateur::erreurs('admin.club', 'admin@club.fr', 'Admin.Club');
+        $this->assertCount(1, $e);
+        $this->assertStringContainsString("différent de l'identifiant", $e[0]);
+        $e = Premier_administrateur::erreurs('admin', 'admin@club.fr', 'Vacances2026!');
+        $this->assertCount(1, $e);
+        $this->assertStringContainsString('trop facile à deviner', $e[0]);
     }
 }

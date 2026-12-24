@@ -539,6 +539,47 @@ class RestaurationAncienneSauvegardeTest extends TestCase
     }
 
     /**
+     * Scénario: Sur une base pas encore migrée, aucun mot de passe n'est tronqué
+     *   Étant donné une base restaurée d'avant le nouveau format des mots de passe
+     *   Quand un mot de passe y est enregistré
+     *   Alors il l'est à l'ancien format, que cette base peut contenir en entier
+     *   Quand la base a été mise à jour
+     *   Alors les mots de passe suivants sont enregistrés au nouveau format
+     */
+    public function testMotDePasseNonTronqueSurBaseAncienne()
+    {
+        $auth = $this->auth_base_ancienne(1);
+        $db = $this->travail;
+        $db->query('ALTER TABLE users ADD password VARCHAR(34)');
+        $methode = new ReflectionMethod('DX_Auth', '_champs_mot_de_passe');
+        $methode->setAccessible(true);
+        // Les filtres de CodeIgniter ne changent rien à cette saisie
+        $ci = new stdClass();
+        $ci->db = $db;
+        $ci->config = $this->CI->config;
+        $ci->input = $ci->security = new class {
+            public function _clean_input_data($s) { return $s; }
+            public function xss_clean($s) { return $s; }
+        };
+        $auth->ci = $ci;
+
+        $champs = $methode->invoke($auth, 'violon sable orange', 'chef');
+        $db->where('id', 1)->update('users', $champs);
+        $lu = $db->query('SELECT password FROM users WHERE id = 1')->row()->password;
+        $this->assertSame($champs['password'], $lu);
+        $this->assertTrue(Mot_de_passe::verifier('violon sable orange',
+            'violon sable orange', $lu, (string) $this->CI->config->item('DX_salt')));
+
+        $db->query('ALTER TABLE users MODIFY password VARCHAR(255),'
+            . ' ADD password_changed_at DATETIME, ADD password_is_login TINYINT');
+        $auth->oublier_schema();
+        $champs = $methode->invoke($auth, 'violon sable orange', 'chef');
+        $db->where('id', 1)->update('users', $champs);
+        $lu = $db->query('SELECT password FROM users WHERE id = 1')->row()->password;
+        $this->assertTrue(password_verify('violon sable orange', $lu));
+    }
+
+    /**
      * Scénario: Sur une base pas encore migrée, l'ancien administrateur est administrateur du club
      *   Étant donné une base restaurée d'avant les rôles par section
      *   Et un utilisateur qui y avait le rôle d'administrateur

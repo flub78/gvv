@@ -11,14 +11,14 @@ $password = array(
 	'name'	=> 'password',
 	'id'	=> 'password',
 	'size'	=> 30,
-	'value' => set_value('password')
+	'autocomplete' => 'new-password'
 );
 
 $confirm_password = array(
 	'name'	=> 'confirm_password',
 	'id'	=> 'confirm_password',
 	'size'	=> 30,
-	'value' => set_value('confirm_password')
+	'autocomplete' => 'new-password'
 );
 
 $email = array(
@@ -35,6 +35,7 @@ $email = array(
 
 <fieldset><legend>Register</legend>
 <?php echo form_open($this->uri->uri_string())?>
+<?php $this->load->view('auth/bs_alerte_erreur'); ?>
 
 <dl>
 	<dt><?php echo form_label('Username', $username['id']);?></dt>
@@ -47,6 +48,7 @@ $email = array(
 	<dd>
 		<?php echo form_password($password)?>
     <?php echo form_error($password['name']); ?>
+		<?php $this->load->view('auth/bs_indicateur_robustesse', array('champ' => 'password')); ?>
 	</dd>
 
 	<dt><?php echo form_label('Confirm Password', $confirm_password['id']);?></dt>

@@ -27,6 +27,10 @@
  *
  */
 class Admin extends MY_Controller {
+
+    /** Empreinte bcrypt de « password », pour les comptes de test */
+    const TEST_PASSWORD_HASH = '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py';
+
     protected $controller = "admin";
     protected $unit_test = FALSE;
 
@@ -2315,9 +2319,6 @@ class Admin extends MY_Controller {
     private function _create_test_gaulois_users() {
         $result = array('created' => 0, 'errors' => array());
         
-        // Password hash for "password" (MD5 crypt)
-        $password_hash = '$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0';
-        
         // Role bits from program.php
         $REMORQUEUR = 8192;     // 2**13
         $IVV = 65536;            // 2**16 - Instructeur Vol à Voile (Glider instructor)
@@ -2480,7 +2481,7 @@ class Admin extends MY_Controller {
                 $user_insert = array(
                     'role_id' => 1,
                     'username' => $username,
-                    'password' => $password_hash,
+                    'password' => self::TEST_PASSWORD_HASH,
                     'email' => $user_data['email'],
                     'banned' => 0,
                     'last_ip' => '127.0.0.1',
@@ -2705,42 +2706,36 @@ class Admin extends MY_Controller {
         $test_users = array(
             array(
                 'username' => 'testuser',
-                'password_hash' => '$1$wu3.3t2.$Wgk43dHPPi3PTv5atdpnz0',
                 'email' => 'testuser@free.fr',
                 'role_id' => 1,  // Legacy: membre
                 'types_roles_id' => $types_roles['user']  // New: user
             ),
             array(
                 'username' => 'testadmin',
-                'password_hash' => '$1$uM1.f95.$AnUHH1W/xLS9fxDbt8RPo0',
                 'email' => 'frederic.peignot@free.fr',
                 'role_id' => 2,  // Legacy: admin
                 'types_roles_id' => $types_roles['club-admin']  // New: club-admin
             ),
             array(
                 'username' => 'testplanchiste',
-                'password_hash' => '$1$DT0.QJ1.$yXqRz6gf/jWC4MzY2D05Y.',
                 'email' => 'testplanchiste@free.fr',
                 'role_id' => 7,  // Legacy: planchiste
                 'types_roles_id' => $types_roles['planchiste']  // New: planchiste
             ),
             array(
                 'username' => 'testca',
-                'password_hash' => '$1$9h..cY3.$NzkeKkCoSa2oxL7bQCq4v1',
                 'email' => 'testca@free.fr',
                 'role_id' => 8,  // Legacy: ca
                 'types_roles_id' => $types_roles['ca']  // New: ca
             ),
             array(
                 'username' => 'testbureau',
-                'password_hash' => '$1$NC0.SN5.$qwnSUxiPbyh6v2JrhA1fH1',
                 'email' => 'testbureau@free.fr',
                 'role_id' => 3,  // Legacy: bureau
                 'types_roles_id' => $types_roles['bureau']  // New: bureau
             ),
             array(
                 'username' => 'testtresorier',
-                'password_hash' => '$1$8XMCm61f$CS0gO5YjH.xHm2ZyaZNQt/',
                 'email' => 'testresorier@free.fr',
                 'role_id' => 9,  // Legacy: tresorier
                 'types_roles_id' => $types_roles['tresorier']  // New: tresorier
@@ -2780,7 +2775,7 @@ class Admin extends MY_Controller {
                 $user_insert = array(
                     'role_id' => $user_data['role_id'],  // IMPORTANT: Legacy role for DX_Auth
                     'username' => $username,
-                    'password' => $user_data['password_hash'],  // All have password "password"
+                    'password' => self::TEST_PASSWORD_HASH,  // All have password "password"
                     'email' => $user_data['email'],
                     'banned' => 0,
                     'last_ip' => '127.0.0.1',

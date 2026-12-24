@@ -556,11 +556,11 @@ class Plateforme extends CI_Controller {
             'administrateur' => array(
                 'identifiant' => $saisie['admin_identifiant'],
                 'email' => $saisie['admin_email'],
-                'mot_de_passe' => (string) $this->input->post('admin_mot_de_passe'),
+                'mot_de_passe' => (string) Mot_de_passe::saisie_brute('admin_mot_de_passe'),
             ),
         );
         $erreurs = array();
-        if ($d['administrateur']['mot_de_passe'] !== (string) $this->input->post('admin_confirmation')) {
+        if ($d['administrateur']['mot_de_passe'] !== (string) Mot_de_passe::saisie_brute('admin_confirmation')) {
             $erreurs[] = $this->lang->line('plateforme_cli_ajout_mdp_differents');
         }
         $ajout = $this->ajout_club();
@@ -670,11 +670,11 @@ class Plateforme extends CI_Controller {
         $a = array(
             'identifiant' => trim((string) $this->input->post('admin_identifiant')),
             'email' => trim((string) $this->input->post('admin_email')),
-            'mot_de_passe' => (string) $this->input->post('admin_mot_de_passe'),
+            'mot_de_passe' => (string) Mot_de_passe::saisie_brute('admin_mot_de_passe'),
         );
         $confirmation = trim((string) $this->input->post('confirmation'));
         $erreurs = array();
-        if ($a['mot_de_passe'] !== (string) $this->input->post('admin_confirmation')) {
+        if ($a['mot_de_passe'] !== (string) Mot_de_passe::saisie_brute('admin_confirmation')) {
             $erreurs[] = $this->lang->line('plateforme_cli_ajout_mdp_differents');
         }
         $reinitialisation = $this->reinitialisation_club();

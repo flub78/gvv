@@ -47,8 +47,8 @@ class Backend extends GVV_Controller {
      */
     function form_static_element($action) {
         parent::form_static_element($action);
-        $this->data ['passconf'] = '';
-        $this->data ['password'] = '';
+        // L'empreinte lue avec le compte ne sert pas au formulaire
+        unset($this->data ['password']);
     }
     function index() {
         $this->users();
@@ -68,28 +68,6 @@ class Backend extends GVV_Controller {
                 else if (isset($_POST ['unban'])) {
                     // Unban user
                     $this->users->unban_user($value);
-                } else if (isset($_POST ['reset_pass'])) {
-                    // Set default message
-                    $data ['reset_message'] = $this->lang->line("gvv_error_reset_password_failed");
-
-                    // Get user and check if User ID exist
-                    if ($query = $this->users->get_user_by_id($value) and $query->num_rows() == 1) {
-                        // Get user record
-                        $user = $query->row();
-
-                        // Create new key, password and send email to user
-                        if ($this->dx_auth->forgot_password($user->username)) {
-                            // Query once again, because the database is updated after calling forgot_password.
-                            $query = $this->users->get_user_by_id($value);
-                            // Get user record
-                            $user = $query->row();
-
-                            // Reset the password
-                            if ($this->dx_auth->reset_password($user->username, $user->newpass_key)) {
-                                $data ['reset_message'] = $this->lang->line("gvv_reset_password_success");
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -190,8 +168,6 @@ class Backend extends GVV_Controller {
 
         // initialise les valeurs par défaut
         $data ['username'] = '';
-        $data ['password'] = '';
-        $data ['passconf'] = '';
         $data ['email'] = '';
         $data ['action'] = CREATION;
         load_last_view('backend/formView', $data);
@@ -236,12 +212,12 @@ class Backend extends GVV_Controller {
                 array (
                         'field' => 'password',
                         'label' => $this->lang->line("auth_password"),
-                        'rules' => 'trim|max_length[34]'
+                        'rules' => ($action == CREATION) ? 'required' : ''
                 ),
                 array (
                         'field' => 'passconf',
                         'label' => $this->lang->line("auth_confirm_password"),
-                        'rules' => 'trim|callback_equal_password'
+                        'rules' => 'callback_equal_password'
                 ),
                 array (
                         'field' => 'email',
@@ -257,7 +233,6 @@ class Backend extends GVV_Controller {
 
         $fields = array (
                 'username',
-                'password',
                 'email'
         );
         foreach ( $fields as $field ) {
@@ -268,27 +243,33 @@ class Backend extends GVV_Controller {
             // get the processed data. It must not be done before because all the
             // processing is done by the run method.
 
+            $password = $this->dx_auth->saisie_mot_de_passe('password');
             if ($action == CREATION) {
-                $user = $this->dx_auth->register($this->data['username'], $this->data['password'], $this->data['email']);
-                if (! $user) {
-                    echo $this->lang->line("gvv_error_saving_user") . "<br>";
-                }
+                $accepte = $this->dx_auth->register($this->data['username'], $password, $this->data['email']);
             } else {
                 // Load Models
                 $this->load->model('dx_auth/users', 'users');
                 $id = $this->input->post('id');
-                if ($this->data ['password'] != "") {
-                    $this->dx_auth->force_password($id, $this->data ['password']);
-                }
-                unset($this->data ['password']);
-                $this->users->set_user($id, $this->data);
+                // Mot de passe laissé vide : inchangé
+                $accepte = ($password === '') || $this->dx_auth->force_password($id, $password,
+                    $this->data['username'], $this->data['email']);
+                $accepte = $accepte && $this->users->set_user($id, $this->data);
             }
-            redirect("backend/users");
-        } else {
-            // Display the form again
-            $this->form_static_element($action);
-            load_last_view('backend/formView', $this->data);
+            if ($accepte) {
+                redirect("backend/users");
+                return;
+            }
+            if (!$this->dx_auth->get_auth_error()) {
+                $this->data['message'] = $this->lang->line("gvv_error_saving_user");
+            }
         }
+
+        // Display the form again
+        $this->form_static_element($action);
+        if ($action != CREATION) {
+            $this->data['id'] = $this->input->post('id');
+        }
+        load_last_view('backend/formView', $this->data);
     }
 
     /**
@@ -298,7 +279,7 @@ class Backend extends GVV_Controller {
      */
     public function equal_password() {
         $this->form_validation->set_message('equal_password', $this->lang->line("gvv_error_confirm_password"));
-        return ($this->input->post('password') == $this->input->post('passconf'));
+        return $this->dx_auth->saisie_mot_de_passe('password') === $this->dx_auth->saisie_mot_de_passe('passconf');
     }
 
     /**

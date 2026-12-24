@@ -58,8 +58,6 @@ $lang['auth_delete_authorized'] = "Delete authorized";
 $lang['auth_delete_forbiden'] = "Delete forbiden";
 
 $lang['gvv_error_weak_password'] = "Please, change your password.";
-$lang['gvv_error_reset_password_failed'] = "Reset password failed.";
-$lang['gvv_reset_password_success'] = "Reset password success.";
 $lang['gvv_error_saving_user'] = "Cannot save the user.";
 $lang['gvv_error_confirm_password'] = "Incorrect password confirmation";
 $lang['gvv_error_duplicate_user'] = "The user already exists";

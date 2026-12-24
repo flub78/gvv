@@ -18,10 +18,6 @@ echo '<div id="body" class="body container-fluid">';
 
 echo render_flash($this->session);
 
-// Show reset password message if exist
-if (isset($reset_message))
-echo $reset_message;
-
 // Show error
 echo validation_errors();
 
@@ -30,6 +26,8 @@ $create = new ButtonNew(array(
 	'param' => ''));
 
 $header = $this->lang->line("gvv_backend_header");
+$this->lang->load('mot_de_passe');
+$header[] = $this->lang->line('mdp_colonne');
 $header[] = '';
 $header[] = $create->image();
 $this->table->set_heading($header);
@@ -56,6 +54,12 @@ foreach ($users as $user)
 
 	$banned = ($user->banned == 1) ? $this->lang->line("gvv_backend_yes") : $this->lang->line("gvv_backend_no");
 
+	$password_format = Mot_de_passe::est_ancien_format($user->password)
+		? '<span class="badge bg-warning text-dark" title="'
+			. $this->lang->line('mdp_ancien_format_aide') . '">'
+			. $this->lang->line('mdp_ancien_format') . '</span>'
+		: $this->lang->line('mdp_format_actuel');
+
 	$this->table->add_row(
 	form_checkbox('checkbox_'.$user->id, 'accept', $user->id),
 	$user->username,
@@ -64,6 +68,7 @@ foreach ($users as $user)
 	$user->last_ip,
 	$last_login,
 	date('Y-m-d', strtotime($user->created)),
+	$password_format,
 	$edit_button->image(),
 	$delete_button->image());
 }
@@ -72,7 +77,6 @@ echo form_open($this->uri->uri_string());        // backend/users
 
 // echo form_submit('ban', 'Désactive');
 // echo form_submit('unban', 'Réactive');
-// echo form_submit('reset_pass', 'Reset password');
 
 // echo '<hr/>';
 
