@@ -31,7 +31,10 @@
  *   - npx playwright test tests/saisie-cotisation.spec.js
  */
 include('./application/libraries/Gvv_Controller.php');
+require_once APPPATH . 'libraries/Droits_justificatifs.php';
 class Compta extends Gvv_Controller {
+    use Droits_justificatifs;
+
     protected $controller = 'compta';
     /** aller_section change la section de la session : POST seulement (CSRF). */
     protected $post_only_methods = array('delete', 'aller_section', 'switch_line');
@@ -3380,6 +3383,12 @@ class Compta extends Gvv_Controller {
             }
 
             $club_id = $ecriture['club'];
+            if (!$this->has_modification_rights((int) $club_id)) {
+                echo json_encode(['success' => false, 'error' =>
+                    $this->lang->line('gvv_compta_other_section_cannot_modify')]);
+                return;
+            }
+
             $this->load->model('sections_model');
             $section_name = $this->sections_model->image($club_id);
 
@@ -3489,11 +3498,17 @@ class Compta extends Gvv_Controller {
             $query = $this->db->get('attachments');
             $attachments = $query->result_array();
 
+            // Actions : trésorier de la section de l'écriture
+            $peut_modifier = has_role('tresorier')
+                && $this->_peut_modifier_justificatif(array(
+                    'referenced_table' => 'ecritures',
+                    'referenced_id' => $ecriture_id, 'club' => 0));
+
             // Build attachments section HTML
             $html = '<div class="ms-4">';
 
-            // Add inline creation form - only for tresorier role
-            if (has_role('tresorier')) {
+            // Add inline creation form
+            if ($peut_modifier) {
                 $html .= '<div class="card mb-3" id="createAttachmentCard" style="display: none;">';
                 $html .= '<div class="card-body">';
                 $html .= '<h5 class="card-title">Nouveau justificatif</h5>';
@@ -3512,8 +3527,8 @@ class Compta extends Gvv_Controller {
                 $html .= '</div>';
             }
 
-            // Add "Create" button - only for tresorier role
-            if (has_role('tresorier')) {
+            // Add "Create" button
+            if ($peut_modifier) {
                 $html .= '<div class="mb-3">';
                 $html .= '<button class="btn btn-sm btn-success" id="showCreateForm"><i class="fas fa-plus"></i> Créer</button>';
                 $html .= '</div>';
@@ -3559,7 +3574,7 @@ class Compta extends Gvv_Controller {
 
                     // Actions cell
                     $html .= '<td style="white-space: nowrap;">';
-                    if (has_role('tresorier')) {
+                    if ($peut_modifier) {
                         $html .= '<div class="view-mode">';
                         $html .= '<button class="btn btn-sm btn-primary edit-attachment-btn" title="Modifier">';
                         $html .= '<i class="fas fa-edit"></i></button> ';
@@ -3662,6 +3677,12 @@ class Compta extends Gvv_Controller {
                 return;
             }
 
+            if (!$this->_peut_modifier_justificatif($attachment)) {
+                echo json_encode(['success' => false, 'error' =>
+                    $this->lang->line('gvv_compta_other_section_cannot_modify')]);
+                return;
+            }
+
             // Update description
             $update_data = ['description' => $description];
 
@@ -3718,7 +3739,8 @@ class Compta extends Gvv_Controller {
     }
 
     /**
-     * Delete attachment via AJAX
+     * Delete attachment via AJAX. Réservé au trésorier de la section du
+     * justificatif.
      */
     public function delete_attachment() {
         header('Content-Type: application/json');
@@ -3742,6 +3764,12 @@ class Compta extends Gvv_Controller {
             $attachment = $this->db->where('id', $attachment_id)->get('attachments')->row_array();
             if (!$attachment) {
                 echo json_encode(['success' => false, 'error' => 'Justificatif introuvable']);
+                return;
+            }
+
+            if (!$this->_peut_modifier_justificatif($attachment)) {
+                echo json_encode(['success' => false, 'error' =>
+                    $this->lang->line('gvv_compta_other_section_cannot_modify')]);
                 return;
             }
 

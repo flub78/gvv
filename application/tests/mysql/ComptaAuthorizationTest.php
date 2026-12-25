@@ -60,8 +60,8 @@ class ComptaAuthorizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->db->where('description', $this->prefixe . ' justificatif')
-            ->delete('attachments');
+        $this->db->query('DELETE FROM attachments WHERE'
+            . " description LIKE '{$this->prefixe}%'");
         $this->db->where('description', $this->prefixe . ' ecriture')
             ->delete('ecritures');
         $this->db->where('nom', $this->prefixe)->delete('comptes');
@@ -314,6 +314,238 @@ class ComptaAuthorizationTest extends TestCase
                     strpos($r['body'], $action) !== false, "$nom : $action");
             }
         }
+    }
+
+    private function justificatif()
+    {
+        return $this->db->where('description',
+            $this->prefixe . ' justificatif')->get('attachments')->row_array();
+    }
+
+    private function supprimer_justificatif($cookie)
+    {
+        $r = GvvTestHttp::post($this->url('compta/delete_attachment'),
+            array('attachment_id' => $this->justificatif()['id']), $cookie);
+        return json_decode($r['body'], true);
+    }
+
+    /**
+     * Scénario: Un justificatif n'est supprimé que par le trésorier de la section de son écriture
+     *   Étant donné une écriture d'une section, avec un justificatif
+     *   Quand le bureau ou le trésorier d'une autre section demande à supprimer le justificatif
+     *   Alors la demande est refusée et le justificatif est conservé
+     *   Et le motif est indiqué au trésorier de l'autre section, même si le justificatif est rangé dans sa section
+     *   Mais le trésorier de la section de l'écriture peut le supprimer, même s'il n'est rangé dans aucune section
+     */
+    public function testOnlyTreasurerOfTheSectionDeletesAnAttachment()
+    {
+        $avant = $this->justificatif();
+        $this->assertFalse($this->supprimer_justificatif(
+            $this->connecter_role('bureau'))['success']);
+        $this->assertSame($avant, $this->justificatif());
+
+        $autre = $this->connecter_role('tresorier', $this->autre_section);
+        foreach (array($this->section, $this->autre_section) as $rangement) {
+            $this->db->where('id', $avant['id'])
+                ->update('attachments', array('club' => $rangement));
+            $reponse = $this->supprimer_justificatif($autre);
+            $this->assertFalse($reponse['success']);
+            $this->assertStringContainsString("trésorier d'une autre section",
+                $reponse['error']);
+            $this->assertNotEmpty($this->justificatif());
+        }
+
+        $this->db->where('id', $avant['id'])
+            ->update('attachments', array('club' => 0));
+        $this->assertTrue($this->supprimer_justificatif(
+            $this->connecter_role('tresorier'))['success']);
+        $this->assertEmpty($this->justificatif());
+    }
+
+    /**
+     * Scénario: Un justificatif sans écriture dépend de sa propre section
+     *   Étant donné un justificatif d'une section, dont l'écriture n'existe plus
+     *   Quand le trésorier d'une autre section demande à le supprimer
+     *   Alors la demande est refusée et le justificatif est conservé
+     *   Mais le trésorier de la section peut le supprimer
+     */
+    public function testAttachmentWithoutEntryBelongsToItsOwnSection()
+    {
+        $this->db->where('id', $this->justificatif()['id'])
+            ->update('attachments', array('referenced_id' => '999999999'));
+        $this->assertFalse($this->supprimer_justificatif($this->connecter_role(
+            'tresorier', $this->autre_section))['success']);
+        $this->assertNotEmpty($this->justificatif());
+        $this->assertTrue($this->supprimer_justificatif(
+            $this->connecter_role('tresorier'))['success']);
+        $this->assertEmpty($this->justificatif());
+    }
+
+    /** Envoie un petit fichier avec les données d'un formulaire */
+    private function televerser($page, array $champs, $champ_fichier, $cookie)
+    {
+        $fichier = tempnam(sys_get_temp_dir(), 'gvvjust');
+        file_put_contents($fichier, 'justificatif');
+        try {
+            return GvvTestHttp::post_multipart($this->url($page), $champs,
+                array($champ_fichier => array('path' => $fichier,
+                    'type' => 'text/plain',
+                    'filename' => $this->prefixe . '.txt')), $cookie);
+        } finally {
+            unlink($fichier);
+        }
+    }
+
+    private function justificatifs()
+    {
+        return $this->db->query('SELECT * FROM attachments WHERE'
+            . " description LIKE '{$this->prefixe}%' ORDER BY id")
+            ->result_array();
+    }
+
+    /** Formulaire de la page des justificatifs, pour l'écriture du test */
+    private function formulaire($action, $cookie, array $autres = array())
+    {
+        return $this->televerser("attachments/formValidation/$action",
+            array_merge(array('referenced_table' => 'ecritures',
+                'referenced_id' => $this->ecriture, 'club' => $this->section,
+                'description' => $this->prefixe . ' justificatif',
+                'original_id' => $this->justificatif()['id'],
+                'button' => 'Valider'), $autres), 'userfile', $cookie);
+    }
+
+    /**
+     * Scénario: Les justificatifs d'une autre section ne sont pas modifiables
+     *   Étant donné une écriture d'une section, avec un justificatif
+     *   Quand le trésorier d'une autre section demande à en ajouter un, ou à modifier, faire pivoter ou supprimer celui qui existe
+     *   Alors chaque demande est refusée et les justificatifs sont inchangés
+     *   Et ces actions ne lui sont pas proposées à côté de l'écriture
+     */
+    public function testTreasurerOfAnotherSectionCannotChangeAttachments()
+    {
+        $motif = "trésorier d'une autre section";
+        $cookie = $this->connecter_role('tresorier', $this->autre_section);
+        $avant = $this->justificatifs();
+        $id = $avant[0]['id'];
+        $envoi = array('ecriture_id' => $this->ecriture,
+            'attachment_id' => $id, 'description' => $this->prefixe . ' x');
+
+        foreach (array(
+            $this->televerser('compta/create_attachment', $envoi, 'file', $cookie),
+            $this->televerser('compta/update_attachment', $envoi, 'file', $cookie),
+            GvvTestHttp::get($this->url("attachments/rotate_cw/$id"), $cookie,
+                array('headers' => "X-Requested-With: XMLHttpRequest\r\n")),
+        ) as $n => $r) {
+            $reponse = json_decode($r['body'], true);
+            $this->assertFalse($reponse['success'], "demande $n");
+            $this->assertStringContainsString($motif, $reponse['error']);
+            $this->assertSame($avant, $this->justificatifs(), "demande $n");
+        }
+
+        $this->assertRefuse($this->ouvrir("attachments/rotate_ccw/$id",
+            $cookie), 'rotation par lien');
+        $this->assertRefuse($this->ouvrir("attachments/edit/$id", $cookie),
+            'ouverture');
+        $this->assertRefuse($this->ouvrir('attachments/create?table=ecritures'
+            . '&id=' . $this->ecriture, $cookie), 'nouveau');
+        $this->assertRefuse($this->formulaire(1, $cookie), 'ajout');
+        $this->assertRefuse($this->formulaire(2, $cookie,
+            array('referenced_id' => 999999999)), 'modification');
+        $this->assertRefuse(GvvTestHttp::post(
+            $this->url("attachments/delete/$id"), array(), $cookie),
+            'suppression');
+        $this->assertSame($avant, $this->justificatifs());
+
+        $r = $this->ouvrir('compta/get_attachments_section/'
+            . $this->ecriture, $cookie);
+        $this->assertStringNotContainsString('delete-attachment-btn', $r['body']);
+        $this->assertStringNotContainsString('showCreateForm', $r['body']);
+    }
+
+    /**
+     * Scénario: Un trésorier ne rattache pas son justificatif à une autre section
+     *   Étant donné un justificatif de la section d'un trésorier
+     *   Quand ce trésorier demande à le rattacher à une écriture d'une autre section
+     *   Alors la demande est refusée et le justificatif est inchangé
+     */
+    public function testAttachmentCannotBeMovedToAnotherSection()
+    {
+        $this->db->where('id', $this->justificatif()['id'])
+            ->update('attachments', array('referenced_id' => '999999999',
+                'club' => $this->autre_section));
+        $avant = $this->justificatifs();
+        $cookie = $this->connecter_role('tresorier', $this->autre_section);
+        $this->assertRefuse($this->formulaire(2, $cookie), 'rattachement');
+        $this->assertSame($avant, $this->justificatifs());
+    }
+
+    /**
+     * Scénario: Un trésorier ne s'approprie pas le justificatif d'une autre section
+     *   Étant donné une écriture d'une section, avec un justificatif
+     *   Quand le trésorier d'une autre section demande à rattacher ce justificatif à une écriture de sa propre section
+     *   Alors la demande est refusée et le justificatif est inchangé
+     */
+    public function testAttachmentCannotBeTakenFromAnotherSection()
+    {
+        $sienne = array_merge($this->ecriture(),
+            array('club' => $this->autre_section));
+        unset($sienne['id']);
+        $this->db->insert('ecritures', $sienne);
+        $sienne = (int) $this->db->insert_id();
+        $avant = $this->justificatifs();
+        $cookie = $this->connecter_role('tresorier', $this->autre_section);
+        $this->assertRefuse($this->formulaire(2, $cookie, array(
+            'referenced_id' => $sienne)), 'rattachement');
+        $this->assertSame($avant, $this->justificatifs());
+    }
+
+    /**
+     * Scénario: Le trésorier de la section gère les justificatifs
+     *   Étant donné une écriture d'une section, avec un justificatif
+     *   Quand le trésorier de la section en ajoute, les modifie puis les supprime
+     *   Alors chaque demande est appliquée
+     */
+    public function testTreasurerManagesAttachments()
+    {
+        $cookie = $this->connecter_role('tresorier');
+        $id = $this->justificatif()['id'];
+        try {
+            $r = $this->ouvrir("attachments/edit/$id", $cookie);
+            $this->assertSame(200, $r['status']);
+            $r = json_decode(GvvTestHttp::get(
+                $this->url("attachments/rotate_cw/$id"), $cookie,
+                array('headers' => "X-Requested-With: XMLHttpRequest\r\n"))
+                ['body'], true);
+            // Le fichier du test n'existe pas : seul l'accès compte
+            $this->assertStringContainsString('invalide', $r['error']);
+
+            $r = $this->televerser('compta/create_attachment', array(
+                'ecriture_id' => $this->ecriture,
+                'description' => $this->prefixe . ' ajout'), 'file', $cookie);
+            $this->assertTrue(json_decode($r['body'], true)['success']);
+            $this->formulaire(1, $cookie, array(
+                'description' => $this->prefixe . ' formulaire',
+                'original_id' => ''));
+            $this->assertCount(3, $this->justificatifs());
+
+            $this->formulaire(2, $cookie, array(
+                'description' => $this->prefixe . ' change'));
+            $r = GvvTestHttp::post($this->url('compta/update_attachment'),
+                array('attachment_id' => $this->justificatifs()[1]['id'],
+                    'description' => $this->prefixe . ' ajout change'), $cookie);
+            $this->assertTrue(json_decode($r['body'], true)['success']);
+            $this->assertSame(array($this->prefixe . ' change',
+                $this->prefixe . ' ajout change',
+                $this->prefixe . ' formulaire'),
+                array_column($this->justificatifs(), 'description'));
+        } finally {
+            // Supprime aussi les fichiers déposés
+            foreach ($this->justificatifs() as $justificatif) {
+                GvvTestHttp::post($this->url('attachments/delete/'
+                    . $justificatif['id']), array(), $cookie);
+            }
+        }
+        $this->assertSame(array(), $this->justificatifs());
     }
 
     /**

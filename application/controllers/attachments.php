@@ -28,11 +28,14 @@
  * Include parent library
  */
 include('./application/libraries/Gvv_Controller.php');
+require_once APPPATH . 'libraries/Droits_justificatifs.php';
 
 /**
  * Controleur de gestion des attachments
  */
 class Attachments extends Gvv_Controller {
+    use Droits_justificatifs;
+
     protected $controller = 'attachments';
     protected $back_dashboard = 'welcome/section/treasurer';
     protected $model = 'attachments_model';
@@ -48,8 +51,43 @@ class Attachments extends Gvv_Controller {
     function __construct() {
         parent::__construct();
         $this->lang->load('attachments');
+        $this->lang->load('compta');
         $this->load->model('ecritures_model');
         $this->load->model('sections_model');
+    }
+
+    /**
+     * Refuse d'agir sur un justificatif d'une autre section (page d'accès
+     * refusé).
+     */
+    private function _exiger_droit_justificatif($attachment) {
+        if ($attachment && !$this->_peut_modifier_justificatif($attachment)) {
+            $this->dx_auth->deny_access();
+        }
+    }
+
+    /**
+     * Refuse un formulaire portant sur une autre section : celle du
+     * justificatif enregistré ou celle de l'écriture envoyée.
+     */
+    private function _exiger_droit_formulaire($action) {
+        $cible = array('referenced_table' => '', 'referenced_id' => '',
+            'club' => (int) $this->gvv_model->section_id());
+        if ($action != CREATION) {
+            $enregistre = $this->gvv_model->get_by_id('id',
+                $this->submitted_record_id());
+            if (!$enregistre) {
+                $this->dx_auth->deny_access();
+            }
+            $this->_exiger_droit_justificatif($enregistre);
+            $cible = $enregistre;
+        }
+        foreach (array('referenced_table', 'referenced_id') as $champ) {
+            if ($this->input->post($champ) !== FALSE) {
+                $cible[$champ] = $this->input->post($champ);
+            }
+        }
+        $this->_exiger_droit_justificatif($cible);
     }
 
     /**
@@ -61,6 +99,11 @@ class Attachments extends Gvv_Controller {
             redirect('welcome/deny');
             return;
         }
+
+        $this->_exiger_droit_justificatif(array(
+            'referenced_table' => $this->input->get('table'),
+            'referenced_id' => $this->input->get('id'),
+            'club' => (int) $this->gvv_model->section_id()));
 
         $table = $this->gvv_model->table();
         $this->data = $this->gvvmetadata->defaults_list($table);
@@ -79,6 +122,9 @@ class Attachments extends Gvv_Controller {
             redirect('welcome/deny');
             return;
         }
+
+        $this->_exiger_droit_justificatif(
+            $this->gvv_model->get_by_id('id', $id));
 
         return parent::edit($id, $load_view, $action);
     }
@@ -130,6 +176,8 @@ class Attachments extends Gvv_Controller {
             redirect('welcome/deny');
             return;
         }
+
+        $this->_exiger_droit_formulaire($action);
 
         $year = date('Y');
 
@@ -260,6 +308,7 @@ class Attachments extends Gvv_Controller {
         }
 
         $elt = $this->gvv_model->get_by_id('id', $id);
+        $this->_exiger_droit_justificatif($elt);
         $file = $elt ? gvv_file_path('uploads', $elt['file']) : null;
 
         if ($file) {
@@ -365,6 +414,16 @@ class Attachments extends Gvv_Controller {
                 $this->session->set_flashdata('message', '<div class="alert alert-danger">' . $msg . '</div>');
                 redirect('attachments/page');
             }
+            return;
+        }
+
+        if (!$this->_peut_modifier_justificatif($elt)) {
+            if (!$is_ajax) {
+                $this->dx_auth->deny_access();
+            }
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'error' => $this->lang
+                ->line('gvv_compta_other_section_cannot_modify')]);
             return;
         }
 
