@@ -9,7 +9,7 @@ Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse
 | Lot | Contenu | Exigences | Réalisation | État |
 |---|---|---|---|---|
 | 0 | Vérification du moteur de robustesse | EF-10 à EF-13 | 5 à 10 min | fait |
-| 1 | bcrypt et robustesse | EF-01 à EF-19, EF-60 (en partie), EF-63 | 25 à 40 min | fait ; mesure en production à faire |
+| 1 | bcrypt et robustesse | EF-01 à EF-19, EF-60 (en partie), EF-63 | 25 à 40 min | fait |
 | 2 | Renouvellement unique et parcours | EF-20 à EF-25, EF-29, EF-31, EF-40 à EF-49, EF-62 | 25 à 40 min | fait |
 | 3 | Périodicité, comptes inactifs, suivi | EF-22, EF-26 à EF-30, EF-50 à EF-54, EF-60 à EF-62 | 20 à 30 min | fait |
 
@@ -56,7 +56,7 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ### Validation
 
-- [ ] Connexion en moins de 0,5 s (0,2 s sur gvv.net) mesurée sur l'hébergement de référence (ET-03). La mesure en production demande votre accord ou votre exécution.
+- [x] Connexion en moins de 0,5 s (ET-03) : 0,2 s mesurée sur gvv.net ; quasi instantanée en production, constaté à l'usage le 25/12/2026, sans mesure chiffrée. Le coût de bcrypt reste à 12.
 - [x] Une sauvegarde antérieure, restaurée puis migrée, laisse ses comptes se connecter (vérifié sur gvv.net, avant et après la migration).
 
 ## 4. Lot 2 — Renouvellement unique et parcours
