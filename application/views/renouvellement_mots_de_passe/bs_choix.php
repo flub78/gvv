@@ -1,10 +1,10 @@
 <!-- VIEW: application/views/renouvellement_mots_de_passe/bs_choix.php -->
 <?php
 /**
- * Choix des utilisateurs qui doivent changer leur mot de passe, et demandes
- * en attente.
+ * Choix des utilisateurs qui doivent changer leur mot de passe, demandes en
+ * attente, règles périodiques et comptes inactifs.
  *
- * $saisie, $erreur, $roles, $comptes, $demandes
+ * $saisie, $erreur, $roles, $comptes, $demandes, $regles, $inactivite
  */
 $this->load->view('bs_header');
 $this->load->view('bs_menu');
@@ -31,11 +31,10 @@ $l = function ($cle) {
 <?= form_open('renouvellement_mots_de_passe/verifier', array('id' => 'form_renouvellement')) ?>
 <fieldset class="mb-3">
 	<legend class="fs-6 fw-bold"><?= $l('roles') ?></legend>
-	<?php foreach ($roles as $role):
-		$nom = $role['translation_key'] ? $this->lang->line($role['translation_key']) : ''; ?>
+	<?php foreach ($roles as $role): ?>
 	<div class="form-check form-check-inline">
 		<input class="form-check-input" type="checkbox" name="roles[]" id="role_<?= (int) $role['id'] ?>" value="<?= (int) $role['id'] ?>"<?= in_array((int) $role['id'], $saisie['roles'], true) ? ' checked' : '' ?>>
-		<label class="form-check-label" for="role_<?= (int) $role['id'] ?>"><?= $h($nom ?: $role['nom']) ?> (<?= (int) $role['titulaires'] ?>)</label>
+		<label class="form-check-label" for="role_<?= (int) $role['id'] ?>"><?= $h(Renouvellement_mot_de_passe::nom_role($role)) ?> (<?= (int) $role['titulaires'] ?>)</label>
 	</div>
 	<?php endforeach; ?>
 </fieldset>
@@ -52,6 +51,21 @@ $l = function ($cle) {
 		<label class="form-check-label" for="ancien_format"><?= $l('ancien_format') ?></label>
 	</div>
 </div>
+
+<fieldset class="mb-3">
+	<legend class="fs-6 fw-bold"><?= $l('type') ?></legend>
+	<div class="form-check">
+		<input class="form-check-input" type="radio" name="type" id="type_unique" value="unique"<?= $saisie['periodique'] ? '' : ' checked' ?>>
+		<label class="form-check-label" for="type_unique"><?= $l('unique') ?></label>
+	</div>
+	<div class="form-check">
+		<input class="form-check-input" type="radio" name="type" id="type_periodique" value="periodique"<?= $saisie['periodique'] ? ' checked' : '' ?>>
+		<label class="form-check-label" for="type_periodique"><?= $l('periodique') ?></label>
+		<input type="number" class="form-control form-control-sm d-inline-block" style="width:5rem;" name="mois" id="mois" min="<?= Renouvellement_mot_de_passe::PERIODE_MIN ?>" max="<?= Renouvellement_mot_de_passe::PERIODE_MAX ?>" value="<?= $h($saisie['mois']) ?>" aria-label="<?= $h($l('periodicite')) ?>">
+		<?= $l('mois') ?>
+		<div class="form-text"><?= $l('periodique_aide') ?></div>
+	</div>
+</fieldset>
 
 <div class="mb-3">
 	<label class="form-label fw-bold" for="motif"><?= $l('motif') ?></label>
@@ -91,6 +105,9 @@ $l = function ($cle) {
 </div>
 <button type="submit" class="btn btn-outline-danger" id="annuler"><?= $l('annuler') ?></button>
 <?= form_close() ?>
-<?php $this->load->view('renouvellement_mots_de_passe/bs_tout_cocher'); ?>
+<?php $this->load->view('renouvellement_mots_de_passe/bs_tout_cocher', array('tableau' => 'demandes')); ?>
 <?php endif; ?>
+
+<?php $this->load->view('renouvellement_mots_de_passe/bs_regles', array('h' => $h, 'l' => $l)); ?>
+<?php $this->load->view('renouvellement_mots_de_passe/bs_inactivite', array('h' => $h, 'l' => $l)); ?>
 </div>

@@ -81,8 +81,19 @@ class Backend extends GVV_Controller {
             $row_count = 100;
         }
 
+        // Filtré, tout tient sur une page
+        $data = $this->suivi_mots_de_passe();
+        $filtre = $data ['role'] || $data ['etat'] !== '';
+        if ($filtre) {
+            $offset = 0;
+            $row_count = 1000000;
+        }
+
         // Get all users
         $data ['users'] = $this->users->get_all($offset, $row_count)->result();
+        if ($filtre) {
+            $data ['users'] = $this->filtrer($data ['users'], $data);
+        }
 
         // Pagination config
         $p_config ['base_url'] = base_url() . '/index.php/backend/users/';
@@ -94,10 +105,64 @@ class Backend extends GVV_Controller {
         // Init pagination
         $this->pagination->initialize($p_config);
         // Create pagination links
-        $data ['pagination'] = $this->pagination->create_links();
+        $data ['pagination'] = $filtre ? '' : $this->pagination->create_links();
 
         // Load view
         load_last_view('backend/users', $data);
+    }
+
+    /** États proposés par le filtre de la liste */
+    private $etats = array('ancien', 'exige', 'inactif', 'jamais');
+
+    /**
+     * Suivi des mots de passe et filtres demandés, pour la liste.
+     *
+     * @return array suivi (par identifiant, voir Renouvellement_mot_de_passe),
+     *         inactifs (identifiants), delai (mois), delai_actif, roles, role
+     *         et etat (filtres, 0 et '' si absents)
+     */
+    private function suivi_mots_de_passe() {
+        $renouvellement = new Renouvellement_mot_de_passe();
+        $comptes = new Comptes_inactifs();
+        // Base pas encore migrée : la liste s'affiche sans le suivi
+        $migre = $this->dx_auth->mots_de_passe_migres();
+        $actif = $comptes->delai();
+        $delai = $actif ?: Comptes_inactifs::MOIS_PROPOSE;
+        $etat = (string) $this->input->get('etat');
+        return array(
+            'suivi' => $migre ? $renouvellement->suivi() : array(),
+            'inactifs' => $migre
+                ? array_column($comptes->comptes($delai), 'id') : array(),
+            'delai' => $delai,
+            'delai_actif' => $actif !== NULL,
+            'roles' => $renouvellement->roles(),
+            'role' => (int) $this->input->get('role'),
+            'etat' => in_array($etat, $this->etats, TRUE) ? $etat : '',
+        );
+    }
+
+    /** Comptes qui ont le rôle et l'état choisis */
+    private function filtrer(array $users, array $data) {
+        $renouvellement = new Renouvellement_mot_de_passe();
+        $titulaires = $data ['role']
+            ? $renouvellement->titulaires($data ['role']) : NULL;
+        return array_filter($users, function ($user) use ($data, $titulaires) {
+            if ($titulaires !== NULL && ! in_array((int) $user->id, $titulaires, TRUE)) {
+                return FALSE;
+            }
+            $suivi = isset($data ['suivi'][$user->id]) ? $data ['suivi'][$user->id] : NULL;
+            switch ($data ['etat']) {
+                case 'ancien':
+                    return Mot_de_passe::est_ancien_format($user->password);
+                case 'exige':
+                    return $suivi && ($suivi->demande !== NULL || $suivi->echu);
+                case 'inactif':
+                    return in_array($user->id, $data ['inactifs']);
+                case 'jamais':
+                    return strpos((string) $user->last_login, '0000-00-00') === 0;
+            }
+            return TRUE;
+        });
     }
 
     function unactivated_users() {

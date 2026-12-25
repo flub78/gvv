@@ -25,13 +25,50 @@ $this->lang->load('renouvellement_mdp');
 echo anchor('renouvellement_mots_de_passe', $this->lang->line('rmdp_titre'),
 	'class="btn btn-outline-primary btn-sm mb-2" id="renouvellement_mots_de_passe"');
 
+$this->lang->load('gvv');
+$this->lang->load('mot_de_passe');
+$h = function ($texte) {
+	return htmlspecialchars((string) $texte, ENT_QUOTES, 'UTF-8');
+};
+$l = function ($cle) {
+	return $this->lang->line('mdp_' . $cle);
+};
+$noms_roles = array();
+foreach ($roles as $r) {
+	$noms_roles[$r['nom']] = Renouvellement_mot_de_passe::nom_role($r);
+}
+?>
+<form method="get" action="<?= site_url('backend/users') ?>" class="row g-2 align-items-end mb-2" id="filtre_utilisateurs">
+	<div class="col-auto">
+		<label for="role"><?= $l('filtre_role') ?></label>
+		<select name="role" id="role" class="form-select form-select-sm">
+			<option value=""><?= $l('filtre_tous') ?></option>
+			<?php foreach ($roles as $r): ?>
+			<option value="<?= (int) $r['id'] ?>"<?= (int) $r['id'] === $role ? ' selected' : '' ?>><?= $h($noms_roles[$r['nom']]) ?></option>
+			<?php endforeach; ?>
+		</select>
+	</div>
+	<div class="col-auto">
+		<label for="etat"><?= $l('filtre_etat') ?></label>
+		<select name="etat" id="etat" class="form-select form-select-sm">
+			<option value=""><?= $l('filtre_tous') ?></option>
+			<?php foreach (array('ancien', 'exige', 'inactif', 'jamais') as $e): ?>
+			<option value="<?= $e ?>"<?= $e === $etat ? ' selected' : '' ?>><?= $h(sprintf($l('filtre_' . $e), $delai)) ?></option>
+			<?php endforeach; ?>
+		</select>
+	</div>
+	<div class="col-auto"><button type="submit" class="btn btn-outline-primary btn-sm" id="filtrer"><?= $l('filtrer') ?></button></div>
+</form>
+<?php
 $create = new ButtonNew(array(
 	'controller' => 'backend',
 	'param' => ''));
 
 $header = $this->lang->line("gvv_backend_header");
-$this->lang->load('mot_de_passe');
-$header[] = $this->lang->line('mdp_colonne');
+$header[] = $l('colonne');
+$header[] = $l('suivi_change_le');
+$header[] = $l('suivi_exige');
+$header[] = $l('suivi_echeance');
 $header[] = '';
 $header[] = $create->image();
 $this->table->set_heading($header);
@@ -64,6 +101,29 @@ foreach ($users as $user)
 			. $this->lang->line('mdp_ancien_format') . '</span>'
 		: $this->lang->line('mdp_format_actuel');
 
+	if ($delai_actif && in_array($user->id, $inactifs)) {
+		$last_login .= ' <span class="badge bg-secondary" title="'
+			. $h(sprintf($l('suivi_inactif_aide'), $delai)) . '">'
+			. $l('suivi_inactif') . '</span>';
+	}
+
+	$s = isset($suivi[$user->id]) ? $suivi[$user->id] : NULL;
+	$change_le = ($s && $s->password_changed_at)
+		? date('Y-m-d', strtotime($s->password_changed_at)) : $l('suivi_inconnu');
+	$regle = ($s && $s->periode) ? sprintf($l('suivi_echu'), $s->periode)
+		. ($s->periode_role ? ', ' . sprintf($l('suivi_role'), $noms_roles[$s->periode_role]) : '') : '';
+	$exige = $echeance = '';
+	if ($s && $s->demande !== NULL) {
+		$exige = $h(sprintf($l('suivi_demande'), $s->demande_par,
+			date('Y-m-d', strtotime($s->demande_le))));
+	} elseif ($s && $s->echu) {
+		$exige = $h($regle);
+	}
+	if ($s && $s->periode && !$s->echu) {
+		$echeance = date('Y-m-d', strtotime($s->echeance))
+			. ' <small>(' . $h($regle) . ')</small>';
+	}
+
 	$this->table->add_row(
 	form_checkbox('checkbox_'.$user->id, 'accept', $user->id),
 	$user->username,
@@ -73,6 +133,9 @@ foreach ($users as $user)
 	$last_login,
 	date('Y-m-d', strtotime($user->created)),
 	$password_format,
+	$change_le,
+	$exige,
+	$echeance,
 	$edit_button->image(),
 	$delete_button->image());
 }

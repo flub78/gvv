@@ -1,6 +1,6 @@
 # Plan de développement — Sécurité des mots de passe
 
-*Branches : `feature/securite-mots-de-passe` (lots 0 et 1, PR 150), `feature/renouvellement-mots-de-passe` (lot 2, PR 151), `feature/renouvellement-choix-comptes` (lot 2, choix des comptes au récapitulatif). Exigences : [PRD](../prds/securite_mots_de_passe_prd.md). Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).*
+*Branches : `feature/securite-mots-de-passe` (lots 0 et 1, PR 150), `feature/renouvellement-mots-de-passe` (lot 2, PR 151), `feature/renouvellement-choix-comptes` (lot 2, choix des comptes au récapitulatif, PR 152), `feature/mots-de-passe-periodiques` (lot 3). Exigences : [PRD](../prds/securite_mots_de_passe_prd.md). Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).*
 
 ## 1. Découpage
 
@@ -11,7 +11,7 @@ Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse
 | 0 | Vérification du moteur de robustesse | EF-10 à EF-13 | 5 à 10 min | fait |
 | 1 | bcrypt et robustesse | EF-01 à EF-19, EF-60 (en partie), EF-63 | 25 à 40 min | fait ; mesure en production à faire |
 | 2 | Renouvellement unique et parcours | EF-20 à EF-25, EF-29, EF-31, EF-40 à EF-49, EF-62 | 25 à 40 min | fait |
-| 3 | Périodicité, comptes inactifs, suivi | EF-22, EF-26 à EF-30, EF-50 à EF-54, EF-60 à EF-62 | 20 à 30 min | à faire |
+| 3 | Périodicité, comptes inactifs, suivi | EF-22, EF-26 à EF-30, EF-50 à EF-54, EF-60 à EF-62 | 20 à 30 min | fait |
 
 Les durées sont des estimations du temps de Claude Code, corrections comprises. Elles ne comptent ni la suite Playwright complète, ni vos relectures et vos essais, qui fixeront le calendrier réel.
 
@@ -86,12 +86,12 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ### Réalisation
 
-- [ ] Migration : `password_rules`, avec ses colonnes d'audit.
-- [ ] Évaluation des règles : par utilisateur et par rôle, la plus courte l'emporte, date inconnue considérée comme échue.
-- [ ] Écran : création, modification et arrêt d'une règle ; conseil de la réserver aux rôles sensibles.
-- [ ] Délai d'inactivité : activation après affichage des comptes concernés, comptes sans e-mail signalés, contrôle à la connexion et à la connexion automatique. Délai minimal de 3 mois, pour écarter une erreur de saisie.
-- [ ] Liste des utilisateurs : colonnes de suivi (EF-60), filtres par rôle et par état (EF-61).
-- [ ] Textes en trois langues.
+- [x] Migration : `password_rules`, avec ses colonnes d'audit.
+- [x] Évaluation des règles : par utilisateur et par rôle, la plus courte l'emporte, date inconnue considérée comme échue.
+- [x] Écran : création, modification et arrêt d'une règle ; conseil de la réserver aux rôles sensibles.
+- [x] Délai d'inactivité : activation après affichage des comptes concernés, comptes sans e-mail signalés, contrôle à la connexion et à la connexion automatique. Délai minimal de 3 mois, pour écarter une erreur de saisie.
+- [x] Liste des utilisateurs : colonnes de suivi (EF-60), filtres par rôle et par état (EF-61).
+- [x] Textes en trois langues.
 
 ### Tests
 
@@ -100,7 +100,7 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ### Validation
 
-- [ ] Nombre de comptes inactifs annoncé conforme à la base de test (182 au 2026-12-24 pour 24 mois).
+- [x] Nombre de comptes inactifs annoncé conforme à la base de test (182 au 2026-12-24 pour 24 mois).
 
 ## 6. Documentation
 
@@ -108,7 +108,7 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 - [x] `doc/users/fr/01_demarrage.md` : changement exigé à la connexion.
 - [x] `doc/users/fr/09_autorisations.md` : format des mots de passe dans la liste.
 - [x] `doc/users/fr/09_autorisations.md` : imposer un renouvellement.
-- [ ] `doc/users/fr/09_autorisations.md` : périodicité, comptes inactifs (lot 3).
+- [x] `doc/users/fr/09_autorisations.md` : périodicité, comptes inactifs, suivi dans la liste.
 - [x] `doc/maj.md` : sauvegarde préalable, et avertissement sur le retour à une version antérieure (ET-05).
 - [x] `CLAUDE.md` : mots-clés de fichiers des nouveaux tests, rattachés à « Authentification et autorisations ».
 

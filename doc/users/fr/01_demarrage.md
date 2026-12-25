@@ -146,9 +146,11 @@ La robustesse s'affiche pendant la saisie. En cas de refus, GVV indique la raiso
 
 ### Changement demandé par le club
 
-L'administrateur du club peut demander à certains utilisateurs, ou à tous, de changer leur mot de passe. GVV affiche alors la page de changement à la place de toute autre page, avec le motif de la demande. Saisissez votre mot de passe actuel, choisissez-en un nouveau, puis cliquez sur **Continuer** pour ouvrir la page que vous demandiez.
+L'administrateur du club peut demander à certains utilisateurs, ou à tous, de changer leur mot de passe, une fois ou à intervalles réguliers. GVV affiche alors la page de changement à la place de toute autre page, avec le motif de la demande. Saisissez votre mot de passe actuel, choisissez-en un nouveau, puis cliquez sur **Continuer** pour ouvrir la page que vous demandiez.
 
 Un changement de mot de passe vous déconnecte de vos autres appareils : reconnectez-vous-y avec le nouveau.
+
+Si vous ne vous êtes pas connecté depuis longtemps, votre mot de passe peut être refusé : utilisez **Mot de passe oublié** pour en choisir un nouveau. Votre compte, vos droits et vos données sont conservés.
 
 Si le club vous prévient par e-mail, le message ne contient aucun lien. Méfiez-vous d'un message qui vous invite à cliquer pour changer votre mot de passe.
 
