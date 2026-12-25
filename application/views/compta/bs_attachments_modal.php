@@ -99,7 +99,7 @@ function initializeAttachmentHandlers() {
 
         $.ajax({
             url: endpoint,
-            method: 'GET',
+            type: 'POST',
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
             dataType: 'json',
             success: function(response) {

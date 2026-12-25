@@ -1582,13 +1582,13 @@ abstract class Metadata {
         } elseif ($action == 'rotate_cw') {
             $btn = '<a href="' . site_url(trim($url, '/') . '/' . $elt_id) . '"'
                  . ' class="btn btn-sm btn-outline-secondary"'
-                 . ' title="Rotation horaire"'
+                 . ' data-gvv-post="1" title="Rotation horaire"'
                  . ' onclick="return confirm(\'Rotation horaire ?\')"><i class="fas fa-redo" aria-hidden="true"></i></a>';
             return $btn;
         } elseif ($action == 'rotate_ccw') {
             $btn = '<a href="' . site_url(trim($url, '/') . '/' . $elt_id) . '"'
                  . ' class="btn btn-sm btn-outline-secondary"'
-                 . ' title="Rotation anti-horaire"'
+                 . ' data-gvv-post="1" title="Rotation anti-horaire"'
                  . ' onclick="return confirm(\'Rotation anti-horaire ?\')"><i class="fas fa-undo" aria-hidden="true"></i></a>';
             return $btn;
         }
