@@ -1,6 +1,6 @@
 # Plan de développement — Sécurité des mots de passe
 
-*Branches : `feature/securite-mots-de-passe` (lots 0 et 1, PR 150), `feature/renouvellement-mots-de-passe` (lot 2). Exigences : [PRD](../prds/securite_mots_de_passe_prd.md). Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).*
+*Branches : `feature/securite-mots-de-passe` (lots 0 et 1, PR 150), `feature/renouvellement-mots-de-passe` (lot 2, PR 151), `feature/renouvellement-choix-comptes` (lot 2, choix des comptes au récapitulatif). Exigences : [PRD](../prds/securite_mots_de_passe_prd.md). Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).*
 
 ## 1. Découpage
 
@@ -67,7 +67,7 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 - [x] `Renouvellement_mot_de_passe` : traduction des rôles en utilisateurs, création, annulation, obligation due.
 - [x] Contrôle dans `DX_Auth` avant tout contrôleur ; réponse JSON aux scripts ; page demandée conservée et proposée après le changement.
 - [x] Marque de session pour `login_as` ; fermeture des autres sessions ; effacement des connexions automatiques.
-- [x] Écran de renouvellement : sélection d'utilisateurs, de rôles ou des comptes à l'ancien format, motif, récapitulatif, demandes en cours, annulation.
+- [x] Écran de renouvellement : sélection d'utilisateurs, de rôles ou des comptes à l'ancien format, motif, récapitulatif où décocher des comptes, demandes en cours, annulation.
 - [x] Encadré de motif sur la page de changement.
 - [x] Option d'e-mail aux utilisateurs concernés, sans lien, avec bilan des envois.
 - [x] Bouton depuis la liste des utilisateurs, textes en trois langues.

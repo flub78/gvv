@@ -111,9 +111,10 @@ mot de passe est choisi ou vérifié, y compris le premier administrateur créé
     un âge fixé en mois.
 - EF-23 : Il peut saisir un motif, affiché aux utilisateurs concernés.
 - EF-24 : Avant validation, un récapitulatif donne le nombre et la liste des
-  comptes concernés, et signale si son propre compte en fait partie.
+  comptes concernés, et signale si son propre compte en fait partie. Des
+  comptes peuvent y être décochés : ils ne sont ni visés, ni prévenus.
 - EF-25 : Un renouvellement unique imposé à un rôle vise ses titulaires au
-  moment de la validation.
+  moment du récapitulatif, moins les comptes décochés.
 - EF-26 : Un renouvellement périodique imposé à un rôle suit ses titulaires :
   il s'applique à ceux qui reçoivent le rôle et cesse pour ceux qui le
   perdent. Un rôle attribué dans une seule section suffit.

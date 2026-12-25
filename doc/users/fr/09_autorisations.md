@@ -129,9 +129,10 @@ Depuis la liste des utilisateurs, le bouton **Renouvellement des mots de passe**
 2. indiquez si possible un motif : il sera affiché aux utilisateurs ;
 3. cochez **Prévenir les utilisateurs par e-mail** si vous le souhaitez : GVV indique ensuite les adresses refusées à l'envoi, mais pas celles rejetées plus tard ;
 4. cliquez sur **Vérifier** : GVV affiche les comptes concernés et vous avertit si le vôtre en fait partie ;
-5. confirmez.
+5. décochez les comptes à épargner : ils ne seront pas prévenus non plus ;
+6. confirmez. Si un compte coché n'est plus disponible, GVV ne demande rien et affiche la liste à jour.
 
-Un rôle vise ses titulaires au moment de la confirmation, dans toutes les sections. Les comptes exclus ne sont pas concernés. Chaque utilisateur est ramené au changement de mot de passe dès sa prochaine page, même s'il est déjà connecté.
+Un rôle sert à présélectionner ses titulaires actuels, dans toutes les sections : la demande vise les comptes qui restent cochés, et non les futurs titulaires. Les comptes exclus ne sont pas concernés. Chaque utilisateur est ramené au changement de mot de passe dès sa prochaine page, même s'il est déjà connecté.
 
 Les demandes en attente sont affichées sur le même écran, où vous pouvez les annuler. Une nouvelle demande remplace la précédente. Si vous attribuez vous-même un mot de passe à un utilisateur, la demande reste en attente : il doit en choisir un autre. Quand vous prenez la place d'un membre, le changement ne vous est pas demandé.
 

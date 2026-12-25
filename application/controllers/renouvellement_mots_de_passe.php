@@ -6,7 +6,7 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
  * utilisateurs changent le leur.
  *
  *   index    choix des utilisateurs ou des rôles, demandes en attente
- *   verifier récapitulatif avant validation
+ *   verifier récapitulatif avant validation, où décocher des comptes
  *   demander enregistrement, et e-mails si demandé
  *   annuler  annulation de demandes en attente
  */
@@ -49,21 +49,26 @@ class Renouvellement_mots_de_passe extends MY_Controller {
             $this->afficher_choix($saisie, $erreur);
             return;
         }
-        $utilisateur = (int) $this->dx_auth->get_user_id();
-        load_last_view('renouvellement_mots_de_passe/verification', array(
-            'saisie' => $saisie,
-            'comptes' => $comptes,
-            'votre_compte' => in_array($utilisateur,
-                array_map('intval', array_column($comptes, 'id')), true),
-        ));
+        $this->afficher_verification($saisie, $comptes, $comptes);
     }
 
     function demander()
     {
         $saisie = $this->saisie();
-        // Titulaires des rôles relus à la validation
-        $comptes = $this->comptes($saisie);
-        $erreur = $this->erreur($saisie, $comptes);
+        // Exactement les comptes cochés, sans relire les rôles
+        $comptes = $this->renouvellement->comptes(
+            $this->entiers('comptes'), array());
+        // Un compte exclu entre-temps, ou un formulaire que PHP a tronqué
+        // (max_input_vars), ne doit pas réduire la demande sans le dire
+        $nombre = (int) $this->input->post('nombre');
+        $selection = $this->comptes($saisie);
+        $erreur = $this->erreur($saisie, $selection);
+        if ($erreur === null && (!$nombre || count($comptes) !== $nombre)) {
+            $this->afficher_verification($saisie, $selection, $comptes, $nombre
+                ? sprintf($this->lang->line('rmdp_ecart'), $nombre, count($comptes))
+                : $this->lang->line('rmdp_aucun_coche'));
+            return;
+        }
         if ($erreur === null && !$this->renouvellement->demander(
             array_column($comptes, 'id'), $saisie['motif'],
             $this->dx_auth->get_username())) {
@@ -139,6 +144,20 @@ class Renouvellement_mots_de_passe extends MY_Controller {
             return $this->lang->line($vide ? 'rmdp_aucun' : 'rmdp_personne');
         }
         return null;
+    }
+
+    /** @param array[] $coches ceux des comptes qui sont cochés */
+    private function afficher_verification(array $saisie, array $comptes,
+        array $coches, $erreur = null)
+    {
+        load_last_view('renouvellement_mots_de_passe/verification', array(
+            'saisie' => $saisie,
+            'comptes' => $comptes,
+            'coches' => array_intersect(array_column($comptes, 'id'),
+                array_column($coches, 'id')),
+            'erreur' => $erreur,
+            'utilisateur' => (int) $this->dx_auth->get_user_id(),
+        ));
     }
 
     private function afficher_choix(array $saisie, $erreur = null)

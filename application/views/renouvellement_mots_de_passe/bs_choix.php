@@ -73,7 +73,7 @@ $l = function ($cle) {
 <?php else: ?>
 <?= form_open('renouvellement_mots_de_passe/annuler', array('id' => 'form_annulation')) ?>
 <div class="table-responsive">
-<table class="table table-striped" id="demandes">
+<table class="table table-striped text-nowrap" style="table-layout:auto;" id="demandes">
 	<thead><tr>
 		<th><input type="checkbox" class="form-check-input" id="tout" aria-label="<?= $h($l('tout')) ?>" title="<?= $h($l('tout')) ?>"></th>
 		<th><?= $l('utilisateur') ?></th><th><?= $l('nom') ?></th><th><?= $l('col_motif') ?></th><th><?= $l('demande_le') ?></th><th><?= $l('demande_par') ?></th>
@@ -82,7 +82,7 @@ $l = function ($cle) {
 	<?php foreach ($demandes as $d): ?>
 	<tr>
 		<td><input type="checkbox" class="form-check-input" name="demandes[]" value="<?= (int) $d['id'] ?>" aria-label="<?= $h($d['username']) ?>"></td>
-		<td><?= $h($d['username']) ?></td><td><?= $h($d['nom']) ?></td><td><?= $h($d['reason']) ?></td>
+		<td><?= $h($d['username']) ?></td><td><?= $h($d['nom']) ?></td><td class="text-wrap" style="min-width:12rem;"><?= $h($d['reason']) ?></td>
 		<td><?= date('d/m/Y H:i', strtotime($d['created_at'])) ?></td><td><?= $h($d['created_by']) ?></td>
 	</tr>
 	<?php endforeach; ?>
@@ -91,13 +91,6 @@ $l = function ($cle) {
 </div>
 <button type="submit" class="btn btn-outline-danger" id="annuler"><?= $l('annuler') ?></button>
 <?= form_close() ?>
-<script>
-document.getElementById('tout').addEventListener('change', function () {
-	var coche = this.checked;
-	document.querySelectorAll('#demandes [name="demandes[]"]').forEach(function (c) {
-		c.checked = coche;
-	});
-});
-</script>
+<?php $this->load->view('renouvellement_mots_de_passe/bs_tout_cocher'); ?>
 <?php endif; ?>
 </div>
