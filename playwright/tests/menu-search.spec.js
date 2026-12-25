@@ -47,6 +47,31 @@ test.describe('Recherche dans le menu', () => {
     });
 
     /**
+     * Scénario: Seul l'administrateur trouve le renouvellement des mots de passe
+     *   Étant donné un administrateur connecté
+     *   Quand il cherche le renouvellement des mots de passe
+     *   Alors une seule entrée lui est proposée, qui ouvre cet écran
+     *   Quand un simple membre fait la même recherche
+     *   Alors aucune entrée ne lui est proposée
+     */
+    test('only the admin finds the password renewal page', async ({ page }) => {
+        await connecter(page, 'testadmin');
+        const champ = page.locator('#menu-search input');
+        const resultats = page.locator('#menu-search .menu-search-results');
+        await champ.fill('renouvellement des mots');
+        await expect(resultats.locator('a')).toHaveCount(1, { timeout: 15000 });
+        await resultats.locator('a').click();
+        await expect(page).toHaveURL(/renouvellement_mots_de_passe/);
+
+        await page.goto('/index.php/auth/logout');
+        await connecter(page, 'testuser');
+        await champ.fill('renouvellement des mots');
+        await expect(resultats).toContainText('Aucune entrée ne correspond',
+            { timeout: 15000 });
+        await expect(resultats.locator('a')).toHaveCount(0);
+    });
+
+    /**
      * Scénario: L'utilisateur sait que des résultats ne sont pas affichés
      *   Étant donné un administrateur connecté
      *   Quand il tape une recherche qui correspond à de très nombreuses entrées

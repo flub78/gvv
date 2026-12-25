@@ -145,6 +145,7 @@ $lang['db_card_backup']             = "Back-up";
 $lang['db_card_restore']            = "Herstel";
 $lang['db_card_migrations']         = "Migraties";
 $lang['db_card_users']              = "Gebruikers";
+$lang['db_card_password_renewal']   = "Vernieuwing van wachtwoorden";
 $lang['db_card_roles']              = "Rollen";
 $lang['db_card_permissions']        = "Rechten";
 $lang['db_card_section_roles']      = "Sectierollen";

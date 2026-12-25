@@ -145,6 +145,7 @@ $lang['db_card_backup']             = "Sauvegarde";
 $lang['db_card_restore']            = "Restauration";
 $lang['db_card_migrations']         = "Migrations";
 $lang['db_card_users']              = "Utilisateurs";
+$lang['db_card_password_renewal']   = "Renouvellement des mots de passe";
 $lang['db_card_roles']              = "Rôles";
 $lang['db_card_permissions']        = "Permissions";
 $lang['db_card_section_roles']      = "Rôles sections";

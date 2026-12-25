@@ -123,7 +123,7 @@ Quand un administrateur attribue un mot de passe à un utilisateur, les règles 
 
 ### Exiger un changement de mot de passe
 
-Depuis la liste des utilisateurs, le bouton **Renouvellement des mots de passe** permet à un administrateur du club d'exiger un changement, une seule fois :
+L'écran **Renouvellement des mots de passe**, ouvert depuis l'administration système, la liste des utilisateurs ou la recherche dans le menu, permet à un administrateur du club d'exiger un changement, une seule fois :
 
 1. choisissez des rôles, des utilisateurs, ou tous les comptes à l'ancien format ;
 2. indiquez si possible un motif : il sera affiché aux utilisateurs ;

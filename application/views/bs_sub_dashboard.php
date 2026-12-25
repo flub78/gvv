@@ -1381,6 +1381,15 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
 
         <div class="col-6 col-md-4 col-lg-3 col-xl-2">
             <div class="sub-card text-center border-danger">
+                <i class="fas fa-key text-warning"></i>
+                <div class="card-title"><?= $this->lang->line('db_card_password_renewal') ?></div>
+                <div class="card-text text-muted"><?= $this->lang->line('db_desc_management') ?></div>
+                <a href="<?= controller_url('renouvellement_mots_de_passe') ?>" class="btn btn-warning btn-sm"><?= $this->lang->line('db_btn_gerer') ?></a>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="sub-card text-center border-danger">
                 <i class="fas fa-shield-alt text-danger"></i>
                 <div class="card-title"><?= $this->lang->line('db_card_authorizations') ?></div>
                 <div class="card-text text-muted"><?= $this->lang->line('db_desc_management') ?></div>
