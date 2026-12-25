@@ -191,7 +191,7 @@ echo '<h4>Opérations' . $this->lang->line("gvv_rapprochements_title_operations"
     window.CONFIRM_DELETE_RAPPROCHEMENT_ECRITURE = '<?= addslashes($this->lang->line('rapprochements_confirm_delete_ecriture')); ?>';
     window.CONFIRM_DELETE_RAPPROCHEMENT_ITEM = '<?= addslashes($this->lang->line('rapprochements_confirm_delete_item')); ?>';
 </script>
-<script src="<?= base_url('assets/javascript/selectall.js'); ?>"></script>
+<script src="<?= base_url('assets/javascript/selectall.js') ?>?v=<?= filemtime(FCPATH . 'assets/javascript/selectall.js') ?>"></script>
 <script src="<?= base_url('assets/javascript/reconciliate.js'); ?>"></script>
 <script src="<?= base_url('assets/javascript/bank_search.js'); ?>"></script>
 <script src="<?= base_url('assets/javascript/tab_persistence.js'); ?>"></script>
@@ -299,8 +299,8 @@ echo '<h4>Opérations' . $this->lang->line("gvv_rapprochements_title_operations"
         <?php
         // Export buttons for GVV ecritures
         $bar = array(
-            array('label' => "CSV", 'url' => "rapprochements/export_ecritures/csv", 'role' => 'ca'),
-            array('label' => "Pdf", 'url' => "rapprochements/export_ecritures/pdf", 'role' => 'ca'),
+            array('label' => "CSV", 'url' => "rapprochements/export_ecritures/csv"),
+            array('label' => "Pdf", 'url' => "rapprochements/export_ecritures/pdf"),
         );
         echo button_bar4($bar);
         ?>

@@ -161,7 +161,7 @@ echo '</div>';
     window.OPERATION_AMOUNT = <?php echo $amount ?? 0; ?>;
     window.CONFIRM_DELETE_RAPPROCHEMENT_ECRITURE = '<?php echo addslashes($this->lang->line('rapprochements_confirm_delete_ecriture')); ?>';
 </script>
-<script src="<?php echo base_url('assets/javascript/selectall.js'); ?>"></script>
+<script src="<?= base_url('assets/javascript/selectall.js') ?>?v=<?= filemtime(FCPATH . 'assets/javascript/selectall.js') ?>"></script>
 <script src="<?php echo base_url('assets/javascript/rapprochement_manuel.js'); ?>"></script>
 
 <div class="container-fluid">
