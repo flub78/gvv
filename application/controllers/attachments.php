@@ -45,6 +45,12 @@ class Attachments extends Gvv_Controller {
 
     protected $rules = array();
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'rotate_cw', 'rotate_ccw');
+
+    /** Fichier à supprimer une fois son remplaçant enregistré */
+    private $ancien_fichier = null;
+
     /**
      * Constructor
      */
@@ -69,8 +75,11 @@ class Attachments extends Gvv_Controller {
     /**
      * Refuse un formulaire portant sur une autre section : celle du
      * justificatif enregistré ou celle de l'écriture envoyée.
+     *
+     * @return array|null justificatif enregistré, NULL à la création
      */
     private function _exiger_droit_formulaire($action) {
+        $enregistre = null;
         $cible = array('referenced_table' => '', 'referenced_id' => '',
             'club' => (int) $this->gvv_model->section_id());
         if ($action != CREATION) {
@@ -88,6 +97,7 @@ class Attachments extends Gvv_Controller {
             }
         }
         $this->_exiger_droit_justificatif($cible);
+        return $enregistre;
     }
 
     /**
@@ -177,7 +187,7 @@ class Attachments extends Gvv_Controller {
             return;
         }
 
-        $this->_exiger_droit_formulaire($action);
+        $enregistre = $this->_exiger_droit_formulaire($action);
 
         $year = date('Y');
 
@@ -278,22 +288,22 @@ class Attachments extends Gvv_Controller {
                 }
             }
 
-            // Delete the previous file and its thumbnail for this attachment
-            $initial_id = $this->session->userdata('initial_id');
-
-            if ($initial_id) {
-                $initial_elt = $this->gvv_model->get_by_id('id', $initial_id);
-                $old_file = $initial_elt ? gvv_file_path('uploads', $initial_elt['file']) : null;
-                if ($old_file) {
-                    // Delete old thumbnail if it exists
-                    $this->load->library('pdf_thumbnail');
-                    $this->pdf_thumbnail->delete_thumbnail($old_file);
-                    // Delete old file
-                    unlink($old_file);
-                }
-            }
-
+            $this->ancien_fichier = $enregistre ? $enregistre['file'] : null;
             parent::formValidation($action);
+        }
+    }
+
+    /**
+     * Le nouveau fichier est enregistré : supprime l'ancien et sa vignette.
+     */
+    function post_update($data = array()) {
+        parent::post_update($data);
+        $ancien = $this->ancien_fichier
+            ? gvv_file_path('uploads', $this->ancien_fichier) : null;
+        if ($ancien) {
+            $this->load->library('pdf_thumbnail');
+            $this->pdf_thumbnail->delete_thumbnail($ancien);
+            unlink($ancien);
         }
     }
 

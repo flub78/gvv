@@ -433,8 +433,8 @@ class ComptaAuthorizationTest extends TestCase
         foreach (array(
             $this->televerser('compta/create_attachment', $envoi, 'file', $cookie),
             $this->televerser('compta/update_attachment', $envoi, 'file', $cookie),
-            GvvTestHttp::get($this->url("attachments/rotate_cw/$id"), $cookie,
-                array('headers' => "X-Requested-With: XMLHttpRequest\r\n")),
+            GvvTestHttp::post($this->url("attachments/rotate_cw/$id"),
+                array(), $cookie, array('headers' => "X-Requested-With: XMLHttpRequest\r\n")),
         ) as $n => $r) {
             $reponse = json_decode($r['body'], true);
             $this->assertFalse($reponse['success'], "demande $n");
@@ -442,8 +442,9 @@ class ComptaAuthorizationTest extends TestCase
             $this->assertSame($avant, $this->justificatifs(), "demande $n");
         }
 
-        $this->assertRefuse($this->ouvrir("attachments/rotate_ccw/$id",
-            $cookie), 'rotation par lien');
+        $this->assertRefuse(GvvTestHttp::post(
+            $this->url("attachments/rotate_ccw/$id"), array(), $cookie),
+            'rotation depuis la liste');
         $this->assertRefuse($this->ouvrir("attachments/edit/$id", $cookie),
             'ouverture');
         $this->assertRefuse($this->ouvrir('attachments/create?table=ecritures'
@@ -512,8 +513,8 @@ class ComptaAuthorizationTest extends TestCase
         try {
             $r = $this->ouvrir("attachments/edit/$id", $cookie);
             $this->assertSame(200, $r['status']);
-            $r = json_decode(GvvTestHttp::get(
-                $this->url("attachments/rotate_cw/$id"), $cookie,
+            $r = json_decode(GvvTestHttp::post(
+                $this->url("attachments/rotate_cw/$id"), array(), $cookie,
                 array('headers' => "X-Requested-With: XMLHttpRequest\r\n"))
                 ['body'], true);
             // Le fichier du test n'existe pas : seul l'accès compte
@@ -546,6 +547,63 @@ class ComptaAuthorizationTest extends TestCase
             }
         }
         $this->assertSame(array(), $this->justificatifs());
+    }
+
+    /**
+     * Scénario: Un simple lien ne modifie pas un justificatif
+     *   Étant donné une écriture avec un justificatif
+     *   Quand le trésorier de la section suit un lien piégé qui demande à ajouter, modifier, faire pivoter ou supprimer un justificatif
+     *   Alors la demande est refusée et les justificatifs sont inchangés
+     */
+    public function testLinkCannotChangeAnAttachment()
+    {
+        $avant = $this->justificatifs();
+        $id = $avant[0]['id'];
+        $cookie = $this->connecter_role('tresorier');
+        foreach (array('compta/create_attachment', 'compta/update_attachment',
+            'compta/delete_attachment', "attachments/rotate_cw/$id",
+            "attachments/rotate_ccw/$id", "attachments/delete/$id") as $page) {
+            $r = $this->ouvrir("$page?attachment_id=$id&ecriture_id="
+                . $this->ecriture . '&description=' . $this->prefixe, $cookie);
+            $this->assertSame(405, $r['status'], $page);
+        }
+        $this->assertSame($avant, $this->justificatifs());
+    }
+
+    /**
+     * Scénario: Remplacer le fichier d'un justificatif supprime l'ancien
+     *   Étant donné un justificatif et son fichier
+     *   Quand le trésorier de la section envoie un autre fichier à la place
+     *   Alors le nouveau fichier est conservé et l'ancien est supprimé
+     *   Mais un envoi sans fichier ne supprime rien
+     */
+    public function testReplacingAFileRemovesThePreviousOne()
+    {
+        $cookie = $this->connecter_role('tresorier');
+        $fichiers = array();
+        try {
+            foreach (array(0, 1) as $n) {
+                $this->formulaire(2, $cookie);
+                clearstatcache();
+                $fichiers[$n] = gvv_file_path('uploads',
+                    $this->justificatif()['file']);
+                $this->assertFileExists($fichiers[$n]);
+            }
+            $this->assertNotSame($fichiers[0], $fichiers[1]);
+            $this->assertFileNotExists($fichiers[0]);
+
+            GvvTestHttp::post_multipart(
+                $this->url('attachments/formValidation/2'), array(
+                    'original_id' => $this->justificatif()['id'],
+                    'button' => 'Valider'), array(), $cookie);
+            clearstatcache();
+            $this->assertFileExists($fichiers[1]);
+        } finally {
+            GvvTestHttp::post($this->url('attachments/delete/'
+                . $this->justificatif()['id']), array(), $cookie);
+        }
+        clearstatcache();
+        $this->assertFileNotExists($fichiers[1]);
     }
 
     /**

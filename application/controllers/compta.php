@@ -37,7 +37,9 @@ class Compta extends Gvv_Controller {
 
     protected $controller = 'compta';
     /** aller_section change la section de la session : POST seulement (CSRF). */
-    protected $post_only_methods = array('delete', 'aller_section', 'switch_line');
+    protected $post_only_methods = array('delete', 'aller_section',
+        'switch_line', 'create_attachment', 'update_attachment',
+        'delete_attachment');
     protected $back_dashboard = 'welcome/section/treasurer';
     protected $model = 'ecritures_model';
     protected $modification_level = 'tresorier';
