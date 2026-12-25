@@ -2,7 +2,7 @@
 
 // Même message que le compte existe ou non
 
-$lang['auth_login_failed'] = "Gebruikersnaam of wachtwoord onjuist.";
+$lang['auth_login_failed'] = "Gebruikersnaam of wachtwoord onjuist. Bent u het vergeten of hebt u lang niet aangemeld, gebruik dan \"Wachtwoord vergeten\".";
 
 $lang['auth_username_or_email_not_exist'] = "Gebruikersnaam of e-mailadres bestaat niet.";
 $lang['auth_not_activated'] = "Uw account werd nog niet geactiveerd, gelieve uw mailbox te controleren.";

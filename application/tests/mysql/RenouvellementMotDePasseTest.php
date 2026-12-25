@@ -4,6 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
+require_once __DIR__ . '/ComptesMotDePasse.php';
 
 /**
  * Changement de mot de passe exigé par un administrateur : choix des
@@ -14,87 +15,7 @@ require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
  */
 class RenouvellementMotDePasseTest extends TestCase
 {
-    const ACTUEL = 'tulipe marteau canal';
-    const NOUVEAU = 'violon sable cafetière orange';
-
-    private $db;
-    private $prefixe;
-    private $role_id;
-    private $ids = array();
-    private $cookies = array();
-
-    /** @var Renouvellement_mot_de_passe */
-    private $renouvellement;
-
-    protected function setUp(): void
-    {
-        $this->db = get_instance()->db;
-        $this->prefixe = 'zren' . substr(uniqid(), -9);
-        $this->renouvellement = new Renouvellement_mot_de_passe();
-        $this->db->insert('types_roles', array('nom' => $this->prefixe));
-        $this->role_id = (int) $this->db->insert_id();
-    }
-
-    protected function tearDown(): void
-    {
-        foreach ($this->cookies as $cookie) {
-            GvvTestHttp::get($this->url('auth/logout'), $cookie);
-        }
-        foreach ($this->ids as $id) {
-            $this->db->where('user_id', $id)->delete('user_autologin');
-            $this->db->where('user_id', $id)->delete('user_profile');
-            $this->db->where('user_id', $id)->delete('user_roles_per_section');
-            $this->db->where('id', $id)->delete('users');
-        }
-        $this->db->where('id', $this->role_id)->delete('types_roles');
-    }
-
-    private function url($page)
-    {
-        return GvvTestHttp::base_url() . $page;
-    }
-
-    /** Compte avec accès à une section, et si demandé titulaire du rôle */
-    private function creer($suffixe, $titulaire = false, array $champs = array())
-    {
-        $username = $this->prefixe . $suffixe;
-        $this->db->insert('users', array_merge(array(
-            'username' => $username,
-            'password' => Mot_de_passe::hacher(self::ACTUEL),
-            'email' => $username . '@example.org',
-            'last_ip' => '127.0.0.1'), $champs));
-        $id = $this->ids[] = (int) $this->db->insert_id();
-        $this->attribuer($id, $this->db->where('nom', 'user')
-            ->get('types_roles')->row()->id);
-        if ($titulaire) {
-            $this->attribuer($id, $this->role_id);
-        }
-        return $id;
-    }
-
-    private function attribuer($id, $role_id, $revoque = null)
-    {
-        $this->db->insert('user_roles_per_section', array(
-            'user_id' => $id, 'types_roles_id' => $role_id,
-            'section_id' => $this->db->query('SELECT MIN(id) AS id'
-                . ' FROM sections WHERE id > 0')->row()->id,
-            'granted_at' => date('Y-m-d H:i:s'), 'revoked_at' => $revoque));
-    }
-
-    private function connecter($username, $mot_de_passe = self::ACTUEL, array $autres = array())
-    {
-        $r = GvvTestHttp::post($this->url('auth/login'), array_merge(array(
-            'username' => $username, 'password' => $mot_de_passe), $autres));
-        $this->assertSame(302, $r['status'], "connexion de $username");
-        return $this->cookies[] = GvvTestHttp::session_cookie($r['headers']);
-    }
-
-    private function changer($cookie, $nouveau = self::NOUVEAU)
-    {
-        return GvvTestHttp::post($this->url('auth/change_password'), array(
-            'old_password' => self::ACTUEL, 'new_password' => $nouveau,
-            'confirm_new_password' => $nouveau), $cookie)['body'];
-    }
+    use ComptesMotDePasse;
 
     /** Comptes cochés au récapitulatif */
     private function coches(...$ids)
@@ -106,22 +27,6 @@ class RenouvellementMotDePasseTest extends TestCase
     {
         return $this->db->where('user_id', $id)->order_by('id', 'desc')
             ->get('password_renewals')->row();
-    }
-
-    /** Ouvre une page comme un navigateur, et non comme un script */
-    private function ouvrir($page, $cookie)
-    {
-        return GvvTestHttp::get($this->url($page), $cookie,
-            array('csrf' => false));
-    }
-
-    private function assertRamene($attendu, $cookie, $page = 'reservations')
-    {
-        $r = $this->ouvrir($page, $cookie);
-        $methode = $attendu ? 'assertStringContainsString'
-            : 'assertStringNotContainsString';
-        $this->$methode('auth/change_password', (string) $r['location'], $page);
-        return $r;
     }
 
     /**
@@ -156,7 +61,7 @@ class RenouvellementMotDePasseTest extends TestCase
     public function testFormerFormatAccountsCanBeSelected()
     {
         $ancien = $this->creer('a', false, array(
-            'password' => Mot_de_passe::hacher_ancien(self::ACTUEL)));
+            'password' => Mot_de_passe::hacher_ancien(self::$ACTUEL)));
         $a_jour = $this->creer('b');
         $ids = array_map('intval', array_column(
             $this->renouvellement->comptes(array(), array(), true), 'id'));
@@ -336,7 +241,7 @@ class RenouvellementMotDePasseTest extends TestCase
         $this->assertStringContainsString('mdp_changement_exige', $r['body']);
 
         $this->assertStringContainsString('différent du mot de passe actuel',
-            $this->changer($cookie, self::ACTUEL));
+            $this->changer($cookie, self::$ACTUEL));
         $this->assertRamene(true, $cookie);
 
         $r = $this->changer($cookie);
@@ -357,7 +262,7 @@ class RenouvellementMotDePasseTest extends TestCase
     {
         $id = $this->creer('a');
         $premier = $this->connecter($this->prefixe . 'a');
-        $second = $this->connecter($this->prefixe . 'a', self::ACTUEL, array('remember' => 1));
+        $second = $this->connecter($this->prefixe . 'a', self::$ACTUEL, array('remember' => 1));
         $this->assertSame(1, $this->db->where('user_id', $id)
             ->count_all_results('user_autologin'));
 
@@ -392,21 +297,21 @@ class RenouvellementMotDePasseTest extends TestCase
         $r = GvvTestHttp::post(
             $this->url('backend/formValidation/' . MODIFICATION), array(
                 'id' => (string) $a, 'username' => $this->prefixe . 'a',
-                'password' => self::NOUVEAU, 'passconf' => self::NOUVEAU,
+                'password' => self::$NOUVEAU, 'passconf' => self::$NOUVEAU,
                 'email' => 'a@example.org'),
             $this->connecter('testadmin', 'password'));
         $this->assertSame(302, $r['status']);
         $this->assertRamene(true,
-            $this->connecter($this->prefixe . 'a', self::NOUVEAU));
+            $this->connecter($this->prefixe . 'a', self::$NOUVEAU));
 
         GvvTestHttp::post($this->url('auth/reset_password/'
             . $this->prefixe . 'b/' . $cle), array(
-                'new_password' => self::NOUVEAU,
-                'confirm_new_password' => self::NOUVEAU,
+                'new_password' => self::$NOUVEAU,
+                'confirm_new_password' => self::$NOUVEAU,
                 'submit_new_password' => 'Valider'));
         $this->assertNotNull($this->demande($b)->completed_at);
         $this->assertRamene(false,
-            $this->connecter($this->prefixe . 'b', self::NOUVEAU));
+            $this->connecter($this->prefixe . 'b', self::$NOUVEAU));
     }
 
     /**
@@ -419,10 +324,11 @@ class RenouvellementMotDePasseTest extends TestCase
     {
         $id = $this->creer('a');
         $this->renouvellement->demander(array($id), '', 'testadmin');
-        $disponible = new ReflectionProperty('Renouvellement_mot_de_passe', 'disponible');
-        $disponible->setAccessible(true);
-        $disponible->setValue($this->renouvellement, false);
+        $tables = new ReflectionProperty('Renouvellement_mot_de_passe', 'tables');
+        $tables->setAccessible(true);
+        $tables->setValue($this->renouvellement, array());
         $this->assertNull($this->renouvellement->etat($id)->demande);
+        $this->assertEmpty($this->renouvellement->etat($id)->echu);
         $this->renouvellement->satisfaire($id);
         $this->assertNull($this->demande($id)->completed_at);
     }
@@ -593,7 +499,8 @@ class RenouvellementMotDePasseTest extends TestCase
         $migration = new Migration_Renouvellement_mots_de_passe();
         // Copie sous un autre nom : les vraies demandes ne sont pas touchées
         $table = $this->prefixe . '_renewals';
-        $migration->db = new BaseRenommeePourTest($this->db, $table);
+        $migration->db = new BaseRenommeePourTest($this->db,
+            'password_renewals', $table);
         $existe = function () use ($table) {
             return $this->db->query("SHOW TABLES LIKE '$table'")->num_rows() === 1;
         };
@@ -606,30 +513,6 @@ class RenouvellementMotDePasseTest extends TestCase
             $this->db->query("DROP TABLE IF EXISTS `$table`");
         }
         $this->assertTrue($this->renouvellement->disponible());
-    }
-}
-
-/** Joue une migration sur une table d'un autre nom */
-class BaseRenommeePourTest
-{
-    private $db;
-    private $table;
-
-    public function __construct($db, $table)
-    {
-        $this->db = $db;
-        $this->table = $table;
-    }
-
-    public function query($sql)
-    {
-        return $this->db->query(
-            str_replace('password_renewals', $this->table, $sql));
-    }
-
-    public function _error_message()
-    {
-        return $this->db->_error_message();
     }
 }
 

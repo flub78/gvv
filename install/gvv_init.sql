@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 199.
+-- Schéma initial de GVV, niveau de migration 200.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2066,7 +2066,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (199);
+INSERT INTO `migrations` VALUES (200);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -2552,6 +2552,33 @@ CREATE TABLE `password_renewals` (
 LOCK TABLES `password_renewals` WRITE;
 /*!40000 ALTER TABLE `password_renewals` DISABLE KEYS */;
 /*!40000 ALTER TABLE `password_renewals` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `password_rules`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `password_rules` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) DEFAULT NULL COMMENT 'Utilisateur visé, ou NULL si un rôle est visé',
+  `types_roles_id` int(11) DEFAULT NULL COMMENT 'Rôle visé, ou NULL si un utilisateur est visé',
+  `months` smallint(5) unsigned NOT NULL COMMENT 'Âge maximal du mot de passe, en mois',
+  `reason` varchar(255) DEFAULT NULL COMMENT 'Motif affiché à l''utilisateur',
+  `ended_at` datetime DEFAULT NULL COMMENT 'Date d''arrêt ou de remplacement',
+  `ended_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_password_rules_user` (`user_id`,`ended_at`),
+  KEY `idx_password_rules_role` (`types_roles_id`,`ended_at`),
+  CONSTRAINT `fk_password_rules_role` FOREIGN KEY (`types_roles_id`) REFERENCES `types_roles` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_password_rules_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Renouvellements périodiques des mots de passe';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `password_rules` WRITE;
+/*!40000 ALTER TABLE `password_rules` DISABLE KEYS */;
+/*!40000 ALTER TABLE `password_rules` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

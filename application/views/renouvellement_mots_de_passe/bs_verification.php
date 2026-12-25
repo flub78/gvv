@@ -75,7 +75,7 @@ $l = function ($cle) {
 </table>
 </div>
 <?= form_close() ?>
-<?php $this->load->view('renouvellement_mots_de_passe/bs_tout_cocher'); ?>
+<?php $this->load->view('renouvellement_mots_de_passe/bs_tout_cocher', array('tableau' => 'comptes')); ?>
 <script>
 (function () {
 	var form = document.getElementById('form_confirmation');

@@ -5,6 +5,7 @@ if (! defined('BASEPATH'))
 require_once dirname(__FILE__) . '/Mot_de_passe.php';
 require_once dirname(__FILE__) . '/Robustesse_mot_de_passe.php';
 require_once dirname(__FILE__) . '/Renouvellement_mot_de_passe.php';
+require_once dirname(__FILE__) . '/Comptes_inactifs.php';
 
 /**
  * DX Auth Class
@@ -310,9 +311,10 @@ class DX_Auth {
             // Get key
             $query = $this->ci->user_autologin->get_key($auto ['key_id'], $auto ['user_id']);
 
-            if ($result = $query->row()) {
+            $compte = $query->row();
+            if ($compte && ! $this->_compte_inactif($compte->id)) {
                 // User verified, log them in
-                $this->_set_session($result);
+                $this->_set_session($compte);
                 // Renew users cookie to prevent it from expiring
                 $this->_auto_cookie($auto);
 
@@ -638,6 +640,19 @@ class DX_Auth {
         return (bool) $reussi;
     }
 
+    /**
+     * Compte sans connexion depuis le délai choisi par l'administrateur ?
+     * Jamais si GVV n'enregistre pas les connexions, ou avant la migration.
+     */
+    private function _compte_inactif($user_id) {
+        if (! $this->ci->config->item('DX_login_record_time')
+            || ! $this->mots_de_passe_migres()) {
+            return FALSE;
+        }
+        $inactifs = new Comptes_inactifs();
+        return $inactifs->est_inactif($user_id);
+    }
+
     /** @var Renouvellement_mot_de_passe|null */
     private $_renouvellement = NULL;
 
@@ -654,7 +669,9 @@ class DX_Auth {
     /**
      * Changement de mot de passe exigé de l'utilisateur connecté, ou NULL.
      *
-     * @return array|null motif (texte de l'administrateur, peut être vide)
+     * @return array|null motif (texte de l'administrateur, peut être vide),
+     *         periode (mois, 0 pour une demande unique), change_le (date du mot
+     *         de passe, vide si elle est inconnue) et age (mois)
      */
     function changement_exige() {
         return $this->_changement_exige;
@@ -683,13 +700,18 @@ class DX_Auth {
             $this->ci->session->sess_destroy();
             $this->_interrompre('auth/login?error=password_changed', 401, 'mdp_session_fermee');
         }
-        if ($etat->demande === NULL) {
-            // Demande annulée : la page retenue n'a plus à être proposée
+        if ($etat->demande === NULL && ! $etat->echu) {
+            // Plus rien n'est exigé : la page retenue n'a plus à être proposée
             if ($this->ci->session->userdata('DX_page_demandee')) {
                 $this->ci->session->unset_userdata('DX_page_demandee');
             }
         } elseif (! $this->ci->session->userdata('DX_a_la_place')) {
-            $this->_changement_exige = array('motif' => (string) $etat->motif);
+            $unique = $etat->demande !== NULL;
+            $this->_changement_exige = array(
+                'motif' => (string) ($unique ? $etat->motif : $etat->motif_periode),
+                'periode' => $unique ? 0 : (int) $etat->periode,
+                'change_le' => (string) $etat->password_changed_at,
+                'age' => (int) $etat->age);
             // banniere : images affichées aussi sur la page de changement
             if (! in_array(strtolower($this->ci->router->fetch_class()), array('auth', 'legal', 'banniere'), TRUE)) {
                 $this->_retenir_page_demandee();
@@ -919,7 +941,8 @@ class DX_Auth {
                 else {
                     // Is password matched with hash in database ?
                     $reconnu = $this->_reconnaitre($password, $row->password);
-                    if ($reconnu !== NULL) {
+                    // Même échec qu'un mot de passe faux : rien n'est révélé
+                    if ($reconnu !== NULL && ! $this->_compte_inactif($row->id)) {
                         $this->_actualiser_mot_de_passe($row, $reconnu);
 
                         // Log in user

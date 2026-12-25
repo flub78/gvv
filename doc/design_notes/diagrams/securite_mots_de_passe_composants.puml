@@ -12,6 +12,7 @@ package "Contrôleurs" {
 package "Bibliothèques" {
   [DX_Auth] as dx
   [Renouvellement_mot_de_passe] as renouv
+  [Comptes_inactifs] as inact
   [Mot_de_passe] as mdp
   [Robustesse_mot_de_passe] as rob
   [Premier_administrateur] as premier
@@ -24,9 +25,13 @@ admin --> backend : suit, attribue
 admin --> ctrl : impose
 auth --> dx : authentifie, enregistre
 backend --> dx : enregistre
+backend --> renouv : suivi
+backend --> inact : suivi
 ctrl --> renouv : crée, annule
 install --> premier : premier compte
+ctrl --> inact : règle le délai
 dx --> renouv : obligation due ?
+dx --> inact : inactif ?
 dx --> mdp : hache, vérifie
 dx --> rob : évalue
 premier --> mdp : hache
@@ -34,5 +39,6 @@ premier --> rob : évalue
 rob --> zx : score
 dx --> db : comptes
 renouv --> db : demandes, règles
+inact --> db : comptes, délai
 premier --> db : comptes
 @enduml

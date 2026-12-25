@@ -136,6 +136,26 @@ Un rôle sert à présélectionner ses titulaires actuels, dans toutes les secti
 
 Les demandes en attente sont affichées sur le même écran, où vous pouvez les annuler. Une nouvelle demande remplace la précédente. Si vous attribuez vous-même un mot de passe à un utilisateur, la demande reste en attente : il doit en choisir un autre. Quand vous prenez la place d'un membre, le changement ne vous est pas demandé.
 
+### Imposer un changement périodique
+
+Sur le même écran, choisissez **Périodique** et une durée en mois. Le changement est exigé dès que le mot de passe dépasse cet âge. Un mot de passe dont la date est inconnue, ce qui est le cas de tous ceux choisis avant cette fonction, est à changer dès maintenant : le récapitulatif indique combien de comptes sont dans ce cas.
+
+Une règle imposée à un rôle suit ses titulaires : elle s'applique à ceux qui le reçoivent et cesse pour ceux qui le perdent. Si plusieurs règles visent un utilisateur, la durée la plus courte s'applique. Les règles en vigueur sont affichées sur l'écran, où vous pouvez les modifier ou les arrêter. Une règle modifiée est remplacée, même si vous changez l'utilisateur ou le rôle visé. Celle d'un compte exclu peut seulement être arrêtée.
+
+Réservez la périodicité aux rôles sensibles, comme les administrateurs et les trésoriers : des changements fréquents incitent à choisir des variantes prévisibles.
+
+### Invalider le mot de passe des comptes inactifs
+
+Dans la partie **Comptes inactifs** du même écran, choisissez un délai de 3 à 120 mois, 24 par défaut, puis **Voir les comptes concernés**. GVV signale ceux qui n'ont pas d'adresse e-mail valide. La règle ne prend effet que lorsque vous l'activez, et s'applique ensuite à chaque compte qui atteint le délai.
+
+Rien n'est supprimé. Le membre retrouve son accès par **Mot de passe oublié**, ou avec un mot de passe que vous lui attribuez. S'il essaie de se connecter, il reçoit le même message que pour un mot de passe faux.
+
+Vous pouvez arrêter la règle à tout moment : les mots de passe refusés sont alors de nouveau acceptés.
+
+### Suivre les mots de passe
+
+La liste des utilisateurs indique pour chaque compte le format du mot de passe, la date de son dernier changement, le changement exigé et son origine, et la prochaine échéance. Vous pouvez la filtrer par rôle et par état : ancien format, changement exigé, sans connexion depuis le délai choisi, jamais connecté.
+
 ### Assigner des rôles à un utilisateur
 
 Pour assigner des rôles à un utilisateur :

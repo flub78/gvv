@@ -2,7 +2,7 @@
 
 // Même message que le compte existe ou non
 
-$lang['auth_login_failed'] = "Incorrect user name or password.";
+$lang['auth_login_failed'] = "Incorrect user name or password. If you have forgotten it or have not logged in for a long time, use \"Forgotten password\".";
 
 $lang['auth_username_or_email_not_exist'] = "Username or email address not exist.";
 $lang['auth_not_activated'] = "Your account hasn't been activated yet. Please check your email.";
