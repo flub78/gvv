@@ -3,7 +3,7 @@
 /**
  * Comptes concernés par une demande de renouvellement, avant validation.
  *
- * $saisie, $comptes, $votre_compte
+ * $saisie, $comptes, $coches, $erreur, $utilisateur (connecté)
  */
 $this->load->view('bs_header');
 $this->load->view('bs_menu');
@@ -19,7 +19,14 @@ $l = function ($cle) {
 <h3><?= $l('titre') ?></h3>
 <h4><?= sprintf($l('recapitulatif'), count($comptes)) ?></h4>
 
-<?php if ($votre_compte): ?>
+<?php if ($erreur !== null): ?>
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+	<?= $h($erreur) ?>
+	<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+<?php endif; ?>
+<p><?= $l('decocher') ?></p>
+<?php if (in_array($utilisateur, array_map('intval', array_column($comptes, 'id')), true)): ?>
 <div class="alert alert-warning" role="alert" id="votre_compte"><?= $l('votre_compte') ?></div>
 <?php endif; ?>
 <?php if ($saisie['motif'] !== ''): ?>
@@ -38,14 +45,16 @@ $l = function ($cle) {
 <p><i class="fas fa-envelope" aria-hidden="true"></i> <?= $l('prevenir') ?></p>
 <?php endif; ?>
 <p>
-	<button type="submit" class="btn btn-primary" id="confirmer"><?= sprintf($l('confirmer'), count($comptes)) ?></button>
+	<button type="submit" class="btn btn-primary" id="confirmer" data-texte="<?= $h($l('confirmer')) ?>"><?= sprintf($l('confirmer'), $coches ? count($comptes) : 0) ?></button>
 	<button type="submit" class="btn btn-outline-secondary" id="modifier" formaction="<?= site_url('renouvellement_mots_de_passe') ?>"><?= $l('modifier') ?></button>
 </p>
-<?= form_close() ?>
 
 <div class="table-responsive">
-<table class="table table-striped" id="comptes">
-	<thead><tr><th><?= $l('utilisateur') ?></th><th><?= $l('nom') ?></th><th><?= $l('email') ?></th><th><?= $l('remarque') ?></th></tr></thead>
+<table class="table table-striped text-nowrap" style="table-layout:auto;" id="comptes">
+	<thead><tr>
+		<th><input type="checkbox" class="form-check-input" id="tout"<?= $coches ? ' checked' : '' ?> aria-label="<?= $h($l('tout')) ?>" title="<?= $h($l('tout')) ?>"></th>
+		<th><?= $l('utilisateur') ?></th><th><?= $l('nom') ?></th><th><?= $l('email') ?></th><th><?= $l('remarque') ?></th>
+	</tr></thead>
 	<tbody>
 	<?php foreach ($comptes as $c):
 		$remarques = array();
@@ -55,9 +64,32 @@ $l = function ($cle) {
 		if ($saisie['prevenir'] && !filter_var($c['email'], FILTER_VALIDATE_EMAIL)) {
 			$remarques[] = $l('sans_email');
 		} ?>
-	<tr><td><?= $h($c['username']) ?></td><td><?= $h($c['nom']) ?></td><td><?= $h($c['email']) ?></td><td><?= $h(implode(' ; ', $remarques)) ?></td></tr>
+	<tr>
+		<td><input type="checkbox" class="form-check-input" name="comptes[]" value="<?= (int) $c['id'] ?>"<?= $coches ? ' checked' : '' ?> aria-label="<?= $h($c['username']) ?>"></td>
+		<td><?= $h($c['username']) ?></td><td><?= $h($c['nom']) ?></td><td><?= $h($c['email']) ?></td><td><?= $h(implode(' ; ', $remarques)) ?></td>
+	</tr>
 	<?php endforeach; ?>
 	</tbody>
 </table>
 </div>
+<?= form_close() ?>
+<?php $this->load->view('renouvellement_mots_de_passe/bs_tout_cocher'); ?>
+<script>
+(function () {
+	var form = document.getElementById('form_confirmation');
+	var bouton = document.getElementById('confirmer');
+	var avertissement = document.getElementById('votre_compte');
+	function actualiser() {
+		var coches = form.querySelectorAll('[name="comptes[]"]:checked');
+		bouton.textContent = bouton.dataset.texte.replace('%d', coches.length);
+		if (avertissement) {
+			avertissement.classList.toggle('d-none', !form.querySelector(
+				'[name="comptes[]"][value="<?= $utilisateur ?>"]:checked'));
+		}
+	}
+	form.addEventListener('change', actualiser);
+	// Aussi au retour en arrière, où le navigateur rétablit les cases
+	window.addEventListener('pageshow', actualiser);
+})();
+</script>
 </div>

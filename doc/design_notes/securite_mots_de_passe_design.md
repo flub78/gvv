@@ -26,7 +26,7 @@ Le hachage est aujourd'hui écrit deux fois (`DX_Auth` et `Premier_administrateu
 * **`users.password`** passe de 34 à 255 caractères, comme `user_temp.password`, recopié à l'activation d'un compte. Le format se lit dans l'empreinte elle-même : pas de colonne dédiée.
 * **`password_changed_at`** : vide quand la date est inconnue. La conversion à bcrypt ne la modifie pas, puisque le mot de passe reste le même.
 * **`password_is_login`** : voir §6.
-* **`password_renewals`** : une ligne par utilisateur visé par un renouvellement unique. Un rôle est traduit en utilisateurs à la validation (EF-25). Une seule demande est en attente par utilisateur : une nouvelle annule et remplace la précédente. Les comptes exclus ne sont pas visés.
+* **`password_renewals`** : une ligne par utilisateur visé par un renouvellement unique. Un rôle est traduit en utilisateurs au récapitulatif, et la demande vise exactement les comptes qui y restent cochés (EF-25). Une seule demande est en attente par utilisateur : une nouvelle annule et remplace la précédente. Les comptes exclus ne sont pas visés.
 * **`password_rules`** : renouvellements périodiques. Le rôle est conservé et ses titulaires sont lus à chaque évaluation (EF-26).
 * **Historique** : une demande ou une règle n'est jamais effacée, sauf avec son compte. Modifier une règle la termine et en crée une autre. Les deux tables suffisent ainsi à la traçabilité (EF-62).
 * **Délai d'inactivité** : un paramètre de la table `configuration`, absent tant que l'administrateur n'a pas activé la règle.

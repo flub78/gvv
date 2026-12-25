@@ -105,7 +105,11 @@ test.describe('Changement de mot de passe exigé', () => {
    *   Étant donné un administrateur du club sur la liste des utilisateurs
    *   Quand il ouvre le renouvellement, choisit un membre et son propre compte et vérifie
    *   Alors les deux comptes sont affichés et il est averti que le sien en fait partie
-   *   Quand il modifie sa sélection pour ne garder que le membre, puis confirme
+   *   Quand il modifie sa sélection, puis décoche son propre compte
+   *   Alors l'avertissement disparaît et le nombre de comptes diminue
+   *   Quand il décoche tout puis confirme
+   *   Alors un message lui demande de cocher un compte
+   *   Quand il coche seulement le membre et confirme
    *   Alors un message confirme la demande, qui figure dans les demandes en attente avec son motif
    */
   test('administrator requires a password change', async ({ page }) => {
@@ -125,11 +129,22 @@ test.describe('Changement de mot de passe exigé', () => {
     await page.click('#modifier');
     await expect(page.locator('#motif')).toHaveValue(MOTIF);
     await expect(page.locator('#prevenir')).not.toBeChecked();
-    await page.selectOption('#utilisateurs', [id(VISE)]);
     await page.click('#verifier');
-    await expect(page.locator('#comptes tbody tr')).toHaveCount(1);
-    await expect(page.locator('#votre_compte')).toHaveCount(0);
+    await expect(page.locator('#confirmer')).toContainText('(2)');
+    const ligneCompte = (nom) => page.locator(`#comptes tbody [value="${id(nom)}"]`);
+    await ligneCompte('testadmin').uncheck();
+    await expect(page.locator('#votre_compte')).toBeHidden();
+    await expect(page.locator('#confirmer')).toContainText('(1)');
+    await expect(page.locator('#tout')).not.toBeChecked();
 
+    await page.locator('#tout').check();
+    await expect(page.locator('#confirmer')).toContainText('(2)');
+    await page.locator('#tout').uncheck();
+    await expect(page.locator('#confirmer')).toContainText('(0)');
+    await page.click('#confirmer');
+    await expect(page.locator('.alert-danger')).toContainText('Cochez au moins un compte');
+
+    await ligneCompte(VISE).check();
     await page.click('#confirmer');
     await expect(page.locator('.alert-success')).toContainText('exigé de 1 utilisateur');
     const ligne = page.locator('#demandes tbody tr', { hasText: VISE });

@@ -185,13 +185,14 @@ class RenouvellementMotDePasseTest extends TestCase
         $this->assertStringContainsString('Sécurité &amp; prudence', $r['body']);
         $this->assertEmpty($this->demande($id), 'rien avant la confirmation');
 
-        GvvTestHttp::post($this->url($page . 'demander'), $saisie, $admin);
+        GvvTestHttp::post($this->url($page . 'demander'),
+            $saisie + array('comptes' => array($id)), $admin);
         $premiere = $this->demande($id);
         $this->assertSame('testadmin', $premiere->created_by);
         $this->assertSame('Sécurité & prudence', $premiere->reason);
 
         GvvTestHttp::post($this->url($page . 'demander'), array(
-            'utilisateurs' => array($id)), $admin);
+            'comptes' => array($id)), $admin);
         $seconde = $this->demande($id);
         $this->assertNotSame($premiere->id, $seconde->id);
         $attente = array_column($this->renouvellement->en_attente(), 'id');
@@ -207,6 +208,36 @@ class RenouvellementMotDePasseTest extends TestCase
     }
 
     /**
+     * Scénario: Seuls les comptes restés cochés au récapitulatif sont visés
+     *   Étant donné trois titulaires d'un rôle, choisis par ce rôle
+     *   Quand l'administrateur confirme sans aucun compte coché
+     *   Alors un message lui demande d'en cocher un et rien n'est demandé
+     *   Quand il n'en laisse que deux, dont un est exclu du club entre-temps
+     *   Alors seul l'autre doit changer son mot de passe
+     */
+    public function testOnlyTickedAccountsAreTargeted()
+    {
+        $garde = $this->creer('a', true);
+        $decoche = $this->creer('b', true);
+        $exclu = $this->creer('c', true);
+        $admin = $this->connecter('testadmin', 'password');
+        $page = $this->url('renouvellement_mots_de_passe/demander');
+        $saisie = array('roles' => array($this->role_id));
+
+        $r = GvvTestHttp::post($page, $saisie, $admin);
+        $this->assertStringContainsString('Cochez au moins un compte', $r['body']);
+        $this->assertStringContainsString($this->prefixe . 'b', $r['body']);
+        $this->assertEmpty($this->demande($garde));
+
+        $this->db->where('id', $exclu)->update('users', array('banned' => 1));
+        GvvTestHttp::post($page, $saisie + array(
+            'comptes' => array($garde, $exclu)), $admin);
+        $this->assertNotEmpty($this->demande($garde));
+        $this->assertEmpty($this->demande($decoche));
+        $this->assertEmpty($this->demande($exclu));
+    }
+
+    /**
      * Scénario: Seul un administrateur du club peut exiger un changement
      *   Étant donné un membre connecté et un visiteur
      *   Quand ils ouvrent l'écran de renouvellement ou envoient une demande
@@ -219,7 +250,7 @@ class RenouvellementMotDePasseTest extends TestCase
             $r = GvvTestHttp::get($this->url('renouvellement_mots_de_passe'), $cookie);
             $this->assertStringNotContainsString('form_renouvellement', $r['body']);
             GvvTestHttp::post($this->url('renouvellement_mots_de_passe/demander'),
-                array('utilisateurs' => array($id)), $cookie);
+                array('comptes' => array($id)), $cookie);
             $this->assertEmpty($this->demande($id));
         }
     }
@@ -388,7 +419,7 @@ class RenouvellementMotDePasseTest extends TestCase
         $cookie = $this->connecter($this->prefixe . 'a');
         $r = GvvTestHttp::post(
             $this->url('renouvellement_mots_de_passe/demander'),
-            array('utilisateurs' => array($id)), $cookie);
+            array('comptes' => array($id)), $cookie);
         $this->assertStringContainsString('renouvellement_mots_de_passe',
             (string) $r['location']);
         $this->assertRamene(true, $cookie, 'renouvellement_mots_de_passe');
