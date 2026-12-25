@@ -4,7 +4,8 @@
  * Choix des utilisateurs qui doivent changer leur mot de passe, demandes en
  * attente, règles périodiques et comptes inactifs.
  *
- * $saisie, $erreur, $roles, $comptes, $demandes, $regles, $inactivite
+ * $saisie, $modifiee (règle en cours de modification, ou null), $erreur,
+ * $roles, $comptes, $demandes, $regles, $inactivite
  */
 $this->load->view('bs_header');
 $this->load->view('bs_menu');
@@ -29,6 +30,13 @@ $l = function ($cle) {
 <p><?= $l('intro') ?></p>
 
 <?= form_open('renouvellement_mots_de_passe/verifier', array('id' => 'form_renouvellement')) ?>
+<?php if ($modifiee): ?>
+<input type="hidden" name="regle" value="<?= (int) $modifiee['id'] ?>">
+<div class="alert alert-info" role="status" id="regle_modifiee">
+	<?= $h(sprintf($l('regle_modification'), Renouvellement_mot_de_passe::nom_cible($modifiee), $modifiee['months'])) ?>
+	<a href="<?= site_url('renouvellement_mots_de_passe') ?>" class="ms-2"><?= $l('regle_abandonner') ?></a>
+</div>
+<?php endif; ?>
 <fieldset class="mb-3">
 	<legend class="fs-6 fw-bold"><?= $l('roles') ?></legend>
 	<?php foreach ($roles as $role): ?>
@@ -55,7 +63,7 @@ $l = function ($cle) {
 <fieldset class="mb-3">
 	<legend class="fs-6 fw-bold"><?= $l('type') ?></legend>
 	<div class="form-check">
-		<input class="form-check-input" type="radio" name="type" id="type_unique" value="unique"<?= $saisie['periodique'] ? '' : ' checked' ?>>
+		<input class="form-check-input" type="radio" name="type" id="type_unique" value="unique"<?= $saisie['periodique'] ? '' : ' checked' ?><?= $modifiee ? ' disabled' : '' ?>>
 		<label class="form-check-label" for="type_unique"><?= $l('unique') ?></label>
 	</div>
 	<div class="form-check">

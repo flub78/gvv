@@ -170,6 +170,18 @@ class Renouvellement_mot_de_passe {
             ?: $role['nom'];
     }
 
+    /** @param array $regle voir regles() */
+    static function nom_cible(array $regle) {
+        $lang = get_instance()->lang;
+        if ($regle['user_id']) {
+            return $lang->line('rmdp_utilisateur') . ' : ' . $regle['username']
+                . ($regle['nom'] !== '' ? ' (' . $regle['nom'] . ')' : '');
+        }
+        return $lang->line('rmdp_role') . ' : ' . self::nom_role(array(
+            'nom' => $regle['role'],
+            'translation_key' => $regle['translation_key']));
+    }
+
     /** Rôles et nombre de titulaires que l'on peut viser */
     function roles() {
         return $this->db->query('SELECT t.id, t.nom, t.translation_key,'
@@ -235,9 +247,11 @@ class Renouvellement_mot_de_passe {
      *
      * @param int[] $utilisateurs
      * @param int[] $roles
+     * @param int $modifiee règle que celles-ci remplacent, même si elle visait
+     *        une autre cible ; 0 si aucune
      * @return bool FALSE si rien n'a été enregistré
      */
-    function imposer(array $utilisateurs, array $roles, $mois, $motif, $auteur) {
+    function imposer(array $utilisateurs, array $roles, $mois, $motif, $auteur, $modifiee = 0) {
         $motif = ((string) $motif === '') ? NULL : (string) $motif;
         $lignes = array();
         foreach (array('user_id' => $utilisateurs, 'types_roles_id' => $roles) as $colonne => $ids) {
@@ -253,6 +267,7 @@ class Renouvellement_mot_de_passe {
             return FALSE;
         }
         $this->db->trans_start();
+        $this->terminer_regles('id', $modifiee ? array($modifiee) : array(), $auteur);
         $this->terminer_regles('user_id', $utilisateurs, $auteur);
         $this->terminer_regles('types_roles_id', $roles, $auteur);
         $this->db->insert_batch('password_rules', $lignes);
@@ -264,13 +279,13 @@ class Renouvellement_mot_de_passe {
      * Règles périodiques en vigueur.
      *
      * @return array[] id, user_id, types_roles_id, months, reason,
-     *         created_at, created_by, username, nom du membre, role et
+     *         created_at, created_by, username, banned, nom du membre, role et
      *         translation_key du rôle
      */
     function regles() {
         return $this->db->query('SELECT p.id, p.user_id, p.types_roles_id,'
             . ' p.months, p.reason, p.created_at, p.created_by, u.username,'
-            . self::NOM . ' t.nom AS role, t.translation_key'
+            . ' u.banned,' . self::NOM . ' t.nom AS role, t.translation_key'
             . ' FROM password_rules p LEFT JOIN users u ON u.id = p.user_id'
             . ' LEFT JOIN membres m ON m.mlogin = u.username'
             . ' LEFT JOIN types_roles t ON t.id = p.types_roles_id'

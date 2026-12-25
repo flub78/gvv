@@ -5,7 +5,7 @@
  * des rôles : aucun compte ne peut donc être décoché.
  *
  * $saisie, $cibles (utilisateurs, roles), $comptes (concernés aujourd'hui),
- * $erreur, $utilisateur (connecté)
+ * $modifiee (règle remplacée, ou null), $erreur, $utilisateur (connecté)
  */
 $this->load->view('bs_header');
 $this->load->view('bs_menu');
@@ -29,6 +29,9 @@ $dus = array_filter($comptes, function ($c) { return $c['echu']; });
 	<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
 </div>
 <?php endif; ?>
+<?php if ($modifiee): ?>
+<p id="regle_modifiee"><strong><?= $h(sprintf($l('regle_remplacee'), Renouvellement_mot_de_passe::nom_cible($modifiee), $modifiee['months'])) ?></strong></p>
+<?php endif; ?>
 <?php if ($cibles['roles']): ?>
 <p id="roles_vises"><?= $l('roles') ?> : <?= $h(implode(', ', array_map('Renouvellement_mot_de_passe::nom_role', $cibles['roles']))) ?>. <?= $l('regle_roles_aide') ?></p>
 <?php endif; ?>
@@ -43,6 +46,7 @@ $dus = array_filter($comptes, function ($c) { return $c['echu']; });
 <?= form_open('renouvellement_mots_de_passe/imposer', array('id' => 'form_confirmation')) ?>
 <input type="hidden" name="nombre" value="<?= count($cibles['utilisateurs']) + count($cibles['roles']) ?>">
 <input type="hidden" name="type" value="periodique">
+<input type="hidden" name="regle" value="<?= (int) $saisie['regle'] ?>">
 <input type="hidden" name="mois" value="<?= (int) $saisie['mois'] ?>">
 <input type="hidden" name="motif" value="<?= $h($saisie['motif']) ?>">
 <?php if ($saisie['prevenir']): ?>

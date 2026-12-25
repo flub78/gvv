@@ -91,3 +91,7 @@ $lang['rmdp_jamais'] = "nooit aangemeld";
 $lang['rmdp_retour'] = "Terug";
 $lang['rmdp_mail_regle'] = "Hallo,\n\nDe beheerder van de club (%s) vraagt om uw GVV-wachtwoord elke %d maanden te wijzigen.\n";
 $lang['rmdp_mail_regle_fin'] = "\nLog in zoals gewoonlijk: GVV vraagt u een nieuw wachtwoord wanneer dat nodig is.\n\nDit bericht bevat bewust geen link. Wees op uw hoede voor berichten die om uw wachtwoord vragen.\n";
+$lang['rmdp_exclu'] = "uitgesloten account";
+$lang['rmdp_regle_modification'] = "U wijzigt een geldende regel (%s, elke %d maanden). Deze wordt vervangen.";
+$lang['rmdp_regle_abandonner'] = "Wijziging annuleren";
+$lang['rmdp_regle_remplacee'] = "Deze regel wordt gestopt en vervangen: %s, elke %d maanden.";

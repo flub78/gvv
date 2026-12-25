@@ -91,3 +91,7 @@ $lang['rmdp_jamais'] = "never logged in";
 $lang['rmdp_retour'] = "Back";
 $lang['rmdp_mail_regle'] = "Hello,\n\nThe club administrator (%s) requires your GVV password to be changed every %d months.\n";
 $lang['rmdp_mail_regle_fin'] = "\nLog in as usual: GVV will ask you for a new password when needed.\n\nThis message deliberately contains no link. Beware of messages asking for your password.\n";
+$lang['rmdp_exclu'] = "banned account";
+$lang['rmdp_regle_modification'] = "You are changing a rule in force (%s, every %d months). It will be replaced.";
+$lang['rmdp_regle_abandonner'] = "Discard the change";
+$lang['rmdp_regle_remplacee'] = "This rule will be stopped and replaced: %s, every %d months.";

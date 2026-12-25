@@ -18,16 +18,13 @@
 	</tr></thead>
 	<tbody>
 	<?php foreach ($regles as $r):
-		$cible = $r['user_id']
-			? $l('utilisateur') . ' : ' . $r['username'] . ($r['nom'] !== '' ? ' (' . $r['nom'] . ')' : '')
-			: $l('role') . ' : ' . Renouvellement_mot_de_passe::nom_role(
-				array('nom' => $r['role'], 'translation_key' => $r['translation_key'])); ?>
+		$cible = Renouvellement_mot_de_passe::nom_cible($r); ?>
 	<tr>
 		<td><input type="checkbox" class="form-check-input" name="regles[]" value="<?= (int) $r['id'] ?>" aria-label="<?= $h($cible) ?>"></td>
-		<td><?= $h($cible) ?></td><td><?= sprintf($l('tous_les'), $r['months']) ?></td>
+		<td><?= $h($cible) ?><?php if ($r['banned']): ?> <span class="badge bg-secondary"><?= $l('exclu') ?></span><?php endif; ?></td><td><?= sprintf($l('tous_les'), $r['months']) ?></td>
 		<td class="text-wrap" style="min-width:12rem;"><?= $h($r['reason']) ?></td>
 		<td><?= date('d/m/Y H:i', strtotime($r['created_at'])) ?></td><td><?= $h($r['created_by']) ?></td>
-		<td><a class="btn btn-outline-secondary btn-sm" href="<?= site_url('renouvellement_mots_de_passe') ?>?regle=<?= (int) $r['id'] ?>"><?= $l('regle_modifier') ?></a></td>
+		<td><?php if (!$r['banned']): ?><a class="btn btn-outline-secondary btn-sm" href="<?= site_url('renouvellement_mots_de_passe') ?>?regle=<?= (int) $r['id'] ?>"><?= $l('regle_modifier') ?></a><?php endif; ?></td>
 	</tr>
 	<?php endforeach; ?>
 	</tbody>

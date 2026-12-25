@@ -140,7 +140,7 @@ test.describe('Renouvellement périodique et comptes inactifs', () => {
    *   Alors ce compte figure parmi les comptes concernés
    *   Quand il active la règle
    *   Alors le titulaire est refusé avec un message qui propose « Mot de passe oublié »
-   *   Quand il arrête la règle
+   *   Quand il arrête la règle, même avec un délai non valable dans le champ
    *   Alors le titulaire se connecte de nouveau
    */
   test('administrator invalidates inactive accounts', async ({ page }) => {
@@ -158,6 +158,7 @@ test.describe('Renouvellement périodique et comptes inactifs', () => {
 
     await login(page, 'testadmin', 'password');
     await page.goto('/renouvellement_mots_de_passe');
+    await page.fill('#mois_inactivite', '2');
     await page.click('#arreter_inactivite');
     await expect(page.locator('#etat_inactivite')).toContainText('non activée');
 

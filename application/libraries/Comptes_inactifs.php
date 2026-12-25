@@ -80,7 +80,8 @@ class Comptes_inactifs {
      * Comptes inactifs depuis ce délai, sauf les comptes exclus.
      *
      * @return array[] id, username, nom, activite, jamais (jamais connecté),
-     *         emails (compte et fiche de membre), les plus anciens d'abord
+     *         email (compte) et memail (fiche de membre), les plus anciens
+     *         d'abord
      */
     function comptes($mois) {
         return $this->db->query('SELECT u.id, u.username,'

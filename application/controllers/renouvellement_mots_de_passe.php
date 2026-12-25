@@ -138,7 +138,7 @@ class Renouvellement_mots_de_passe extends MY_Controller {
         $auteur = $this->dx_auth->get_username();
         if ($erreur === null && !$this->renouvellement->imposer(
             $cibles['utilisateurs'], array_column($cibles['roles'], 'id'),
-            $saisie['mois'], $saisie['motif'], $auteur)) {
+            $saisie['mois'], $saisie['motif'], $auteur, $saisie['regle'])) {
             $erreur = $this->lang->line('rmdp_echec');
         }
         if ($erreur !== null) {
@@ -221,6 +221,8 @@ class Renouvellement_mots_de_passe extends MY_Controller {
     {
         $mois = $this->input->post('mois');
         return array(
+            // Règle en cours de modification, 0 si aucune
+            'regle' => (int) $this->input->post('regle'),
             'periodique' => $this->input->post('type') === 'periodique',
             'mois' => $mois === FALSE ? '12' : trim((string) $mois),
             'utilisateurs' => $this->entiers('utilisateurs'),
@@ -234,15 +236,27 @@ class Renouvellement_mots_de_passe extends MY_Controller {
     /** Règle en vigueur, sous la forme d'une saisie à modifier, ou null */
     private function saisie_de_regle($id)
     {
+        $r = $this->regle($id);
+        // Un compte exclu ne peut plus être visé : sa règle s'arrête seulement
+        if ($r === null || $r['banned']) {
+            return null;
+        }
+        return array_merge($this->saisie(), array(
+            'regle' => $id,
+            'periodique' => true,
+            'mois' => $r['months'],
+            'motif' => (string) $r['reason'],
+            'utilisateurs' => array_filter(array((int) $r['user_id'])),
+            'roles' => array_filter(array((int) $r['types_roles_id'])),
+        ));
+    }
+
+    /** @return array|null règle en vigueur, voir regles() */
+    private function regle($id)
+    {
         foreach ($id ? $this->renouvellement->regles() : array() as $r) {
             if ((int) $r['id'] === $id) {
-                return array_merge($this->saisie(), array(
-                    'periodique' => true,
-                    'mois' => $r['months'],
-                    'motif' => (string) $r['reason'],
-                    'utilisateurs' => array_filter(array((int) $r['user_id'])),
-                    'roles' => array_filter(array((int) $r['types_roles_id'])),
-                ));
+                return $r;
             }
         }
         return null;
@@ -310,6 +324,7 @@ class Renouvellement_mots_de_passe extends MY_Controller {
         load_last_view('renouvellement_mots_de_passe/verification_regles', array(
             'saisie' => $saisie,
             'cibles' => $cibles,
+            'modifiee' => $this->regle($saisie['regle']),
             'comptes' => $this->comptes($saisie),
             'erreur' => $ecart,
             'utilisateur' => (int) $this->dx_auth->get_user_id(),
@@ -352,6 +367,7 @@ class Renouvellement_mots_de_passe extends MY_Controller {
     {
         load_last_view('renouvellement_mots_de_passe/choix', array(
             'saisie' => $saisie,
+            'modifiee' => $this->regle($saisie['regle']),
             'erreur' => $erreur,
             'roles' => $this->renouvellement->roles(),
             'comptes' => $this->renouvellement->tous_les_comptes(),

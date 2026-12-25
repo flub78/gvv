@@ -200,6 +200,80 @@ class ReglesMotDePasseTest extends TestCase
     }
 
     /**
+     * Scénario: Changer la cible d'une règle ne laisse pas l'ancienne en vigueur
+     *   Étant donné une périodicité imposée à un rôle
+     *   Quand l'administrateur la modifie pour viser un utilisateur à la place
+     *   Alors le récapitulatif annonce que la règle du rôle sera remplacée
+     *   Et après confirmation, seule la règle de l'utilisateur est en vigueur
+     */
+    public function testChangedTargetReplacesRule()
+    {
+        $id = $this->creer_age('a', 1);
+        $this->renouvellement->imposer(array(), array($this->role_id), 12, '', 'testadmin');
+        $regle = $this->regles_de('types_roles_id', $this->role_id)[0]->id;
+        $admin = $this->connecter('testadmin', 'password');
+
+        $page = $this->ouvrir(self::PAGE . "index?regle=$regle", $admin)['body'];
+        $this->assertStringContainsString('name="regle" value="' . $regle . '"', $page);
+        $saisie = array('type' => 'periodique', 'mois' => '12',
+            'regle' => $regle, 'utilisateurs' => array($id));
+        $page = $this->poster('verifier', $saisie, $admin)['body'];
+        $this->assertStringContainsString('Cette règle sera arrêtée et remplacée : Rôle : '
+            . $this->prefixe, $page);
+        $this->assertStringContainsString('name="regle" value="' . $regle . '"', $page);
+
+        $this->poster('imposer', $saisie + array('nombre' => 1), $admin);
+        $this->assertNotNull(
+            $this->regles_de('types_roles_id', $this->role_id)[0]->ended_at);
+        $this->assertNull($this->regles_de('user_id', $id)[0]->ended_at);
+    }
+
+    /**
+     * Scénario: La règle d'un compte exclu peut seulement être arrêtée
+     *   Étant donné une périodicité imposée à un utilisateur, exclu depuis
+     *   Quand l'administrateur consulte les règles en vigueur
+     *   Alors le compte est signalé comme exclu et sa règle ne peut pas être modifiée
+     *   Quand il l'arrête
+     *   Alors elle n'est plus en vigueur
+     */
+    public function testBannedAccountRuleCanOnlyBeStopped()
+    {
+        $id = $this->creer('a', false, array('banned' => 1));
+        $this->renouvellement->imposer(array($id), array(), 12, '', 'testadmin');
+        $regle = $this->regles_de('user_id', $id)[0]->id;
+        $admin = $this->connecter('testadmin', 'password');
+        $page = $this->ouvrir(self::PAGE . 'index', $admin)['body'];
+        $this->assertRegExp('~' . $this->prefixe . 'a <span[^>]*>compte exclu~', $page);
+        $this->assertStringNotContainsString("?regle=$regle\"", $page);
+        $this->poster('arreter', array('regles' => array($regle)), $admin);
+        $this->assertNotNull($this->regles_de('user_id', $id)[0]->ended_at);
+    }
+
+    /**
+     * Scénario: L'administrateur rend l'accès à un compte inactif
+     *   Étant donné un délai d'inactivité de 24 mois et un compte sans connexion depuis 25 mois
+     *   Quand l'administrateur lui attribue un nouveau mot de passe
+     *   Alors le titulaire se connecte avec ce mot de passe
+     */
+    public function testAdministratorRestoresInactiveAccount()
+    {
+        (new Comptes_inactifs())->definir(24, 'test');
+        $id = $this->creer('a', false, array('created' => $this->il_y_a(30),
+            'last_login' => $this->il_y_a(25)));
+        $this->assertTrue((new Comptes_inactifs())->est_inactif($id));
+
+        $r = GvvTestHttp::post(
+            $this->url('backend/formValidation/' . MODIFICATION), array(
+                'id' => (string) $id, 'username' => $this->prefixe . 'a',
+                'password' => self::$NOUVEAU, 'passconf' => self::$NOUVEAU,
+                'email' => 'a@example.org'),
+            $this->connecter('testadmin', 'password'));
+        $this->assertSame(302, $r['status']);
+        $this->assertRamene(false,
+            $this->connecter($this->prefixe . 'a', self::$NOUVEAU));
+    }
+
+    /**
      * Scénario: Seul un administrateur du club gère ces règles
      *   Étant donné un membre connecté
      *   Quand il envoie une périodicité ou un délai d'inactivité

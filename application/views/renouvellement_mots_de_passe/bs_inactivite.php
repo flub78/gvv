@@ -15,6 +15,6 @@
 <?= $l('mois') ?>
 <button type="submit" class="btn btn-primary btn-sm ms-2" id="voir_inactifs"><?= $l('inactif_voir') ?></button>
 <?php if ($inactivite !== null): ?>
-<button type="submit" class="btn btn-outline-danger btn-sm" id="arreter_inactivite" name="arreter" value="1" formaction="<?= site_url('renouvellement_mots_de_passe/definir_inactivite') ?>"><?= $l('inactif_arreter') ?></button>
+<button type="submit" class="btn btn-outline-danger btn-sm" id="arreter_inactivite" name="arreter" value="1" formnovalidate formaction="<?= site_url('renouvellement_mots_de_passe/definir_inactivite') ?>"><?= $l('inactif_arreter') ?></button>
 <?php endif; ?>
 <?= form_close() ?>

@@ -140,7 +140,7 @@ Les demandes en attente sont affichées sur le même écran, où vous pouvez les
 
 Sur le même écran, choisissez **Périodique** et une durée en mois. Le changement est exigé dès que le mot de passe dépasse cet âge. Un mot de passe dont la date est inconnue, ce qui est le cas de tous ceux choisis avant cette fonction, est à changer dès maintenant : le récapitulatif indique combien de comptes sont dans ce cas.
 
-Une règle imposée à un rôle suit ses titulaires : elle s'applique à ceux qui le reçoivent et cesse pour ceux qui le perdent. Si plusieurs règles visent un utilisateur, la durée la plus courte s'applique. Les règles en vigueur sont affichées sur l'écran, où vous pouvez les modifier ou les arrêter.
+Une règle imposée à un rôle suit ses titulaires : elle s'applique à ceux qui le reçoivent et cesse pour ceux qui le perdent. Si plusieurs règles visent un utilisateur, la durée la plus courte s'applique. Les règles en vigueur sont affichées sur l'écran, où vous pouvez les modifier ou les arrêter. Une règle modifiée est remplacée, même si vous changez l'utilisateur ou le rôle visé. Celle d'un compte exclu peut seulement être arrêtée.
 
 Réservez la périodicité aux rôles sensibles, comme les administrateurs et les trésoriers : des changements fréquents incitent à choisir des variantes prévisibles.
 

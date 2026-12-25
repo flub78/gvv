@@ -91,3 +91,7 @@ $lang['rmdp_jamais'] = "jamais connecté";
 $lang['rmdp_retour'] = "Retour";
 $lang['rmdp_mail_regle'] = "Bonjour,\n\nL'administrateur du club (%s) demande que votre mot de passe GVV soit changé tous les %d mois.\n";
 $lang['rmdp_mail_regle_fin'] = "\nConnectez-vous comme d'habitude : GVV vous demandera un nouveau mot de passe quand ce sera nécessaire.\n\nCe message ne contient volontairement aucun lien. Méfiez-vous des messages qui vous demandent votre mot de passe.\n";
+$lang['rmdp_exclu'] = "compte exclu";
+$lang['rmdp_regle_modification'] = "Vous modifiez une règle en vigueur (%s, tous les %d mois). Elle sera remplacée.";
+$lang['rmdp_regle_abandonner'] = "Abandonner la modification";
+$lang['rmdp_regle_remplacee'] = "Cette règle sera arrêtée et remplacée : %s, tous les %d mois.";
