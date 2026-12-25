@@ -82,12 +82,14 @@ $this->lang->load('tarifs');
     );
 
     // Create button above the table
-    echo '<div class="mb-3">'
-        . '<a href="' . site_url('tarifs/create?produit_id=' . $produit_id) . '" class="btn btn-sm btn-success">'
-        . '<i class="fas fa-plus" aria-hidden="true"></i> '
-        . $this->lang->line('gvv_button_create')
-        . '</a>'
-        . '</div>';
+    if ($has_modification_rights) {
+        echo '<div class="mb-3">'
+            . '<a href="' . site_url('tarifs/create?produit_id=' . $produit_id) . '" class="btn btn-sm btn-success">'
+            . '<i class="fas fa-plus" aria-hidden="true"></i> '
+            . $this->lang->line('gvv_button_create')
+            . '</a>'
+            . '</div>';
+    }
     echo $this->gvvmetadata->table("vue_tarifs", $attrs, "");
 
     echo '</div>';

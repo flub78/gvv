@@ -1194,8 +1194,12 @@ class Membre extends Gvv_Controller {
 
     /**
      * Override delete to handle validation errors from model
+     *
+     * Le rôle est contrôlé ici et pas seulement dans le constructeur : le
+     * bouton Supprimer du formulaire arrive par formValidation().
      */
     function delete($id) {
+        $this->require_roles(['club-admin']);
         $this->lang->load('membres');
         
         // Call pre_delete hook

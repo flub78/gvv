@@ -2441,7 +2441,19 @@ class Compta extends Gvv_Controller {
         try {
             // Load the ecritures model
             $this->load->model('ecritures_model');
-            
+
+            // Comme edit() : le trésorier n'agit que dans la section de l'écriture
+            $ecriture = $this->ecritures_model->get_by_id('id', $id);
+            if (!$ecriture) {
+                $this->output->set_output(json_encode(['success' => false, 'message' => 'Invalid ID']));
+                return;
+            }
+            if (!$this->has_modification_rights($ecriture['club'])) {
+                $this->output->set_output(json_encode(['success' => false,
+                    'message' => $this->lang->line('gvv_compta_other_section_cannot_modify')]));
+                return;
+            }
+
             // Update the gel status
             $update_data = ['gel' => intval($gel)];
             $this->ecritures_model->update('id', $update_data, $id);

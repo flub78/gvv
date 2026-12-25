@@ -25,6 +25,8 @@ class Tarifs extends Gvv_Controller {
     protected $controller = 'tarifs';
     protected $back_dashboard = 'produits/page';
     protected $model = 'tarifs_model';
+    // Consultation ouverte à tous, écriture réservée
+    protected $modification_level = array('tresorier', 'ca');
     protected $rules = array();
 
     /**
@@ -36,6 +38,64 @@ class Tarifs extends Gvv_Controller {
         $this->require_roles(['user']);
 
         $this->load->model('produits_model');
+    }
+
+    /**
+     * Par défaut, droits dans la section active (aucune : seuls les rôles
+     * globaux comptent), et non dans une section quelconque.
+     */
+    protected function has_modification_rights($section_id = NULL) {
+        if ($section_id === NULL) {
+            $section_id = (int) $this->gvv_model->section_id();
+        }
+        return parent::has_modification_rights($section_id);
+    }
+
+    /**
+     * Droit d'écriture dans la section active et dans celle du produit
+     */
+    private function _peut_modifier_produit($produit_id) {
+        $produit = $this->produits_model->get_by_id('id', $produit_id);
+        return $produit && $this->has_modification_rights()
+            && $this->has_modification_rights((int) $produit['club']);
+    }
+
+    /** Même droit, pour le produit d'un tarif */
+    private function _peut_modifier($id) {
+        $tarif = $this->gvv_model->get_by_id($this->kid, $id);
+        return $tarif && $this->_peut_modifier_produit($tarif['produit_id']);
+    }
+
+    /**
+     * Contrôle le produit du tarif modifié, et celui auquel le formulaire
+     * rattache le tarif.
+     */
+    protected function can_submit_form($action) {
+        if (!parent::can_submit_form($action)) {
+            return FALSE;
+        }
+        if ($action == MODIFICATION
+                && !$this->_peut_modifier($this->submitted_record_id())) {
+            return FALSE;
+        }
+        $produit_id = $this->input->get_post('produit_id');
+        return !$produit_id || $this->_peut_modifier_produit($produit_id);
+    }
+
+    function edit($id = "", $load_view = TRUE, $action = MODIFICATION) {
+        if ($action != VISUALISATION && !$this->_peut_modifier($id)) {
+            $this->dx_auth->deny_access();
+            return;
+        }
+        return parent::edit($id, $load_view, $action);
+    }
+
+    function delete($id) {
+        if (!$this->_peut_modifier($id)) {
+            $this->dx_auth->deny_access();
+            return;
+        }
+        parent::delete($id);
     }
 
     /**
@@ -90,7 +150,7 @@ class Tarifs extends Gvv_Controller {
         $this->data['count'] = $this->gvv_model->count(array('produit_id' => $produit_id));
         $this->data['premier'] = $premier;
         $this->data['message'] = $message;
-        $this->data['has_modification_rights'] = $this->has_modification_rights();
+        $this->data['has_modification_rights'] = $this->_peut_modifier_produit($produit_id);
         $this->data['section'] = $this->gvv_model->section();
 
         if ($this->session->userdata('filter_tarif_tout')) {
