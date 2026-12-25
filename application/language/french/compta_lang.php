@@ -158,6 +158,8 @@ $lang['gvv_compta_billing_locked_readonly'] = "Facturation verrouillée (écritu
 $lang['gvv_compta_frozen_line_cannot_modify'] = "La modification d'une écriture gelée est interdite.";
 $lang['gvv_compta_frozen_line_cannot_delete'] = "La suppression d'une écriture gelée est interdite.";
 $lang['gvv_compta_other_section_cannot_modify'] = "Vous êtes trésorier d'une autre section : cette écriture est en lecture seule.";
+$lang['gvv_compta_entry_not_found'] = "Écriture introuvable.";
+$lang['gvv_compta_gel_not_allowed'] = "Seul le trésorier peut geler ou dégeler une écriture.";
 
 // Attachment upload (Phase 1)
 $lang['gvv_choose_files'] = "Choisir des fichiers";

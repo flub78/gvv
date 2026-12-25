@@ -21,7 +21,10 @@
  * l'historique de prix d'un produit).
  */
 include('./application/libraries/Gvv_Controller.php');
+require_once APPPATH . 'libraries/Droits_produits.php';
 class Produits extends Gvv_Controller {
+    use Droits_produits;
+
     protected $controller = 'produits';
     protected $back_dashboard = 'welcome/section/treasurer';
     protected $model = 'produits_model';
@@ -44,26 +47,6 @@ class Produits extends Gvv_Controller {
     }
 
     /**
-     * Par défaut, droits dans la section active (aucune : seuls les rôles
-     * globaux comptent), et non dans une section quelconque.
-     */
-    protected function has_modification_rights($section_id = NULL) {
-        if ($section_id === NULL) {
-            $section_id = (int) $this->gvv_model->section_id();
-        }
-        return parent::has_modification_rights($section_id);
-    }
-
-    /**
-     * Droit d'écriture dans la section active et dans celle du produit
-     */
-    private function _peut_modifier($id) {
-        $produit = $this->gvv_model->get_by_id($this->kid, $id);
-        return $produit && $this->has_modification_rights()
-            && $this->has_modification_rights((int) $produit['club']);
-    }
-
-    /**
      * Une modification vise le produit de original_id, et post_update()
      * synchronise les tarifs de celui de id : les deux sont contrôlés.
      */
@@ -72,8 +55,8 @@ class Produits extends Gvv_Controller {
             return FALSE;
         }
         return $action != MODIFICATION
-            || ($this->_peut_modifier($this->submitted_record_id())
-                && $this->_peut_modifier($this->input->post($this->kid)));
+            || ($this->_peut_modifier_produit($this->submitted_record_id())
+                && $this->_peut_modifier_produit($this->input->post($this->kid)));
     }
 
     /**
@@ -124,7 +107,7 @@ class Produits extends Gvv_Controller {
      * pour le panneau intégré du formulaire.
      */
     function edit($id = "", $load_view = TRUE, $action = MODIFICATION) {
-        if ($action != VISUALISATION && !$this->_peut_modifier($id)) {
+        if ($action != VISUALISATION && !$this->_peut_modifier_produit($id)) {
             $this->dx_auth->deny_access();
             return;
         }
@@ -243,7 +226,7 @@ class Produits extends Gvv_Controller {
      * réussi. Contrôle explicite ici, même principe que Comptes::delete().
      */
     function delete($id) {
-        if (!$this->_peut_modifier($id)) {
+        if (!$this->_peut_modifier_produit($id)) {
             $this->dx_auth->deny_access();
             return;
         }

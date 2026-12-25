@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
 require_once APPPATH . 'libraries/Comptes_inactifs.php';
-require_once __DIR__ . '/ComptesMotDePasse.php';
+require_once __DIR__ . '/ComptesDeTest.php';
 
 /**
  * Renouvellement périodique des mots de passe, comptes inactifs et suivi dans
@@ -16,7 +16,7 @@ require_once __DIR__ . '/ComptesMotDePasse.php';
  */
 class ReglesMotDePasseTest extends TestCase
 {
-    use ComptesMotDePasse {
+    use ComptesDeTest {
         setUp as creerRole;
         tearDown as supprimerComptes;
     }

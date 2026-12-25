@@ -21,7 +21,10 @@
  * produits.php pour l'identité du produit). Sous-CRUD scoped par produit_id.
  */
 include('./application/libraries/Gvv_Controller.php');
+require_once APPPATH . 'libraries/Droits_produits.php';
 class Tarifs extends Gvv_Controller {
+    use Droits_produits;
+
     protected $controller = 'tarifs';
     protected $back_dashboard = 'produits/page';
     protected $model = 'tarifs_model';
@@ -40,27 +43,7 @@ class Tarifs extends Gvv_Controller {
         $this->load->model('produits_model');
     }
 
-    /**
-     * Par défaut, droits dans la section active (aucune : seuls les rôles
-     * globaux comptent), et non dans une section quelconque.
-     */
-    protected function has_modification_rights($section_id = NULL) {
-        if ($section_id === NULL) {
-            $section_id = (int) $this->gvv_model->section_id();
-        }
-        return parent::has_modification_rights($section_id);
-    }
-
-    /**
-     * Droit d'écriture dans la section active et dans celle du produit
-     */
-    private function _peut_modifier_produit($produit_id) {
-        $produit = $this->produits_model->get_by_id('id', $produit_id);
-        return $produit && $this->has_modification_rights()
-            && $this->has_modification_rights((int) $produit['club']);
-    }
-
-    /** Même droit, pour le produit d'un tarif */
+    /** Droit d'écriture sur le produit d'un tarif */
     private function _peut_modifier($id) {
         $tarif = $this->gvv_model->get_by_id($this->kid, $id);
         return $tarif && $this->_peut_modifier_produit($tarif['produit_id']);

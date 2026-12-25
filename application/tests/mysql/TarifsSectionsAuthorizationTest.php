@@ -4,7 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
-require_once __DIR__ . '/ComptesMotDePasse.php';
+require_once __DIR__ . '/ComptesDeTest.php';
 
 /**
  * Droits d'écriture sur les produits, les tarifs et les sections : requêtes
@@ -13,7 +13,7 @@ require_once __DIR__ . '/ComptesMotDePasse.php';
  */
 class TarifsSectionsAuthorizationTest extends TestCase
 {
-    use ComptesMotDePasse {
+    use ComptesDeTest {
         setUp as private preparer_comptes;
         tearDown as private supprimer_comptes;
     }
@@ -82,6 +82,20 @@ class TarifsSectionsAuthorizationTest extends TestCase
                         'prix' => '99.99', 'nb_tickets' => 0))))), $cookie);
     }
 
+    /** Demande la création d'un produit à 10,00 ; le produit créé, ou NULL */
+    private function creer_produit($reference, $cookie)
+    {
+        GvvTestHttp::post($this->url('produits/formValidation/1'), array(
+            'id' => '', 'reference' => $reference, 'description' => 'Nouveau',
+            'compte' => $this->lire('produits', $this->produit)['compte'],
+            'public' => 1, 'is_cotisation' => 0, 'nb_personnes_max' => 1,
+            'button' => 'Créer', 'tarifs_json' => json_encode(array(array(
+                'id' => null, 'date' => '2020-01-01', 'prix' => '10',
+                'nb_tickets' => 0)))), $cookie);
+        return $this->db->where('reference', $reference)
+            ->get('produits')->row_array() ?: null;
+    }
+
     private function changer_section($cookie)
     {
         return $this->envoyer('sections', $this->section, array_merge(
@@ -93,14 +107,6 @@ class TarifsSectionsAuthorizationTest extends TestCase
     {
         return GvvTestHttp::post($this->url("$page/delete/$id"), array(),
             $cookie);
-    }
-
-    /** Refus visible : accès refusé, ou page inexistante pour ce rôle */
-    private function assertInterdit($reponse, $message)
-    {
-        if ($reponse['status'] !== 404) {
-            $this->assertRefuse($reponse, $message);
-        }
     }
 
     private function assertLien($attendu, $lien, $page, $cookie, $message)
@@ -133,18 +139,20 @@ class TarifsSectionsAuthorizationTest extends TestCase
                 foreach (array('create', 'edit', 'delete') as $action) {
                     $this->assertLien(false, "$p/$action", $liste, $c, $qui);
                 }
-                $this->assertInterdit($this->ouvrir("$p/create", $c), "$qui $p");
+                $this->assertRefuse($this->ouvrir("$p/create", $c), "$qui $p");
             }
-            $this->assertInterdit($this->ouvrir(
+            $this->assertRefuse($this->ouvrir(
                 'produits/edit/' . $this->produit, $c), $qui);
-            $this->assertInterdit($this->ouvrir(
+            $this->assertRefuse($this->ouvrir(
                 'tarifs/edit/' . $this->tarif, $c), $qui);
-            $this->assertInterdit($this->changer_prix($c), $qui);
-            $this->assertInterdit($this->changer_produit($c), $qui);
-            $this->assertInterdit($this->envoyer('tarifs', $this->tarif,
+            $this->assertNull(
+                $this->creer_produit($this->prefixe . 'n', $c), $qui);
+            $this->assertRefuse($this->changer_prix($c), $qui);
+            $this->assertRefuse($this->changer_produit($c), $qui);
+            $this->assertRefuse($this->envoyer('tarifs', $this->tarif,
                 array('id' => $this->tarif, 'button' => 'Supprimer'), $c), $qui);
-            $this->assertInterdit($this->supprimer('tarifs', $this->tarif, $c), $qui);
-            $this->assertInterdit(
+            $this->assertRefuse($this->supprimer('tarifs', $this->tarif, $c), $qui);
+            $this->assertRefuse(
                 $this->supprimer('produits', $this->produit, $c), $qui);
             $this->assertSame($avant, array(
                 $this->lire('produits', $this->produit),
@@ -180,6 +188,15 @@ class TarifsSectionsAuthorizationTest extends TestCase
             $this->changer_produit($c);
             $this->assertSame('Apres',
                 $this->lire('produits', $this->produit)['description'], $role);
+
+            $nouveau = $this->creer_produit($this->prefixe . $role, $c);
+            $this->assertNotNull($nouveau, "$role : produit créé");
+            GvvTestHttp::post($this->url('tarifs/formValidation/1'),
+                array('produit_id' => $nouveau['id'], 'date' => '01/01/2021',
+                    'prix' => '20', 'nb_tickets' => 0, 'button' => 'Créer'), $c);
+            $this->assertSame(array('10.00', '20.00'), array_column(
+                $this->db->where('produit_id', $nouveau['id'])->order_by('date')
+                    ->get('tarifs')->result_array(), 'prix'), $role);
         }
         $this->supprimer('tarifs', $this->tarif, $c);
         $this->assertNull($this->lire('tarifs', $this->tarif));
@@ -221,23 +238,23 @@ class TarifsSectionsAuthorizationTest extends TestCase
                 'prix' => '99.99', 'nb_tickets' => 0)));
         };
         foreach (array('chez lui' => $chez_lui, 'ici' => $ici) as $ou => $c) {
-            $this->assertInterdit($this->ouvrir(
+            $this->assertRefuse($this->ouvrir(
                 'produits/edit/' . $this->produit, $c), $ou);
-            $this->assertInterdit($this->ouvrir(
+            $this->assertRefuse($this->ouvrir(
                 'tarifs/edit/' . $this->tarif, $c), $ou);
-            $this->assertInterdit($this->ouvrir(
+            $this->assertRefuse($this->ouvrir(
                 'tarifs/create?produit_id=' . $this->produit, $c), $ou);
-            $this->assertInterdit($this->changer_prix($c), $ou);
-            $this->assertInterdit($this->changer_produit($c), $ou);
-            $this->assertInterdit($this->supprimer('tarifs', $this->tarif, $c), $ou);
-            $this->assertInterdit(
+            $this->assertRefuse($this->changer_prix($c), $ou);
+            $this->assertRefuse($this->changer_produit($c), $ou);
+            $this->assertRefuse($this->supprimer('tarifs', $this->tarif, $c), $ou);
+            $this->assertRefuse(
                 $this->supprimer('produits', $this->produit, $c), $ou);
             // Son produit sert de prétexte pour viser l'autre
-            $this->assertInterdit($this->envoyer('produits', $sien, array_merge(
+            $this->assertRefuse($this->envoyer('produits', $sien, array_merge(
                 $produit, array('reference' => $this->prefixe . 'b',
                     'tarifs_json' => $lignes($this->tarif))),
                 $c), "$ou, par son produit");
-            $this->assertInterdit($this->envoyer('tarifs', $son_tarif,
+            $this->assertRefuse($this->envoyer('tarifs', $son_tarif,
                 array('id' => $son_tarif, 'produit_id' => $this->produit,
                     'date' => '01/01/2021', 'prix' => '1', 'nb_tickets' => 0),
                 $c), "$ou, par son tarif");
@@ -281,11 +298,11 @@ class TarifsSectionsAuthorizationTest extends TestCase
             foreach (array('create', 'edit', 'delete') as $action) {
                 $this->assertLien(false, "sections/$action", 'sections/page', $c, $qui);
             }
-            $this->assertInterdit($this->ouvrir('sections/create', $c), $qui);
-            $this->assertInterdit(
+            $this->assertRefuse($this->ouvrir('sections/create', $c), $qui);
+            $this->assertRefuse(
                 $this->ouvrir('sections/edit/' . $this->section, $c), $qui);
-            $this->assertInterdit($this->changer_section($c), $qui);
-            $this->assertInterdit(
+            $this->assertRefuse($this->changer_section($c), $qui);
+            $this->assertRefuse(
                 $this->supprimer('sections', $this->section, $c), $qui);
             $this->assertSame($avant, $this->lire('sections', $this->section), $qui);
         }

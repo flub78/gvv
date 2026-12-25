@@ -4,7 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
-require_once __DIR__ . '/ComptesMotDePasse.php';
+require_once __DIR__ . '/ComptesDeTest.php';
 
 /**
  * Droits sur la fiche d'un membre : requêtes HTTP réelles, avec un compte par
@@ -14,7 +14,7 @@ require_once __DIR__ . '/ComptesMotDePasse.php';
  */
 class MembreAdminAuthorizationTest extends TestCase
 {
-    use ComptesMotDePasse {
+    use ComptesDeTest {
         setUp as private preparer_comptes;
         tearDown as private supprimer_comptes;
     }

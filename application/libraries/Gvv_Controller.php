@@ -200,7 +200,7 @@ class Gvv_Controller extends MY_Controller {
             return TRUE;
         }
 
-        show_404();
+        $this->dx_auth->deny_access();
         return FALSE;
     }
 

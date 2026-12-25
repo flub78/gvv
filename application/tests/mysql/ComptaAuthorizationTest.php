@@ -4,7 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
-require_once __DIR__ . '/ComptesMotDePasse.php';
+require_once __DIR__ . '/ComptesDeTest.php';
 
 /**
  * Droits sur les comptes, écritures et justificatifs : requêtes HTTP réelles,
@@ -15,7 +15,7 @@ require_once __DIR__ . '/ComptesMotDePasse.php';
  */
 class ComptaAuthorizationTest extends TestCase
 {
-    use ComptesMotDePasse {
+    use ComptesDeTest {
         setUp as private preparer_comptes;
         tearDown as private supprimer_comptes;
     }
@@ -103,6 +103,24 @@ class ComptaAuthorizationTest extends TestCase
     {
         return GvvTestHttp::post($this->url('compta/export/' . $this->compte
             . ($section ? "/$section" : '')), array('button' => $bouton), $cookie);
+    }
+
+    /** Second moyen de geler ou dégeler : la case des listes d'écritures */
+    private function basculer($etat, $cookie)
+    {
+        $r = GvvTestHttp::post($this->url('compta/switch_line/'
+            . $this->ecriture . "/$etat/0/0"), array(), $cookie);
+        return json_decode($r['body'], true)['success'] ?? null;
+    }
+
+    /** Envoie l'écriture avec un montant de 99,99 */
+    private function changer_montant($cookie)
+    {
+        return GvvTestHttp::post($this->url('compta/formValidation/2'),
+            array_merge($this->ecriture(), array('montant' => '99.99',
+                'original_id' => $this->ecriture, 'date_op' => date('d/m/Y'),
+                'date_creation' => date('d/m/Y'), 'button' => 'Valider')),
+            $cookie);
     }
 
     private function geler($cookie)
@@ -195,7 +213,7 @@ class ComptaAuthorizationTest extends TestCase
      * Scénario: Une écriture n'est modifiée que par le trésorier
      *   Étant donné une écriture enregistrée
      *   Quand le trésorier de la section l'ouvre
-     *   Alors le formulaire de modification lui est présenté
+     *   Alors le formulaire de modification lui est présenté, et il peut l'enregistrer, la geler et la dégeler
      *   Mais un membre du bureau ne peut ni l'ouvrir, ni envoyer de modification, ni la geler
      *   Et l'écriture est inchangée
      */
@@ -210,14 +228,18 @@ class ComptaAuthorizationTest extends TestCase
         $avant = $this->ecriture();
         $bureau = $this->connecter_role('bureau');
         $this->assertRefuse($this->ouvrir($page, $bureau), 'ouverture');
-        $this->assertRefuse(GvvTestHttp::post(
-            $this->url('compta/formValidation/2'),
-            array_merge($avant, array('montant' => '99.99',
-                'date_op' => date('d/m/Y'), 'button' => 'Valider')),
-            $bureau), 'envoi');
+        $this->assertRefuse($this->changer_montant($bureau), 'envoi');
         $this->assertFalse($this->geler($bureau));
+        $this->assertFalse($this->basculer(0, $bureau));
         $this->assertSame($avant, $this->ecriture());
 
+        $this->changer_montant($tresorier);
+        $this->assertSame('99.99', $this->ecriture()['montant']);
+        $this->assertSame($avant['club'], $this->ecriture()['club']);
+        $this->assertTrue($this->basculer(0, $tresorier));
+        $this->assertSame(1, (int) $this->ecriture()['gel']);
+        $this->assertTrue($this->basculer(1, $tresorier));
+        $this->assertSame(0, (int) $this->ecriture()['gel']);
         $this->assertTrue($this->geler($tresorier));
         $this->assertSame(1, (int) $this->ecriture()['gel']);
     }
@@ -225,13 +247,30 @@ class ComptaAuthorizationTest extends TestCase
     /**
      * Scénario: Un trésorier n'agit pas sur les comptes d'une autre section
      *   Étant donné une écriture d'une section
-     *   Quand le trésorier d'une autre section demande à la geler
-     *   Alors la demande est refusée et l'écriture est inchangée
+     *   Quand le trésorier d'une autre section demande à la geler ou à la modifier
+     *   Alors ses demandes sont refusées et l'écriture est inchangée
      */
-    public function testTreasurerOfAnotherSectionCannotFreeze()
+    public function testTreasurerOfAnotherSectionCannotFreezeOrModify()
     {
         $cookie = $this->connecter_role('tresorier', $this->autre_section);
+        $avant = $this->ecriture();
         $this->assertFalse($this->geler($cookie));
+        $this->assertFalse($this->basculer(0, $cookie));
+        $this->assertRefuse($this->changer_montant($cookie), 'envoi');
+        $this->assertSame($avant, $this->ecriture());
+    }
+
+    /**
+     * Scénario: Un simple lien ne gèle pas une écriture
+     *   Étant donné une écriture enregistrée
+     *   Quand le trésorier de la section suit un lien piégé qui demande à la geler
+     *   Alors la demande est refusée et l'écriture est inchangée
+     */
+    public function testLinkCannotFreezeAnEntry()
+    {
+        $r = $this->ouvrir('compta/switch_line/' . $this->ecriture . '/0/0/0',
+            $this->connecter_role('tresorier'));
+        $this->assertSame(405, $r['status']);
         $this->assertSame(0, (int) $this->ecriture()['gel']);
     }
 

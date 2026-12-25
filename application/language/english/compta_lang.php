@@ -159,6 +159,8 @@ $lang['gvv_compta_billing_locked_readonly'] = "Billing locked (frozen entry or c
 $lang['gvv_compta_frozen_line_cannot_modify'] = "Modification of a frozen entry is forbidden.";
 $lang['gvv_compta_frozen_line_cannot_delete'] = "Deletion of a frozen entry is forbidden.";
 $lang['gvv_compta_other_section_cannot_modify'] = "You are treasurer of another section: this entry is read-only.";
+$lang['gvv_compta_entry_not_found'] = "Entry not found.";
+$lang['gvv_compta_gel_not_allowed'] = "Only the treasurer can freeze or unfreeze an entry.";
 
 // Attachment upload (Phase 1)
 $lang['gvv_choose_files'] = "Choose Files";

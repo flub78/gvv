@@ -4,7 +4,7 @@
  * Comptes et rôle propres à un test (mots de passe, droits par rôle),
  * supprimés à la fin, et navigation avec ces comptes.
  */
-trait ComptesMotDePasse
+trait ComptesDeTest
 {
     private static $ACTUEL = 'tulipe marteau canal';
     private static $NOUVEAU = 'violon sable cafetière orange';
