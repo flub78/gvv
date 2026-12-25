@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-12-14. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-25. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -46,6 +46,7 @@ Modèle de fiche :
 | S-004 | Système | Cron testable en ligne de commande sur la plateforme de développement | testabilité des entrées cron | S | élevé | faite |
 | S-012 | Paiements en ligne | Approvisionner en ligne le compte d'une section où l'on n'est plus actif | dettes des anciens membres réglables en ligne | M | moyen | proposée |
 | S-005 | Méthodes | Exécuter en série les tests Playwright qui modifient program.php | fiabilité de la suite | S | moyen | proposée |
+| S-015 | Méthodes | Une suite Playwright complète qui passe sans relance à la main | échecs significatifs, moins de temps perdu avant une PR | M | moyen | proposée |
 | S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML (audit fait) | diagrammes lisibles sans deviner les flèches, plus d'image cassée | M | moyen | proposée |
 | S-006 | Architecture | Sortir le stockage de la racine web, en lot autonome | sécurité des fichiers, prérequis multi-clubs | L | moyen | proposée |
 | S-003 | Architecture | Un seul mécanisme de chiffrement des secrets (Secret_box) | une clé, une méthode | M | moyen | proposée |
@@ -99,6 +100,16 @@ Workflow git, tests, CI, revues, documentation, usage de l'assistant.
 - **Coûts** : S. Un projet de plus dans `playwright.config.js` ; durée de la suite légèrement allongée.
 - **Rapport** : moyen.
 - **Premier pas** : lister les tests qui écrivent `program.php` ou passent par la page Configuration.
+- **Décision** :
+
+### S-015 · Une suite Playwright complète qui passe sans relance à la main
+- **Statut** : proposée · **Date** : 2026-12-25 · **Origine** : au fil de l'eau (renouvellement des mots de passe, PR 151)
+- **Constat** : lancée en entier, la suite a eu 17 échecs, puis 8 le lendemain ; relancés avec un seul processus, les fichiers concernés passent tous. Cinq fichiers ont échoué les deux fois : `briefing-passager-smoke`, `compta_modification_date_gel`, `migrated/terrain`, `multi-clubs-reinitialisation` et `multi-clubs-restauration`. Les deux derniers sont pourtant déjà dans un projet à un seul processus : ils sont sans doute gênés par les tests des autres projets, ou par la charge. Les causes n'ont pas été recherchées. S-005 traite un cas particulier, les écritures de `program.php`.
+- **Proposition** : trouver la cause de chaque échec répété, puis isoler les données du test ou l'exécuter à part. Ne pas masquer le problème par des relances automatiques ou des délais allongés.
+- **Bénéfices** : un échec signale une vraie régression ; plus de relance ni de tri à la main avant chaque PR.
+- **Coûts** : M. Causes probablement différentes selon les fichiers ; la suite, d'environ 10 minutes, peut s'allonger si davantage de tests s'exécutent à part.
+- **Rapport** : moyen.
+- **Premier pas** : relever le message d'échec des cinq fichiers, et les tests exécutés au même moment.
 - **Décision** :
 
 ### S-008 · Mettre les diagrammes existants en conformité avec les conventions PlantUML
