@@ -82,7 +82,7 @@ $l = function ($cle) {
 	<?php foreach ($demandes as $d): ?>
 	<tr>
 		<td><input type="checkbox" class="form-check-input" name="demandes[]" value="<?= (int) $d['id'] ?>" aria-label="<?= $h($d['username']) ?>"></td>
-		<td><?= $h($d['username']) ?></td><td><?= $h($d['nom']) ?></td><td><?= $h($d['reason']) ?></td>
+		<td><?= $h($d['username']) ?></td><td><?= $h($d['nom']) ?></td><td class="text-wrap" style="min-width:12rem;"><?= $h($d['reason']) ?></td>
 		<td><?= date('d/m/Y H:i', strtotime($d['created_at'])) ?></td><td><?= $h($d['created_by']) ?></td>
 	</tr>
 	<?php endforeach; ?>

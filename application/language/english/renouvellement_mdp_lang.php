@@ -16,6 +16,7 @@ $lang['rmdp_modifier'] = "Change the selection";
 $lang['rmdp_recapitulatif'] = "Check: %d account(s) in the selection";
 $lang['rmdp_decocher'] = "Clear the accounts that should not be concerned.";
 $lang['rmdp_aucun_coche'] = "Tick at least one account.";
+$lang['rmdp_ecart'] = "Accounts ticked: %d, found: %d. Nothing was required. Check the list, then confirm again; if it is very long, make several requests.";
 $lang['rmdp_votre_compte'] = "Your own account is included: you will also have to change your password, from the next page.";
 $lang['rmdp_deja'] = "A request is already pending, it will be replaced";
 $lang['rmdp_sans_email'] = "No valid e-mail address, will not be notified";

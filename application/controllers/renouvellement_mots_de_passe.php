@@ -49,7 +49,7 @@ class Renouvellement_mots_de_passe extends MY_Controller {
             $this->afficher_choix($saisie, $erreur);
             return;
         }
-        $this->afficher_verification($saisie, $comptes, true);
+        $this->afficher_verification($saisie, $comptes, $comptes);
     }
 
     function demander()
@@ -58,11 +58,15 @@ class Renouvellement_mots_de_passe extends MY_Controller {
         // Exactement les comptes cochés, sans relire les rôles
         $comptes = $this->renouvellement->comptes(
             $this->entiers('comptes'), array());
-        $verifies = $comptes ?: $this->comptes($saisie);
-        $erreur = $this->erreur($saisie, $verifies);
-        if ($erreur === null && !$comptes) {
-            $this->afficher_verification($saisie, $verifies, false,
-                $this->lang->line('rmdp_aucun_coche'));
+        // Un compte exclu entre-temps, ou un formulaire que PHP a tronqué
+        // (max_input_vars), ne doit pas réduire la demande sans le dire
+        $nombre = (int) $this->input->post('nombre');
+        $selection = $this->comptes($saisie);
+        $erreur = $this->erreur($saisie, $selection);
+        if ($erreur === null && (!$nombre || count($comptes) !== $nombre)) {
+            $this->afficher_verification($saisie, $selection, $comptes, $nombre
+                ? sprintf($this->lang->line('rmdp_ecart'), $nombre, count($comptes))
+                : $this->lang->line('rmdp_aucun_coche'));
             return;
         }
         if ($erreur === null && !$this->renouvellement->demander(
@@ -142,14 +146,15 @@ class Renouvellement_mots_de_passe extends MY_Controller {
         return null;
     }
 
-    /** @param bool $coches tous les comptes sont cochés, ou aucun */
+    /** @param array[] $coches ceux des comptes qui sont cochés */
     private function afficher_verification(array $saisie, array $comptes,
-        $coches, $erreur = null)
+        array $coches, $erreur = null)
     {
         load_last_view('renouvellement_mots_de_passe/verification', array(
             'saisie' => $saisie,
             'comptes' => $comptes,
-            'coches' => $coches,
+            'coches' => array_intersect(array_column($comptes, 'id'),
+                array_column($coches, 'id')),
             'erreur' => $erreur,
             'utilisateur' => (int) $this->dx_auth->get_user_id(),
         ));

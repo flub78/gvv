@@ -3,7 +3,7 @@
 /**
  * Comptes concernés par une demande de renouvellement, avant validation.
  *
- * $saisie, $comptes, $coches, $erreur, $utilisateur (connecté)
+ * $saisie, $comptes, $coches (identifiants), $erreur, $utilisateur (connecté)
  */
 $this->load->view('bs_header');
 $this->load->view('bs_menu');
@@ -34,6 +34,8 @@ $l = function ($cle) {
 <?php endif; ?>
 
 <?= form_open('renouvellement_mots_de_passe/demander', array('id' => 'form_confirmation')) ?>
+<?php // En tête, pour être reçu même si PHP tronque le formulaire ?>
+<input type="hidden" name="nombre" id="nombre" value="<?= count($coches) ?>">
 <?php foreach (array('utilisateurs', 'roles') as $champ): foreach ($saisie[$champ] as $id): ?>
 <input type="hidden" name="<?= $champ ?>[]" value="<?= (int) $id ?>">
 <?php endforeach; endforeach; ?>
@@ -45,14 +47,14 @@ $l = function ($cle) {
 <p><i class="fas fa-envelope" aria-hidden="true"></i> <?= $l('prevenir') ?></p>
 <?php endif; ?>
 <p>
-	<button type="submit" class="btn btn-primary" id="confirmer" data-texte="<?= $h($l('confirmer')) ?>"><?= sprintf($l('confirmer'), $coches ? count($comptes) : 0) ?></button>
+	<button type="submit" class="btn btn-primary" id="confirmer" data-texte="<?= $h($l('confirmer')) ?>"><?= sprintf($l('confirmer'), count($coches)) ?></button>
 	<button type="submit" class="btn btn-outline-secondary" id="modifier" formaction="<?= site_url('renouvellement_mots_de_passe') ?>"><?= $l('modifier') ?></button>
 </p>
 
 <div class="table-responsive">
 <table class="table table-striped text-nowrap" style="table-layout:auto;" id="comptes">
 	<thead><tr>
-		<th><input type="checkbox" class="form-check-input" id="tout"<?= $coches ? ' checked' : '' ?> aria-label="<?= $h($l('tout')) ?>" title="<?= $h($l('tout')) ?>"></th>
+		<th><input type="checkbox" class="form-check-input" id="tout"<?= count($coches) === count($comptes) ? ' checked' : '' ?> aria-label="<?= $h($l('tout')) ?>" title="<?= $h($l('tout')) ?>"></th>
 		<th><?= $l('utilisateur') ?></th><th><?= $l('nom') ?></th><th><?= $l('email') ?></th><th><?= $l('remarque') ?></th>
 	</tr></thead>
 	<tbody>
@@ -65,7 +67,7 @@ $l = function ($cle) {
 			$remarques[] = $l('sans_email');
 		} ?>
 	<tr>
-		<td><input type="checkbox" class="form-check-input" name="comptes[]" value="<?= (int) $c['id'] ?>"<?= $coches ? ' checked' : '' ?> aria-label="<?= $h($c['username']) ?>"></td>
+		<td><input type="checkbox" class="form-check-input" name="comptes[]" value="<?= (int) $c['id'] ?>"<?= in_array($c['id'], $coches) ? ' checked' : '' ?> aria-label="<?= $h($c['username']) ?>"></td>
 		<td><?= $h($c['username']) ?></td><td><?= $h($c['nom']) ?></td><td><?= $h($c['email']) ?></td><td><?= $h(implode(' ; ', $remarques)) ?></td>
 	</tr>
 	<?php endforeach; ?>
@@ -82,6 +84,7 @@ $l = function ($cle) {
 	function actualiser() {
 		var coches = form.querySelectorAll('[name="comptes[]"]:checked');
 		bouton.textContent = bouton.dataset.texte.replace('%d', coches.length);
+		document.getElementById('nombre').value = coches.length;
 		if (avertissement) {
 			avertissement.classList.toggle('d-none', !form.querySelector(
 				'[name="comptes[]"][value="<?= $utilisateur ?>"]:checked'));
