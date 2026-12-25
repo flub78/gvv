@@ -502,7 +502,7 @@ class Auth extends CI_Controller {
                 $this->lang->load('mot_de_passe');
                 $data['auth_message'] = '<div class="alert alert-success" role="alert">'
                     . $this->lang->line("auth_password_changed") . '</div>'
-                    . anchor($this->dx_auth->page_demandee(), $this->lang->line('mdp_continuer'),
+                    . anchor(htmlspecialchars($this->dx_auth->page_demandee(), ENT_QUOTES, 'UTF-8'), $this->lang->line('mdp_continuer'),
                         'class="btn btn-primary" id="mdp_continuer"');
                 load_last_view($this->dx_auth->change_password_success_view, $data);
             } else {

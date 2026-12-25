@@ -18,6 +18,10 @@ class Renouvellement_mot_de_passe {
 
     const EN_ATTENTE = 'completed_at IS NULL AND cancelled_at IS NULL';
 
+    /** Nom complet du membre m, vide si le compte n'en a pas */
+    const NOM = " TRIM(CONCAT(COALESCE(m.mprenom, ''), ' ',"
+        . " COALESCE(m.mnom, ''))) AS nom,";
+
     private $db;
 
     /** @var bool|null mémo de disponible() */
@@ -88,8 +92,7 @@ class Renouvellement_mot_de_passe {
 
     private function lire($critere) {
         return $this->db->query('SELECT u.id, u.username, u.email,'
-            . " TRIM(CONCAT(COALESCE(m.mprenom, ''), ' ',"
-            . " COALESCE(m.mnom, ''))) AS nom,"
+            . self::NOM
             . ' EXISTS (SELECT 1 FROM password_renewals r'
             . ' WHERE r.user_id = u.id AND ' . self::EN_ATTENTE
             . ') AS en_attente'
@@ -139,8 +142,7 @@ class Renouvellement_mot_de_passe {
      */
     function en_attente() {
         return $this->db->query('SELECT r.id, u.username,'
-            . " TRIM(CONCAT(COALESCE(m.mprenom, ''), ' ',"
-            . " COALESCE(m.mnom, ''))) AS nom,"
+            . self::NOM
             . ' r.reason, r.created_at, r.created_by'
             . ' FROM password_renewals r JOIN users u ON u.id = r.user_id'
             . ' LEFT JOIN membres m ON m.mlogin = u.username'
@@ -170,9 +172,9 @@ class Renouvellement_mot_de_passe {
     }
 
     /**
-     * Prévient les utilisateurs par e-mail, sans lien. Un envoi groupé refusé
-     * est repris adresse par adresse : une seule mauvaise adresse ne prive
-     * pas les autres du message.
+     * Prévient les utilisateurs par e-mail, sans lien. Un message groupé qui
+     * n'est pas parti est repris pour chaque adresse non refusée : une seule
+     * mauvaise adresse ne prive pas les autres du message.
      *
      * @param array[] $comptes voir comptes()
      * @param array $textes contenu du fichier de langue renouvellement_mdp
@@ -197,12 +199,16 @@ class Renouvellement_mot_de_passe {
         // L'envoi à tout un club peut durer
         set_time_limit(0);
         foreach (array_chunk($valides, self::DESTINATAIRES_PAR_ENVOI, TRUE) as $groupe) {
-            if ($this->envoyer($expediteur, $club, array_values($groupe), $sujet, $corps)) {
-                continue;
-            }
+            list($parti, $refuses) = $this->envoyer($expediteur, $club,
+                array_values($groupe), $sujet, $corps);
             foreach ($groupe as $username => $adresse) {
-                if (count($groupe) === 1
-                    || !$this->envoyer($expediteur, $club, array($adresse), $sujet, $corps)) {
+                $prevenu = $parti && !in_array($adresse, $refuses, TRUE);
+                if (!$parti && count($groupe) > 1 && !in_array($adresse, $refuses, TRUE)) {
+                    list($seul, $refus) = $this->envoyer($expediteur, $club,
+                        array($adresse), $sujet, $corps);
+                    $prevenu = $seul && !$refus;
+                }
+                if (!$prevenu) {
                     $echecs[] = $username;
                 }
             }
@@ -219,7 +225,7 @@ class Renouvellement_mot_de_passe {
     /**
      * Envoi effectif, destinataires en copie cachée (remplacé dans les tests)
      *
-     * @return bool
+     * @return array message remis au serveur (bool), adresses refusées
      */
     protected function envoyer($expediteur, $club, array $adresses, $sujet, $corps) {
         $ci = get_instance();
@@ -232,12 +238,22 @@ class Renouvellement_mot_de_passe {
         $ci->email->bcc($destinataires);
         $ci->email->subject($sujet);
         $ci->email->message($corps);
-        $envoye = (bool) @$ci->email->send();
-        if (!$envoye) {
-            gvv_error('Renouvellement des mots de passe, e-mail non envoyé : '
-                . implode(', ', $adresses));
+        try {
+            $parti = (bool) @$ci->email->send();
+            $refuses = $ci->email->destinataires_refuses();
+        } catch (TypeError $e) {
+            // Serveur injoignable : CI écrit sur une connexion absente
+            $parti = FALSE;
+            $refuses = $adresses;
         }
-        return $envoye;
+        // $destinataires : adresse seule, ou adresse de test qui les remplace
+        $refuses = in_array($destinataires, $refuses, TRUE) ? $adresses
+            : array_values(array_intersect($adresses, $refuses));
+        if (!$parti || $refuses) {
+            gvv_error('Renouvellement des mots de passe, e-mail non envoyé : '
+                . implode(', ', $refuses ?: $adresses));
+        }
+        return array($parti, $refuses);
     }
 
     private function terminer($colonne, array $ids, $auteur) {

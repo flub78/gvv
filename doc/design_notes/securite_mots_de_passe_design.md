@@ -58,7 +58,7 @@ Aujourd'hui, l'échec distingue un compte inconnu d'un mot de passe faux. Les tr
 * **Page demandée** : la première est conservée en session et proposée par un bouton après le changement, sous le message de succès.
 * **Connexion à la place d'un membre** : la session porte une marque qui suspend le contrôle (EF-49).
 * **Autres sessions** : la session garde la date de changement connue à la connexion. Si elle diffère de celle du compte, la session est fermée. Cela évite de chercher les sessions d'un utilisateur dans des données sérialisées. Les clés de connexion automatique sont effacées en base.
-* **Prévenir par e-mail** : envoi par groupes en copie cachée, repris adresse par adresse si un groupe est refusé, pour que l'échec d'une adresse ne prive pas les autres.
+* **Prévenir par e-mail** : envoi par groupes en copie cachée, repris adresse par adresse si un message groupé ne part pas. Les adresses refusées par le serveur sont signalées ; un rejet ultérieur ne peut pas l'être.
 * **Mot de passe attribué par un administrateur à un autre utilisateur** : la date de changement est mise à jour, mais une demande unique en attente reste due, car l'utilisateur ne l'a pas choisi lui-même.
 
 Coût : une lecture du compte et de ses obligations par requête d'un utilisateur connecté.

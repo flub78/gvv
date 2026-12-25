@@ -345,10 +345,10 @@ class RenouvellementMotDePasseTest extends TestCase
 
     /**
      * Scénario: Les utilisateurs concernés sont prévenus par e-mail
-     *   Étant donné une demande faite à trente utilisateurs, dont un sans adresse et un dont l'adresse est refusée
+     *   Étant donné une demande faite à trente utilisateurs, dont un sans adresse, un dont l'adresse est refusée et un dont l'adresse bloque l'envoi
      *   Quand l'administrateur choisit de les prévenir
      *   Alors les autres reçoivent chacun un seul message, avec le motif et sans aucun lien
-     *   Et les deux utilisateurs non prévenus sont indiqués
+     *   Et les trois utilisateurs non prévenus sont indiqués
      */
     public function testUsersAreNotifiedWithoutLink()
     {
@@ -358,18 +358,204 @@ class RenouvellementMotDePasseTest extends TestCase
             $comptes[] = array('username' => "u$i", 'email' => "u$i@example.org");
         }
         $envois->refusee = 'u5@example.org';
+        $envois->bloquee = 'u25@example.org';
         $lang = array();
         include APPPATH . 'language/french/renouvellement_mdp_lang.php';
 
         $r = $envois->prevenir($comptes, 'Prudence', $lang);
 
-        $this->assertSame(28, $r['envoyes']);
-        $this->assertSame(array('sans', 'u5'), $r['echecs']);
-        $this->assertCount(28, $envois->recus);
-        $this->assertCount(28, array_unique($envois->recus));
+        $this->assertSame(27, $r['envoyes']);
+        $this->assertSame(array('sans', 'u5', 'u25'), $r['echecs']);
+        $this->assertCount(27, $envois->recus);
+        $this->assertCount(27, array_unique($envois->recus));
         $this->assertStringContainsString('Motif : Prudence', $envois->corps);
         $this->assertStringContainsString('Club de test', $envois->corps);
         $this->assertNotRegExp('~https?:|www\.|index\.php~', $envois->corps);
+    }
+
+    /**
+     * Scénario: L'administrateur visé par sa propre demande en voit le résultat
+     *   Étant donné un administrateur du club
+     *   Quand il exige un changement de lui-même
+     *   Alors il est ramené au changement de mot de passe
+     *   Et la confirmation de sa demande y est affichée
+     */
+    public function testAdministratorTargetingOneselfSeesTheResult()
+    {
+        $id = $this->creer('a');
+        $this->attribuer($id, $this->db->where('nom', 'club-admin')
+            ->get('types_roles')->row()->id);
+        $cookie = $this->connecter($this->prefixe . 'a');
+        $r = GvvTestHttp::post(
+            $this->url('renouvellement_mots_de_passe/demander'),
+            array('utilisateurs' => array($id)), $cookie);
+        $this->assertStringContainsString('renouvellement_mots_de_passe',
+            (string) $r['location']);
+        $this->assertRamene(true, $cookie, 'renouvellement_mots_de_passe');
+        $this->assertStringContainsString('exigé de 1 utilisateur',
+            $this->ouvrir('auth/change_password', $cookie)['body']);
+    }
+
+    /**
+     * Scénario: Une page demandée pendant une demande annulée est oubliée
+     *   Étant donné un membre ramené au changement de mot de passe alors qu'il ouvrait une page
+     *   Et dont la demande est ensuite annulée
+     *   Quand il change plus tard son mot de passe de lui-même
+     *   Alors cette ancienne page ne lui est pas proposée
+     */
+    public function testPageOfACancelledRequestIsForgotten()
+    {
+        $id = $this->creer('a');
+        $cookie = $this->connecter($this->prefixe . 'a');
+        $this->renouvellement->demander(array($id), '', 'testadmin');
+        $this->assertRamene(true, $cookie, 'reservations?essai=1');
+        $this->renouvellement->annuler(
+            array($this->demande($id)->id), 'testadmin');
+        $r = $this->changer($cookie);
+        $this->assertStringContainsString('a été changé', $r);
+        $this->assertStringNotContainsString('essai=1', $r);
+    }
+
+    /**
+     * Scénario: L'adresse de la page proposée ne peut pas modifier l'écran
+     *   Étant donné un membre qui doit changer son mot de passe
+     *   Et qui a ouvert une adresse contenant du code
+     *   Quand il change son mot de passe
+     *   Alors ce code est traité comme du texte
+     */
+    public function testRequestedPageIsEscaped()
+    {
+        $id = $this->creer('a');
+        $cookie = $this->connecter($this->prefixe . 'a');
+        $this->renouvellement->demander(array($id), '', 'testadmin');
+        $this->ouvrir('reservations?a="><i>essai', $cookie);
+        $r = $this->changer($cookie);
+        $this->assertStringNotContainsString('"><i>essai', $r);
+        $this->assertStringContainsString('&gt;essai', $r);
+    }
+
+    /**
+     * Scénario: Une adresse refusée par le serveur d'envoi est signalée
+     *   Étant donné trois utilisateurs, dont un que le serveur d'envoi refuse
+     *   Quand l'administrateur les prévient par e-mail
+     *   Alors les deux autres reçoivent le message, une seule fois
+     *   Et l'utilisateur refusé est indiqué comme non prévenu
+     *   Quand le serveur d'envoi est arrêté
+     *   Alors tous sont indiqués comme non prévenus, sans erreur
+     */
+    public function testAddressRefusedByMailServerIsReported()
+    {
+        require_once BASEPATH . 'libraries/Email.php';
+        require_once APPPATH . 'libraries/MY_Email.php';
+        $ci = get_instance();
+        $avant = isset($ci->email) ? $ci->email : null;
+        // Sans l'adresse de test, qui remplacerait les destinataires : le
+        // serveur du test n'envoie rien
+        $adresse_test = $ci->config->item('test_email');
+        $ci->config->set_item('test_email', '');
+        $journal = tempnam(sys_get_temp_dir(), 'zren');
+        $serveur = proc_open(array(PHP_BINARY,
+            __DIR__ . '/../fixtures/serveur_smtp.php', $journal, 'u2@example.org'),
+            array(1 => array('pipe', 'w')), $tuyaux);
+        try {
+            $ci->email = new MY_Email(array('protocol' => 'smtp',
+                'smtp_host' => '127.0.0.1', 'smtp_timeout' => 5,
+                'smtp_port' => (int) fgets($tuyaux[1]),
+                'crlf' => "\r\n", 'newline' => "\r\n"));
+            $envois = new EnvoisReelsPourTest();
+            $comptes = array();
+            foreach (array('u1', 'u2', 'u3') as $u) {
+                $comptes[] = array('username' => $u, 'email' => "$u@example.org");
+            }
+            $lang = array();
+            include APPPATH . 'language/french/renouvellement_mdp_lang.php';
+
+            $r = $envois->prevenir($comptes, '', $lang);
+            $this->assertSame(array('u2'), $r['echecs']);
+            $this->assertSame(2, $r['envoyes']);
+            $this->assertSame(array('club@example.org', 'u1@example.org',
+                'u3@example.org'), file($journal, FILE_IGNORE_NEW_LINES));
+
+            proc_terminate($serveur);
+            proc_close($serveur);
+            $serveur = null;
+            $r = $envois->prevenir($comptes, '', $lang);
+            $this->assertSame(array('u1', 'u2', 'u3'), $r['echecs']);
+        } finally {
+            if ($serveur) {
+                proc_terminate($serveur);
+                proc_close($serveur);
+            }
+            unlink($journal);
+            $ci->config->set_item('test_email', $adresse_test);
+            if ($avant) {
+                $ci->email = $avant;
+            } else {
+                unset($ci->email);
+            }
+        }
+    }
+
+    /**
+     * Scénario: La mise à jour de la base peut être annulée puis refaite
+     *   Étant donné une base avant cette fonction
+     *   Quand la mise à jour est appliquée, annulée, puis appliquée de nouveau
+     *   Alors les demandes peuvent être enregistrées, ne le peuvent plus, puis le peuvent de nouveau
+     */
+    public function testDatabaseUpdateIsReversible()
+    {
+        require_once BASEPATH . 'libraries/Migration.php';
+        require_once APPPATH . 'migrations/199_renouvellement_mots_de_passe.php';
+        $migration = new Migration_Renouvellement_mots_de_passe();
+        // Copie sous un autre nom : les vraies demandes ne sont pas touchées
+        $table = $this->prefixe . '_renewals';
+        $migration->db = new BaseRenommeePourTest($this->db, $table);
+        $existe = function () use ($table) {
+            return $this->db->query("SHOW TABLES LIKE '$table'")->num_rows() === 1;
+        };
+        try {
+            foreach (array('up', 'down', 'up') as $sens) {
+                $this->assertTrue($migration->$sens());
+                $this->assertSame($sens === 'up', $existe(), $sens);
+            }
+        } finally {
+            $this->db->query("DROP TABLE IF EXISTS `$table`");
+        }
+        $this->assertTrue($this->renouvellement->disponible());
+    }
+}
+
+/** Joue une migration sur une table d'un autre nom */
+class BaseRenommeePourTest
+{
+    private $db;
+    private $table;
+
+    public function __construct($db, $table)
+    {
+        $this->db = $db;
+        $this->table = $table;
+    }
+
+    public function query($sql)
+    {
+        return $this->db->query(
+            str_replace('password_renewals', $this->table, $sql));
+    }
+
+    public function _error_message()
+    {
+        return $this->db->_error_message();
+    }
+}
+
+/** Envoie réellement, au serveur du test */
+class EnvoisReelsPourTest extends Renouvellement_mot_de_passe
+{
+    protected function expediteur()
+    {
+        get_instance()->load->helper('email');
+        return array('club@example.org', 'Club de test');
     }
 }
 
@@ -377,6 +563,7 @@ class RenouvellementMotDePasseTest extends TestCase
 class EnvoisPourTest extends Renouvellement_mot_de_passe
 {
     public $refusee;
+    public $bloquee;
     public $recus = array();
     public $corps;
 
@@ -387,11 +574,14 @@ class EnvoisPourTest extends Renouvellement_mot_de_passe
 
     protected function envoyer($expediteur, $club, array $adresses, $sujet, $corps)
     {
-        if (in_array($this->refusee, $adresses, true)) {
-            return false;
+        // Message groupé non parti, sans adresse mise en cause
+        if (in_array($this->bloquee, $adresses, true)) {
+            return array(false, array());
         }
-        $this->recus = array_merge($this->recus, $adresses);
+        $refuses = array_intersect($adresses, array($this->refusee));
+        $this->recus = array_merge($this->recus,
+            array_diff($adresses, $refuses));
         $this->corps = $corps;
-        return true;
+        return array(true, $refuses);
     }
 }

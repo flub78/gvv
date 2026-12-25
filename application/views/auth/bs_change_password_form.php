@@ -37,7 +37,8 @@ $confirm_new_password = array(
 <legend><?php echo $this->lang->line("auth_password_change"); ?></legend>
 <?php echo form_open($this->uri->uri_string()); ?>
 
-<?php $exige = $this->dx_auth->changement_exige();
+<?php echo render_flash($this->session);
+$exige = $this->dx_auth->changement_exige();
 if ($exige) {
 	$this->load->view('auth/bs_changement_exige', $exige);
 }

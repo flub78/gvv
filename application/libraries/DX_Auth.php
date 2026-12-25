@@ -683,11 +683,22 @@ class DX_Auth {
             $this->ci->session->sess_destroy();
             $this->_interrompre('auth/login?error=password_changed', 401, 'mdp_session_fermee');
         }
-        if ($etat->demande !== NULL && ! $this->ci->session->userdata('DX_a_la_place')) {
+        if ($etat->demande === NULL) {
+            // Demande annulée : la page retenue n'a plus à être proposée
+            if ($this->ci->session->userdata('DX_page_demandee')) {
+                $this->ci->session->unset_userdata('DX_page_demandee');
+            }
+        } elseif (! $this->ci->session->userdata('DX_a_la_place')) {
             $this->_changement_exige = array('motif' => (string) $etat->motif);
             // banniere : images affichées aussi sur la page de changement
             if (! in_array(strtolower($this->ci->router->fetch_class()), array('auth', 'legal', 'banniere'), TRUE)) {
                 $this->_retenir_page_demandee();
+                // Message destiné à la page interrompue
+                foreach (array('success', 'error') as $cle) {
+                    if ($this->ci->session->flashdata($cle)) {
+                        $this->ci->session->keep_flashdata($cle);
+                    }
+                }
                 $this->_interrompre('auth/change_password', 403, 'mdp_changement_exige');
             }
         }

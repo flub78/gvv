@@ -127,7 +127,7 @@ Depuis la liste des utilisateurs, le bouton **Renouvellement des mots de passe**
 
 1. choisissez des rôles, des utilisateurs, ou tous les comptes à l'ancien format ;
 2. indiquez si possible un motif : il sera affiché aux utilisateurs ;
-3. cochez **Prévenir les utilisateurs par e-mail** si vous le souhaitez ;
+3. cochez **Prévenir les utilisateurs par e-mail** si vous le souhaitez : GVV indique ensuite les adresses refusées à l'envoi, mais pas celles rejetées plus tard ;
 4. cliquez sur **Vérifier** : GVV affiche les comptes concernés et vous avertit si le vôtre en fait partie ;
 5. confirmez.
 
