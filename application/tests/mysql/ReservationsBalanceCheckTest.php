@@ -1,736 +1,494 @@
 <?php
 
-require_once(__DIR__ . '/../integration/TransactionalTestCase.php');
+use PHPUnit\Framework\TestCase;
+
+require_once APPPATH . 'libraries/Mot_de_passe.php';
+require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
+require_once __DIR__ . '/ComptesDeTest.php';
 
 /**
- * Tests for the reservation balance and cotisation checks.
+ * Solde exigé pour réserver un aéronef : réservations demandées à GVV par
+ * HTTP, comme depuis le planning. Le test crée son pilote, ses aéronefs, leurs
+ * tarifs et son compte, et les supprime.
  *
- * Covers the logic introduced in reservations.php for auto_planchiste and
- * propriétaire users:
- *  - Cotisation check  : pilot must have a licences row (type=0) for the year
- *  - Balance check     : pilot balance must cover the required credit per
- *                        reservation = 2/3 of the reserved time, capped at
- *                        2 flight hours per reserved day (multi-day bookings)
- *  - Owner rate        : if machinesa.proprio = pilot, maprixproprio is used
- *  - Double-command    : maprixdc is added for the new reservation if instructor set
- *  - Exemptions        : club-admin and instructeur bypass all checks
+ * Aéronef principal : 60 € l'heure, 90 € dans un an, 12 € de plus en double
+ * commande, 30 € pour son propriétaire. Second aéronef : 30 € l'heure.
  *
- * All DB writes are wrapped in a transaction rolled back in tearDown().
- *
- * Test users (from bin/create_test_users.sh):
- *   goudurix      — auto_planchiste in Avion section (new auth)
- *   abraracourcix — instructeur in Avion section (new auth)
- *   panoramix     — club-admin (new auth)
+ * @feature Réservations
  */
-class ReservationsBalanceCheckTest extends TransactionalTestCase
+class ReservationsBalanceCheckTest extends TestCase
 {
-    private $section_id;
-    private $aircraft_id  = 'ZZ-TST';   // Unique test aircraft immat
-    private $pilot        = 'goudurix'; // auto_planchiste (Avion section)
-    private $other_pilot  = 'asterix';  // regular user, not auto_planchiste
-    private $tarif_ref    = 'zz_test_tarif_50eur';
-    private $tarif_dc_ref = 'zz_test_tarif_dc_10eur';
-    private $tarif_own_ref = 'zz_test_tarif_proprio_20eur';
-    private $compte_id;
-    private $general_compte_id; // compte2 for ecritures (general account)
+    use ComptesDeTest {
+        setUp as private preparer_comptes;
+        tearDown as private supprimer_comptes;
+    }
+
+    private $section;
+    private $jour;
+    private $avion;
+    private $avion_eco;
+    private $pilote;
+    private $cookie;
+    private $compte;
+    private $produits = array();
 
     protected function setUp(): void
     {
-        parent::setUp();
-
-        $this->CI->load->model('licences_model');
-        $this->CI->load->model('ecritures_model');
-        $this->CI->load->model('comptes_model');
-
-        // Use first available section
-        $this->section_id = GvvTestClub::premiere_section($this->CI->db) ?: 1;
-
-        // Insert three produits + tarifs for this section. tarifs.produit_id is
-        // NOT NULL (migration 148) : chaque tarif de test doit référencer un
-        // produit existant. Les colonnes produit historiques (reference,
-        // description, compte...) n'existent plus sur tarifs depuis la
-        // migration 149 (étape 12) — l'identité produit vit uniquement sur
-        // `produits`, tarifs ne porte plus que les colonnes de prix.
-        foreach ([
-            [$this->tarif_ref,    50.00, 'Test tarif 50€/h'],
-            [$this->tarif_dc_ref, 10.00, 'Test DC tarif 10€/h'],
-            [$this->tarif_own_ref, 20.00, 'Test proprio tarif 20€/h'],
-        ] as [$ref, $prix, $desc]) {
-            $this->CI->db->insert('produits', [
-                'reference'    => $ref,
-                'description'  => $desc,
-                'compte'       => 0,
-                'club'         => $this->section_id,
-                'nb_personnes_max' => 1,
-                'is_cotisation' => 0,
-                'public'       => 0,
-            ]);
-            $produit_id = (int) $this->CI->db->insert_id();
-
-            $this->CI->db->insert('tarifs', [
-                'produit_id'   => $produit_id,
-                'date'         => '2020-01-01',
-                'prix'         => $prix,
-                'nb_tickets'   => 0,
-            ]);
+        $this->preparer_comptes();
+        $config = get_instance()->config;
+        $config->load('program');
+        if (!$config->item('reservation_balance_check')) {
+            $this->supprimer_comptes();
+            $this->markTestSkipped('Le club ne contrôle pas le solde');
         }
+        $this->section = (int) $this->db->query(
+            'SELECT MIN(id) AS id FROM sections WHERE id > 0')->row()->id;
+        $this->jour = date('Y-m-d', strtotime('+30 days'));
 
-        // Insert test aircraft (no owner by default)
-        $this->CI->db->insert('machinesa', [
-            'macimmat'      => $this->aircraft_id,
-            'macconstruc'   => 'TestCo',
-            'macmodele'     => 'TestModel',
-            'macnbhdv'      => 0,
-            'maprix'        => $this->tarif_ref,
-            'maprixdc'      => $this->tarif_dc_ref,
-            'maprixproprio' => $this->tarif_own_ref,
-            'maprive'       => 0,
-            'club'          => $this->section_id,
-            'actif'         => 1,
-        ]);
+        $this->tarif('h', 60);
+        $this->prix('h', 90, date('Y-m-d', strtotime('+1 year')));
+        $this->tarif('dc', 12);
+        $this->tarif('prop', 30);
+        $this->tarif('eco', 30);
+        $this->avion = 'Z' . substr($this->prefixe, -8);
+        $this->avion_eco = 'Y' . substr($this->prefixe, -8);
+        $this->creer_avion($this->avion, 'h');
+        $this->creer_avion($this->avion_eco, 'eco');
 
-        // Ensure pilot has a compte (reuse existing or create a temporary one)
-        $existing = $this->CI->db
-            ->where('pilote', $this->pilot)
-            ->where('codec', 411)
-            ->where('club', $this->section_id)
-            ->get('comptes')->row_array();
+        $this->pilote = $this->prefixe . 'u' . count($this->ids);
+        $this->cookie = $this->connecter_pilote('auto_planchiste');
+    }
 
-        if ($existing) {
-            $this->compte_id = (int)$existing['id'];
-        } else {
-            $this->CI->db->insert('comptes', [
-                'nom'       => 'Test compte ' . $this->pilot,
-                'pilote'    => $this->pilot,
-                'codec'     => 411,
-                'actif'     => 1,
-                'debit'     => 0,
-                'credit'    => 0,
-                'club'      => $this->section_id,
-                'saisie_par' => 'test',
-            ]);
-            $this->compte_id = (int)$this->CI->db->insert_id();
+    protected function tearDown(): void
+    {
+        $avions = array($this->avion, $this->avion_eco);
+        foreach ($this->db->where_in('aircraft_id', $avions)
+            ->get('reservations')->result_array() as $r) {
+            $this->oublier($r['id']);
         }
+        $this->db->where_in('macimmat', $avions)->delete('machinesa');
+        foreach ($this->produits as $id) {
+            $this->db->where('produit_id', $id)->delete('tarifs');
+            $this->db->where('id', $id)->delete('produits');
+        }
+        $this->db->where('description', $this->prefixe)->delete('ecritures');
+        $this->db->where('nom', $this->prefixe)->delete('comptes');
+        $this->db->where('comment', $this->prefixe)->delete('licences');
+        $this->db->query('DELETE FROM acceptance_records WHERE'
+            . " user_login LIKE '{$this->prefixe}%'");
+        $this->db->where('mnom', $this->prefixe)->delete('membres');
+        $this->supprimer_comptes();
+    }
 
-        // General account (compte2) for double-entry ecritures
-        $gen = $this->CI->db
-            ->where('codec', 706)
-            ->where('club', $this->section_id)
-            ->get('comptes')->row_array();
+    private function tarif($nom, $prix)
+    {
+        $this->db->insert('produits', array(
+            'reference' => $this->prefixe . $nom, 'club' => $this->section,
+            'description' => $this->prefixe, 'compte' => 0,
+            'nb_personnes_max' => 1, 'is_cotisation' => 0, 'public' => 0));
+        $this->produits[$nom] = (int) $this->db->insert_id();
+        $this->prix($nom, $prix, '2020-01-01');
+    }
 
-        if ($gen) {
-            $this->general_compte_id = (int)$gen['id'];
-        } else {
-            $this->CI->db->insert('comptes', [
-                'nom'       => 'Produits test',
-                'pilote'    => null,
-                'codec'     => 706,
-                'actif'     => 1,
-                'debit'     => 0,
-                'credit'    => 0,
-                'club'      => $this->section_id,
-                'saisie_par' => 'test',
-            ]);
-            $this->general_compte_id = (int)$this->CI->db->insert_id();
+    private function prix($nom, $prix, $date)
+    {
+        $this->db->insert('tarifs', array('date' => $date, 'prix' => $prix,
+            'produit_id' => $this->produits[$nom], 'nb_tickets' => 0));
+    }
+
+    private function creer_avion($immat, $tarif)
+    {
+        $this->db->insert('machinesa', array('macimmat' => $immat,
+            'macconstruc' => 'Test', 'macmodele' => 'Test', 'macnbhdv' => 0,
+            'maprix' => $this->prefixe . $tarif,
+            'maprixdc' => $this->prefixe . 'dc',
+            'maprixproprio' => $this->prefixe . 'prop',
+            'maprive' => 0, 'club' => $this->section, 'actif' => 1));
+    }
+
+    private function modifier_avion($immat, array $champs)
+    {
+        $this->db->where('macimmat', $immat)->update('machinesa', $champs);
+    }
+
+    /**
+     * Pilote à jour de cotisation, dispensé de vol récent, qui a accepté les
+     * documents obligatoires du club ; son compte est à zéro.
+     */
+    private function connecter_pilote($role)
+    {
+        $login = $this->prefixe . 'u' . count($this->ids);
+        $cookie = $this->connecter_role($role);
+        $this->db->insert('membres', array('mlogin' => $login,
+            'mnom' => $this->prefixe, 'mprenom' => 'Pilote',
+            'exemption_vol_recent' => 1));
+        foreach (array(0, 1, 2) as $n) {
+            $this->db->insert('licences', array('pilote' => $login,
+                'type' => 0, 'year' => date('Y') + $n,
+                'date' => date('Y-m-d'), 'comment' => $this->prefixe));
+        }
+        $this->db->query('INSERT INTO acceptance_records'
+            . ' (item_id, user_login, status, acted_at, created_at)'
+            . " SELECT id, '$login', 'accepted', NOW(), NOW() FROM acceptance_items"
+            . " WHERE active = 1 AND mandatory_level = 'mandatory_hard'");
+        $this->compte = $this->creer_compte($login, '411');
+        return $cookie;
+    }
+
+    private function creer_compte($pilote, $codec)
+    {
+        $this->db->insert('comptes', array('nom' => $this->prefixe,
+            'pilote' => $pilote, 'codec' => $codec, 'actif' => 1,
+            'saisie_par' => 'phpunit', 'club' => $this->section));
+        return (int) $this->db->insert_id();
+    }
+
+    /** Porte le solde du pilote à ce montant */
+    private function solde($montant)
+    {
+        $this->db->where('description', $this->prefixe)->delete('ecritures');
+        $this->db->insert('ecritures', array(
+            'annee_exercise' => date('Y'), 'date_creation' => date('Y-m-d'),
+            'date_op' => date('Y-m-d'), 'montant' => $montant,
+            'compte1' => $this->creer_compte(null, '706'),
+            'compte2' => $this->compte, 'description' => $this->prefixe,
+            'saisie_par' => 'phpunit', 'club' => $this->section));
+    }
+
+    /** Date et heure, $jours après le jour des réservations du test */
+    private function le($heure, $jours = 0)
+    {
+        return date('Y-m-d', strtotime($this->jour . " +$jours days"))
+            . " $heure:00";
+    }
+
+    private function envoyer($page, array $champs, $cookie)
+    {
+        $r = GvvTestHttp::post($this->url("reservations/$page"), $champs,
+            $cookie ?: $this->cookie);
+        $reponse = json_decode($r['body'], true);
+        $this->assertIsArray($reponse,
+            $r['status'] . ' ' . $r['location'] . $r['body']);
+        return $reponse;
+    }
+
+    /** Demande une réservation, ou la modification d'une réservation */
+    private function reserver($debut, $fin, array $autres = array(), $cookie = null)
+    {
+        return $this->envoyer('update_reservation', array_merge(array(
+            'aircraft_id' => $this->avion, 'pilot_member_id' => $this->pilote,
+            'start_datetime' => $debut, 'end_datetime' => $fin,
+            'status' => 'vol_local'), $autres), $cookie);
+    }
+
+    /** Supprime une réservation du test et les traces de sa création */
+    private function oublier($id)
+    {
+        foreach (array('reservation_reminder_log' => 'reservation_id',
+            'agenda_google_file' => 'reservation_id',
+            'reservations' => 'id') as $table => $champ) {
+            $this->db->where($champ, $id)->delete($table);
         }
     }
 
-    // ------------------------------------------------------------------ //
-    //  Helper: credit the pilot's account by $amount
-    // ------------------------------------------------------------------ //
-    private function _credit_account($amount)
+    private function nombre_reservations()
     {
-        $year = (int)date('Y');
-        $this->CI->db->insert('ecritures', [
-            'annee_exercise' => $year,
-            'date_creation'  => date('Y-m-d'),
-            'date_op'        => date('Y-m-d'),
-            'compte1'        => $this->general_compte_id,
-            'compte2'        => $this->compte_id,
-            'montant'        => $amount,
-            'description'    => 'Test credit',
-            'saisie_par'     => 'test',
-            'club'           => $this->section_id,
-            'categorie'      => 0,
-        ]);
+        return $this->db->where('pilot_member_id', $this->pilote)
+            ->count_all_results('reservations');
     }
 
-    // ------------------------------------------------------------------ //
-    //  Helper: create a future reservation for the pilot on the test aircraft
-    // ------------------------------------------------------------------ //
-    private function _create_future_reservation($hours, $pilot = null)
+    private function assertAcceptee(array $reponse, $message = '')
     {
-        $pilot = $pilot ?: $this->pilot;
-        $start = date('Y-m-d H:i:s', strtotime('+7 days 10:00:00'));
-        $end   = date('Y-m-d H:i:s', strtotime("+7 days " . (10 + $hours) . ":00:00"));
-        $this->CI->db->insert('reservations', [
-            'aircraft_id'          => $this->aircraft_id,
-            'pilot_member_id'      => $pilot,
-            'instructor_member_id' => null,
-            'start_datetime'       => $start,
-            'end_datetime'         => $end,
-            'status'               => 'reservation',
-            'section_id'           => $this->section_id,
-            'created_by'           => 'test',
-        ]);
-        return $this->CI->db->insert_id();
+        $this->assertTrue($reponse['success'],
+            $message . ' ' . ($reponse['error'] ?? ''));
     }
 
-    // ------------------------------------------------------------------ //
-    //  Helper: create a multi-day future reservation for the pilot
-    //  $start_expr / $end_expr are strtotime() expressions
-    // ------------------------------------------------------------------ //
-    private function _create_multiday_reservation($start_expr, $end_expr, $pilot = null)
+    /** Refus pour solde insuffisant, qui annonce le montant exigé */
+    private function assertExige($montant, array $reponse, $message = '')
     {
-        $pilot = $pilot ?: $this->pilot;
-        $this->CI->db->insert('reservations', [
-            'aircraft_id'          => $this->aircraft_id,
-            'pilot_member_id'      => $pilot,
-            'instructor_member_id' => null,
-            'start_datetime'       => date('Y-m-d H:i:s', strtotime($start_expr)),
-            'end_datetime'         => date('Y-m-d H:i:s', strtotime($end_expr)),
-            'status'               => 'reservation',
-            'section_id'           => $this->section_id,
-            'created_by'           => 'test',
-        ]);
-        return $this->CI->db->insert_id();
+        $this->assertFalse($reponse['success'], $message);
+        $this->assertStringContainsString('Solde insuffisant',
+            $reponse['error'], $message);
+        $this->assertStringEndsWith(
+            ': ' . number_format($montant, 2, ',', ' ') . ' €',
+            $reponse['error'], $message);
     }
 
-    // ------------------------------------------------------------------ //
-    //  Helper: calendar days a reservation spans (mirrors controller)
-    // ------------------------------------------------------------------ //
-    private function _reserved_day_count($start_datetime, $end_datetime)
+    /**
+     * Le montant est exigé au centime près : la demande est refusée un centime
+     * en dessous, acceptée au montant exact. Renvoie la réservation.
+     */
+    private function assertSoldeExige($montant, $debut, $fin, array $autres = array())
     {
-        $start = new DateTime(substr($start_datetime, 0, 10));
-        $end   = new DateTime(substr($end_datetime, 0, 10));
-        if ($end > $start && substr($end_datetime, 11) === '00:00:00') {
-            $end->modify('-1 day');
+        $avant = $this->nombre_reservations();
+        $this->solde($montant - 0.01);
+        $this->assertExige($montant, $this->reserver($debut, $fin, $autres));
+        $this->assertSame($avant, $this->nombre_reservations());
+
+        $this->solde($montant);
+        $reponse = $this->reserver($debut, $fin, $autres);
+        $this->assertAcceptee($reponse);
+        return $reponse['reservation_id'] ?? null;
+    }
+
+    /**
+     * Scénario: Le solde doit couvrir les deux tiers du temps réservé
+     *   Étant donné un aéronef à 60 € l'heure
+     *   Quand un pilote le réserve pour 3 heures
+     *   Alors la réservation est refusée si son solde est inférieur à 120 €, et ce montant lui est indiqué
+     *   Mais elle est acceptée si son solde est de 120 €
+     */
+    public function testBalanceMustCoverTwoThirdsOfTheReservedTime()
+    {
+        $this->solde(0);
+        $r = $this->reserver($this->le('10:00'), $this->le('13:00'));
+        $this->assertExige(120, $r);
+        $this->assertStringContainsString('(0,00 €)', $r['error']);
+        $this->assertSoldeExige(120, $this->le('10:00'), $this->le('13:00'));
+    }
+
+    /**
+     * Scénario: Le solde exigé est plafonné à deux heures de vol par jour réservé
+     *   Étant donné un aéronef à 60 € l'heure
+     *   Quand un pilote le réserve du matin du premier jour au soir du troisième
+     *   Alors son solde doit couvrir 6 heures de vol, soit 360 €
+     *   Et une réservation de midi à minuit ne compte que pour un jour, soit 120 €
+     */
+    public function testRequirementIsCappedAtTwoHoursPerReservedDay()
+    {
+        $id = $this->assertSoldeExige(360, $this->le('08:00'),
+            $this->le('20:00', 2));
+        $this->oublier($id);
+        $this->assertSoldeExige(120, $this->le('12:00'), $this->le('00:00', 1));
+    }
+
+    /**
+     * Scénario: Les réservations à venir du pilote s'ajoutent à la nouvelle
+     *   Étant donné un pilote qui a déjà réservé 3 heures de vol local et 3 heures de navigation sur un aéronef à 30 € l'heure
+     *   Quand il réserve 3 heures sur un autre aéronef à 60 € l'heure
+     *   Alors son solde doit couvrir l'ensemble, soit 240 €
+     *   Mais les réservations des autres pilotes et ses réservations passées ne comptent pas
+     */
+    public function testUpcomingReservationsAreAdded()
+    {
+        $this->solde(1000);
+        foreach (array('vol_local', 'navigation') as $n => $type) {
+            $this->assertAcceptee($this->reserver($this->le('10:00', $n + 1),
+                $this->le('13:00', $n + 1), array('status' => $type,
+                    'aircraft_id' => $this->avion_eco)));
         }
-        $days = (int) $start->diff($end)->days + 1;
-        return $days < 1 ? 1 : $days;
-    }
-
-    // ------------------------------------------------------------------ //
-    //  Helper: required credit (in hours) for one reservation
-    //  = 2/3 of reserved time, capped at 2 h per reserved day
-    // ------------------------------------------------------------------ //
-    private function _reservation_required_hours($start_datetime, $end_datetime, $reserved_hours)
-    {
-        $cap = $this->_reserved_day_count($start_datetime, $end_datetime) * 2.0;
-        return min($reserved_hours * 2.0 / 3.0, $cap);
-    }
-
-    // ------------------------------------------------------------------ //
-    //  Helper: add a cotisation (licences row type=0) for the pilot
-    // ------------------------------------------------------------------ //
-    private function _add_cotisation($year = null)
-    {
-        $year = $year ?: (int)date('Y');
-        $this->CI->db->insert('licences', [
-            'pilote'  => $this->pilot,
-            'type'    => 0,
-            'year'    => $year,
-            'date'    => date('Y-m-d'),
-            'comment' => 'test cotisation',
-        ]);
-    }
-
-    // ------------------------------------------------------------------ //
-    //  Helper: same-day reservation of $new_hours, 10:00 → 10:00+N, in +7 days
-    // ------------------------------------------------------------------ //
-    private function _check_balance($new_hours, $with_instructor = false)
-    {
-        $start = date('Y-m-d H:i:s', strtotime('+7 days 10:00:00'));
-        $end   = date('Y-m-d H:i:s', strtotime('+7 days ' . (10 + $new_hours) . ':00:00'));
-        return $this->_check_balance_span($start, $end, $with_instructor);
-    }
-
-    // ------------------------------------------------------------------ //
-    //  Helper: replicate _check_pilot_balance() query logic for an arbitrary
-    //  reservation span. $exclude_id mirrors the controller's exclusion of the
-    //  reservation being modified (update path).
-    // ------------------------------------------------------------------ //
-    private function _check_balance_span($start_datetime, $end_datetime, $with_instructor = false, $exclude_id = null)
-    {
-        $dt_s = new DateTime($start_datetime);
-        $dt_e = new DateTime($end_datetime);
-        $new_hours = ($dt_e->getTimestamp() - $dt_s->getTimestamp()) / 3600.0;
-
-        // 1. Aircraft info
-        $aircraft = $this->CI->db->get_where('machinesa', ['macimmat' => $this->aircraft_id])->row_array();
-        $is_owner = !empty($aircraft['proprio']) && $aircraft['proprio'] === $this->pilot;
-        $price_ref = ($is_owner && !empty($aircraft['maprixproprio']))
-            ? $aircraft['maprixproprio']
-            : $aircraft['maprix'];
-
-        // 2. Tarif price (jointure produits — reference/club vivent sur
-        //    produits depuis le refactoring produits/tarifs, migration 149)
-        $date = date('Y-m-d');
-        $tarif = $this->CI->db
-            ->select('tarifs.prix AS prix')->from('tarifs')
-            ->join('produits', 'produits.id = tarifs.produit_id')
-            ->where('produits.reference', $price_ref)
-            ->where('tarifs.date <=', $date)
-            ->where('produits.club', $this->section_id)
-            ->order_by('tarifs.date', 'desc')->limit(1)->get()->row_array();
-        $hourly_rate = $tarif ? (float)$tarif['prix'] : 0.0;
-
-        if ($hourly_rate <= 0.0) {
-            return ['ok' => true];
+        foreach (array('autre' => $this->jour,
+            $this->pilote => date('Y-m-d', strtotime('-2 days'))) as $qui => $jour) {
+            $this->db->insert('reservations', array('status' => 'vol_local',
+                'aircraft_id' => $this->avion_eco, 'pilot_member_id' => $qui,
+                'start_datetime' => "$jour 10:00:00",
+                'end_datetime' => "$jour 13:00:00",
+                'section_id' => $this->section, 'created_by' => 'phpunit'));
         }
+        $this->assertSoldeExige(240, $this->le('10:00'), $this->le('13:00'));
+    }
 
-        // 3. Existing future reservations — all aircraft (matching controller logic)
-        $now = date('Y-m-d H:i:s');
-        $this->CI->db
-            ->select('aircraft_id, start_datetime, end_datetime')->from('reservations')
-            ->where('pilot_member_id', $this->pilot)
-            ->where('start_datetime >', $now)
-            ->where('status', 'reservation');
-        if ($exclude_id !== null) {
-            $this->CI->db->where('id !=', $exclude_id);
+    /**
+     * Scénario: Le vol avec un instructeur est compté au tarif de double commande
+     *   Étant donné un aéronef à 60 € l'heure, et 12 € de plus avec un instructeur
+     *   Quand un pilote le réserve pour 3 heures avec un instructeur
+     *   Alors son solde doit être d'au moins 144 €
+     */
+    public function testInstructionSurchargeIsAdded()
+    {
+        $this->assertSoldeExige(144, $this->le('10:00'), $this->le('13:00'),
+            array('instructor_member_id' => $this->prefixe . 'fi'));
+    }
+
+    /**
+     * Scénario: Le propriétaire d'un aéronef réserve à son propre tarif
+     *   Étant donné un aéronef à 60 € l'heure, mais 30 € pour son propriétaire
+     *   Quand son propriétaire le réserve pour 3 heures
+     *   Alors son solde doit être d'au moins 60 €
+     *   Et sa réservation compte au même tarif quand il réserve un autre aéronef
+     */
+    public function testOwnerRateIsUsedForTheOwner()
+    {
+        $this->modifier_avion($this->avion, array('proprio' => $this->pilote));
+        $this->assertSoldeExige(60, $this->le('10:00'), $this->le('13:00'));
+        $this->assertSoldeExige(120, $this->le('10:00', 1),
+            $this->le('13:00', 1), array('aircraft_id' => $this->avion_eco));
+    }
+
+    /**
+     * Scénario: Le tarif est celui du jour de la réservation
+     *   Étant donné un aéronef à 60 € l'heure, qui passera à 90 € dans un an
+     *   Quand un pilote le réserve pour 3 heures dans plus d'un an
+     *   Alors son solde doit être d'au moins 180 €
+     */
+    public function testRateIsTheOneOfTheReservationDay()
+    {
+        $this->assertSoldeExige(180, $this->le('10:00', 365),
+            $this->le('13:00', 365));
+    }
+
+    /**
+     * Scénario: Prolonger une réservation exige le solde correspondant
+     *   Étant donné un pilote dont le solde couvre exactement sa réservation de deux jours
+     *   Quand il en change les notes
+     *   Alors la modification est acceptée, sans que la réservation soit comptée deux fois
+     *   Mais la prolonger d'un jour est refusé, depuis le formulaire ou en l'étirant sur le planning
+     *   Et la réservation garde ses dates
+     */
+    public function testExtendingAReservationIsChecked()
+    {
+        $debut = $this->le('08:00');
+        $id = $this->assertSoldeExige(240, $debut, $this->le('20:00', 1));
+        $this->assertAcceptee($this->reserver($debut, $this->le('20:00', 1),
+            array('reservation_id' => $id, 'notes' => 'plein fait')));
+
+        $this->assertExige(360, $this->reserver($debut, $this->le('20:00', 2),
+            array('reservation_id' => $id)), 'formulaire');
+        $etirer = array('event_id' => $id, 'start_datetime' => $debut,
+            'end_datetime' => $this->le('20:00', 2), 'action' => 'resize');
+        $this->assertExige(360,
+            $this->envoyer('on_event_drop', $etirer, null), 'planning');
+        $ligne = $this->db->where('id', $id)->get('reservations')->row_array();
+        $this->assertSame($this->le('20:00', 1), $ligne['end_datetime']);
+        $this->assertSame('plein fait', $ligne['notes']);
+
+        $this->solde(360);
+        $this->assertAcceptee($this->envoyer('on_event_drop', $etirer, null));
+    }
+
+    /**
+     * Scénario: Changer d'aéronef sur le planning exige le solde du nouveau
+     *   Étant donné un pilote dont le solde couvre exactement sa réservation de 3 heures sur un aéronef à 30 € l'heure
+     *   Quand il la fait glisser, sur le planning, vers un aéronef à 60 € l'heure
+     *   Alors le déplacement est refusé, le solde exigé de 120 € lui est indiqué et la réservation garde son aéronef
+     *   Mais il est accepté si son solde est de 120 €
+     *   Et le retour vers l'aéronef le moins cher n'exige que 60 €
+     */
+    public function testMovingToAnotherAircraftIsCheckedAtItsRate()
+    {
+        $dates = array('start_datetime' => $this->le('10:00'),
+            'end_datetime' => $this->le('13:00'));
+        $id = $this->assertSoldeExige(60, $dates['start_datetime'],
+            $dates['end_datetime'], array('aircraft_id' => $this->avion_eco));
+        $glisser = function ($avion) use ($id, $dates) {
+            return $this->envoyer('on_event_drop', $dates + array(
+                'event_id' => $id, 'resource_id' => $avion), null);
+        };
+        $aeronef = function () use ($id) {
+            return $this->db->where('id', $id)->get('reservations')
+                ->row()->aircraft_id;
+        };
+
+        $this->assertExige(120, $glisser($this->avion));
+        $this->assertSame($this->avion_eco, $aeronef());
+
+        $this->solde(120);
+        $this->assertAcceptee($glisser($this->avion));
+        $this->assertSame($this->avion, $aeronef());
+
+        $this->solde(60);
+        $this->assertAcceptee($glisser($this->avion_eco));
+        $this->assertSame($this->avion_eco, $aeronef());
+    }
+
+    /**
+     * Scénario: Un aéronef sans tarif se réserve sans condition de solde
+     *   Étant donné un aéronef sans tarif et un pilote dont le solde est nul
+     *   Quand ce pilote le réserve
+     *   Alors la réservation est acceptée
+     */
+    public function testAircraftWithoutRateNeedsNoBalance()
+    {
+        $this->modifier_avion($this->avion,
+            array('maprix' => $this->prefixe . 'absent'));
+        $this->assertAcceptee($this->reserver($this->le('08:00'),
+            $this->le('20:00', 2)));
+    }
+
+    /**
+     * Scénario: Un membre dispensé réserve quel que soit son solde
+     *   Étant donné un pilote dont le solde est nul
+     *   Quand il réserve un aéronef
+     *   Alors la réservation est refusée
+     *   Mais elle est acceptée une fois ce pilote dispensé de la condition de solde
+     */
+    public function testExemptedMemberNeedsNoBalance()
+    {
+        $demande = array($this->le('10:00'), $this->le('13:00'));
+        $this->assertExige(120, $this->reserver(...$demande));
+        $this->db->where('mlogin', $this->pilote)
+            ->update('membres', array('exemption_solde' => 1));
+        $this->assertAcceptee($this->reserver(...$demande));
+    }
+
+    /**
+     * Scénario: Les responsables réservent quel que soit leur solde
+     *   Étant donné un instructeur, un mécanicien, un pilote ou un gestionnaire des vols de découverte et un administrateur du club, dont le solde est nul
+     *   Quand chacun réserve un aéronef pour lui-même
+     *   Alors sa réservation est acceptée
+     */
+    public function testStaffNeedsNoBalance()
+    {
+        foreach (array('instructeur', 'mecano', 'pilote_vd', 'gestion_vd',
+            'club-admin') as $n => $role) {
+            $login = $this->prefixe . 'u' . count($this->ids);
+            $cookie = $this->connecter_pilote($role);
+            $this->assertAcceptee($this->reserver($this->le('10:00', $n),
+                $this->le('13:00', $n),
+                array('pilot_member_id' => $login), $cookie), $role);
         }
-        $existing = $this->CI->db->get()->result_array();
+    }
 
-        $existing_cost = 0.0;
-        $rate_cache = [];
-        foreach ($existing as $r) {
-            $res_id = $r['aircraft_id'];
-            if (!array_key_exists($res_id, $rate_cache)) {
-                $res_a = $this->CI->db->get_where('machinesa', ['macimmat' => $res_id])->row_array();
-                if (!$res_a) {
-                    $rate_cache[$res_id] = 0.0;
-                } else {
-                    $res_is_owner = !empty($res_a['proprio']) && $res_a['proprio'] === $this->pilot;
-                    $res_ref = ($res_is_owner && !empty($res_a['maprixproprio']))
-                        ? $res_a['maprixproprio'] : $res_a['maprix'];
-                    $res_tarif = $this->CI->db
-                        ->select('tarifs.prix AS prix')->from('tarifs')
-                        ->join('produits', 'produits.id = tarifs.produit_id')
-                        ->where('produits.reference', $res_ref)
-                        ->where('tarifs.date <=', substr($r['start_datetime'], 0, 10))
-                        ->where('produits.club', $this->section_id)
-                        ->order_by('tarifs.date', 'desc')->limit(1)->get()->row_array();
-                    $rate_cache[$res_id] = $res_tarif ? (float)$res_tarif['prix'] : 0.0;
-                }
-            }
-            if ($rate_cache[$res_id] > 0.0) {
-                $s = new DateTime($r['start_datetime']);
-                $e = new DateTime($r['end_datetime']);
-                $r_hours = ($e->getTimestamp() - $s->getTimestamp()) / 3600.0;
-                $existing_cost += $this->_reservation_required_hours(
-                    $r['start_datetime'], $r['end_datetime'], $r_hours
-                ) * $rate_cache[$res_id];
-            }
+    /**
+     * Scénario: Un membre ne modifie que ses propres réservations
+     *   Étant donné la réservation d'un pilote
+     *   Quand un autre membre qui peut réserver demande à la modifier ou à la déplacer
+     *   Alors ses demandes sont refusées et la réservation est inchangée
+     */
+    public function testMemberCannotModifyTheReservationOfAnother()
+    {
+        $debut = $this->le('10:00');
+        $id = $this->assertSoldeExige(120, $debut, $this->le('13:00'));
+        $avant = $this->db->where('id', $id)->get('reservations')->row_array();
+        $autre = $this->connecter_pilote('auto_planchiste');
+        $this->solde(1000);
+        foreach (array(
+            $this->reserver($debut, $this->le('12:00'),
+                array('reservation_id' => $id), $autre),
+            $this->envoyer('on_event_drop', array('event_id' => $id,
+                'start_datetime' => $debut,
+                'end_datetime' => $this->le('12:00')), $autre),
+        ) as $n => $reponse) {
+            $this->assertFalse($reponse['success'], "demande $n");
+            $this->assertStringContainsString("pas autorisé",
+                $reponse['error'], "demande $n");
         }
-
-        // Required credit (hours) for the new/modified reservation:
-        // 2/3 of the reserved time, capped at 2 h per reserved day.
-        $new_required_hours = $this->_reservation_required_hours($start_datetime, $end_datetime, $new_hours);
-        $total_cost = $existing_cost + $new_required_hours * $hourly_rate;
-
-        // 4. DC cost
-        if ($with_instructor) {
-            $dc_tarif = $this->CI->db
-                ->select('tarifs.prix AS prix')->from('tarifs')
-                ->join('produits', 'produits.id = tarifs.produit_id')
-                ->where('produits.reference', $aircraft['maprixdc'])
-                ->where('tarifs.date <=', $date)
-                ->where('produits.club', $this->section_id)
-                ->order_by('tarifs.date', 'desc')->limit(1)->get()->row_array();
-            $dc_rate = $dc_tarif ? (float)$dc_tarif['prix'] : 0.0;
-            $total_cost += $new_required_hours * $dc_rate;
-        }
-
-        // 5. Balance — look up compte directly, matching the controller fix
-        $this->CI->load->helper('validation');
-        $compte = $this->CI->db->get_where('comptes', [
-            'pilote' => $this->pilot,
-            'codec'  => '411',
-            'club'   => $this->section_id,
-            'actif'  => 1,
-        ])->row_array();
-        if (empty($compte)) {
-            return ['ok' => true];
-        }
-        $balance = (float)$this->CI->ecritures_model->solde_compte($compte['id']);
-
-        // $total_cost is already the required credit (capped per reserved day).
-        $required = $total_cost;
-        return $balance >= $required
-            ? ['ok' => true]
-            : ['ok' => false, 'balance' => $balance, 'cost' => $required];
+        $this->assertSame($avant,
+            $this->db->where('id', $id)->get('reservations')->row_array());
     }
 
-    // ================================================================== //
-    //  Tests: Cotisation check
-    // ================================================================== //
-
-    public function testCotisationMissingBlocksReservation()
+    /**
+     * Scénario: La cotisation doit être celle de l'année de la réservation
+     *   Étant donné un pilote dont le solde est suffisant
+     *   Mais qui n'a payé que la cotisation d'une autre année
+     *   Quand il réserve un aéronef
+     *   Alors la réservation est refusée et la raison lui est donnée
+     *   Mais elle est acceptée une fois la cotisation de l'année payée
+     */
+    public function testCotisationMustBeForTheYearOfTheReservation()
     {
-        $year = (int)date('Y');
-        // Ensure no cotisation for current year
-        $this->CI->db->delete('licences', ['pilote' => $this->pilot, 'year' => $year, 'type' => 0]);
+        $this->solde(1000);
+        $annee = (int) substr($this->jour, 0, 4);
+        $demande = array($this->le('10:00'), $this->le('13:00'));
+        $cotisation = array('pilote' => $this->pilote, 'year' => $annee);
+        $this->db->where($cotisation)
+            ->update('licences', array('year' => $annee - 5));
+        $reponse = $this->reserver(...$demande);
+        $this->assertFalse($reponse['success']);
+        $this->assertStringContainsString('cotisation', $reponse['error']);
 
-        $has = $this->CI->licences_model->check_cotisation_exists($this->pilot, $year);
-        $this->assertFalse($has, 'Pilot without cotisation should be blocked');
-    }
-
-    public function testCotisationPresentAllowsReservation()
-    {
-        $year = (int)date('Y');
-        $this->CI->db->delete('licences', ['pilote' => $this->pilot, 'year' => $year, 'type' => 0]);
-        $this->_add_cotisation($year);
-
-        $has = $this->CI->licences_model->check_cotisation_exists($this->pilot, $year);
-        $this->assertTrue($has, 'Pilot with cotisation should be allowed');
-    }
-
-    public function testCotisationForWrongYearDoesNotCount()
-    {
-        $year = (int)date('Y');
-        $this->CI->db->delete('licences', ['pilote' => $this->pilot, 'year' => $year, 'type' => 0]);
-        $this->_add_cotisation($year - 1); // Previous year
-
-        $has = $this->CI->licences_model->check_cotisation_exists($this->pilot, $year);
-        $this->assertFalse($has, 'Cotisation for previous year should not count for current year');
-    }
-
-    // ================================================================== //
-    //  Tests: Balance check — basic cases
-    // ================================================================== //
-
-    public function testSufficientBalanceAllowsReservation()
-    {
-        // Credit 200€, new reservation = 2h × 50€ = 100€ → allowed
-        $this->_credit_account(200.00);
-        $result = $this->_check_balance(2.0);
-        $this->assertTrue($result['ok'], 'Should allow reservation when balance is sufficient');
-    }
-
-    public function testInsufficientBalanceBlocksReservation()
-    {
-        // Credit 50€, new reservation = 2h × 50€ = 100€, required = 2/3 × 100€ = 66.67€ → blocked
-        $this->_credit_account(50.00);
-        $result = $this->_check_balance(2.0);
-        $this->assertFalse($result['ok'], 'Should block reservation when balance is insufficient');
-        $this->assertArrayHasKey('balance', $result);
-        $this->assertArrayHasKey('cost', $result);
-        $this->assertEquals(50.00, $result['balance'], 'Balance in error must match account balance');
-        $this->assertEqualsWithDelta(66.67, $result['cost'], 0.01, 'Cost must be 2/3 × (2h × 50€)');
-    }
-
-    public function testZeroBalanceBlocksReservation()
-    {
-        // No credit → 0€ balance, any reservation with cost > 0 is blocked
-        $result = $this->_check_balance(1.0);
-        $this->assertFalse($result['ok'], 'Should block reservation with zero balance');
-    }
-
-    // ================================================================== //
-    //  Tests: Balance check — existing reservations accumulate
-    // ================================================================== //
-
-    public function testExistingReservationsAddedToNewCost()
-    {
-        // Existing: 1h (50€). New: 1h (50€). Total: 100€. Required: 2/3 × 100€ = 66.67€. Balance: 60€ → blocked.
-        $this->_credit_account(60.00);
-        $this->_create_future_reservation(1.0); // 1h existing
-
-        $result = $this->_check_balance(1.0); // 1h new
-        $this->assertFalse($result['ok'], 'Existing + new hours must be combined');
-        $this->assertEqualsWithDelta(66.67, $result['cost'], 0.01, 'Cost must be 2/3 × (1+1)h × 50€');
-    }
-
-    public function testExactBalanceSufficient()
-    {
-        // Existing: 1h (50€). New: 1h (50€). Total: 100€. Balance: 100€ → allowed.
-        $this->_credit_account(100.00);
-        $this->_create_future_reservation(1.0);
-
-        $result = $this->_check_balance(1.0);
-        $this->assertTrue($result['ok'], 'Exact balance should be sufficient (>=)');
-    }
-
-    public function testReservationsOfOtherPilotNotCounted()
-    {
-        // Other pilot's reservation on the same aircraft must not affect this pilot's check
-        $this->_credit_account(60.00);
-        $this->_create_future_reservation(10.0, $this->other_pilot); // Another pilot's reservation
-
-        $result = $this->_check_balance(1.0); // required = 2/3 × 1h × 50€ = 33.33€, balance = 60€
-        $this->assertTrue($result['ok'], "Other pilot's reservations must not count against this pilot");
-    }
-
-    // ================================================================== //
-    //  Tests: Multi-day reservations — 2 flight hours guaranteed per day
-    //  (cap on the 2/3-of-reserved-time rule so a 3-day booking needs 6 h
-    //   of credit, not ~48 h)
-    // ================================================================== //
-
-    // A 3-day booking: morning of day 1 (08:00) → evening of day 3 (20:00).
-    // rate 50€/h → required credit = 3 days × 2 h × 50€ = 300€ (i.e. 6 flight hours).
-    private function _multiday_span()
-    {
-        return [
-            date('Y-m-d H:i:s', strtotime('+7 days 08:00:00')),
-            date('Y-m-d H:i:s', strtotime('+9 days 20:00:00')),
-        ];
-    }
-
-    public function testThreeDayReservationAllowedWithMoreThanSixHoursCredit()
-    {
-        [$start, $end] = $this->_multiday_span();
-        $this->_credit_account(350.00); // > 6 flight hours (300€)
-        $result = $this->_check_balance_span($start, $end);
-        $this->assertTrue($result['ok'], 'Pilot with more than 6 h of credit can book 3 full days');
-    }
-
-    public function testThreeDayReservationAllowedAtExactlySixHoursCredit()
-    {
-        [$start, $end] = $this->_multiday_span();
-        $this->_credit_account(300.00); // exactly 6 flight hours
-        $result = $this->_check_balance_span($start, $end);
-        $this->assertTrue($result['ok'], 'Exactly 6 h of credit is sufficient for a 3-day booking (>=)');
-    }
-
-    public function testThreeDayReservationBlockedBelowSixHoursCredit()
-    {
-        [$start, $end] = $this->_multiday_span();
-        $this->_credit_account(250.00); // < 6 flight hours
-        $result = $this->_check_balance_span($start, $end);
-        $this->assertFalse($result['ok'], 'Below 6 h of credit the 3-day booking is refused');
-        $this->assertEqualsWithDelta(300.00, $result['cost'], 0.01, 'Required = 3 days × 2 h × 50€');
-        $this->assertEquals(250.00, $result['balance'], 'Balance in error must match account balance');
-    }
-
-    // ================================================================== //
-    //  Tests: the check also runs on reservation MODIFICATION (update path)
-    //  The controller passes $exclude_reservation_id so the reservation being
-    //  modified is not counted twice.
-    // ================================================================== //
-
-    public function testModificationAllowedWhenCreditCoversNewSpan()
-    {
-        // Existing 3-day reservation, then modified (same 3-day span).
-        $this->_credit_account(350.00);
-        $id = $this->_create_multiday_reservation('+7 days 08:00:00', '+9 days 20:00:00');
-
-        $new_start = date('Y-m-d H:i:s', strtotime('+7 days 08:00:00'));
-        $new_end   = date('Y-m-d H:i:s', strtotime('+9 days 20:00:00'));
-        $result = $this->_check_balance_span($new_start, $new_end, false, $id);
-        $this->assertTrue($result['ok'], 'Modification re-checked against the new span, excluding the reservation itself');
-    }
-
-    public function testModificationBlockedWhenExtendedBeyondCredit()
-    {
-        // Existing 2-day reservation (needs 200€), pilot has 250€ (ok for 2 days).
-        // Extending it to 3 days needs 300€ → refused.
-        $this->_credit_account(250.00);
-        $id = $this->_create_multiday_reservation('+7 days 08:00:00', '+8 days 20:00:00');
-
-        $new_start = date('Y-m-d H:i:s', strtotime('+7 days 08:00:00'));
-        $new_end   = date('Y-m-d H:i:s', strtotime('+9 days 20:00:00')); // now 3 days
-        $result = $this->_check_balance_span($new_start, $new_end, false, $id);
-        $this->assertFalse($result['ok'], 'Extending a reservation beyond the available credit is refused on update');
-        $this->assertEqualsWithDelta(300.00, $result['cost'], 0.01, 'Required = 3 days × 2 h × 50€');
-    }
-
-    public function testControllerRunsBalanceCheckOnBothCreateAndUpdate()
-    {
-        $src = file_get_contents(APPPATH . 'controllers/reservations.php');
-        // Update path passes the reservation id to exclude it from the sum.
-        $this->assertRegExp(
-            '/_check_pilot_balance\([^;]*\$exclude_id/s',
-            $src,
-            'update_reservation must call _check_pilot_balance with an exclude id'
-        );
-        $this->assertStringContainsString(
-            '$exclude_id = $is_create ? null : $reservation_id;',
-            $src,
-            'Balance check must run on both create and update'
-        );
-    }
-
-    public function testReservedDayCountSpansThreeCalendarDays()
-    {
-        $this->assertEquals(
-            3,
-            $this->_reserved_day_count('2026-06-01 08:00:00', '2026-06-03 20:00:00'),
-            'Morning of day 1 to evening of day 3 spans 3 days'
-        );
-        $this->assertEquals(
-            1,
-            $this->_reserved_day_count('2026-06-01 08:00:00', '2026-06-01 12:00:00'),
-            'A same-day reservation spans 1 day'
-        );
-        $this->assertEquals(
-            1,
-            $this->_reserved_day_count('2026-06-01 08:00:00', '2026-06-02 00:00:00'),
-            'A reservation ending exactly at midnight does not consume the next day'
-        );
-    }
-
-    // ================================================================== //
-    //  Tests: Double-command surcharge
-    // ================================================================== //
-
-    public function testDoublCommandAddedWhenInstructor()
-    {
-        // New: 2h × (50 + 10)€ = 120€. Required: 2/3 × 120€ = 80€. Balance: 70€ → blocked.
-        $this->_credit_account(70.00);
-        $result = $this->_check_balance(2.0, true);
-        $this->assertFalse($result['ok'], 'DC surcharge must push total over balance');
-        $this->assertEqualsWithDelta(80.00, $result['cost'], 0.01, 'Cost = 2/3 × (2h × 50€ + 2h × 10€ DC)');
-    }
-
-    public function testDoublCommandNotAddedWithoutInstructor()
-    {
-        // 2h × 50€ = 100€. Balance: 110€. No DC → allowed.
-        $this->_credit_account(110.00);
-        $result = $this->_check_balance(2.0, false);
-        $this->assertTrue($result['ok'], 'Without instructor, no DC surcharge');
-    }
-
-    // ================================================================== //
-    //  Tests: Owner rate (maprixproprio)
-    // ================================================================== //
-
-    public function testOwnerUsesProprioRate()
-    {
-        // Set pilot as owner of aircraft
-        $this->CI->db->update('machinesa', ['proprio' => $this->pilot], ['macimmat' => $this->aircraft_id]);
-
-        // 2h × 20€ (proprio rate) = 40€. Required: 2/3 × 40€ = 26.67€. Balance: 20€ → blocked.
-        $this->_credit_account(20.00);
-        $result = $this->_check_balance(2.0);
-        $this->assertFalse($result['ok'], 'Owner should use proprio rate');
-        $this->assertEqualsWithDelta(26.67, $result['cost'], 0.01, 'Cost = 2/3 × 2h × 20€ (proprio rate)');
-    }
-
-    public function testOwnerWithSufficientBalanceAllowed()
-    {
-        $this->CI->db->update('machinesa', ['proprio' => $this->pilot], ['macimmat' => $this->aircraft_id]);
-
-        // 2h × 20€ = 40€. Balance: 50€ → allowed.
-        $this->_credit_account(50.00);
-        $result = $this->_check_balance(2.0);
-        $this->assertTrue($result['ok'], 'Owner with sufficient balance (proprio rate) must be allowed');
-    }
-
-    public function testNonOwnerUsesRegularRate()
-    {
-        // No proprio set → regular rate 50€. 2h × 50€ = 100€. Required: 2/3 × 100€ = 66.67€. Balance: 60€ → blocked.
-        $this->_credit_account(60.00);
-        $result = $this->_check_balance(2.0);
-        $this->assertFalse($result['ok'], 'Non-owner must use regular rate (50€)');
-        $this->assertEqualsWithDelta(66.67, $result['cost'], 0.01);
-    }
-
-    // ================================================================== //
-    //  Tests: Aircraft with no price (free) → skip check
-    // ================================================================== //
-
-    public function testFreeAircraftSkipsBalanceCheck()
-    {
-        // Aircraft with no matching tarif reference → hourly_rate = 0 → check skipped
-        // CI converts '' to NULL; use a non-existent reference instead
-        $this->CI->db->update('machinesa', ['maprix' => '__no_tarif__'], ['macimmat' => $this->aircraft_id]);
-
-        $result = $this->_check_balance(100.0); // Even huge reservation
-        $this->assertTrue($result['ok'], 'Free aircraft (no tarif) must always pass balance check');
-    }
-
-    // ================================================================== //
-    //  Tests: machinesa.proprio column exists (migration 113)
-    // ================================================================== //
-
-    public function testProprioColumnExistsInMachinesa()
-    {
-        $this->assertTrue(
-            $this->CI->db->field_exists('proprio', 'machinesa'),
-            'machinesa must have a proprio column (migration 113)'
-        );
-    }
-
-    public function testProprioColumnAcceptsLoginValue()
-    {
-        $this->CI->db->update('machinesa', ['proprio' => $this->pilot], ['macimmat' => $this->aircraft_id]);
-        $row = $this->CI->db->get_where('machinesa', ['macimmat' => $this->aircraft_id])->row_array();
-        $this->assertEquals($this->pilot, $row['proprio'], 'proprio column must store the pilot login');
-    }
-
-    public function testProprioColumnAcceptsNull()
-    {
-        $this->CI->db->update('machinesa', ['proprio' => null], ['macimmat' => $this->aircraft_id]);
-        $row = $this->CI->db->get_where('machinesa', ['macimmat' => $this->aircraft_id])->row_array();
-        $this->assertNull($row['proprio'], 'proprio column must accept NULL for club aircraft');
-    }
-
-    // ================================================================== //
-    //  Tests: Controller access control structure
-    // ================================================================== //
-
-    public function testControllerHasReservationPermissionsHelper()
-    {
-        $src = file_get_contents(APPPATH . 'controllers/reservations.php');
-        $this->assertStringContainsString(
-            '_reservation_permissions',
-            $src,
-            'Controller must have _reservation_permissions() helper'
-        );
-    }
-
-    public function testControllerEnforcesCotisationForAutoPlanchiste()
-    {
-        $src = file_get_contents(APPPATH . 'controllers/reservations.php');
-        $this->assertStringContainsString(
-            'check_cotisation_exists',
-            $src,
-            'Controller must call check_cotisation_exists for auto_planchiste'
-        );
-        $this->assertStringContainsString(
-            'reservations_error_no_cotisation',
-            $src,
-            'Controller must throw cotisation error when cotisation is missing'
-        );
-    }
-
-    public function testControllerEnforcesBalanceCheck()
-    {
-        $src = file_get_contents(APPPATH . 'controllers/reservations.php');
-        $this->assertStringContainsString(
-            '_check_pilot_balance',
-            $src,
-            'Controller must call _check_pilot_balance()'
-        );
-        $this->assertStringContainsString(
-            'reservations_error_insufficient_balance',
-            $src,
-            'Controller must throw insufficient balance error'
-        );
-    }
-
-    public function testControllerEnforcesOwnershipOnEdit()
-    {
-        $src = file_get_contents(APPPATH . 'controllers/reservations.php');
-        $this->assertStringContainsString(
-            'reservations_error_not_authorized',
-            $src,
-            'Controller must throw not-authorized error for unauthorized edits'
-        );
-    }
-
-    public function testControllerSkipsChecksForAdminAndInstructor()
-    {
-        $src = file_get_contents(APPPATH . 'controllers/reservations.php');
-        // The key pattern: checks only run when !$can_edit_others
-        $this->assertStringContainsString(
-            '!$can_edit_others',
-            $src,
-            'Checks must be skipped when user can_edit_others (admin/instructeur)'
-        );
+        $this->db->where(array('pilote' => $this->pilote,
+            'year' => $annee - 5))->update('licences', array('year' => $annee));
+        $this->assertAcceptee($this->reserver(...$demande));
     }
 }
-
-/* End of file ReservationsBalanceCheckTest.php */
-/* Location: ./application/tests/mysql/ReservationsBalanceCheckTest.php */

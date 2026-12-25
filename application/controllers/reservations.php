@@ -413,16 +413,19 @@ class Reservations extends MY_Controller {
                 }
             }
 
+            // Aircraft the reservation will have: all the checks apply to it
+            $check_aircraft_id = $resource_id ? $resource_id : $reservation['aircraft_id'];
+
             $warning = $this->_check_pilot($reservation['pilot_member_id'],
                 $reservation['instructor_member_id'],
-                $resource_id ? $resource_id : $reservation['aircraft_id'], $start_datetime,
+                $check_aircraft_id, $start_datetime,
                 $reservation, !$drop_balance_exempt, $drop_is_club_admin);
 
             // Balance check on drag/resize: exclude current reservation to avoid double-counting
             if (!$drop_balance_exempt) {
                 $balance_check = $this->_check_pilot_balance(
                     $drop_username,
-                    $reservation['aircraft_id'],
+                    $check_aircraft_id,
                     $start_datetime,
                     $end_datetime,
                     $reservation['instructor_member_id'],
@@ -438,9 +441,6 @@ class Reservations extends MY_Controller {
                     ));
                 }
             }
-
-            // Determine the aircraft_id for conflict check
-            $check_aircraft_id = $resource_id ? $resource_id : $reservation['aircraft_id'];
 
             // Maintenance and unavailable reservations bypass aircraft conflict check
             $no_conflict_statuses = array('maintenance', 'unavailable');
