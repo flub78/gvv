@@ -4,7 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
-require_once __DIR__ . '/ComptesMotDePasse.php';
+require_once __DIR__ . '/ComptesDeTest.php';
 
 /**
  * Changement de mot de passe exigé par un administrateur : choix des
@@ -15,7 +15,7 @@ require_once __DIR__ . '/ComptesMotDePasse.php';
  */
 class RenouvellementMotDePasseTest extends TestCase
 {
-    use ComptesMotDePasse;
+    use ComptesDeTest;
 
     /** Comptes cochés au récapitulatif */
     private function coches(...$ids)

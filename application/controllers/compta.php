@@ -34,7 +34,7 @@ include('./application/libraries/Gvv_Controller.php');
 class Compta extends Gvv_Controller {
     protected $controller = 'compta';
     /** aller_section change la section de la session : POST seulement (CSRF). */
-    protected $post_only_methods = array('delete', 'aller_section');
+    protected $post_only_methods = array('delete', 'aller_section', 'switch_line');
     protected $back_dashboard = 'welcome/section/treasurer';
     protected $model = 'ecritures_model';
     protected $modification_level = 'tresorier';
@@ -416,6 +416,18 @@ class Compta extends Gvv_Controller {
             return;
         }
 
+        // Le droit dépend de la section de l'écriture enregistrée, pas de la
+        // section active ni de celle du formulaire.
+        if ($action == MODIFICATION) {
+            $enregistree = $this->gvv_model->get_by_id($this->kid,
+                $this->input->post($this->kid));
+            if (!$enregistree
+                    || !$this->has_modification_rights((int) $enregistree['club'])) {
+                $this->_deny_access();
+                return;
+            }
+        }
+
         // Validates the form entries
         $this->form_validation->set_error_delimiters('<div class="error">', '</div>');
 
@@ -546,12 +558,8 @@ class Compta extends Gvv_Controller {
                     $this->pop_return_url();
                 }
             } else {
-                // Modification: verify the user has rights in the entry's section.
-                $entry_section_id = isset($processed_data['club']) ? $processed_data['club'] : NULL;
-                if (!$this->has_modification_rights($entry_section_id)) {
-                    $this->_deny_access();
-                    return;
-                }
+                // form2database() met la section active : l'écriture garde la sienne
+                $processed_data['club'] = $enregistree['club'];
 
                 // Une écriture gelée ne peut pas être modifiée, ni une écriture sortir
                 // d'une période clôturée ou y entrer. Contrôle avant change_ecriture(),
@@ -2410,6 +2418,26 @@ class Compta extends Gvv_Controller {
     }
 
     /**
+     * Message de refus si l'utilisateur ne peut ni geler ni dégeler cette
+     * écriture, sinon NULL. Comme edit() : le trésorier n'agit que dans la
+     * section de l'écriture.
+     */
+    private function _refus_gel($id) {
+        if (!$this->has_modification_rights()) {
+            return $this->lang->line('gvv_compta_gel_not_allowed');
+        }
+        $ecriture = is_numeric($id)
+            ? $this->gvv_model->get_by_id('id', (int) $id) : NULL;
+        if (!$ecriture) {
+            return $this->lang->line('gvv_compta_entry_not_found');
+        }
+        if (!$this->has_modification_rights((int) $ecriture['club'])) {
+            return $this->lang->line('gvv_compta_other_section_cannot_modify');
+        }
+        return NULL;
+    }
+
+    /**
      * AJAX endpoint to toggle gel (freeze) status of an ecriture
      */
     function toggle_gel() {
@@ -2422,26 +2450,20 @@ class Compta extends Gvv_Controller {
             return;
         }
         
-        // Check if user has modification rights
-        $has_modification_rights = $this->has_modification_rights();
-        if (!$has_modification_rights) {
-            $this->output->set_output(json_encode(['success' => false, 'message' => 'Insufficient permissions']));
-            return;
-        }
-        
         // Get POST parameters
         $id = $this->input->post('id');
         $gel = $this->input->post('gel');
         
-        if (!$id || !is_numeric($id)) {
-            $this->output->set_output(json_encode(['success' => false, 'message' => 'Invalid ID']));
+        $refus = $this->_refus_gel($id);
+        if ($refus) {
+            $this->output->set_output(json_encode(['success' => false, 'message' => $refus]));
             return;
         }
         
         try {
             // Load the ecritures model
             $this->load->model('ecritures_model');
-            
+
             // Update the gel status
             $update_data = ['gel' => intval($gel)];
             $this->ecritures_model->update('id', $update_data, $id);
@@ -3265,7 +3287,13 @@ class Compta extends Gvv_Controller {
      */
     function switch_line($id, $state, $compte, $premier) {
         header('Content-Type: application/json');
-        
+
+        $refus = $this->_refus_gel($id);
+        if ($refus) {
+            echo json_encode(['success' => false, 'error' => $refus]);
+            return;
+        }
+
         $new_state = ($state == 0) ? 1 : 0;
         $this->gvv_model->switch_line($id, $new_state);
         

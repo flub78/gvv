@@ -163,6 +163,8 @@ class Gvv_Controller extends MY_Controller {
      * This keeps section-scoped roles working outside the current session
      * context when a controller handles cross-section routes.
      *
+     * modification_level : un rôle, ou un tableau si plusieurs conviennent.
+     *
      * @param int|null $section_id Optional section context override
      * @return bool
      */
@@ -176,7 +178,7 @@ class Gvv_Controller extends MY_Controller {
             return TRUE;
         }
 
-        return $this->allow_roles([$this->modification_level], $section_id);
+        return $this->allow_roles((array) $this->modification_level, $section_id);
     }
 
     /**
@@ -198,7 +200,7 @@ class Gvv_Controller extends MY_Controller {
             return TRUE;
         }
 
-        show_404();
+        $this->dx_auth->deny_access();
         return FALSE;
     }
 

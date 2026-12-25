@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Comptes et rôle propres à un test des mots de passe, supprimés à la fin, et
- * navigation avec ces comptes.
+ * Comptes et rôle propres à un test (mots de passe, droits par rôle),
+ * supprimés à la fin, et navigation avec ces comptes.
  */
-trait ComptesMotDePasse
+trait ComptesDeTest
 {
     private static $ACTUEL = 'tulipe marteau canal';
     private static $NOUVEAU = 'violon sable cafetière orange';
@@ -64,11 +64,12 @@ trait ComptesMotDePasse
         return $id;
     }
 
-    private function attribuer($id, $role_id, $revoque = null)
+    /** Attribue un rôle, par défaut dans la première section */
+    private function attribuer($id, $role_id, $revoque = null, $section = null)
     {
         $this->db->insert('user_roles_per_section', array(
             'user_id' => $id, 'types_roles_id' => $role_id,
-            'section_id' => $this->db->query('SELECT MIN(id) AS id'
+            'section_id' => $section ?: $this->db->query('SELECT MIN(id) AS id'
                 . ' FROM sections WHERE id > 0')->row()->id,
             'granted_at' => date('Y-m-d H:i:s'), 'revoked_at' => $revoque));
     }
@@ -87,6 +88,35 @@ trait ComptesMotDePasse
         return GvvTestHttp::post($this->url('auth/change_password'), array(
             'old_password' => self::$ACTUEL, 'new_password' => $nouveau,
             'confirm_new_password' => $nouveau), $cookie)['body'];
+    }
+
+    /** Connecte un nouveau compte ayant ce rôle (aucun : simple membre) */
+    private function connecter_role($role = null, $section = null)
+    {
+        $premiere = (int) $this->db->query('SELECT MIN(id) AS id'
+            . ' FROM sections WHERE id > 0')->row()->id;
+        $section = $section ?: $premiere;
+        $suffixe = 'u' . count($this->ids);
+        $id = $this->creer($suffixe);
+        foreach (array('user', $role) as $nom) {
+            if ($nom === null
+                    || ($nom === 'user' && $section === $premiere)) {
+                continue;
+            }
+            $ligne = $this->db->where('nom', $nom)->get('types_roles')->row();
+            $this->assertNotNull($ligne, "rôle $nom");
+            $this->attribuer($id, $ligne->id, null, $section);
+        }
+        return $this->connecter($this->prefixe . $suffixe, null,
+            array('section' => $section));
+    }
+
+    /** La page d'accès refusé est présentée */
+    private function assertRefuse($reponse, $message)
+    {
+        $this->assertSame(302, $reponse['status'], $message);
+        $this->assertStringContainsString('auth/deny',
+            (string) $reponse['location'], $message);
     }
 
     /** Ouvre une page comme un navigateur, et non comme un script */

@@ -21,10 +21,15 @@
  * l'historique de prix d'un produit).
  */
 include('./application/libraries/Gvv_Controller.php');
+require_once APPPATH . 'libraries/Droits_produits.php';
 class Produits extends Gvv_Controller {
+    use Droits_produits;
+
     protected $controller = 'produits';
     protected $back_dashboard = 'welcome/section/treasurer';
     protected $model = 'produits_model';
+    // Consultation ouverte à tous, écriture réservée
+    protected $modification_level = array('tresorier', 'ca');
     protected $rules = array();
 
     /**
@@ -39,6 +44,19 @@ class Produits extends Gvv_Controller {
         $this->lang->load('tarifs');
         $this->load->model('comptes_model');
         $this->load->model('types_ticket_model');
+    }
+
+    /**
+     * Une modification vise le produit de original_id, et post_update()
+     * synchronise les tarifs de celui de id : les deux sont contrôlés.
+     */
+    protected function can_submit_form($action) {
+        if (!parent::can_submit_form($action)) {
+            return FALSE;
+        }
+        return $action != MODIFICATION
+            || ($this->_peut_modifier_produit($this->submitted_record_id())
+                && $this->_peut_modifier_produit($this->input->post($this->kid)));
     }
 
     /**
@@ -89,6 +107,10 @@ class Produits extends Gvv_Controller {
      * pour le panneau intégré du formulaire.
      */
     function edit($id = "", $load_view = TRUE, $action = MODIFICATION) {
+        if ($action != VISUALISATION && !$this->_peut_modifier_produit($id)) {
+            $this->dx_auth->deny_access();
+            return;
+        }
         parent::edit($id, false, $action);
         $this->load->model('tarifs_model');
         $this->data['tarifs'] = $this->tarifs_model->all_for_produit($id);
@@ -152,6 +174,8 @@ class Produits extends Gvv_Controller {
      * par assets/js/produits_tarifs.js) au produit qui vient d'être créé ou
      * modifié : create() pour les lignes sans id, update() pour celles avec
      * id, delete() pour les tarifs existants en base mais absents du POST.
+     * Une ligne dont l'id n'est pas un tarif de ce produit est créée : elle ne
+     * peut pas s'emparer du tarif d'un autre produit.
      */
     private function _sync_tarifs($produit_id) {
         $this->load->model('tarifs_model');
@@ -162,6 +186,8 @@ class Produits extends Gvv_Controller {
             $rows = array();
         }
 
+        $ids_du_produit = array_column(
+            $this->tarifs_model->all_for_produit($produit_id), 'id');
         $submitted_ids = array();
         foreach ($rows as $row) {
             $data = array(
@@ -171,7 +197,7 @@ class Produits extends Gvv_Controller {
                 'nb_tickets' => (isset($row['nb_tickets']) && $row['nb_tickets'] !== '')
                     ? clean_currency_input($row['nb_tickets']) : 0,
             );
-            if (!empty($row['id'])) {
+            if (!empty($row['id']) && in_array($row['id'], $ids_du_produit)) {
                 $this->tarifs_model->update('id', $data, $row['id']);
                 $submitted_ids[] = (int) $row['id'];
             } else {
@@ -200,7 +226,8 @@ class Produits extends Gvv_Controller {
      * réussi. Contrôle explicite ici, même principe que Comptes::delete().
      */
     function delete($id) {
-        if (!$this->ensure_modification_rights(MODIFICATION)) {
+        if (!$this->_peut_modifier_produit($id)) {
+            $this->dx_auth->deny_access();
             return;
         }
 

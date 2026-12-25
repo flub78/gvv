@@ -28,7 +28,15 @@
 
 * [~] IA revues de code et refactoring
 * [] Unifier le style des filtres
-* [] Remplacer les tests qui lisent le code source (recherche de texte dans un contrôleur, une vue, une bibliothèque) par des tests de comportement HTTP : ils cassent à chaque réorganisation sans détecter de vrai défaut. Une quinzaine de fichiers, dont `CarnetRouteSmokeTest`, `ReservationsBalanceCheckTest`, `MembreAdminAuthorizationTest`, `TerrainsAjaxCreateTest`, `ComptaEditAuthorizationTest`, `EcritureAttachmentDeletionTest`, `timeline_smoke_test`, `ArchivedDocumentsEmailTest`, `ComptaAttachmentsAuthorizationTest`. Règle d'ici là : un tel test qui casse lors d'une réorganisation est remplacé par un test HTTP, pas satisfait en contournant le code.
+* [~] Remplacer les tests qui ne vérifient pas le comportement de GVV. Deux défauts : ils cherchent un texte dans le code source (ils cassent à chaque réorganisation sans détecter de vrai défaut), ou ils recopient le code et testent leur copie (ils restent verts quand le code est faux). Pour chaque test :
+  * sans valeur (un fichier, une méthode ou un commentaire existe) : le supprimer, après avoir vérifié qu'un autre test ouvre la page ;
+  * déjà couvert, par exemple par Playwright : comparer, compléter si besoin, puis le supprimer ;
+  * vraie règle non testée (droits, suppression de données) : écrire un test de comportement, par HTTP (`GvvTestHttp`) ou en appelant le modèle, et vérifier qu'il échoue quand la règle est retirée du code.
+
+  Règle d'ici là : un tel test qui casse lors d'une réorganisation est remplacé, pas satisfait en contournant le code. Dans plusieurs fichiers, seule une partie des tests est concernée. Lots :
+  * [x] Lot 1, droits : [x] `MembreAdminAuthorizationTest` ; [x] `ComptaEditAuthorizationTest`, `ComptaAttachmentsAuthorizationTest` et `ComptaExportAuthorizationTest`, réunis dans `ComptaAuthorizationTest` ; [x] liste des tarifs : `TarifsSectionsAuthorizationTest`
+  * [] Lot 2, données et solde : `EcritureAttachmentDeletionTest`, `ReservationsBalanceCheckTest` (recopie le calcul du solde)
+  * [] Lot 3, le reste : `CarnetRouteSmokeTest`, `timeline_smoke_test`, `TerrainsAjaxCreateTest`, `ArchivedDocumentsEmailTest`, `BugFixPayeurSelectorTest`, `VolsAvionCreateAndContinueTest`, `VolsPlaneurCreateAndContinueTest`, `MembresFusionTest`, `BalanceAccordionSearchTest`
 
 
 ## Idées et suggestions

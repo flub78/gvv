@@ -39,6 +39,8 @@ class Sections extends Gvv_Controller {
     protected $controller = 'sections';
     protected $back_dashboard = 'welcome/section/admin_sys';
     protected $model = 'sections_model';
+    // Consultation ouverte à tous, écriture réservée
+    protected $modification_level = 'club-admin';
 
     protected $rules = array();
 

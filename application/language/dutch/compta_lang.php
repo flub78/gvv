@@ -157,6 +157,8 @@ $lang['gvv_compta_billing_locked_readonly'] = "Facturatie vergrendeld (vergrende
 $lang['gvv_compta_frozen_line_cannot_modify'] = "Wijziging van een vergrendelde boeking is verboden.";
 $lang['gvv_compta_frozen_line_cannot_delete'] = "Verwijdering van een vergrendelde boeking is verboden.";
 $lang['gvv_compta_other_section_cannot_modify'] = "U bent penningmeester van een andere sectie: deze boeking is alleen-lezen.";
+$lang['gvv_compta_entry_not_found'] = "Boeking niet gevonden.";
+$lang['gvv_compta_gel_not_allowed'] = "Alleen de penningmeester kan een boeking blokkeren of vrijgeven.";
 
 // Attachment upload (Phase 1)
 $lang['gvv_choose_files'] = "Bestanden kiezen";
