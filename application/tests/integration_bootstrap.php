@@ -1161,8 +1161,20 @@ class MockLang {
     }
 }
 
+// Fonction de system/core/Common.php utilisée par la bibliothèque Email
+if (!function_exists('is_php')) {
+    function is_php($version = '5.0.0') {
+        return version_compare(PHP_VERSION, (string) $version, '>=');
+    }
+}
+
 // Mock Input class
 class MockInput {
+    /** Comme CI_Input : les tests s'exécutent en ligne de commande */
+    public function is_cli_request() {
+        return TRUE;
+    }
+
     public function ip_address() {
         return '127.0.0.1';
     }

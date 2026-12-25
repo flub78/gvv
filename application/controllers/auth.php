@@ -478,12 +478,14 @@ class Auth extends CI_Controller {
     }
 
     function change_password($duplicate = "") {
-        // Bouton retour → Mon espace personnel
-        $this->lang->load('tableaux_de_bord');
-        $this->load->vars([
-            'nav_back_url'   => $this->session->userdata('nav_from_url')   ?: 'welcome/section/user',
-            'nav_back_label' => $this->session->userdata('nav_from_label') ?: $this->lang->line('db_section_personal'),
-        ]);
+        if (!$this->dx_auth->changement_exige()) {
+            // Bouton retour → Mon espace personnel
+            $this->lang->load('tableaux_de_bord');
+            $this->load->vars([
+                'nav_back_url'   => $this->session->userdata('nav_from_url')   ?: 'welcome/section/user',
+                'nav_back_label' => $this->session->userdata('nav_from_label') ?: $this->lang->line('db_section_personal'),
+            ]);
+        }
 
         // Check if user logged in or not
         if ($this->dx_auth->is_logged_in()) {
@@ -497,7 +499,11 @@ class Auth extends CI_Controller {
 
             // Validate rules and change password
             if ($val->run() and $this->dx_auth->change_password($this->dx_auth->saisie_mot_de_passe('old_password'), $this->dx_auth->saisie_mot_de_passe('new_password'))) {
-                $data['auth_message'] = $this->lang->line("auth_password_changed");
+                $this->lang->load('mot_de_passe');
+                $data['auth_message'] = '<div class="alert alert-success" role="alert">'
+                    . $this->lang->line("auth_password_changed") . '</div>'
+                    . anchor(htmlspecialchars($this->dx_auth->page_demandee(), ENT_QUOTES, 'UTF-8'), $this->lang->line('mdp_continuer'),
+                        'class="btn btn-primary" id="mdp_continuer"');
                 load_last_view($this->dx_auth->change_password_success_view, $data);
             } else {
                 $data = array(

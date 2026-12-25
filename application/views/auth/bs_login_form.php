@@ -56,6 +56,9 @@ if ($auth_error) {
 $error_code = $this->input->get('error');
 if ($error_code === 'no_user_role') {
 	echo '<p class="error">' . $this->lang->line('auth_no_user_role') . '</p>';
+} elseif ($error_code === 'password_changed') {
+	$this->lang->load('mot_de_passe');
+	echo '<p class="error">' . $this->lang->line('mdp_session_fermee') . '</p>';
 }
 ?>
 

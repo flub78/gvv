@@ -1,6 +1,6 @@
 # Plan de développement — Sécurité des mots de passe
 
-*Branche `feature/securite-mots-de-passe`. Exigences : [PRD](../prds/securite_mots_de_passe_prd.md). Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).*
+*Branches : `feature/securite-mots-de-passe` (lots 0 et 1, PR 150), `feature/renouvellement-mots-de-passe` (lot 2). Exigences : [PRD](../prds/securite_mots_de_passe_prd.md). Conception : [note de conception](../design_notes/securite_mots_de_passe_design.md).*
 
 ## 1. Découpage
 
@@ -10,7 +10,7 @@ Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse
 |---|---|---|---|---|
 | 0 | Vérification du moteur de robustesse | EF-10 à EF-13 | 5 à 10 min | fait |
 | 1 | bcrypt et robustesse | EF-01 à EF-19, EF-60 (en partie), EF-63 | 25 à 40 min | fait ; mesure en production à faire |
-| 2 | Renouvellement unique et parcours | EF-20 à EF-25, EF-29, EF-31, EF-40 à EF-49, EF-62 | 25 à 40 min | à faire |
+| 2 | Renouvellement unique et parcours | EF-20 à EF-25, EF-29, EF-31, EF-40 à EF-49, EF-62 | 25 à 40 min | fait |
 | 3 | Périodicité, comptes inactifs, suivi | EF-22, EF-26 à EF-30, EF-50 à EF-54, EF-60 à EF-62 | 20 à 30 min | à faire |
 
 Les durées sont des estimations du temps de Claude Code, corrections comprises. Elles ne comptent ni la suite Playwright complète, ni vos relectures et vos essais, qui fixeront le calendrier réel.
@@ -63,14 +63,14 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ### Réalisation
 
-- [ ] Migration : `password_renewals`, avec ses colonnes d'audit.
-- [ ] `Renouvellement_mot_de_passe` : traduction des rôles en utilisateurs, création, annulation, obligation due.
-- [ ] Contrôle dans `DX_Auth` avant tout contrôleur ; réponse JSON aux scripts ; page demandée conservée.
-- [ ] Marque de session pour `login_as` ; fermeture des autres sessions ; effacement des connexions automatiques.
-- [ ] Écran de renouvellement : sélection d'utilisateurs, de rôles ou des comptes à l'ancien format, motif, récapitulatif, demandes en cours, annulation.
-- [ ] Encadré de motif sur la page de changement.
-- [ ] Option d'e-mail aux utilisateurs concernés, sans lien, avec bilan des envois.
-- [ ] Bouton depuis la liste des utilisateurs, métadonnées, textes en trois langues.
+- [x] Migration : `password_renewals`, avec ses colonnes d'audit.
+- [x] `Renouvellement_mot_de_passe` : traduction des rôles en utilisateurs, création, annulation, obligation due.
+- [x] Contrôle dans `DX_Auth` avant tout contrôleur ; réponse JSON aux scripts ; page demandée conservée et proposée après le changement.
+- [x] Marque de session pour `login_as` ; fermeture des autres sessions ; effacement des connexions automatiques.
+- [x] Écran de renouvellement : sélection d'utilisateurs, de rôles ou des comptes à l'ancien format, motif, récapitulatif, demandes en cours, annulation.
+- [x] Encadré de motif sur la page de changement.
+- [x] Option d'e-mail aux utilisateurs concernés, sans lien, avec bilan des envois.
+- [x] Bouton depuis la liste des utilisateurs, textes en trois langues.
 
 ### Tests
 
@@ -79,8 +79,8 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 
 ### Validation
 
-- [ ] Essai sur gvv.net avec les comptes de test : demande pour un rôle, changement, annulation.
-- [ ] Un administrateur qui se vise lui-même est averti, et peut toujours changer son mot de passe.
+- [x] Essai sur gvv.net avec les comptes de test : demande pour un rôle, changement, annulation.
+- [x] Un administrateur qui se vise lui-même est averti, et peut toujours changer son mot de passe.
 
 ## 5. Lot 3 — Périodicité, comptes inactifs, suivi
 
@@ -105,9 +105,10 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 ## 6. Documentation
 
 - [x] `doc/users/fr/01_demarrage.md` : choisir un mot de passe.
-- [ ] `doc/users/fr/01_demarrage.md` : changement exigé à la connexion (lot 2).
+- [x] `doc/users/fr/01_demarrage.md` : changement exigé à la connexion.
 - [x] `doc/users/fr/09_autorisations.md` : format des mots de passe dans la liste.
-- [ ] `doc/users/fr/09_autorisations.md` : imposer un renouvellement, comptes inactifs (lots 2 et 3).
+- [x] `doc/users/fr/09_autorisations.md` : imposer un renouvellement.
+- [ ] `doc/users/fr/09_autorisations.md` : périodicité, comptes inactifs (lot 3).
 - [x] `doc/maj.md` : sauvegarde préalable, et avertissement sur le retour à une version antérieure (ET-05).
 - [x] `CLAUDE.md` : mots-clés de fichiers des nouveaux tests, rattachés à « Authentification et autorisations ».
 
@@ -123,5 +124,5 @@ Déjà fait avant ce plan : EF-64, affichage « Jamais » dans la liste des util
 ## 8. Clôture
 
 - [ ] À chaque lot : suites PHPUnit et Playwright, documentation des tests regénérée, état de ce plan mis à jour.
-- [ ] PRD et conception passés au statut « validé ».
+- [x] PRD et conception passés au statut « validé ».
 - [ ] Premier renouvellement après déploiement : rôles sensibles d'abord, puis ensemble des membres (décision et exécution par l'administrateur du club).

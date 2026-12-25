@@ -21,6 +21,10 @@ echo render_flash($this->session);
 // Show error
 echo validation_errors();
 
+$this->lang->load('renouvellement_mdp');
+echo anchor('renouvellement_mots_de_passe', $this->lang->line('rmdp_titre'),
+	'class="btn btn-outline-primary btn-sm mb-2" id="renouvellement_mots_de_passe"');
+
 $create = new ButtonNew(array(
 	'controller' => 'backend',
 	'param' => ''));

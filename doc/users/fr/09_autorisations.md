@@ -121,6 +121,20 @@ Dans la liste des utilisateurs, la colonne **Mot de passe** indique :
 
 Quand un administrateur attribue un mot de passe à un utilisateur, les règles sont les mêmes que si l'utilisateur le choisissait (voir [Choisir un mot de passe](01_demarrage.md#mot-de-passe)). Laisser le champ vide conserve le mot de passe actuel.
 
+### Exiger un changement de mot de passe
+
+Depuis la liste des utilisateurs, le bouton **Renouvellement des mots de passe** permet à un administrateur du club d'exiger un changement, une seule fois :
+
+1. choisissez des rôles, des utilisateurs, ou tous les comptes à l'ancien format ;
+2. indiquez si possible un motif : il sera affiché aux utilisateurs ;
+3. cochez **Prévenir les utilisateurs par e-mail** si vous le souhaitez : GVV indique ensuite les adresses refusées à l'envoi, mais pas celles rejetées plus tard ;
+4. cliquez sur **Vérifier** : GVV affiche les comptes concernés et vous avertit si le vôtre en fait partie ;
+5. confirmez.
+
+Un rôle vise ses titulaires au moment de la confirmation, dans toutes les sections. Les comptes exclus ne sont pas concernés. Chaque utilisateur est ramené au changement de mot de passe dès sa prochaine page, même s'il est déjà connecté.
+
+Les demandes en attente sont affichées sur le même écran, où vous pouvez les annuler. Une nouvelle demande remplace la précédente. Si vous attribuez vous-même un mot de passe à un utilisateur, la demande reste en attente : il doit en choisir un autre. Quand vous prenez la place d'un membre, le changement ne vous est pas demandé.
+
 ### Assigner des rôles à un utilisateur
 
 Pour assigner des rôles à un utilisateur :

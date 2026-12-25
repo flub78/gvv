@@ -14,6 +14,35 @@
  */
 class MY_Email extends CI_Email {
 
+    /** @var string[] destinataires refusés par le serveur SMTP */
+    private $refuses = array();
+
+    /**
+     * Destinataires du dernier message que le serveur SMTP a refusés. CI les
+     * ignore : send() réussit dès qu'un autre destinataire est accepté.
+     *
+     * @return string[]
+     */
+    public function destinataires_refuses()
+    {
+        return $this->refuses;
+    }
+
+    public function clear($clear_attachments = FALSE)
+    {
+        $this->refuses = array();
+        return parent::clear($clear_attachments);
+    }
+
+    protected function _send_command($cmd, $data = '')
+    {
+        $accepte = parent::_send_command($cmd, $data);
+        if ($cmd === 'to' && ! $accepte) {
+            $this->refuses[] = $data;
+        }
+        return $accepte;
+    }
+
     /**
      * Prépare l'encodage Q (RFC 2047) d'un en-tête email.
      *
