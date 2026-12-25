@@ -30,6 +30,9 @@ class Associations_releve extends Gvv_Controller {
     protected $modification_level = 'ca';
     protected $rules = array();
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'associate');
+
 
     /**
      * Génération des éléments statiques à passer au formulaire en cas de création,
@@ -72,31 +75,48 @@ class Associations_releve extends Gvv_Controller {
     }
 
     /**
-     * Create an association and return a json status
+     * Associe un relevé bancaire (IBAN) à un compte GVV et répond en JSON.
+     * Réservé au trésorier de la section du compte.
      */
-    public function associate () {
-            $string_releve = $this->input->get('string_releve');
-            $type = $this->input->get('type');
-            $cptGVV = $this->input->get('cptGVV');
+    public function associate() {
+        $string_releve = $this->input->post('string_releve');
+        $cptGVV = $this->input->post('cptGVV');
 
-            gvv_debug("associate (string_releve=$string_releve, type=$type, gvv=$cptGVV)");
+        $refus = $this->_refus_association($string_releve, $cptGVV);
+        $result = !$refus && $this->gvv_model->create(array(
+            'string_releve' => $string_releve,
+            'id_compte_gvv' => (int) $cptGVV
+        ));
 
-            $data = array(
-                'string_releve' => $string_releve,
-                'type' => $type,
-                'id_compte_gvv' => $cptGVV
-            );
-        
-            $result = $this->gvv_model->create($data);
-        
-            $response = array(
-                'status' => $result ? 'success' : 'error',
-                'message' => $result ? 'Association created successfully' : 'Failed to create association'
-            );
-        
-            $this->output
-                ->set_content_type('application/json')
-                ->set_output(json_encode($response));
+        $this->lang->load('associations_releve');
+        $message = $refus ?: ($result ? 'associe' : 'echec');
+        $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode(array(
+                'success' => (bool) $result,
+                'message' => $this->lang->line(
+                    'gvv_associations_releve_' . $message))));
+    }
+
+    /**
+     * @return string|null fin de la clé de langue du motif de refus, NULL si
+     *         l'association est permise
+     */
+    private function _refus_association($string_releve, $compte_id) {
+        if (!is_string($string_releve) || trim($string_releve) === ''
+                || !is_string($compte_id) || !ctype_digit($compte_id)) {
+            return 'invalide';
+        }
+        $this->load->model('comptes_model');
+        $compte = $this->comptes_model->get_by_id('id', (int) $compte_id);
+        if (!$compte) {
+            return 'invalide';
+        }
+        if (!$this->dx_auth->is_admin()
+                && !$this->allow_roles('tresorier', (int) $compte['club'])) {
+            return 'refus';
+        }
+        return NULL;
     }
 
 }

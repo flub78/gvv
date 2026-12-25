@@ -24,10 +24,18 @@ class Rapprochements extends MY_Controller {
 
     protected $shared_reconciliator = null; // Reconciliator partagé pour éviter de reparser
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete_selected_rapprochements',
+        'import_releve', 'rapprochez', 'delete_rapprochement', 'delete_all',
+        'rapprocher_unique', 'supprimer_rapprochement_unique',
+        'rapprocher_multiple', 'supprimer_rapprochement_ecriture',
+        'set_gel_ecriture');
+
     function __construct() {
         parent::__construct();
         // Check if user is logged in or not
         $this->dx_auth->check_login();
+        $this->_exiger_tresorier();
 
         $this->load->helper('validation');
         $this->load->helper('url');
@@ -39,6 +47,7 @@ class Rapprochements extends MY_Controller {
         $this->load->model('ecritures_model');
         $this->load->model('sections_model');
         $this->lang->load('rapprochements');
+        $this->lang->load('compta');
         $this->load->model('associations_ecriture_model');
         $this->load->model('associations_releve_model');
 
@@ -50,6 +59,59 @@ class Rapprochements extends MY_Controller {
             'nav_back_url'   => $this->session->userdata('nav_from_url')   ?: 'welcome/section/treasurer',
             'nav_back_label' => $this->session->userdata('nav_from_label') ?: $this->lang->line('db_section_treasury'),
         ]);
+    }
+
+    /**
+     * Réserve les rapprochements au trésorier de la section active ; l'export
+     * est aussi ouvert au conseil.
+     */
+    private function _exiger_tresorier() {
+        $export = strtolower($this->router->fetch_method()) === 'export_ecritures';
+        if (!$this->user_has_role('tresorier')
+                && !($export && $this->user_has_role('ca'))) {
+            $this->_deny_access();
+        }
+    }
+
+    /**
+     * Motif de refus d'agir sur une écriture ou ses rapprochements, NULL si
+     * l'utilisateur est trésorier de la section de l'écriture.
+     *
+     * @param mixed $id identifiant reçu du navigateur
+     * @return string|null
+     */
+    private function _refus_ecriture($id) {
+        $ecriture = (is_int($id) || is_string($id)) && ctype_digit((string) $id)
+            ? $this->ecritures_model->get_by_id('id', (int) $id) : NULL;
+        if (!$ecriture) {
+            return $this->lang->line('gvv_compta_entry_not_found');
+        }
+        if (!$this->dx_auth->is_admin() && !$this->gvv_authorization
+                ->allow_roles('tresorier', (int) $ecriture['club'])) {
+            return $this->lang->line('gvv_compta_other_section_cannot_modify');
+        }
+        return NULL;
+    }
+
+    /**
+     * Même contrôle pour toutes les écritures rapprochées d'une opération du
+     * relevé. Un rapprochement dont l'écriture n'existe plus est accepté.
+     */
+    private function _refus_operation($string_releve) {
+        if (!is_string($string_releve)) {
+            return NULL; // refusé par le modèle
+        }
+        $rapprochements = $this->db->select('id_ecriture_gvv')
+            ->where('string_releve', $string_releve)
+            ->where('id_ecriture_gvv IS NOT NULL', NULL, FALSE)
+            ->get('associations_ecriture')->result_array();
+        foreach ($rapprochements as $rapprochement) {
+            $refus = $this->_refus_ecriture($rapprochement['id_ecriture_gvv']);
+            if ($refus) {
+                return $refus;
+            }
+        }
+        return NULL;
     }
 
     /**
@@ -91,6 +153,12 @@ class Rapprochements extends MY_Controller {
         $data['type_selector'] = $type_selector;
 
         // Rapprochements existants
+        $errors = $this->session->userdata('errors');
+        if ($errors) {
+            $data['error'] = implode('<br>', $errors);
+            $this->session->unset_userdata('errors');
+        }
+
         $section = $this->sections_model->section();
         $section_id = $section ? $section['id'] : null;
         $data['rapprochements'] = $this->associations_ecriture_model->select_rapprochements($startDate, $endDate, 9999, 0, $section_id);
@@ -103,13 +171,26 @@ class Rapprochements extends MY_Controller {
      */
     public function delete_selected_rapprochements() {
         $ids = $this->input->post('rapprochement_ids');
+        $errors = [];
         if (!empty($ids) && is_array($ids)) {
             foreach ($ids as $id) {
                 $id = (int)$id;
-                if ($id > 0) {
-                    $this->associations_ecriture_model->delete(['id' => $id]);
+                $rapprochement = $this->associations_ecriture_model
+                    ->get_by_id('id', $id);
+                if (!$rapprochement) {
+                    continue;
                 }
+                $ecriture_id = $rapprochement['id_ecriture_gvv'];
+                $refus = $ecriture_id ? $this->_refus_ecriture($ecriture_id) : NULL;
+                if ($refus) {
+                    $errors[] = "$ecriture_id : $refus";
+                    continue;
+                }
+                $this->associations_ecriture_model->delete(['id' => $id]);
             }
+        }
+        if ($errors) {
+            $this->session->set_userdata('errors', $errors);
         }
         redirect('rapprochements/select_releve');
     }
@@ -454,6 +535,10 @@ class Rapprochements extends MY_Controller {
                 $image = $this->ecritures_model->image($key);
                 $errors[] = "L'écriture $image a été sélectionnée $value fois";
             }
+            $refus = $this->_refus_ecriture($key);
+            if ($refus) {
+                $errors[] = htmlspecialchars($key) . " : $refus";
+            }
         }
         if ($errors) {
             $this->session->set_userdata('errors', $errors);
@@ -494,8 +579,8 @@ class Rapprochements extends MY_Controller {
      */
     function delete_rapprochement() {
         // Supprime les rapprochements sélectionnés
-        $post = $this->input->post();
-        $operations = [];
+        $post = $this->input->post() ?: [];
+        $errors = [];
 
         // Process valid selections
         foreach ($post as $key => $value) {
@@ -504,11 +589,19 @@ class Rapprochements extends MY_Controller {
                 if (isset($post['string_releve_' . $line])) {
 
                     $operation = $post['string_releve_' . $line];
+                    $refus = $this->_refus_operation($operation);
+                    if ($refus) {
+                        $errors[] = $refus;
+                        continue;
+                    }
                     $this->associations_ecriture_model->delete_by_string_releve($operation);
                 } else {
                     gvv_dump('string_releve_' . $line . "not defined");
                 }
             }
+        }
+        if ($errors) {
+            $this->session->set_userdata('errors', array_unique($errors));
         }
         redirect('rapprochements/import_releve_from_file');
     }
@@ -668,7 +761,7 @@ class Rapprochements extends MY_Controller {
      */
     function delete_all() {
 
-        $posts = $this->input->post();
+        $posts = $this->input->post() ?: [];
 
         if (!isset($posts['button']) || $posts['button'] == 'Supprimez les rapprochements sélectionnés') {
             $rappro = true;
@@ -683,6 +776,12 @@ class Rapprochements extends MY_Controller {
             if (strpos($key, 'cbdel_') === 0) {
                 // Key starts with "cbdel_" ce sont les checkboxes actives
                 $id = str_replace("cbdel_", "", $key);
+
+                $refus = $this->_refus_ecriture($id);
+                if ($refus) {
+                    $errors[] = htmlspecialchars($id) . " : $refus";
+                    continue;
+                }
 
                 // supprimer les rapprochements
                 $rapproched = $this->associations_ecriture_model->get_rapproches($id);
@@ -778,19 +877,13 @@ class Rapprochements extends MY_Controller {
      * Export GVV accounting entries in CSV or PDF format
      *
      * Exports the current selection of GVV accounting entries respecting active filters.
-     * Supports both CSV (Excel-compatible) and PDF output formats. Access restricted
-     * to users with 'ca' role.
+     * Supports both CSV (Excel-compatible) and PDF output formats. Ouvert au
+     * trésorier et au conseil (voir _exiger_tresorier).
      *
      * @param string $mode Export format: 'csv' or 'pdf' (default: 'csv')
      * @return void Outputs file for download
      */
     public function export_ecritures($mode = 'csv') {
-        // Verify user has appropriate role
-        if (!$this->user_has_role('ca')) {
-            $this->_deny_access();
-            return;
-        }
-
         // Get current filter settings
         $startDate = $this->session->userdata('startDate');
         if (!$startDate) {
@@ -872,6 +965,8 @@ class Rapprochements extends MY_Controller {
                 $response['message'] = 'Paramètre string_releve invalide';
             } elseif (!is_numeric($ecriture_id) || $ecriture_id <= 0) {
                 $response['message'] = 'Paramètre ecriture_id invalide';
+            } elseif ($refus = $this->_refus_ecriture($ecriture_id)) {
+                $response['message'] = $refus;
             } else {
                 // Créer l'association
                 $result = $this->associations_ecriture_model->check_and_create([
@@ -923,6 +1018,8 @@ class Rapprochements extends MY_Controller {
                 $response['message'] = 'Paramètre manquant';
             } elseif (!is_string($string_releve) || strlen($string_releve) > 512) {
                 $response['message'] = 'Paramètre string_releve invalide';
+            } elseif ($refus = $this->_refus_operation($string_releve)) {
+                $response['message'] = $refus;
             } else {
                 // Supprimer l'association
                 $result = $this->associations_ecriture_model->delete_by_string_releve($string_releve);
@@ -985,6 +1082,12 @@ class Rapprochements extends MY_Controller {
                     foreach ($ecriture_ids_array as $ecriture_id) {
                         if (!is_numeric($ecriture_id) || $ecriture_id <= 0) {
                             $response['message'] = 'ID d\'écriture invalide: ' . $ecriture_id;
+                            $validation_failed = true;
+                            break;
+                        }
+                        $refus = $this->_refus_ecriture($ecriture_id);
+                        if ($refus) {
+                            $response['message'] = "$ecriture_id : $refus";
                             $validation_failed = true;
                             break;
                         }
@@ -1060,6 +1163,8 @@ class Rapprochements extends MY_Controller {
 
             if (empty($ecriture_id)) {
                 $response['message'] = 'ID d\'écriture manquant';
+            } elseif ($refus = $this->_refus_ecriture($ecriture_id)) {
+                $response['message'] = $refus;
             } else {
                 // Supprimer tous les rapprochements de cette écriture
                 $result = $this->associations_ecriture_model->delete_rapprochements($ecriture_id);
@@ -1102,6 +1207,8 @@ class Rapprochements extends MY_Controller {
             $response['message'] = 'ID écriture invalide';
         } elseif (!in_array((string)$new_gel, ['0', '1'])) {
             $response['message'] = 'Valeur gel invalide';
+        } elseif ($refus = $this->_refus_ecriture($ecriture_id)) {
+            $response['message'] = $refus;
         } else {
             $this->ecritures_model->switch_line((int)$ecriture_id, (int)$new_gel);
             $response['success'] = true;

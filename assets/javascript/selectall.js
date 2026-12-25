@@ -31,12 +31,22 @@ function associateAccount(selectElement, str) {
     console.log("associateAccount, cpt GVV=" + cptGVV + ", str=" + str);
 
     // Call server to associate account
-    fetch(window.APP_BASE_URL + 'associations_releve/associate?string_releve=' + str + '&cptGVV=' + encodeURIComponent(cptGVV))
+    fetch(window.APP_BASE_URL + 'associations_releve/associate', {
+            method: 'POST',
+            body: new URLSearchParams({ string_releve: str, cptGVV: cptGVV })
+        })
         .then(response => response.json())
-        .then(data => console.log('Association response:', data))
-        .catch(error => console.error('Error:', error));
-
-    location.reload();
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Erreur de communication avec le serveur');
+        });
 }
 
 // Callback function called when select changes
