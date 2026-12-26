@@ -179,13 +179,12 @@ CREATE TABLE reservations (
 
 ### Smoke Tests
 
-Created: `application/tests/unit/timeline_smoke_test.php`
+Tests: `playwright/tests/reservations-timeline-create.spec.js`, `playwright/tests/reservations-long-display.spec.js`
 
 **Test Cases**:
-1. ✓ Model has required methods (get_aircraft_list, get_day_reservations, get_timeline_events)
-2. ✓ Controller has required methods (timeline, get_timeline_data, callbacks)
-3. ✓ View file exists with required DOM elements
-4. ✓ Migration file exists with correct table structure
+1. The timeline opens; clicking an empty slot opens the creation form
+2. Reservations appear on each day they cover
+3. Clicking a reservation opens its details
 
 **Execution**:
 ```bash

@@ -170,4 +170,60 @@ test.describe('Balance Search Bug Fix', () => {
 
         console.log('✓ Search clear test completed');
     });
+
+    /**
+     * @feature Comptabilité
+     * Scénario: La recherche dans la balance ouvre le groupe du compte trouvé, puis le referme
+     *   Étant donné la balance des comptes, dont des groupes sont fermés
+     *   Quand on recherche le nom d'un compte rangé dans un groupe fermé
+     *   Alors ce groupe s'ouvre et ne montre que les comptes correspondants
+     *   Et les groupes sans compte correspondant sont masqués
+     *   Quand on efface la recherche
+     *   Alors tous les groupes réapparaissent, ouverts ou fermés comme avant la recherche
+     */
+    test('should open the group of a found account and restore groups afterwards', async ({ page }) => {
+        await loginAndOpenBalance(page);
+
+        // Comptes de chaque groupe, et groupes ouverts
+        const lireGroupes = () => page.evaluate(() =>
+            Array.from(document.querySelectorAll('#balanceAccordion .accordion-item')).map((item) => ({
+                titre: item.querySelector('.accordion-button').textContent.toLowerCase(),
+                ouvert: item.querySelector('.accordion-collapse').classList.contains('show'),
+                visible: window.getComputedStyle(item).display !== 'none',
+                comptes: Array.from(item.querySelectorAll('.accordion-body table tbody tr'))
+                    .filter((tr) => window.getComputedStyle(tr).display !== 'none')
+                    .map((tr) => tr.textContent.replace(/\s+/g, ' ').trim().toLowerCase())
+                    // Ligne ajoutée au bas du groupe pendant une recherche
+                    .filter((texte) => !texte.startsWith('total')),
+            })));
+
+        // Un compte d'un groupe fermé d'au moins deux comptes, dont un mot
+        // ne figure ni dans un titre de groupe, ni dans un autre compte
+        const avant = await lireGroupes();
+        const tous = avant.flatMap((g) => g.comptes);
+        let cible = null;
+        avant.forEach((groupe, i) => {
+            if (cible || groupe.ouvert || groupe.comptes.length < 2) return;
+            for (const compte of groupe.comptes) {
+                const mot = (compte.match(/[a-z]{5,}/g) || []).find((m) =>
+                    tous.filter((c) => c.includes(m)).length === 1
+                    && !avant.some((g) => g.titre.includes(m)));
+                if (mot) { cible = { i, mot }; return; }
+            }
+        });
+        expect(cible, 'un compte reconnaissable dans un groupe fermé').not.toBeNull();
+
+        const searchInput = page.locator('#accordion-search');
+        await searchInput.fill(cible.mot);
+        await expect.poll(async () => (await lireGroupes())[cible.i].comptes.length).toBe(1);
+        const pendant = await lireGroupes();
+        expect(pendant[cible.i].ouvert).toBe(true);
+        expect(pendant[cible.i].comptes[0]).toContain(cible.mot);
+        expect(pendant.filter((g) => g.visible).length).toBe(1);
+
+        await searchInput.fill('');
+        await expect.poll(async () => (await lireGroupes()).map(
+            ({ ouvert, visible, comptes }) => ({ ouvert, visible, n: comptes.length }))
+        ).toEqual(avant.map((g) => ({ ouvert: g.ouvert, visible: true, n: g.comptes.length })));
+    });
 });
