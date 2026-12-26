@@ -49,6 +49,7 @@ $lang['reservations_error_deleting'] = "Erreur lors de la suppression";
 $lang['reservations_error_prefix'] = "Erreur";
 $lang['reservations_error_invalid_datetime'] = "Date ou heure invalide";
 $lang['reservations_error_end_before_start'] = "L'heure de fin doit être postérieure à l'heure de début";
+$lang['reservations_drag_beyond_day'] = "Cette réservation dépasse la journée affichée : cliquez dessus pour modifier ses dates dans le formulaire.";
 $lang['reservations_error_not_authorized'] = "Vous n'êtes pas autorisé à modifier cette réservation";
 $lang['reservations_error_past_reservation'] = "Les réservations passées ne peuvent pas être modifiées ou supprimées";
 $lang['reservations_error_no_cotisation'] = "Vous n'avez pas de cotisation valide pour cette année";

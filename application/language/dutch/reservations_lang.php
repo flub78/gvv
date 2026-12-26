@@ -49,6 +49,7 @@ $lang['reservations_error_deleting'] = "Fout bij verwijderen";
 $lang['reservations_error_prefix'] = "Fout";
 $lang['reservations_error_invalid_datetime'] = "Ongeldige datum of tijd";
 $lang['reservations_error_end_before_start'] = "Eindtijd moet na begintijd liggen";
+$lang['reservations_drag_beyond_day'] = "Deze reservering loopt door buiten de getoonde dag: klik erop om de data in het formulier te wijzigen.";
 $lang['reservations_error_not_authorized'] = "U bent niet bevoegd om deze reservering te wijzigen";
 $lang['reservations_error_past_reservation'] = "Verouderde reserveringen kunnen niet worden gewijzigd of verwijderd";
 $lang['reservations_error_no_cotisation'] = "U heeft geen geldige lidmaatschapsbijdrage voor dit jaar";
