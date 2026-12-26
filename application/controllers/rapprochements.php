@@ -607,56 +607,6 @@ class Rapprochements extends MY_Controller {
     }
 
     /**
-     * Inserts a movement with the given parameters
-     *
-     * @param array $params Associative array of movement parameters
-     * @throws Exception If there is an error during the insertion of the movement 
-     */
-    public function insert_movement(array $params) {
-
-        // Quel est la section courante?
-        $section = $this->sections_model->section();
-
-        // Il faut une section active pour importer les écritures
-        if (!$section) return false;
-
-        $montant = 0;
-        $num_cheque = "OpenFlyers : " . $params['description'];
-        $data = array(
-            'annee_exercise' => date('Y', $params['date']),
-            'date_op' => $params['date'],
-            'date_creation' => date("Y-m-d"),
-            'club' => $section['id'],
-            'compte1' => $params['compte1'],
-            'compte2' => $params['compte2'],
-            'montant' => $montant,
-            'description' => $params['intitule'],
-            'num_cheque' => $num_cheque,
-            'saisie_par' => $this->dx_auth->get_username()
-        );
-
-        if ($params['debit'] != "0.00") {
-            $data['montant'] = $params['debit'];
-        } else {
-            $data['montant'] = $params['credit'];
-            $data['compte1'] = $params['compte2'];
-            $data['compte2'] = $params['compte1'];
-        }
-
-        // Si elle existe détruit l'écriture avec le même numéro de flux OpenFlyers
-        $this->ecritures_model->delete_all(["club" => $data['club'], 'num_cheque' =>  $data['num_cheque']]);
-
-        // Insert l'écriture
-        $ecriture = $this->ecritures_model->create($data);
-
-        if (!$ecriture) {
-            throw new Exception("Erreur pendant le passage d'écriture de solde:");
-        } else {
-            return true;
-        }
-    }
-
-    /**
      * Filter bank reconciliation operations based on user criteria
      * 
      * Processes filter form submissions to store filter criteria in session.
