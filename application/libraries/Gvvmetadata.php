@@ -650,7 +650,7 @@ class GVVMetadata extends Metadata {
                 $this->field['vue_vols_planeur']['vppilid']['RequiredRole'] = 'ca';
                 $this->field['vue_vols_planeur']['vpmacid']['Subtype'] = 'key';
                 $this->field['vue_vols_planeur']['vpmacid']['Action'] = 'planeur/edit';
-                $this->field['vue_vols_planeur']['vpmacid']['RequiredRole'] = 'planchiste';
+                $this->field['vue_vols_planeur']['vpmacid']['RequiredRole'] = 'ca';
 
                 if ($this->CI->config->item('remorque_100eme')) {
                         $this->field['volsp']['vpaltrem']['Default'] = 10;
