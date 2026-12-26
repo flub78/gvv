@@ -442,7 +442,7 @@ test('UC1: a signed paper briefing is filed on its flight', async ({ page, brows
             expect(pilotFile.headers()['content-type']).toContain('image/png');
             expect(pngSize(await pilotFile.body())).toEqual({ width: 2, height: 1 });
 
-            const rotate = await pilotPage.request.get(
+            const rotate = await csrfPost(pilotPage,
                 `/index.php/forms_admin/submission_rotate/${BRIEFING_FORM_ID}/${rows[0].id}/cw`,
                 { maxRedirects: 0 }
             );
