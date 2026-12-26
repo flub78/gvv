@@ -18,11 +18,6 @@ class DatabaseHelperTest extends PHPUnit\Framework\TestCase {
         $this->CI->load->helper('database');
     }
 
-    public function test_database_helper_loads_successfully() {
-        $this->assertTrue(function_exists('mysql_real_escape_string'),
-            'mysql_real_escape_string function should exist');
-    }
-
     public function test_mysql_real_escape_string_escapes_single_quotes() {
         $input = "O'Reilly";
         $output = mysql_real_escape_string($input);

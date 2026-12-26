@@ -432,12 +432,7 @@ class PageAuthorizationTest extends TestCase
      */
     private function checkPageAccess($controller, $action)
     {
-        // Method 1: Use the authorization library directly
-        if ($this->CI->load->is_loaded('gvv_authorization')) {
-            return $this->CI->gvv_authorization->can_access($controller, $action);
-        }
-        
-        // Method 2: Use DX_Auth for legacy system
+        // Use DX_Auth for legacy system
         if ($this->CI->load->is_loaded('dx_auth')) {
             // Check if user is logged in first
             if (!$this->CI->dx_auth->is_logged_in()) {
@@ -684,34 +679,13 @@ $this->_testAccess($user_id, 'compta', 'ecritures', false, null, 'Financial entr
 
 ### 2. AuthorizationIntegrationTest.php (`application/tests/integration/`)
 
-Tests the complete authorization workflow including page access:
+Tests the complete authorization workflow:
 
-**Features:**
-- **Full authorization workflow**: Role grants, permission checks, data access
-- **Page access testing**: Uses `can_access()` method to test controller/action access
-- **Wildcard permissions**: Tests access to multiple actions via wildcard permissions
+- **Roles**: grants, revocations, sections, audit log
 - **Data-level security**: Tests row-level access control
 
-**Example page access tests:**
-```php
-// Test wildcard permissions for controller access
-$has_access = $this->auth->can_access(
-    $this->test_user_id,
-    'vols_planeur',
-    'edit',
-    $this->test_section_id
-);
-$this->assertTrue($has_access, 'Wildcard permission should grant access to all actions');
-
-// Test complete workflow including page access
-$has_uri_access = $this->auth->can_access(
-    $this->test_user_id,
-    'vols_planeur',
-    'page',
-    $this->test_section_id
-);
-$this->assertTrue($has_uri_access);
-```
+Page access is declared in the controllers (`require_roles()`): test it over
+HTTP, e.g. `RelancesPageTest` (`application/tests/mysql/`).
 
 ### 3. Gvv_AuthorizationTest.php (`application/tests/unit/libraries/`)
 
@@ -722,9 +696,10 @@ Unit tests for the authorization library itself:
 - **Caching tests**: Permission and role caching functionality
 - **Data access delegation**: `can_edit_row()` delegation to `can_access_data()`
 
-### 4. Authorization_modelTest.php (`application/tests/unit/models/`)
+### 4. AuthorizationModelMySqlTest.php (`application/tests/mysql/`)
 
-Tests the underlying authorization model functions.
+Tests role management (update, deletion, holders) and data access rules
+on the real database.
 
 ### 5. AuthorizationControllerTest.php (`application/tests/integration/`)
 

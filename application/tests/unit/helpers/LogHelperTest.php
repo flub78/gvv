@@ -119,31 +119,6 @@ class LogHelperTest extends TestCase
     }
 
     /**
-     * Test gvv_assert with false assertion (should not exit when dye=false)
-     * Note: We can't easily test the exit behavior without process isolation
-     */
-    public function testGvvAssertFalseNoDie()
-    {
-        // Create a mock log_message function if needed
-        // Since gvv_assert calls gvv_error which calls gvv_log which calls log_message
-        // we can't fully test this without mocking the entire chain
-
-        // For now, just verify the function exists and can be called
-        $this->assertTrue(function_exists('gvv_assert'));
-    }
-
-    /**
-     * Test that logging functions exist
-     */
-    public function testLoggingFunctionsExist()
-    {
-        $this->assertTrue(function_exists('gvv_log'));
-        $this->assertTrue(function_exists('gvv_info'));
-        $this->assertTrue(function_exists('gvv_error'));
-        $this->assertTrue(function_exists('gvv_debug'));
-    }
-
-    /**
      * Test occurences() against the real current log file.
      *
      * occurences() has no injectable path, so it can only be exercised on the

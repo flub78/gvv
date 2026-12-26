@@ -15,15 +15,6 @@ class WsseHelperTest extends PHPUnit\Framework\TestCase {
         // Helper is loaded via minimal_bootstrap.php
     }
 
-    public function test_wsse_helper_functions_exist() {
-        $this->assertTrue(function_exists('wsse_header_short'),
-            'wsse_header_short function should exist');
-        $this->assertTrue(function_exists('decode_chunked'),
-            'decode_chunked function should exist');
-        $this->assertTrue(function_exists('heva_request'),
-            'heva_request function should exist');
-    }
-
     public function test_wsse_header_short_format() {
         $username = 'testuser';
         $password = 'testpass';

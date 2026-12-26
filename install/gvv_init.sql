@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 201.
+-- Schéma initial de GVV, niveau de migration 202.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2066,7 +2066,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (201);
+INSERT INTO `migrations` VALUES (202);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -2868,10 +2868,10 @@ LOCK TABLES `reservations` WRITE;
 /*!40000 ALTER TABLE `reservations` DISABLE KEYS */;
 /*!40000 ALTER TABLE `reservations` ENABLE KEYS */;
 UNLOCK TABLES;
-DROP TABLE IF EXISTS `role_permissions`;
+DROP TABLE IF EXISTS `role_permissions_legacy`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `role_permissions` (
+CREATE TABLE `role_permissions_legacy` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `types_roles_id` int(11) NOT NULL,
   `section_id` int(11) DEFAULT NULL,
@@ -2890,9 +2890,9 @@ CREATE TABLE `role_permissions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
-LOCK TABLES `role_permissions` WRITE;
-/*!40000 ALTER TABLE `role_permissions` DISABLE KEYS */;
-/*!40000 ALTER TABLE `role_permissions` ENABLE KEYS */;
+LOCK TABLES `role_permissions_legacy` WRITE;
+/*!40000 ALTER TABLE `role_permissions_legacy` DISABLE KEYS */;
+/*!40000 ALTER TABLE `role_permissions_legacy` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

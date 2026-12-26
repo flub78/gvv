@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
  *
  * Tests the complete authorization workflow:
  * - User role assignment
- * - Permission checking
  * - Data access rules
  * - Audit logging
  *
@@ -42,7 +41,6 @@ class AuthorizationIntegrationTest extends TestCase
     private $test_user_id;
     private $test_admin_id;
     private $test_section_id;
-    private $created_permissions = [];
     private $created_rules = [];
 
     /**
@@ -377,76 +375,6 @@ class AuthorizationIntegrationTest extends TestCase
     }
 
     // ========================================================================
-    // PERMISSION MANAGEMENT TESTS
-    // ========================================================================
-
-    /**
-     * Test adding and removing permissions
-     */
-    public function testAddAndRemovePermissions()
-    {
-        // Add permission for planchiste role
-        $result = $this->model->add_permission(
-            5,  // planchiste
-            'vols_planeur',
-            'page',
-            $this->test_section_id,
-            'view'
-        );
-
-        $this->assertTrue($result);
-        $this->created_permissions[] = $this->CI->db->insert_id();
-
-        // Verify permission was added
-        $permissions = $this->model->get_role_permissions(5, $this->test_section_id);
-        $this->assertGreaterThan(0, count($permissions));
-
-        // Try to add duplicate (should fail)
-        $duplicate = $this->model->add_permission(
-            5,
-            'vols_planeur',
-            'page',
-            $this->test_section_id,
-            'view'
-        );
-
-        $this->assertFalse($duplicate);
-
-        // Remove permission
-        $permission_id = $this->created_permissions[0];
-        $remove_result = $this->model->remove_permission($permission_id);
-        $this->assertTrue($remove_result);
-    }
-
-    /**
-     * Test wildcard permissions (NULL action = all actions)
-     */
-    public function testWildcardPermissions()
-    {
-        // Add wildcard permission (all actions)
-        $this->model->add_permission(
-            5,
-            'vols_planeur',
-            NULL,  // NULL = all actions
-            $this->test_section_id,
-            'view'
-        );
-
-        // Grant role to user
-        $this->auth->grant_role($this->test_user_id, 5, $this->test_section_id, $this->test_admin_id);
-
-        // Check access to specific action (should be granted via wildcard)
-        $has_access = $this->auth->can_access(
-            $this->test_user_id,
-            'vols_planeur',
-            'edit',
-            $this->test_section_id
-        );
-
-        $this->assertTrue($has_access, 'Wildcard permission should grant access to all actions');
-    }
-
-    // ========================================================================
     // DATA ACCESS RULES TESTS
     // ========================================================================
 
@@ -595,13 +523,16 @@ class AuthorizationIntegrationTest extends TestCase
     // ========================================================================
 
     /**
-     * Test permission caching
+     * @feature Authentification et autorisations
+     * Scénario: Les rôles d'un membre sont les mêmes à chaque consultation
+     *   Étant donné un membre qui détient un rôle dans une section
+     *   Quand on consulte ses rôles plusieurs fois de suite
+     *   Alors la réponse est toujours la même
      */
     public function testPermissionCaching()
     {
-        // Grant role and add permission
+        // Grant role
         $this->auth->grant_role($this->test_user_id, 5, $this->test_section_id, $this->test_admin_id);
-        $this->model->add_permission(5, 'test', 'action', $this->test_section_id, 'view');
 
         // First call (should cache)
         $roles1 = $this->auth->get_user_roles($this->test_user_id, $this->test_section_id);
@@ -625,30 +556,27 @@ class AuthorizationIntegrationTest extends TestCase
     // ========================================================================
 
     /**
-     * Test complete authorization workflow
+     * @feature Authentification et autorisations
+     * Scénario: Un rôle donne accès aux données de sa section
+     *   Étant donné un rôle autorisé à consulter les vols planeur de sa section
+     *   Quand un membre reçoit ce rôle dans une section
+     *   Alors il détient ce rôle dans cette section
+     *   Et il accède aux vols de cette section
+     *   Et l'attribution figure dans le journal
      */
     public function testCompleteAuthorizationWorkflow()
     {
         // 1. Grant role to user
         $this->auth->grant_role($this->test_user_id, 5, $this->test_section_id, $this->test_admin_id);
 
-        // 2. Add permission to role
-        $this->model->add_permission(5, 'vols_planeur', 'page', $this->test_section_id, 'view');
-
-        // 3. Add data access rule
+        // 2. Add data access rule
         $this->model->add_data_access_rule(5, 'volsp', 'section', NULL, 'club', 'Section access');
 
-        // 4. Check access (should be granted)
-        $has_uri_access = $this->auth->can_access(
-            $this->test_user_id,
-            'vols_planeur',
-            'page',
-            $this->test_section_id
-        );
+        // 3. Check role
+        $this->assertTrue($this->auth->has_role(
+            $this->test_user_id, 'planchiste', $this->test_section_id));
 
-        $this->assertTrue($has_uri_access);
-
-        // 5. Check data access
+        // 4. Check data access
         $flight_data = array('club' => $this->test_section_id);
         $has_data_access = $this->auth->can_access_data(
             $this->test_user_id,
@@ -659,7 +587,7 @@ class AuthorizationIntegrationTest extends TestCase
 
         $this->assertTrue($has_data_access);
 
-        // 6. Verify audit log has entries
+        // 5. Verify audit log has entries
         $audit = $this->model->get_audit_log(array(), 10);
         $this->assertGreaterThan(0, count($audit));
     }

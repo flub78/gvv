@@ -8,8 +8,8 @@ use PHPUnit\Framework\TestCase;
  * Tests :
  *  - relances_model::get_debiteurs() returns only debtors (total < 0), sorted descending
  *  - Configuration keys relances.seuil_alarme and relances.seuil_critique exist after migration
- *  - Controller files exist and are PHP-valid
- *  - View file exists
+ *
+ * La page elle-même est vérifiée par RelancesPageTest (suite mysql).
  */
 class RelancesTest extends TestCase
 {
@@ -107,44 +107,5 @@ class RelancesTest extends TestCase
 
         $this->assertEquals(300, (int)$alarme,   'Default alarme threshold should be 300');
         $this->assertEquals(500, (int)$critique, 'Default critique threshold should be 500');
-    }
-
-    // ------------------------------------------------------------------
-    // File existence & syntax tests
-    // ------------------------------------------------------------------
-
-    public function testControllerFileExists()
-    {
-        $file = APPPATH . 'controllers/relances.php';
-        $this->assertFileExists($file);
-        $content = file_get_contents($file);
-        $this->assertStringContainsString('class Relances', $content, 'Controller must define Relances class');
-    }
-
-    public function testModelFileExists()
-    {
-        $file = APPPATH . 'models/relances_model.php';
-        $this->assertFileExists($file);
-    }
-
-    public function testViewFileExists()
-    {
-        $file = APPPATH . 'views/relances/bs_relancesView.php';
-        $this->assertFileExists($file);
-    }
-
-    public function testMigrationFileExists()
-    {
-        $file = APPPATH . 'migrations/135_relances_seuils_config.php';
-        $this->assertFileExists($file);
-    }
-
-    public function testLanguageFilesExist()
-    {
-        $langs = ['french', 'english', 'dutch'];
-        foreach ($langs as $lang) {
-            $file = APPPATH . "language/{$lang}/relances_lang.php";
-            $this->assertFileExists($file, "Language file for $lang must exist");
-        }
     }
 }

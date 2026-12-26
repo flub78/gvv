@@ -18,10 +18,6 @@ class MarkdownHelperTest extends PHPUnit\Framework\TestCase {
         $this->CI->load->helper('markdown');
     }
 
-    public function test_markdown_helper_loads_successfully() {
-        $this->assertTrue(function_exists('markdown'), 'Markdown helper function should exist');
-    }
-
     public function test_markdown_converts_headers() {
         $input = "# Heading 1\n## Heading 2";
         $output = markdown($input);

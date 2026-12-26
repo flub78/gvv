@@ -18,11 +18,6 @@ class AuthorizationHelperTest extends PHPUnit\Framework\TestCase {
         // Helper is loaded via minimal_bootstrap.php
     }
 
-    public function test_authorization_helper_functions_exist() {
-        $this->assertTrue(function_exists('logged_username'),
-            'logged_username function should exist');
-    }
-
     public function test_logged_username_returns_username() {
         // Set a known username
         $this->CI->dx_auth->set_username('john_doe');
