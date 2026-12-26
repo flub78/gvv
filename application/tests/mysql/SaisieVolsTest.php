@@ -250,6 +250,11 @@ class SaisieVolsTest extends TestCase
         $this->creer_compte(null, '411');
         $this->creer_membre($this->prefixe . 'x');
         $this->creer_compte($this->prefixe . 'x', '411');
+        // Membre d'une autre section seulement
+        $this->creer_membre($this->prefixe . 'y');
+        $this->db->where('user_id', $this->creer('y'))
+            ->update('user_roles_per_section', array('section_id' => $autre));
+        $this->creer_compte($this->prefixe . 'y', '411');
 
         foreach (array('vols_avion', 'vols_planeur') as $page) {
             $r = $this->ouvrir("$page/create", $this->cookie);

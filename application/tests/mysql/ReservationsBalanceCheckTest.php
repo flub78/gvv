@@ -224,17 +224,18 @@ class ReservationsBalanceCheckTest extends TestCase
     /**
      * Scénario: Le solde doit couvrir les deux tiers du temps réservé
      *   Étant donné un aéronef à 60 € l'heure
-     *   Quand un pilote le réserve pour 3 heures
-     *   Alors la réservation est refusée si son solde est inférieur à 120 €, et ce montant lui est indiqué
-     *   Mais elle est acceptée si son solde est de 120 €
+     *   Quand un pilote le réserve pour 1 heure 30
+     *   Alors la réservation est refusée si son solde est inférieur à 60 €, et ce montant lui est indiqué
+     *   Mais elle est acceptée si son solde est de 60 €
      */
     public function testBalanceMustCoverTwoThirdsOfTheReservedTime()
     {
         $this->solde(0);
-        $r = $this->reserver($this->le('10:00'), $this->le('13:00'));
-        $this->assertExige(120, $r);
+        // Moins de 3 heures : au-delà, c'est le plafond journalier qui joue
+        $r = $this->reserver($this->le('10:00'), $this->le('11:30'));
+        $this->assertExige(60, $r);
         $this->assertStringContainsString('(0,00 €)', $r['error']);
-        $this->assertSoldeExige(120, $this->le('10:00'), $this->le('13:00'));
+        $this->assertSoldeExige(60, $this->le('10:00'), $this->le('11:30'));
     }
 
     /**

@@ -105,6 +105,12 @@ test.describe('Réservations longues', () => {
     test.afterAll(async () => {
         const db = await mysql.createConnection(DB_CONFIG);
         try {
+            // Traces laissées par l'enregistrement : agenda Google et rappels
+            for (const table of ['agenda_google_file', 'reservation_reminder_log']) {
+                await db.execute(
+                    `DELETE FROM ${table} WHERE reservation_id IN (SELECT id FROM reservations WHERE notes = ?)`,
+                    [MARQUE]);
+            }
             await db.execute('DELETE FROM reservations WHERE notes = ?', [MARQUE]);
         } finally {
             await db.end();
