@@ -6,7 +6,7 @@ require_once __DIR__ . '/../integration/TransactionalTestCase.php';
  * Dernier vol planeur du club, dont la saisie suivante reprend les données
  * communes. La saisie elle-même est testée par SaisieVolsTest.
  */
-class VolsPlaneurCreateAndContinueTest extends TransactionalTestCase
+class VolsPlaneurDernierVolTest extends TransactionalTestCase
 {
     private $pilot_login;
     private $machine_immat;

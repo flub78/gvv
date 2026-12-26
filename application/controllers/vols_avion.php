@@ -1438,8 +1438,11 @@ class Vols_avion extends Gvv_Controller {
         $flight_exist = (count($data['latest_flight']) > 0);
 
         if ($flight_exist) {
-            $latest_date = $data['latest_flight'][0]['vadate'];
-            $latest_time = $data['latest_flight'][0]['vacdeb'];
+            // Fraîcheur du graphique : dernier vol toutes années confondues,
+            // pour qu'un vol saisi en retard finisse aussi par y figurer
+            $latest = $this->gvv_model->latest_flight();
+            $latest_date = $latest[0]['vadate'];
+            $latest_time = $latest[0]['vacdeb'];
             $latest_epoch = strtotime($latest_date) + (int) ($latest_time * 3600);
 
             $filename = gvv_public_path() . "avion_mois_$year.png";

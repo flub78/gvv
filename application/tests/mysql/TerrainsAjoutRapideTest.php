@@ -22,8 +22,7 @@ class TerrainsAjoutRapideTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->db->query('DELETE FROM terrains WHERE nom LIKE '
-            . $this->db->escape($this->prefixe . '%'));
+        $this->db->query('DELETE FROM terrains WHERE ' . $this->du_test());
         $this->supprimer_comptes();
     }
 
@@ -42,9 +41,15 @@ class TerrainsAjoutRapideTest extends TestCase
 
     private function terrains()
     {
-        return $this->db->query('SELECT * FROM terrains WHERE nom LIKE '
-            . $this->db->escape($this->prefixe . '%') . ' ORDER BY oaci')
-            ->result_array();
+        return $this->db->query('SELECT * FROM terrains WHERE '
+            . $this->du_test() . ' ORDER BY oaci')->result_array();
+    }
+
+    /** Aérodromes du test, y compris enregistrés à tort sans nom ou sans code */
+    private function du_test()
+    {
+        return '(nom LIKE ' . $this->db->escape($this->prefixe . '%')
+            . ' OR oaci LIKE ' . $this->db->escape($this->code('%')) . ')';
     }
 
     /**

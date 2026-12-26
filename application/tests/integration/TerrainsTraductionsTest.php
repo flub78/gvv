@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
  * comportement est testé par TerrainsAjoutRapideTest (droits, contrôles) et
  * par Playwright (terrain-ajout-depuis-saisie-vol.spec.js).
  */
-class TerrainsAjaxCreateTest extends TestCase
+class TerrainsTraductionsTest extends TestCase
 {
     /**
      * @feature Terrains

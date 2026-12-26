@@ -38,6 +38,7 @@ trait ComptesDeTest
             $this->db->where('user_id', $id)->delete('user_roles_per_section');
             $this->db->where('id', $id)->delete('users');
         }
+        $this->db->where('nom', $this->prefixe)->delete('comptes');
         $this->db->where('id', $this->role_id)->delete('types_roles');
     }
 
@@ -69,9 +70,28 @@ trait ComptesDeTest
     {
         $this->db->insert('user_roles_per_section', array(
             'user_id' => $id, 'types_roles_id' => $role_id,
-            'section_id' => $section ?: $this->db->query('SELECT MIN(id) AS id'
-                . ' FROM sections WHERE id > 0')->row()->id,
+            'section_id' => $section ?: $this->premiere_section(),
             'granted_at' => date('Y-m-d H:i:s'), 'revoked_at' => $revoque));
+    }
+
+    /** Première section du club, celle des comptes créés par défaut */
+    private function premiere_section()
+    {
+        return (int) $this->db->query('SELECT MIN(id) AS id FROM sections'
+            . ' WHERE id > 0')->row()->id;
+    }
+
+    /**
+     * Compte comptable de la première section, nommé d'après le préfixe du
+     * test et supprimé à la fin ; ses écritures sont à supprimer par le test.
+     */
+    private function creer_compte($pilote, $codec, array $champs = array())
+    {
+        $this->db->insert('comptes', array_merge(array(
+            'nom' => $this->prefixe, 'pilote' => $pilote, 'codec' => $codec,
+            'actif' => 1, 'saisie_par' => 'phpunit',
+            'club' => $this->premiere_section()), $champs));
+        return (int) $this->db->insert_id();
     }
 
     private function connecter($username, $mot_de_passe = null, array $autres = array())
@@ -93,8 +113,7 @@ trait ComptesDeTest
     /** Connecte un nouveau compte ayant ce rôle (aucun : simple membre) */
     private function connecter_role($role = null, $section = null)
     {
-        $premiere = (int) $this->db->query('SELECT MIN(id) AS id'
-            . ' FROM sections WHERE id > 0')->row()->id;
+        $premiere = $this->premiere_section();
         $section = $section ?: $premiere;
         $suffixe = 'u' . count($this->ids);
         $id = $this->creer($suffixe);

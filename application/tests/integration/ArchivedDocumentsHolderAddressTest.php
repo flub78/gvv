@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
  * ArchivedDocumentsSendTest, le message par Playwright
  * (archived-documents-email.spec.js).
  */
-class ArchivedDocumentsEmailTest extends TestCase
+class ArchivedDocumentsHolderAddressTest extends TestCase
 {
     /** @var object CI instance */
     private $CI;

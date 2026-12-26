@@ -25,8 +25,7 @@ class CarnetsRouteTest extends TestCase
     protected function setUp(): void
     {
         $this->preparer_comptes();
-        $section = $this->db->query('SELECT MIN(id) AS id FROM sections'
-            . ' WHERE id > 0')->row()->id;
+        $section = $this->premiere_section();
         $this->avion = 'Z' . strtoupper(substr($this->prefixe, -8));
         $this->db->insert('machinesa', array('macimmat' => $this->avion,
             'macconstruc' => 'Test', 'macmodele' => 'Test', 'maprix' => 'Aucun',

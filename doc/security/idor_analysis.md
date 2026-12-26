@@ -196,10 +196,10 @@ Auditer tous les contrôleurs héritant de `Gvv_Controller` qui ne surchargent p
 
 Ajouter des tests de non-régression pour vérifier qu'aucune fonctionnalité n'envoie d'URL de visualisation de documents aux utilisateurs, et que tout accès direct reste soumis aux contrôles d'autorisation.
 
-✅ **Implémenté** dans `application/tests/integration/ArchivedDocumentsEmailTest.php` :
+✅ **Implémenté** par des tests de comportement :
 
-- test de non-régression : absence d'URL `archived_documents/view|preview|download` dans le template de corps d'email
-- test de non-régression : présence des gardes d'autorisation sur les endpoints directs (`view`, `download`, `preview`)
+- `playwright/tests/archived-documents-email.spec.js` : le message proposé pour envoyer un document ne contient aucun lien
+- `application/tests/mysql/ArchivedDocumentsThumbnailAccessTest.php` : les accès directs (`view`, `download`, `preview`) sont refusés à qui n'y a pas droit
 
 ---
 
@@ -225,7 +225,7 @@ La priorité immédiate (P0) a été traitée, puis consolidée par une correcti
 
 - lint PHP des contrôleurs modifiés (`procedures.php`, `acceptance_admin.php`) : OK
 - lint PHP du contrôleur parent (`Gvv_Controller.php`) : OK
-- exécution de `phpunit` sur `application/tests/integration/ArchivedDocumentsEmailTest.php` avec `phpunit_integration.xml` : **OK (9 tests, 20 assertions)**
+- exécution de `phpunit` sur `application/tests/integration/ArchivedDocumentsEmailTest.php` (remplacé depuis, voir plus haut) avec `phpunit_integration.xml` : **OK (9 tests, 20 assertions)**
 
 ### Risque résiduel
 

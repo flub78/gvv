@@ -1,5 +1,7 @@
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
+const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const STOP_WORDS = new Set([
     'BALANCE', 'COMPTES', 'COMPTE', 'SECTION', 'GENERAL', 'GENERALE', 'TOUS',
@@ -92,6 +94,28 @@ function buildDynamicSearchTerms(words, maxTerms = 2) {
  * so it remains valid with the active database state.
  */
 test.describe('Balance Search Bug Fix', () => {
+    // Comptes créés par le test, supprimés à la fin
+    const marque = `pw${Date.now()}`;
+    const cherche = `cherche${marque}`;
+
+    async function requete(sql, valeurs) {
+        const db = await mysql.createConnection(DB_CONFIG);
+        try {
+            await db.query(sql, valeurs);
+        } finally {
+            await db.end();
+        }
+    }
+
+    async function creerComptes(section, noms) {
+        await requete('INSERT INTO comptes (nom, codec, actif, saisie_par, club) VALUES ?',
+            [noms.map((nom) => [nom, '411', 1, 'playwright', section])]);
+    }
+
+    test.afterAll(async () => {
+        await requete('DELETE FROM comptes WHERE nom LIKE ?', [`%${marque}`]);
+    });
+
     test('should filter balance using users from current database', async ({ page }) => {
         await loginAndOpenBalance(page);
 
@@ -183,6 +207,11 @@ test.describe('Balance Search Bug Fix', () => {
      */
     test('should open the group of a found account and restore groups afterwards', async ({ page }) => {
         await loginAndOpenBalance(page);
+        // Deux comptes du même groupe, dans la section affichée
+        const section = await page.locator('select[name="section"]').first().inputValue();
+        await creerComptes(section, [cherche, `voisin${marque}`]);
+        await page.reload();
+        await page.waitForLoadState('networkidle');
 
         // Comptes de chaque groupe, et groupes ouverts
         const lireGroupes = () => page.evaluate(() =>
@@ -197,28 +226,18 @@ test.describe('Balance Search Bug Fix', () => {
                     .filter((texte) => !texte.startsWith('total')),
             })));
 
-        // Un compte d'un groupe fermé d'au moins deux comptes, dont un mot
-        // ne figure ni dans un titre de groupe, ni dans un autre compte
         const avant = await lireGroupes();
-        const tous = avant.flatMap((g) => g.comptes);
-        let cible = null;
-        avant.forEach((groupe, i) => {
-            if (cible || groupe.ouvert || groupe.comptes.length < 2) return;
-            for (const compte of groupe.comptes) {
-                const mot = (compte.match(/[a-z]{5,}/g) || []).find((m) =>
-                    tous.filter((c) => c.includes(m)).length === 1
-                    && !avant.some((g) => g.titre.includes(m)));
-                if (mot) { cible = { i, mot }; return; }
-            }
-        });
-        expect(cible, 'un compte reconnaissable dans un groupe fermé').not.toBeNull();
+        const cible = avant.findIndex((g) => g.comptes.some((c) => c.includes(cherche)));
+        expect(cible, 'groupe des comptes du test').toBeGreaterThanOrEqual(0);
+        expect(avant[cible].ouvert).toBe(false);
+        expect(avant[cible].comptes.length).toBeGreaterThan(1);
 
         const searchInput = page.locator('#accordion-search');
-        await searchInput.fill(cible.mot);
-        await expect.poll(async () => (await lireGroupes())[cible.i].comptes.length).toBe(1);
+        await searchInput.fill(cherche);
+        await expect.poll(async () => (await lireGroupes())[cible].comptes.length).toBe(1);
         const pendant = await lireGroupes();
-        expect(pendant[cible.i].ouvert).toBe(true);
-        expect(pendant[cible.i].comptes[0]).toContain(cible.mot);
+        expect(pendant[cible].ouvert).toBe(true);
+        expect(pendant[cible].comptes[0]).toContain(cherche);
         expect(pendant.filter((g) => g.visible).length).toBe(1);
 
         await searchInput.fill('');

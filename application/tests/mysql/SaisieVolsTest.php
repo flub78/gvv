@@ -31,8 +31,7 @@ class SaisieVolsTest extends TestCase
     protected function setUp(): void
     {
         $this->preparer_comptes();
-        $this->section = (int) $this->db->query(
-            'SELECT MIN(id) AS id FROM sections WHERE id > 0')->row()->id;
+        $this->section = $this->premiere_section();
         $fin = strtoupper(substr($this->prefixe, -7));
         $this->avion = 'ZA' . $fin;
         $this->planeur = 'ZP' . $fin;
@@ -78,19 +77,9 @@ class SaisieVolsTest extends TestCase
         $this->db->query('DELETE t FROM tarifs t JOIN produits p'
             . " ON p.id = t.produit_id WHERE p.reference LIKE $p");
         $this->db->query("DELETE FROM produits WHERE reference LIKE $p");
-        $this->db->query("DELETE FROM comptes WHERE nom LIKE $p");
         $this->db->where('nom', $this->prefixe)->delete('terrains');
         $this->db->where('mnom', $this->prefixe)->delete('membres');
         $this->supprimer_comptes();
-    }
-
-    private function creer_compte($pilote, $codec, array $champs = array())
-    {
-        $this->db->insert('comptes', array_merge(array(
-            'nom' => $this->prefixe . $pilote . $codec, 'pilote' => $pilote,
-            'codec' => $codec, 'actif' => 1, 'saisie_par' => 'phpunit',
-            'club' => $this->section), $champs));
-        return (int) $this->db->insert_id();
     }
 
     private function creer_membre($login)
@@ -251,17 +240,17 @@ class SaisieVolsTest extends TestCase
         $autre = $this->db->query('SELECT MIN(id) AS id FROM sections'
             . ' WHERE id > ' . $this->section)->row()->id;
         $this->assertNotEmpty($autre, 'il faut deux sections');
+        $attendu = $this->db->where('pilote', $this->pilote)
+            ->get('comptes')->row();
         $this->creer_compte($this->pilote, '467');
         $this->creer_compte($this->pilote, '411',
-            array('club' => $autre, 'nom' => $this->prefixe . 'ailleurs'));
+            array('club' => $autre));
         $this->creer_compte($this->pilote, '411',
-            array('masked' => 1, 'nom' => $this->prefixe . 'masque'));
+            array('masked' => 1));
         $this->creer_compte(null, '411');
         $this->creer_membre($this->prefixe . 'x');
         $this->creer_compte($this->prefixe . 'x', '411');
 
-        $attendu = $this->db->where('nom', $this->prefixe . $this->pilote
-            . '411')->get('comptes')->row();
         foreach (array('vols_avion', 'vols_planeur') as $page) {
             $r = $this->ouvrir("$page/create", $this->cookie);
             $dom = new DOMDocument();
