@@ -722,9 +722,10 @@ Unit tests for the authorization library itself:
 - **Caching tests**: Permission and role caching functionality
 - **Data access delegation**: `can_edit_row()` delegation to `can_access_data()`
 
-### 4. Authorization_modelTest.php (`application/tests/unit/models/`)
+### 4. AuthorizationModelMySqlTest.php (`application/tests/mysql/`)
 
-Tests the underlying authorization model functions.
+Tests role management (update, deletion, holders) and data access rules
+on the real database.
 
 ### 5. AuthorizationControllerTest.php (`application/tests/integration/`)
 

@@ -16,10 +16,6 @@ class DashboardShortcutsHelperTest extends PHPUnit\Framework\TestCase {
         $CI->load->helper('dashboard_shortcuts');
     }
 
-    public function test_helper_loads_successfully() {
-        $this->assertTrue(function_exists('normalize_dashboard_shortcut_url'));
-    }
-
     public function test_relative_url_is_left_unchanged() {
         $this->assertSame(
             'forms_admin/submissions/14',
