@@ -22,6 +22,7 @@
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
 const { csrfPost } = require('./helpers/csrf');
+const { deleteReservations } = require('./helpers/reservationsCleanup');
 
 const AVION_SECTION = '3';
 const TIMELINE_URL = '/index.php/reservations/timeline';
@@ -230,27 +231,8 @@ test.describe.serial('auto_planchiste — lecture seule sur réservation d\'un a
         }
     });
 
-    test.afterAll(async ({ browser }) => {
-        if (!createdReservationId) return;
-
-        const page = await browser.newPage();
-        try {
-            const lp = new LoginPage(page);
-            await lp.open();
-            await lp.login('panoramix', 'password', AVION_SECTION);
-            await lp.verifyLoggedIn();
-
-            await page.goto(TIMELINE_URL);
-            await page.waitForLoadState('networkidle');
-            const baseUrl = await page.evaluate(() => CONFIG.baseUrl);
-
-            await csrfPost(page, baseUrl + '/reservations/delete', {
-                form: { reservation_id: String(createdReservationId) }
-            });
-            console.log('Deleted test reservation id:', createdReservationId);
-        } finally {
-            await page.close();
-        }
+    test.afterAll(async () => {
+        await deleteReservations([createdReservationId]);
     });
 
     test('goudurix voit la réservation de panoramix en lecture seule (pas de save/delete)', async ({ page }) => {
@@ -294,6 +276,8 @@ test.describe.serial('auto_planchiste — lecture seule sur réservation d\'un a
 
         const eventSelector = `.reservation-event[data-event-id="${createdReservationId}"]`;
         await page.waitForSelector(eventSelector, { timeout: 10000 });
+        const envois = [];
+        page.on('request', (r) => envois.push(r.response()));
         await page.locator(eventSelector).click();
         await page.waitForSelector('#eventModal.show', { timeout: 5000 });
 
@@ -303,6 +287,8 @@ test.describe.serial('auto_planchiste — lecture seule sur réservation d\'un a
 
         // Fields enabled
         await expect(page.locator('#eventAircraft')).not.toBeDisabled();
+        // Le clic envoie des requêtes : les laisser finir avant le nettoyage
+        await Promise.all(envois);
         console.log('✓ instructeur: panoramix reservation editable (save/delete visible)');
     });
 });

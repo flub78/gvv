@@ -16,6 +16,7 @@ const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
+const { deleteReservations } = require('./helpers/reservationsCleanup');
 
 const ULM_SECTION = '2';
 const TIMELINE_URL = '/index.php/reservations/timeline';
@@ -109,11 +110,7 @@ test.describe('Réservations - rappels après un glisser-déposer', () => {
             );
             expect(Number(logs[0].n)).toBeGreaterThan(0);
         } finally {
-            if (reservationId) {
-                await post(admin, '/reservations/delete', { reservation_id: String(reservationId) });
-                await conn.execute('DELETE FROM reservations WHERE id = ?', [reservationId]);
-                await conn.execute('DELETE FROM reservation_reminder_log WHERE reservation_id = ?', [reservationId]);
-            }
+            await deleteReservations([reservationId]);
             if (previousFlag !== null) {
                 await conn.execute('UPDATE sections SET reservation_reminders_enabled = ? WHERE id = ?', [previousFlag, ULM_SECTION]);
             }

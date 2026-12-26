@@ -27,6 +27,7 @@ const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
+const { deleteReservations } = require('./helpers/reservationsCleanup');
 
 const AVION_SECTION = '3';
 const ULM_SECTION = '2';
@@ -91,11 +92,6 @@ async function createAsAdmin(admin, start, end, notes, pilot = PILOT) {
     throw new Error('Impossible de créer la réservation de test sur un aéronef libre');
 }
 
-async function deleteAsAdmin(admin, id) {
-    if (!id) return;
-    await post(admin, '/reservations/delete', { reservation_id: String(id) });
-}
-
 test.describe('Réservations - verrou des réservations passées', () => {
     // Tests share the same pilot and the in-progress ones overlap in time:
     // run them one after the other.
@@ -136,7 +132,7 @@ test.describe('Réservations - verrou des réservations passées', () => {
             expect(data.error).toMatch(/pass[ée]e?s?/i);
         } finally {
             await pilot.page.close();
-            await deleteAsAdmin(admin, created && created.id);
+            await deleteReservations([created && created.id]);
         }
     });
 
@@ -169,7 +165,7 @@ test.describe('Réservations - verrou des réservations passées', () => {
             expect(data.error).toMatch(/pass[ée]e?s?/i);
         } finally {
             await pilot.page.close();
-            await deleteAsAdmin(admin, created && created.id);
+            await deleteReservations([created && created.id]);
         }
     });
 
@@ -199,7 +195,7 @@ test.describe('Réservations - verrou des réservations passées', () => {
             expect(data.success, data.error).toBe(true);
         } finally {
             await pilot.page.close();
-            await deleteAsAdmin(ulmAdmin, created && created.id);
+            await deleteReservations([created && created.id]);
             await ulmAdmin.page.close();
         }
     });
@@ -238,7 +234,7 @@ test.describe('Réservations - verrou des réservations passées', () => {
         } finally {
             if (conn) await conn.end();
             await pilot.page.close();
-            await deleteAsAdmin(ulmAdmin, created && created.id);
+            await deleteReservations([created && created.id]);
             await ulmAdmin.page.close();
         }
     });
@@ -258,10 +254,9 @@ test.describe('Réservations - verrou des réservations passées', () => {
             created = await createAsAdmin(admin, localDatetime(-60), localDatetime(120), 'PW test in progress delete');
             const data = await post(pilot, '/reservations/delete', { reservation_id: String(created.id) });
             expect(data.success).toBe(true);
-            created = null;
         } finally {
             await pilot.page.close();
-            await deleteAsAdmin(admin, created && created.id);
+            await deleteReservations([created && created.id]);
         }
     });
 
@@ -284,7 +279,7 @@ test.describe('Réservations - verrou des réservations passées', () => {
             expect(data.error).toMatch(/pass[ée]e?s?/i);
         } finally {
             await pilot.page.close();
-            await deleteAsAdmin(admin, created && created.id);
+            await deleteReservations([created && created.id]);
         }
     });
 
@@ -304,10 +299,9 @@ test.describe('Réservations - verrou des réservations passées', () => {
             created = await createAsAdmin(admin, pastDate + ' 14:00:00', pastDate + ' 15:00:00', 'PW test instructor finished');
             const data = await post(instructor, '/reservations/delete', { reservation_id: String(created.id) });
             expect(data.success).toBe(true);
-            created = null;
         } finally {
             await instructor.page.close();
-            await deleteAsAdmin(admin, created && created.id);
+            await deleteReservations([created && created.id]);
         }
     });
 });

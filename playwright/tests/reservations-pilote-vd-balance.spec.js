@@ -13,9 +13,8 @@
 
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
-const mysql = require('mysql2/promise');
 const { csrfPost } = require('./helpers/csrf');
-const { DB_CONFIG } = require('./helpers/gvv-config');
+const { deleteReservationsBy } = require('./helpers/reservationsCleanup');
 
 const PLANEUR_SECTION = '1';
 const TIMELINE_URL    = '/index.php/reservations/timeline';
@@ -36,22 +35,7 @@ async function getBaseUrl(browser, username, section) {
     return url;
 }
 
-// ─── Nettoyage : réservations de ce passage, retirées en base ─────────────────
-// Directement en base : le retrait ne dépend ni d'un compte ni d'une section
-// du club testé, et il a lieu même si le test échoue.
-
 const NOTE = `PW test pilote_vd balance exempt ${Date.now()}`;
-
-async function deleteTestReservations() {
-    const connection = await mysql.createConnection(DB_CONFIG);
-    try {
-        const [r] = await connection.query(
-            'DELETE FROM reservations WHERE notes = ?', [NOTE]);
-        console.log('Réservations de test supprimées :', r.affectedRows);
-    } finally {
-        await connection.end();
-    }
-}
 
 // ─── Scénario : pilote_vd peut réserver malgré un solde insuffisant ───────────
 
@@ -65,7 +49,7 @@ test.describe.serial('pilote_vd (agecanonix) — exemption du contrôle de solde
     });
 
     test.afterAll(async () => {
-        await deleteTestReservations();
+        await deleteReservationsBy('notes', [NOTE]);
     });
 
     test('agecanonix peut accéder à la timeline Planeur', async ({ page }) => {

@@ -18,6 +18,7 @@ const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { applyProgramConfig, enableAgendaGoogleWithBouchon, waitForBouchon } = require('./helpers/agendaGoogleConfig');
 const { csrfPost } = require('./helpers/csrf');
+const { deleteReservations } = require('./helpers/reservationsCleanup');
 
 const PILOT = 'goudurix';
 const NON_BOOKER = 'asterix';
@@ -208,11 +209,7 @@ test.describe('Agenda Google - mise à jour des événements', () => {
     test.afterAll(async ({ request }) => {
         try {
             if (restoreConfig) restoreConfig();
-            for (const id of createdReservations) {
-                await conn.execute('DELETE FROM reservations WHERE id = ?', [id]);
-                await conn.execute('DELETE FROM agenda_google_file WHERE reservation_id = ?', [id]);
-                await conn.execute('DELETE FROM reservation_reminder_log WHERE reservation_id = ?', [id]);
-            }
+            await deleteReservations(createdReservations);
             await conn.execute('DELETE FROM agenda_google_liaisons WHERE mlogin = ?', [PILOT]);
             if (savedLiaison) {
                 const cols = Object.keys(savedLiaison);

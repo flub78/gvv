@@ -15,6 +15,7 @@ const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
+const { deleteReservationsBy } = require('./helpers/reservationsCleanup');
 
 const AVION_SECTION = '3';
 const ULM_SECTION = '2';
@@ -41,8 +42,7 @@ function daysAgo(days) {
 }
 
 async function deleteReservations() {
-  await db.query('DELETE FROM reservations WHERE aircraft_id IN (?)',
-    [[AIRCRAFT, OTHER_AIRCRAFT]]);
+  await deleteReservationsBy('aircraft_id', [AIRCRAFT, OTHER_AIRCRAFT]);
 }
 
 async function cleanup() {
