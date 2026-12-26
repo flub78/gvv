@@ -197,7 +197,8 @@ class SaisieVolsTest extends TestCase
 
     /**
      * Scénario: Saisir plusieurs vols planeur à la suite
-     *   Étant donné un planchiste qui saisit un vol planeur remorqué
+     *   Étant donné un planchiste qui consultait les vols d'une année passée
+     *   Et qui saisit un vol planeur remorqué du jour
      *   Quand il l'enregistre en demandant une autre saisie
      *   Alors le vol est enregistré
      *   Et le nouveau formulaire reprend la date, le lancement, le remorqueur et son pilote, le type de vol et les terrains
@@ -211,6 +212,7 @@ class SaisieVolsTest extends TestCase
         $habituelle = $this->champs($this->ouvrir('vols_planeur/create',
             $this->cookie)['body'])['vpaltrem'];
         $jour = date('d/m/Y');
+        $this->ouvrir('vols_planeur/new_year/2020', $this->cookie);
         // Dernier vol de la journée, donc dernier vol connu du club
         $champs = $this->saisir_puis_continuer('vols_planeur', array(
             'vpdate' => $jour, 'vpmacid' => $this->planeur,

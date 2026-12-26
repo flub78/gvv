@@ -87,4 +87,24 @@ class VolsPlaneurCreateAndContinueTest extends TransactionalTestCase
         $this->assertSame('EBSH', $latest[0]['vplieuatt'], 'vplieuatt doit être le vrai lieu d\'atterrissage du dernier vol, pas une copie de vplieudeco');
         $this->assertEquals(3, $latest[0]['vpcategorie'], 'vpcategorie (type de vol) doit être remonté par latest_flight()');
     }
+
+    /**
+     * @feature Saisie des vols
+     * Scénario: Le dernier vol planeur d'une année n'est pas celui d'une autre
+     *   Étant donné un vol planeur une année et un autre l'année suivante
+     *   Quand on cherche le dernier vol de la première année
+     *   Alors c'est le vol de cette année-là qui est retrouvé
+     *   Et aucun vol n'est retrouvé pour une année sans vol
+     */
+    public function testLatestFlightIsLimitedToTheRequestedYear()
+    {
+        $attendu = $this->insertVol(['vpdate' => '2097-06-01']);
+        $this->insertVol(['vpdate' => '2098-06-01']);
+        $dernier = function ($annee) {
+            return array_column($this->CI->vols_planeur_model->latest_flight(
+                ['year(vpdate)' => $annee]), 'vpid');
+        };
+        $this->assertEquals([$attendu], $dernier(2097));
+        $this->assertSame([], $dernier(2096));
+    }
 }

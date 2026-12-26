@@ -1175,30 +1175,6 @@ class Comptes_model extends Common_Model {
     }
 
     /**
-     * Retourne un sélecteur basé sur les comptes 411 de la section active
-     * Utilisé pour la sélection du payeur dans les formulaires de vol
-     * 
-     * @return array Selector avec les comptes 411 de la section active
-     */
-    public function payeur_selector_with_null() {
-        $selector = ['' => '-- Sélectionner --'];
-        
-        // Obtenir les comptes 411 de la section active, triés par codec puis par nom
-        $pilot_accounts = $this->list_of_account([
-            'codec LIKE' => '411%'
-        ], 'codec, nom');
-        
-        foreach ($pilot_accounts as $account) {
-            if (!empty($account['pilote'])) {
-                // Clé = ID du compte, Valeur = (code) Nom du compte
-                $selector[$account['id']] = "({$account['codec']}) {$account['nom']}";
-            }
-        }
-        
-        return $selector;
-    }
-
-    /**
      * Retourne un sélecteur des comptes clients (411) d'une section spécifique
      * Filtre en fonction des membres actifs ou non
      * 

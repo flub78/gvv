@@ -28,15 +28,10 @@
 
 * [~] IA revues de code et refactoring
 * [] Unifier le style des filtres
-* [~] Remplacer les tests qui ne vérifient pas le comportement de GVV. Deux défauts : ils cherchent un texte dans le code source (ils cassent à chaque réorganisation sans détecter de vrai défaut), ou ils recopient le code et testent leur copie (ils restent verts quand le code est faux). Pour chaque test :
-  * sans valeur (un fichier, une méthode ou un commentaire existe) : le supprimer, après avoir vérifié qu'un autre test ouvre la page ;
-  * déjà couvert, par exemple par Playwright : comparer, compléter si besoin, puis le supprimer ;
-  * vraie règle non testée (droits, suppression de données) : écrire un test de comportement, par HTTP (`GvvTestHttp`) ou en appelant le modèle, et vérifier qu'il échoue quand la règle est retirée du code.
+* [~] Tests qui lisaient ou recopiaient le code : remplacés par des tests de comportement (voir [done.md](done.md)). Reste :
+  * [] Vérifier que les tests des lots 2 et 3 échouent quand la règle est retirée du code, sur une copie isolée du code, de la base et des fichiers (jamais sur gvv.net : sans ses filtres, la suppression toucherait les vrais justificatifs).
 
-  Règle d'ici là : un tel test qui casse lors d'une réorganisation est remplacé, pas satisfait en contournant le code. Dans plusieurs fichiers, seule une partie des tests est concernée. Lots :
-  * [x] Lot 1, droits : [x] `MembreAdminAuthorizationTest` ; [x] `ComptaEditAuthorizationTest`, `ComptaAttachmentsAuthorizationTest` et `ComptaExportAuthorizationTest`, réunis dans `ComptaAuthorizationTest` ; [x] liste des tarifs : `TarifsSectionsAuthorizationTest`
-  * [~] Lot 2, données et solde : [x] `EcritureAttachmentDeletionTest`, remplacé par `SuppressionEcritureJustificatifsTest` ; [x] `ReservationsBalanceCheckTest`, réécrit par HTTP ; [] vérifier qu'ils échouent quand la règle est retirée, sur une copie isolée du code, de la base et des fichiers (jamais sur gvv.net : sans ses filtres, la suppression toucherait les vrais justificatifs)
-  * [~] Lot 3, le reste : [x] `CarnetRouteSmokeTest`, remplacé par `CarnetsRouteTest` ; [x] `TerrainsAjaxCreateTest`, réduit aux traductions, et `TerrainsAjoutRapideTest` ; [x] `ArchivedDocumentsEmailTest`, réduit à l'adresse du titulaire, `ArchivedDocumentsSendTest` et `archived-documents-email.spec.js` ; [x] accès de `MembresFusionTest`, remplacé par `MembresFusionAuthorizationTest` ; [x] `BalanceAccordionSearchTest` et `timeline_smoke_test`, supprimés après compléments Playwright ; [x] `BugFixPayeurSelectorTest`, `VolsAvionCreateAndContinueTest` et `VolsPlaneurCreateAndContinueTest`, remplacés par `SaisieVolsTest` ; [] vérifier qu'ils échouent quand la règle est retirée, sur la copie isolée du lot 2
+  Règle : si un autre test de ce genre casse lors d'une réorganisation, il est remplacé par un test de comportement, pas satisfait en contournant le code.
 * [] Rotation des documents archivés et des fichiers joints aux formulaires : la faire passer par POST, comme celle des justificatifs (`data-gvv-post`, `$post_only_methods`), avec un test.
 * [] Import OpenFlyers, inutilisé : le retirer ; s'il est conservé, aligner `associations_of/associate` sur `associations_releve/associate`.
 * [] Justificatifs remplacés avant la PR 156 : leurs anciens fichiers sont restés sur le disque. Lister les fichiers de `attachments/` qu'aucun enregistrement ne référence, puis les supprimer après vérification de la liste.
