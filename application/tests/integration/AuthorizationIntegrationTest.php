@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
  *
  * Tests the complete authorization workflow:
  * - User role assignment
- * - Permission checking
  * - Data access rules
  * - Audit logging
  *
@@ -376,50 +375,6 @@ class AuthorizationIntegrationTest extends TestCase
     }
 
     // ========================================================================
-    // PERMISSION MANAGEMENT TESTS
-    // ========================================================================
-
-    /** Accorde au rôle l'accès à une page dans la section du test */
-    private function _insert_permission($role_id, $controller, $action)
-    {
-        $this->CI->db->insert('role_permissions', array(
-            'types_roles_id' => $role_id,
-            'section_id' => $this->test_section_id,
-            'controller' => $controller,
-            'action' => $action,
-            'permission_type' => 'view',
-            'created' => date('Y-m-d H:i:s')
-        ));
-    }
-
-    /**
-     * @feature Authentification et autorisations
-     * Scénario: Une permission générale ouvre toutes les actions d'une page
-     *   Étant donné un rôle autorisé à toutes les actions sur les vols planeur
-     *   Et un membre qui détient ce rôle dans une section
-     *   Quand il veut modifier un vol de cette section
-     *   Alors l'accès lui est accordé
-     */
-    public function testWildcardPermissions()
-    {
-        // Add wildcard permission (all actions)
-        $this->_insert_permission(5, 'vols_planeur', NULL);
-
-        // Grant role to user
-        $this->auth->grant_role($this->test_user_id, 5, $this->test_section_id, $this->test_admin_id);
-
-        // Check access to specific action (should be granted via wildcard)
-        $has_access = $this->auth->can_access(
-            $this->test_user_id,
-            'vols_planeur',
-            'edit',
-            $this->test_section_id
-        );
-
-        $this->assertTrue($has_access, 'Wildcard permission should grant access to all actions');
-    }
-
-    // ========================================================================
     // DATA ACCESS RULES TESTS
     // ========================================================================
 
@@ -602,11 +557,11 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * @feature Authentification et autorisations
-     * Scénario: Un rôle donne accès à une page et aux données de sa section
+     * Scénario: Un rôle donne accès aux données de sa section
      *   Étant donné un rôle autorisé à consulter les vols planeur de sa section
      *   Quand un membre reçoit ce rôle dans une section
-     *   Alors il accède à la page des vols planeur
-     *   Et aux vols de cette section
+     *   Alors il détient ce rôle dans cette section
+     *   Et il accède aux vols de cette section
      *   Et l'attribution figure dans le journal
      */
     public function testCompleteAuthorizationWorkflow()
@@ -614,23 +569,14 @@ class AuthorizationIntegrationTest extends TestCase
         // 1. Grant role to user
         $this->auth->grant_role($this->test_user_id, 5, $this->test_section_id, $this->test_admin_id);
 
-        // 2. Add permission to role
-        $this->_insert_permission(5, 'vols_planeur', 'page');
-
-        // 3. Add data access rule
+        // 2. Add data access rule
         $this->model->add_data_access_rule(5, 'volsp', 'section', NULL, 'club', 'Section access');
 
-        // 4. Check access (should be granted)
-        $has_uri_access = $this->auth->can_access(
-            $this->test_user_id,
-            'vols_planeur',
-            'page',
-            $this->test_section_id
-        );
+        // 3. Check role
+        $this->assertTrue($this->auth->has_role(
+            $this->test_user_id, 'planchiste', $this->test_section_id));
 
-        $this->assertTrue($has_uri_access);
-
-        // 5. Check data access
+        // 4. Check data access
         $flight_data = array('club' => $this->test_section_id);
         $has_data_access = $this->auth->can_access_data(
             $this->test_user_id,
@@ -641,7 +587,7 @@ class AuthorizationIntegrationTest extends TestCase
 
         $this->assertTrue($has_data_access);
 
-        // 6. Verify audit log has entries
+        // 5. Verify audit log has entries
         $audit = $this->model->get_audit_log(array(), 10);
         $this->assertGreaterThan(0, count($audit));
     }

@@ -42,8 +42,12 @@ class AuthorizationMigrationTest extends TestCase
     }
 
     /**
-     * Test that user roles can be granted for specific sections
-     * and that access control works correctly per section
+     * @feature Authentification et autorisations
+     * Scénario: Un rôle n'est détenu que dans les sections où il est accordé
+     *   Étant donné un membre sans rôle dans quatre sections
+     *   Quand on lui accorde le rôle de membre dans deux d'entre elles
+     *   Alors il détient ce rôle dans ces deux sections
+     *   Mais pas dans les deux autres
      */
     public function testGrantUserRolePerSection()
     {
@@ -103,29 +107,10 @@ class AuthorizationMigrationTest extends TestCase
                 ];
                 $this->CI->db->insert('user_roles_per_section', $data);
 
-                // Grant permission (welcome/index)
-                $perm_data = [
-                    'types_roles_id' => $grant_role->id,
-                    'section_id' => $section_id,
-                    'controller' => 'welcome',
-                    'action' => 'index',
-                    'permission_type' => 'view',
-                    'created' => date('Y-m-d H:i:s'),
-                    'modified' => date('Y-m-d H:i:s')
-                ];
-                $this->CI->db->insert('role_permissions', $perm_data);
-
                 // Verify has_role
                 $this->assertTrue(
                     $this->CI->gvv_authorization->has_role($user->id, $grant_role_name, $section_id),
                     "User should have $grant_role_name in section $section_id"
-                );
-
-                // Verify can_access
-                $this->_simulateLogin($user->id, $section_id);
-                $this->assertTrue(
-                    $this->CI->gvv_authorization->can_access($user->id, 'welcome', 'index', $section_id),
-                    "User should access welcome/index in section $section_id"
                 );
 
                 // Verify DB
@@ -151,13 +136,6 @@ class AuthorizationMigrationTest extends TestCase
                     "User should NOT have $deny_role_name in section $section_id"
                 );
 
-                // Verify !can_access
-                $this->_simulateLogin($user->id, $section_id);
-                $this->assertFalse(
-                    $this->CI->gvv_authorization->can_access($user->id, 'welcome', 'index', $section_id),
-                    "User should NOT access welcome/index in section $section_id"
-                );
-
                 // Verify DB (absence)
                 $exists = $this->CI->db->get_where('user_roles_per_section', [
                     'user_id' => $user->id,
@@ -172,12 +150,12 @@ class AuthorizationMigrationTest extends TestCase
 
     /**
      * @feature Authentification et autorisations
-     * Scénario: L'accès à une section dépend des rôles dans cette section
-     *   Étant donné un membre qui n'a aucun rôle dans une section
-     *   Quand il demande la page d'accueil de cette section
-     *   Alors l'accès lui est refusé
-     *   Et quand le rôle de membre lui est accordé dans cette section
-     *   Alors l'accès lui est accordé
+     * Scénario: Un rôle détenu ailleurs ne vaut pas dans une nouvelle section
+     *   Étant donné un membre du club et une section où il n'a aucun rôle
+     *   Quand on vérifie son rôle de membre dans cette section
+     *   Alors il ne le détient pas
+     *   Et quand ce rôle lui est accordé dans cette section
+     *   Alors il le détient
      */
     public function testSectionAccessDependsOnRolesInThatSection()
     {
@@ -198,25 +176,12 @@ class AuthorizationMigrationTest extends TestCase
 
         $this->_simulateLogin($testuser->id, $section_id); // 1 is testuser id
 
-        $can_access = $this->CI->gvv_authorization->can_access(
-            $testuser->id, // testuser id
-            'welcome',
-            'index',
-            $section_id
-        );
-        $this->assertFalse($can_access, "Access should be DENIED in section $section_id when no role is granted there");
+        $this->assertFalse(
+            $this->CI->gvv_authorization->has_role($testuser->id, 'user', $section_id),
+            "No role should be held in section $section_id before it is granted");
 
         // 4. Grant new role for section 2
         $this->_grantRoleAndVerifyAccess('testuser', 'user', [$section_id], 'user', []);
-
-        // 5. Verify access is now GRANTED
-        $can_access_after = $this->CI->gvv_authorization->can_access(
-            $testuser->id,
-            'welcome',
-            'index',
-            $section_id
-        );
-        $this->assertTrue($can_access_after, "Access should be GRANTED in section $section_id after granting new role");
     }
 
     /**

@@ -352,7 +352,7 @@ L'ordre de priorité pour déterminer quel système d'autorisation utiliser :
 
 6. **Phase 5 - Finalisation** :
    - Suppression de la table `use_new_authorization` (devenue inutile)
-   - Suppression de la table `role_permissions` (optionnel, peut être conservée pour audit)
+   - Table `role_permissions` archivée et conservée pour audit
    - Nettoyage du code legacy (après validation complète)
 
 ### 6.2. Coexistence des Deux Systèmes
@@ -360,7 +360,7 @@ L'ordre de priorité pour déterminer quel système d'autorisation utiliser :
 Pendant la migration, les deux systèmes doivent coexister :
 
 - **Tables conservées** : `types_roles`, `user_roles_per_section`, `data_access_rules`, `authorization_audit_log`
-- **Table en transition** : `role_permissions` (utilisée uniquement par les contrôleurs non migrés)
+- **Table archivée** : `role_permissions`, conservée sous le nom `role_permissions_legacy` ; plus rien ne la lit
 - **Table de migration progressive** : `use_new_authorization` (liste des utilisateurs testant le nouveau système)
 - **Feature flag global** : `$config['use_new_authorization']` contrôle quel système est actif par défaut
 - **Priorité de décision** : Table utilisateur > Flag global
@@ -413,7 +413,8 @@ $config['use_new_authorization'] = FALSE;  // Retour à l'ancien système pour t
    - **Nouveaux rôles** : `remorqueur` (13), `treuillard` (14), `chef_pilote` (15), `chef_de_piste` (16) dans `types_roles`
    - **Migration** : Script SQL bitmap → `user_roles_per_section` pour tous les membres actifs
    - **Conservation** : Tables `types_roles`, `user_roles_per_section`, `data_access_rules`, `authorization_audit_log`
-   - **Suppression future** : `role_permissions` (après migration complète), `use_new_authorization` (après Phase 4)
+   - **Archivage** : `role_permissions` (conservée sous le nom `role_permissions_legacy`)
+   - **Suppression future** : `use_new_authorization` (après Phase 4)
    - **Bits `mniveaux` restants** : uniquement PILOTE_PLANEUR, PILOTE_AVION, VI_PLANEUR, VI_AVION, PLIEUR, fonctions de bureau
 
 3. **Documentation** :

@@ -9,8 +9,8 @@ require_once __DIR__ . '/ComptesDeTest.php';
 /**
  * Gestion des rôles, de leurs titulaires et de leurs droits, sur la base
  * réelle. Le rôle et les comptes sont créés par le test et supprimés à la
- * fin. L'attribution des rôles, les permissions et le journal sont vérifiés
- * par AuthorizationIntegrationTest.
+ * fin. L'attribution des rôles et le journal sont vérifiés par
+ * AuthorizationIntegrationTest.
  *
  * @feature Authentification et autorisations
  */
@@ -94,10 +94,6 @@ class AuthorizationModelMySqlTest extends TestCase
     public function testDeleteRole_RemovesRightsButKeepsHolder()
     {
         $id = $this->creer('a', true);
-        $this->db->insert('role_permissions', array(
-            'types_roles_id' => $this->role_id, 'controller' => 'essai',
-            'section_id' => $this->premiere_section(),
-            'created' => date('Y-m-d H:i:s')));
         $this->model->add_data_access_rule($this->role_id, 'essai', 'own');
         $this->assertCount(2, $this->model->get_user_roles($id));
 
@@ -105,8 +101,6 @@ class AuthorizationModelMySqlTest extends TestCase
 
         $this->assertEmpty($this->model->get_role($this->role_id));
         $this->assertSame(array(), $this->titulaires(null, false));
-        $this->assertSame(array(),
-            $this->model->get_role_permissions($this->role_id));
         $this->assertSame(array(),
             $this->model->get_data_access_rules($this->role_id, 'essai'));
         $this->assertSame(array('user'), array_column(

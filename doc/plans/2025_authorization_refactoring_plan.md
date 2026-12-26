@@ -71,7 +71,7 @@ Les deux coexistent sans restriction : `user_roles_per_section` n'impose pas d'�
 **Phase 0-2: Infrastructure & Data** ✅
 - Database schema migrated (042_authorization_refactoring.php)
 - Data migration complete (043_populate_authorization_data.php)
-- Tables: `types_roles`, `role_permissions`, `data_access_rules`, `user_roles_per_section`, `authorization_audit_log`
+- Tables: `types_roles`, `role_permissions` (archivée en `role_permissions_legacy`, migration 202), `data_access_rules`, `user_roles_per_section`, `authorization_audit_log`
 - 24 default data access rules created
 - Role translations (FR/EN/NL) added
 - Migration 048: table `use_new_authorization` pour migration per-user
@@ -307,13 +307,9 @@ Les deux coexistent sans restriction : `user_roles_per_section` n'impose pas d'�
   - Run full test suite (unit + integration + manual)
   - Verify all 53 controllers migrated
   - Check audit logs for any missed permissions
-- [ ] **10.5** Database deprecation:
-  - Create migration `047_deprecate_role_permissions.php`:
-    - Rename `role_permissions` → `role_permissions_legacy`
-    - Add migration timestamp and reason
-    - Preserve data for rollback
-  - Update `Authorization_model` to skip legacy table
-  - Remove `add_permission()`, `remove_permission()` methods
+- [x] **10.5** Database deprecation:
+  - Migration `202_archivage_permissions_par_role.php` renames `role_permissions` → `role_permissions_legacy`; data preserved for rollback
+  - `can_access()`, `get_role_permissions()`, `add_permission()` and `remove_permission()` removed: only tests called them
 - [ ] **10.6** UI updates:
   - Remove "Permissions" tab from authorization dashboard
   - Update documentation to reflect code-based approach
@@ -323,7 +319,7 @@ Les deux coexistent sans restriction : `user_roles_per_section` n'impose pas d'�
 
 **Deliverables**:
 - All 53 controllers migrated (~500 lines changes)
-- Migration 047 (deprecate role_permissions)
+- Migration 202 (deprecate role_permissions)
 - Complete migration report (`doc/phase10_complete_migration_report.md`)
 - Updated authorization dashboard (removed permissions tab)
 - Administrator communication document
@@ -389,7 +385,7 @@ Les deux coexistent sans restriction : `user_roles_per_section` n'impose pas d'�
   - Run smoke tests
   - 24-hour monitoring
 - [ ] **12.2** Production deployment:
-  - Database migration 047 (rename role_permissions)
+  - Database migration 202 (rename role_permissions)
   - Deploy code changes
   - No feature flag needed (code-based is the new default)
 - [ ] **12.3** Post-deployment monitoring (48 hours intensive):
@@ -670,7 +666,7 @@ application/
 │   ├── 042_authorization_refactoring.php  ✅ Phase 2 - Schema
 │   ├── 043_populate_authorization_data.php ✅ Phase 2 - Data (~300 permissions)
 │   ├── 046_dual_mode_support.php          ✅ Phase 6 - Comparison log (optional)
-│   └── 047_deprecate_role_permissions.php 🔵 Phase 10 - Rename role_permissions
+│   └── 202_archivage_permissions_par_role.php ✅ Phase 10 - Rename role_permissions
 ├── views/authorization/
 │   ├── user_roles.php, roles.php          ✅ Phase 4 - User/role management
 │   ├── data_access_rules.php, audit_log.php ✅ Phase 4 - Row-level & audit
@@ -1251,7 +1247,7 @@ $config['use_new_authorization'] = FALSE;
 
 ### 🔵 Phase 10 Exit Criteria (Full Migration)
 - [ ] All 53 controllers migrated
-- [ ] Migration 047 executed (role_permissions → role_permissions_legacy)
+- [x] Migration 202 executed (role_permissions → role_permissions_legacy)
 - [ ] Permissions tab removed from UI
 - [ ] Verification script passes (no missed controllers)
 
@@ -1279,7 +1275,7 @@ $config['use_new_authorization'] = FALSE;
 
 ### 🎯 Project Completion Criteria (v2.4)
 - [ ] All 53 controllers use code-based permissions
-- [ ] `role_permissions` table deprecated and renamed
+- [x] `role_permissions` table deprecated and renamed
 - [ ] Performance improved (no DB lookups for permissions)
 - [ ] Operational qualifications consolidated in `user_roles_per_section`
 - [ ] `membres.mniveaux` bitmap reduced to informational bits only

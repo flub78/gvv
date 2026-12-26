@@ -100,27 +100,6 @@ class Authorization_model extends CI_Model {
     }
 
     /**
-     * Get permissions for a role
-     *
-     * @param int $types_roles_id Role ID
-     * @param int $section_id Section ID (NULL for all sections)
-     * @return array Array of permissions
-     */
-    public function get_role_permissions($types_roles_id, $section_id = NULL)
-    {
-        $this->db->select('*')
-            ->from('role_permissions')
-            ->where('types_roles_id', $types_roles_id);
-
-        if ($section_id !== NULL) {
-            $this->db->where('section_id', $section_id);
-        }
-
-        $query = $this->db->get();
-        return $query->result_array();
-    }
-
-    /**
      * Get data access rules for a role and table
      *
      * @param int $types_roles_id Role ID
@@ -332,10 +311,6 @@ class Authorization_model extends CI_Model {
      */
     public function delete_role($types_roles_id)
     {
-        // First delete associated permissions
-        $this->db->where('types_roles_id', $types_roles_id);
-        $this->db->delete('role_permissions');
-        
         // Delete associated data access rules
         $this->db->where('types_roles_id', $types_roles_id);
         $this->db->delete('data_access_rules');
