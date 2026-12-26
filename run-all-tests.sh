@@ -14,27 +14,38 @@ NC='\033[0m' # No Color
 COVERAGE=false
 PHP_BIN="$(command -v php)"
 
+# Hosted clubs (tenants): how to list them and choose the tested one
+show_tenant_help() {
+    echo "Shared hosting (several clubs): GVV_TENANT selects the tested club"
+    echo "  List the existing tenants (GVV_TENANT must not be set):"
+    echo "    env -u GVV_TENANT php index.php plateforme clubs"
+    echo "  Run the tests on a tenant (name in the first column):"
+    echo "    GVV_TENANT=<tenant> $0"
+    echo "  Single-club installation: do not set GVV_TENANT"
+}
+
 # Parse command line arguments
 show_help() {
     echo "Usage: $0 [OPTIONS]"
     echo ""
-    echo "Run all GVV PHPUnit tests (~130 tests across all suites)"
+    echo "Run all GVV PHPUnit tests"
     echo ""
     echo "Options:"
-    echo "  -c, --coverage     Generate code coverage report (slower ~60s)"
+    echo "  -c, --coverage     Generate code coverage report (slower)"
     echo "  -h, --help         Show this help message"
     echo ""
     echo "Examples:"
-    echo "  $0                 Run all tests without coverage (fast ~2s)"
-    echo "  $0 --coverage      Run all tests with coverage (slow ~60s)"
+    echo "  $0                 Run all tests without coverage"
+    echo "  $0 --coverage      Run all tests with coverage (slower)"
+    echo ""
+    show_tenant_help
     echo ""
     echo "Test Suites Included:"
-    echo "  - Unit Tests (30 tests): helpers, models, libraries, i18n"
-    echo "  - URL Helper Tests (8 tests): URL generation and validation"
-    echo "  - Integration Tests (35 tests): database operations, metadata"
-    echo "  - Enhanced CI Tests (40 tests): CI framework-dependent helpers/libraries"
-    echo "  - MySQL Tests (33 tests): real database CRUD"
-    echo "  Total: ~138 tests"
+    echo "  - Unit Tests: helpers, models, libraries, i18n"
+    echo "  - URL Helper Tests: URL generation and validation"
+    echo "  - Integration Tests: database operations, metadata"
+    echo "  - Enhanced CI Tests: CI framework-dependent helpers/libraries"
+    echo "  - MySQL Tests: real database CRUD"
     echo ""
     echo "──────────────────────────────────────────────────────────────────"
     echo "Test Suite Commands :"
@@ -102,7 +113,8 @@ CLUB_CHECK=$("$PHP_BIN" -r '
 ' 2>&1)
 if [ $? -ne 0 ]; then
     echo -e "${RED}Tests non lancés : ${CLUB_CHECK}${NC}"
-    echo "Exemple : GVV_TENANT=<club> $0"
+    echo ""
+    show_tenant_help
     exit 1
 fi
 
@@ -111,7 +123,7 @@ echo -e "${YELLOW}Configuration:${NC}"
 echo "  GVV: $CLUB_CHECK"
 echo "  PHP: $("$PHP_BIN" -r 'echo PHP_VERSION;')"
 echo "  Coverage: $([ "$COVERAGE" = true ] && echo 'ENABLED' || echo 'DISABLED')"
-echo "  Test suites: ALL (5 suites, ~130 tests)"
+echo "  Test suites: ALL (5 suites)"
 echo ""
 
 # Track results
