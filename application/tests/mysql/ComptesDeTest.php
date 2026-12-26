@@ -179,4 +179,14 @@ class BaseRenommeePourTest
     {
         return $this->db->_error_message();
     }
+
+    public function escape($valeur)
+    {
+        return $this->db->escape($valeur);
+    }
+
+    public function escape_str($valeur)
+    {
+        return $this->db->escape_str($valeur);
+    }
 }
