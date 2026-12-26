@@ -46,6 +46,10 @@ class Acceptance_admin extends Gvv_Controller {
 
     protected $rules = array();
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'toggle_active',
+        'reset_approval');
+
     /**
      * Constructor
      */

@@ -36,6 +36,9 @@ class Acceptance extends Gvv_Controller {
 
     protected $rules = array();
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'accept', 'refuse');
+
     function __construct() {
         parent::__construct();
 

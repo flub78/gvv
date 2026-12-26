@@ -193,6 +193,14 @@ async function getCurrentSection(page) {
 
 test.describe('Obelix Recursive Authorization Crawl', () => {
 
+    /**
+     * @feature Authentification et autorisations
+     * Scénario: Aucun lien proposé à un planchiste ne lui est refusé
+     *   Étant donné un planchiste, connecté dans sa section
+     *   Quand cette personne ouvre une à une les pages proposées par les menus et les écrans
+     *   Alors aucune de ces pages ne lui est refusée
+     *   Et les données du club ne sont pas modifiées par cette visite
+     */
     test('all visible links must be accessible (forbidden URLs must not appear in menus)', async ({ page }) => {
         test.setTimeout(300_000);
 

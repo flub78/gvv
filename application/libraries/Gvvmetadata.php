@@ -601,7 +601,7 @@ class GVVMetadata extends Metadata {
                 $this->field['vue_vols_avion']['vapilid']['RequiredRole'] = 'ca';
                 $this->field['vue_vols_avion']['vamacid']['Subtype'] = 'key';
                 $this->field['vue_vols_avion']['vamacid']['Action'] = 'avion/edit';
-                $this->field['vue_vols_avion']['vamacid']['RequiredRole'] = 'planchiste';
+                $this->field['vue_vols_avion']['vamacid']['RequiredRole'] = 'ca';
 
                 $this->field['vue_vols_avion']['vacategorie']['Subtype'] = 'boolean';
                 // Remplacement vpcategorie par catégories_vol_planeur

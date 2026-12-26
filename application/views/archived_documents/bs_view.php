@@ -208,7 +208,7 @@ $is_rotatable = $can_access_file && (!empty($is_admin) || $is_owner) && (
                     <?= attachment($document['id'], $document['file_path'], $preview_url, site_url('archived_documents/thumbnail/' . $document['id'])) ?>
                 </div>
                 <?php if ($is_rotatable): ?>
-                <a href="<?= site_url('archived_documents/rotate/' . $document['id'] . '/ccw') ?>"
+                <a href="<?= site_url('archived_documents/rotate/' . $document['id'] . '/ccw') ?>" data-gvv-post="1"
                    class="btn btn-outline-secondary"
                    onclick="return confirm(<?= js_str($this->lang->line('archived_documents_rotate_ccw') . ' ?') ?>);"
                    title="<?= $this->lang->line('archived_documents_rotate_ccw') ?>">
@@ -219,7 +219,7 @@ $is_rotatable = $can_access_file && (!empty($is_admin) || $is_owner) && (
                     <i class="fas fa-external-link-alt"></i> <?= $this->lang->line('archived_documents_preview') ?>
                 </a>
                 <?php if ($is_rotatable): ?>
-                <a href="<?= site_url('archived_documents/rotate/' . $document['id'] . '/cw') ?>"
+                <a href="<?= site_url('archived_documents/rotate/' . $document['id'] . '/cw') ?>" data-gvv-post="1"
                    class="btn btn-outline-secondary"
                    onclick="return confirm(<?= js_str($this->lang->line('archived_documents_rotate_cw') . ' ?') ?>);"
                    title="<?= $this->lang->line('archived_documents_rotate_cw') ?>">
