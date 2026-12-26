@@ -611,6 +611,8 @@ $this->load->view('bs_banner');
 
         // Global translations storage - will be initialized from PHP
         let TRANSLATIONS = {};
+        // Below this distance, a pointer movement is a click, not a drag
+        const CLICK_TOLERANCE_PX = 5;
         const STATUSES = <?php echo json_encode($statuses); ?>;
         
         /**
@@ -782,10 +784,14 @@ $this->load->view('bs_banner');
                 ? CONFIG.canBook && (CONFIG.canEditOthers || !CONFIG.isAutoPlanchiste || (pilotId === CONFIG.currentUser) || (CONFIG.isMecano && !pilotId))
                 : false;
 
+            // The bar only shows the current day: when the reservation extends
+            // beyond it, new times cannot be computed from the bar position
+            const canDragEvent = canEditEvent && startTime >= timelineStart && endTime <= timelineEnd;
+
             // Add resize handle
             const resizeHandle = document.createElement('div');
             resizeHandle.className = 'resize-handle';
-            if (canEditEvent) {
+            if (canDragEvent) {
                 resizeHandle.style.cssText = 'position: absolute; right: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; background: rgba(0,0,0,0.1);';
             } else {
                 resizeHandle.style.cssText = 'display: none;';
@@ -793,7 +799,7 @@ $this->load->view('bs_banner');
             eventEl.appendChild(resizeHandle);
 
             // Adjust cursor based on edit permission
-            if (!canEditEvent) {
+            if (!canDragEvent) {
                 eventEl.style.cursor = 'pointer';
             }
 
@@ -807,7 +813,7 @@ $this->load->view('bs_banner');
                 if (e.target.classList.contains('resize-handle')) return;
                 // Check if this was actually a drag (moved > 5px)
                 const clickDistance = Math.abs(e.clientX - clickStartX);
-                if (clickDistance > 5) {
+                if (clickDistance > CLICK_TOLERANCE_PX) {
                     e.stopPropagation();
                     return; // This was a drag, not a click
                 }
@@ -815,7 +821,19 @@ $this->load->view('bs_banner');
                 handleEventClick(event);
             });
 
-            if (canEditEvent) {
+            if (canEditEvent && !canDragEvent) {
+                eventEl.addEventListener('pointerdown', (e) => {
+                    if (!e.isPrimary) return;
+                    e.preventDefault();
+                    document.addEventListener('pointerup', (up) => {
+                        if (Math.abs(up.clientX - e.clientX) > CLICK_TOLERANCE_PX) {
+                            showReservationWarning(TRANSLATIONS.drag_beyond_day);
+                        }
+                    }, { once: true });
+                });
+            }
+
+            if (canDragEvent) {
                 eventEl.addEventListener('pointerdown', (e) => {
                     if (e.isPrimary && !e.target.classList.contains('resize-handle')) {
                         startDragging(e, event, eventEl, 'move');
@@ -930,6 +948,17 @@ $this->load->view('bs_banner');
             const event = state.draggingEvent;
             const eventEl = state.draggingElement;
             eventEl.classList.remove('dragging');
+
+            // A simple click also goes through here: nothing to save
+            const moved = state.dragDistance > CLICK_TOLERANCE_PX
+                && (parseInt(eventEl.style.left) !== state.dragStartLeft
+                    || parseInt(eventEl.style.width) !== state.dragStartWidth);
+            if (!moved) {
+                eventEl.style.left = state.dragStartLeft + 'px';
+                eventEl.style.width = state.dragStartWidth + 'px';
+                resetDragState();
+                return;
+            }
             
             // Calculate new times based on position
             const left = parseInt(eventEl.style.left);
@@ -1026,6 +1055,10 @@ $this->load->view('bs_banner');
                 setTimeout(() => loadTimelineData(), 500);
             });
             
+            resetDragState();
+        }
+
+        function resetDragState() {
             state.draggingEvent = null;
             state.draggingElement = null;
             state.dragMode = null;

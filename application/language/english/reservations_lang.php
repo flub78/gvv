@@ -49,6 +49,7 @@ $lang['reservations_error_deleting'] = "Error while deleting";
 $lang['reservations_error_prefix'] = "Error";
 $lang['reservations_error_invalid_datetime'] = "Invalid date or time";
 $lang['reservations_error_end_before_start'] = "End time must be after start time";
+$lang['reservations_drag_beyond_day'] = "This reservation extends beyond the displayed day: click on it to change its dates in the form.";
 $lang['reservations_error_not_authorized'] = "You are not authorized to modify this reservation";
 $lang['reservations_error_past_reservation'] = "Past reservations cannot be modified or deleted";
 $lang['reservations_error_no_cotisation'] = "You do not have a valid membership subscription for this year";

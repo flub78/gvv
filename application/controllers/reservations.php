@@ -222,6 +222,7 @@ class Reservations extends MY_Controller {
             'error_no_pilot' => $this->lang->line('reservations_error_no_pilot'),
             'error_invalid_datetime' => $this->lang->line('reservations_error_invalid_datetime'),
             'error_end_before_start' => $this->lang->line('reservations_error_end_before_start'),
+            'drag_beyond_day' => $this->lang->line('reservations_drag_beyond_day'),
             'error_unknown' => $this->lang->line('reservations_error_unknown'),
             'error_saving' => $this->lang->line('reservations_error_saving'),
             'error_deleting' => $this->lang->line('reservations_error_deleting'),
