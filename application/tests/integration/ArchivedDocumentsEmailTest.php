@@ -3,12 +3,10 @@
 use PHPUnit\Framework\TestCase;
 
 /**
- * Integration test: email feature for archived documents
- *
- * Tests:
- * - model get_filtered_documents includes pilot_email field
- * - subject construction logic (description/type fallback, pilot, machine)
- * - access control: send_email requires admin role
+ * Adresse du titulaire d'un document archivé, proposée pour le lui envoyer.
+ * L'objet proposé et le droit d'envoi sont testés par
+ * ArchivedDocumentsSendTest, le message par Playwright
+ * (archived-documents-email.spec.js).
  */
 class ArchivedDocumentsEmailTest extends TestCase
 {
@@ -91,10 +89,13 @@ class ArchivedDocumentsEmailTest extends TestCase
         $this->doc_id = $this->CI->db->insert_id();
     }
 
-    // -------------------------------------------------------------------------
-    // Model: pilot_email is included in get_filtered_documents
-    // -------------------------------------------------------------------------
-
+    /**
+     * @feature Documents archivés
+     * Scénario: La liste des documents connaît l'adresse de leur titulaire
+     *   Étant donné un document rattaché à un pilote qui a une adresse email
+     *   Quand on établit la liste des documents
+     *   Alors le document y figure avec l'adresse de ce pilote
+     */
     public function testGetFilteredDocumentsIncludesPilotEmail()
     {
         $docs = $this->model->get_filtered_documents([]);
@@ -106,103 +107,7 @@ class ArchivedDocumentsEmailTest extends TestCase
         $this->assertNotEmpty($found, 'Le document de test doit être dans la liste');
 
         $doc = array_values($found)[0];
-        $this->assertArrayHasKey('pilot_email', $doc,
-            'get_filtered_documents doit retourner le champ pilot_email');
-    }
-
-    // -------------------------------------------------------------------------
-    // Subject construction logic (in PHP, mirrors the view logic)
-    // -------------------------------------------------------------------------
-
-    /**
-     * Build email subject from document data (mirrors bs_documentsListView.php logic)
-     */
-    private function _build_subject($description, $type_name, $pilot_prenom, $pilot_nom, $machine_immat)
-    {
-        $parts = [];
-        $desc = trim($description ?? '');
-        $type_fallback = !empty($type_name) ? $type_name : 'Autre .. (non défini)';
-        $parts[] = !empty($desc) ? $desc : $type_fallback;
-
-        $full_name = trim("$pilot_prenom $pilot_nom");
-        if (!empty($full_name)) {
-            $parts[] = $full_name;
-        }
-        if (!empty($machine_immat)) {
-            $parts[] = $machine_immat;
-        }
-        return implode(' - ', $parts);
-    }
-
-    public function testSubjectUsesDescriptionWhenPresent()
-    {
-        $subject = $this->_build_subject('Certificat médical', 'Licence', 'Jean', 'Dupont', 'F-CGVV');
-        $this->assertStringStartsWith('Certificat médical', $subject);
-    }
-
-    public function testSubjectFallsBackToTypeNameWhenDescriptionEmpty()
-    {
-        $subject = $this->_build_subject('', 'Licence FFVV', 'Jean', 'Dupont', '');
-        $this->assertStringStartsWith('Licence FFVV', $subject);
-    }
-
-    public function testSubjectIncludesPilotName()
-    {
-        $subject = $this->_build_subject('Certicat', 'Type', 'Jean', 'Dupont', '');
-        $this->assertStringContainsString('Jean Dupont', $subject);
-    }
-
-    public function testSubjectIncludesMachineImmat()
-    {
-        $subject = $this->_build_subject('Doc', 'Type', '', '', 'F-CGVV');
-        $this->assertStringContainsString('F-CGVV', $subject);
-    }
-
-    public function testSubjectOmitsPilotWhenEmpty()
-    {
-        $subject = $this->_build_subject('Certicat', 'Type', '', '', '');
-        $this->assertEquals('Certicat', $subject);
-    }
-
-    // -------------------------------------------------------------------------
-    // Access control: _is_admin logic
-    // The controller _is_admin() checks dx_auth->is_role('ca') || dx_auth->is_admin()
-    // We verify that the model does not expose the endpoint data to non-admins
-    // (full access-control testing done in Playwright)
-    // -------------------------------------------------------------------------
-
-    public function testNonAdminIsBlockedByIsAdminCheck()
-    {
-        // Verify that an unauthenticated user is not admin
-        // DX_Auth::is_admin() returns false when no user is logged in
-        $this->CI->load->library('DX_Auth');
-        $is_admin = $this->CI->dx_auth->is_admin();
-
-        $this->assertFalse($is_admin,
-            'Sans utilisateur connecté, is_admin doit retourner false');
-    }
-
-    /**
-     * Non-regression: the email modal template must not include direct
-     * visualization/download URLs in the generated message body.
-     */
-    public function testEmailTemplateDoesNotEmbedVisualizationUrlsInBody()
-    {
-        $view_file = APPPATH . 'views/archived_documents/bs_documentsListView.php';
-        $this->assertFileExists($view_file);
-
-        $content = file_get_contents($view_file);
-        $this->assertNotFalse($content);
-
-        // Ensure the email body builder function exists.
-        $this->assertStringContainsString('function buildEmailBody(subject)', $content);
-
-        // No archived_documents direct links should be embedded in message template.
-        $this->assertFalse((bool) preg_match('/buildEmailBody\\(subject\\)[\\s\\S]*archived_documents\\/(view|preview|download)\\//', $content),
-            'Le corps d\'email ne doit pas contenir de lien direct vers view/preview/download');
-
-        // No generic HTTP links should be generated by default in the body template.
-        $this->assertFalse((bool) preg_match('/buildEmailBody\\(subject\\)[\\s\\S]*https?:\\/\\//', $content),
-            'Le corps d\'email ne doit pas inclure d\'URL HTTP/HTTPS par défaut');
+        $this->assertSame($this->pilot_login . '@test.invalid',
+            $doc['pilot_email'], 'adresse du titulaire');
     }
 }

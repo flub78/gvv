@@ -187,7 +187,7 @@ Tester la fonction de calcul de continuité isolément (sans base de données) :
 - Séquence longue avec plusieurs anomalies entremêlées
 
 ### ✅ Tests d'intégration (smoke)
-**Fichier** : `application/tests/integration/CarnetRouteSmokeTest.php`
+**Fichier** : `application/tests/mysql/CarnetsRouteTest.php`
 
 - Vérifier que `GET /carnets_route/page` répond 200 pour un utilisateur `club-admin`
 - Vérifier que la page est refusée (403/redirect) pour un utilisateur sans rôle

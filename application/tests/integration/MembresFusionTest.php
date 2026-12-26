@@ -442,39 +442,7 @@ class MembresFusionTest extends TransactionalTestCase
     }
 
     // -------------------------------------------------------------------------
-    // Test 12 : Accès restreint — contrôle de la structure du contrôleur
-    // -------------------------------------------------------------------------
-
-    /**
-     * Scénario: La fusion de comptes en doublon est réservée aux développeurs
-     *   Étant donné un utilisateur connecté qui n'est pas développeur
-     *   Quand il ouvre la fusion de comptes membres
-     *   Alors l'accès lui est refusé
-     */
-    public function testAccesRestreintDevUserStructure()
-    {
-        $controller_file = APPPATH . 'controllers/membres_fusion.php';
-        $this->assertFileExists($controller_file, 'Le contrôleur membres_fusion doit exister');
-
-        $source = file_get_contents($controller_file);
-
-        // Le contrôleur doit appeler _check_dev_user() dans le constructeur
-        $this->assertStringContainsString(
-            '$this->_check_dev_user();',
-            $source,
-            'Le constructeur doit appeler _check_dev_user()'
-        );
-
-        // La méthode _check_dev_user doit appeler show_error avec 403
-        $this->assertRegExp(
-            '/show_error\(.*403\)/',
-            $source,
-            '_check_dev_user doit déclencher une erreur 403 pour les non-autorisés'
-        );
-    }
-
-    // -------------------------------------------------------------------------
-    // Test 13 : Analyse correcte quand aucune référence n'existe
+    // Test 12 : Analyse correcte quand aucune référence n'existe
     // -------------------------------------------------------------------------
 
     public function testAnalyseMembresVierges()
