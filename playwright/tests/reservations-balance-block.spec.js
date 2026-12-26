@@ -23,6 +23,7 @@
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
 const { csrfPost } = require('./helpers/csrf');
+const { deleteReservations } = require('./helpers/reservationsCleanup');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 
@@ -112,28 +113,6 @@ async function getBaseUrl(browser) {
     return url;
 }
 
-// Supprime une réservation en utilisant le compte du pilote propriétaire
-async function deleteReservation(browser, baseUrl, id) {
-    const page = await browser.newPage();
-    const lp = new LoginPage(page);
-    await lp.open();
-    await lp.login(PILOT, 'password', ULM_SECTION);
-    await lp.verifyLoggedIn();
-    await page.goto(TIMELINE_URL);
-    await page.waitForLoadState('networkidle');
-    const resp = await csrfPost(page, baseUrl + '/reservations/delete', {
-        form: { reservation_id: String(id) }
-    });
-    const body = await resp.text().catch(() => '');
-    const data = (() => { try { return JSON.parse(body); } catch(e) { return null; } })();
-    if (data && data.success) {
-        console.log('cleanup: deleted reservation', id);
-    } else {
-        console.log('cleanup: FAILED to delete reservation', id, 'status:', resp.status(), 'body:', body.substring(0, 100));
-    }
-    await page.close();
-}
-
 // Supprime toutes les réservations futures du pilote sur les appareils listés
 async function cleanupPilotReservations(browser, baseUrl, pilotId, aircraftIds) {
     if (!TEST_DATE) throw new Error('jour des réservations du test non choisi');
@@ -166,6 +145,7 @@ async function cleanupPilotReservations(browser, baseUrl, pilotId, aircraftIds) 
                 const delBody = await delResp.text().catch(() => '');
                 const delData = (() => { try { return JSON.parse(delBody); } catch(e) { return null; } })();
                 if (delData && delData.success) {
+                    await deleteReservations([event.id]);
                     console.log('cleanup: deleted reservation', event.id, 'on', props.aircraft_id, 'for', pilotId);
                 } else {
                     console.log('cleanup: FAILED to delete reservation', event.id, 'status:', delResp.status(), 'body:', delBody.substring(0, 100));
@@ -185,8 +165,8 @@ test.describe.serial('Blocage solde insuffisant — réservation 1h15m', () => {
     let createdId = null;
 
     test.beforeAll(async ({ browser }) => { baseUrl = await getBaseUrl(browser); });
-    test.afterAll(async ({ browser }) => {
-        if (createdId) await deleteReservation(browser, baseUrl, createdId);
+    test.afterAll(async () => {
+        await deleteReservations([createdId]);
     });
 
     test('la timeline ULM est accessible', async ({ page }) => {
@@ -247,8 +227,8 @@ test.describe.serial('Blocage multi-appareils — deux réservations 0h30', () =
         baseUrl = await getBaseUrl(browser);
         await cleanupPilotReservations(browser, baseUrl, PILOT, [AIRCRAFT_A, AIRCRAFT_B]);
     });
-    test.afterAll(async ({ browser }) => {
-        if (firstId) await deleteReservation(browser, baseUrl, firstId);
+    test.afterAll(async () => {
+        await deleteReservations([firstId]);
     });
 
     test('0h30 sur F-JTVA (54€) doit être acceptée — solde 76,60€', async ({ page }) => {
@@ -302,7 +282,7 @@ test.describe.serial('Blocage multi-appareils — deux réservations 0h30', () =
         const data = JSON.parse(await resp.text());
         if (data.success && data.reservation_id) {
             // Nettoyage si le test échoue (le check n'a pas bloqué)
-            await deleteReservation(page.context().browser(), baseUrl, data.reservation_id);
+            await deleteReservations([data.reservation_id]);
         }
         expect(data.success).toBe(false);
         expect(data.error).toMatch(/[Ss]olde|[Ii]nsuffisant|[Bb]alance/);

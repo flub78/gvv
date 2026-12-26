@@ -19,6 +19,7 @@ const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
+const { deleteReservationsBy } = require('./helpers/reservationsCleanup');
 
 const ADMIN = 'panoramix';
 const AVION_SECTION = '3';
@@ -103,12 +104,7 @@ test.describe('Réservations longues', () => {
     });
 
     test.afterAll(async () => {
-        const db = await mysql.createConnection(DB_CONFIG);
-        try {
-            await db.execute('DELETE FROM reservations WHERE notes = ?', [MARQUE]);
-        } finally {
-            await db.end();
-        }
+        await deleteReservationsBy('notes', [MARQUE]);
         if (session) await session.page.close();
     });
 
@@ -196,8 +192,12 @@ test.describe('Réservations longues', () => {
         const page = session.page;
         await page.goto(`/index.php/reservations/timeline?date=${ymd(addDays(RES_START, 4))}`);
         await page.waitForLoadState('networkidle');
+        const envois = [];
+        page.on('request', (r) => envois.push(r.response()));
         await page.locator(`.reservation-event[data-event-id="${ids.reservation}"]`).click();
         await expect(page.locator('#eventNotes')).toBeVisible();
         await expect(page.locator('#eventNotes')).toHaveValue(MARQUE);
+        // Le clic envoie des requêtes : les laisser finir avant le nettoyage
+        await Promise.all(envois);
     });
 });

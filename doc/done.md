@@ -4,6 +4,7 @@
   * [x] Lot 1, droits : `MembreAdminAuthorizationTest`, `ComptaAuthorizationTest`, `TarifsSectionsAuthorizationTest`
   * [x] Lot 2, données et solde : `SuppressionEcritureJustificatifsTest`, `ReservationsBalanceCheckTest`
   * [x] Lot 3, le reste : `SaisieVolsTest`, `TerrainsAjoutRapideTest`, `CarnetsRouteTest`, `MembresFusionAuthorizationTest`, `ArchivedDocumentsSendTest`, et côté Playwright `archived-documents-email`, recherche dans la balance et clic sur une réservation du planning
+  * [x] Vérification des lots 2 et 3 : les tests échouent quand la règle qu'ils protègent est retirée du code (pour les deux règles des terrains protégées deux fois, quand les deux protections le sont) ; deux tests renforcés (`ReservationsBalanceCheckTest`, deux tiers du temps réservé ; `SaisieVolsTest`, payeur d'une autre section)
 * [x] Vols avion : « Créer et faire une autre saisie » reprend la date du vol précédent
 * [x] Vols planeur : la saisie part du dernier vol de l'année en cours, et non toutes années confondues
 * [x] Lot sécurité des cookies (PR #119)
