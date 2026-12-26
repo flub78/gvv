@@ -28,15 +28,9 @@ class SuppressionEcritureJustificatifsTest extends TestCase
     protected function setUp(): void
     {
         $this->preparer_comptes();
-        $this->section = (int) $this->db->query(
-            'SELECT MIN(id) AS id FROM sections WHERE id > 0')->row()->id;
-        foreach (array('411', '706') as $codec) {
-            $this->db->insert('comptes', array('nom' => $this->prefixe,
-                'pilote' => $codec === '411' ? $this->prefixe : null,
-                'codec' => $codec, 'actif' => 1, 'saisie_par' => 'phpunit',
-                'club' => $this->section));
-            $this->comptes[] = (int) $this->db->insert_id();
-        }
+        $this->section = $this->premiere_section();
+        $this->comptes = array($this->creer_compte($this->prefixe, '411'),
+            $this->creer_compte(null, '706'));
         // Le serveur web, un autre utilisateur, doit pouvoir y supprimer
         $dossier = dirname($this->chemin('x'));
         $this->assertTrue(mkdir($dossier));
@@ -53,7 +47,6 @@ class SuppressionEcritureJustificatifsTest extends TestCase
             ->delete('paiements_en_ligne');
         $this->db->where('description', $this->prefixe)->delete('ecritures');
         $this->db->where('description', $this->prefixe)->delete('achats');
-        $this->db->where('nom', $this->prefixe)->delete('comptes');
         if ($this->dossier) {
             array_map('unlink', glob($this->dossier . '/*'));
             rmdir($this->dossier);

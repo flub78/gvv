@@ -42,11 +42,11 @@ class ComptaAuthorizationTest extends TestCase
         $this->creer('tit');
         $this->db->insert('membres', array('mlogin' => $this->titulaire,
             'mnom' => $this->prefixe, 'mprenom' => 'Titulaire'));
-        $this->compte = $this->creer_compte($this->titulaire);
+        $this->compte = $this->creer_compte($this->titulaire, '411');
         $this->db->insert('ecritures', array(
             'annee_exercise' => date('Y'), 'date_creation' => date('Y-m-d'),
             'date_op' => date('Y-m-d'), 'compte1' => $this->compte,
-            'compte2' => $this->creer_compte(null), 'montant' => 12.34,
+            'compte2' => $this->creer_compte(null, '411'), 'montant' => 12.34,
             'description' => $this->prefixe . ' ecriture', 'gel' => 0,
             'saisie_par' => 'phpunit', 'club' => $this->section));
         $this->ecriture = (int) $this->db->insert_id();
@@ -64,17 +64,8 @@ class ComptaAuthorizationTest extends TestCase
             . " description LIKE '{$this->prefixe}%'");
         $this->db->where('description', $this->prefixe . ' ecriture')
             ->delete('ecritures');
-        $this->db->where('nom', $this->prefixe)->delete('comptes');
         $this->db->where('mlogin', $this->titulaire)->delete('membres');
         $this->supprimer_comptes();
-    }
-
-    private function creer_compte($pilote)
-    {
-        $this->db->insert('comptes', array('nom' => $this->prefixe,
-            'pilote' => $pilote, 'codec' => '411',
-            'saisie_par' => 'phpunit', 'club' => $this->section));
-        return (int) $this->db->insert_id();
     }
 
     private function connecter_titulaire()

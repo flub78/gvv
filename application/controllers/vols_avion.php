@@ -19,9 +19,6 @@
  *
  * @filesource vols_avion.php
  * @package controllers
- *
- * Playwright tests:
- *   - npx playwright test tests/bugfix-payeur-selector.spec.js
  */
 include('./application/libraries/Gvv_Controller.php');
 
@@ -784,8 +781,11 @@ class Vols_avion extends Gvv_Controller {
         }
         parent::create(TRUE);
         $this->data['vaid'] = 0;
-        $this->data['vadate'] = date("Y-m-d");
-
+        // "Créer et faire une autre saisie" : la date du vol précédent est
+        // déjà reprise par form_static_element()
+        if (! $this->session->flashdata('vols_avion_keep')) {
+            $this->data['vadate'] = date("Y-m-d");
+        }
 
         // et affiche le formulaire
         load_last_view('vols_avion/formView', $this->data);
@@ -1438,8 +1438,11 @@ class Vols_avion extends Gvv_Controller {
         $flight_exist = (count($data['latest_flight']) > 0);
 
         if ($flight_exist) {
-            $latest_date = $data['latest_flight'][0]['vadate'];
-            $latest_time = $data['latest_flight'][0]['vacdeb'];
+            // Fraîcheur du graphique : dernier vol toutes années confondues,
+            // pour qu'un vol saisi en retard finisse aussi par y figurer
+            $latest = $this->gvv_model->latest_flight();
+            $latest_date = $latest[0]['vadate'];
+            $latest_time = $latest[0]['vacdeb'];
             $latest_epoch = strtotime($latest_date) + (int) ($latest_time * 3600);
 
             $filename = gvv_public_path() . "avion_mois_$year.png";

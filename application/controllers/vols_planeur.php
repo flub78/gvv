@@ -20,9 +20,6 @@
  * @package controllers
  *
  * controleur de gestion des vols planeur
- *
- * Playwright tests:
- *   - npx playwright test tests/bugfix-payeur-selector.spec.js
  */
 include ('./application/libraries/Gvv_Controller.php');
 
@@ -135,10 +132,10 @@ class Vols_planeur extends Gvv_Controller {
                     }
                 }
             } else {
-                $year = $this->session->userdata('year');
-
+                // Dernier vol de l'année en cours, quelle que soit l'année
+                // consultée dans les listes
                 $latestf = $this->gvv_model->latest_flight(array (
-                        'year(vpdate)' => $year
+                        'year(vpdate)' => date('Y')
                 ));
                 $flight_exist = (count($latestf) > 0);
 

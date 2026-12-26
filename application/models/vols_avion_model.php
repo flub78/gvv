@@ -185,14 +185,17 @@ class Vols_avion_model extends Common_Model {
     }
 
     /**
-     * Retourne le dernier vol de l'année
+     * Retourne le dernier ou le premier vol
      *
+     * @param array $where conditions supplémentaires, par exemple l'année
+     * @param string $order "desc" pour le dernier vol, "asc" pour le premier
      * @return objet La liste
      */
     public function latest_flight($where = array(), $order = "desc") {
         $this->db
             ->select('vaid, vadate, vacdeb, vacfin, vamacid, vapilid, year(vadate) as year, vahdeb, vahfin, vaobs')
             ->from('volsa')
+            ->where($where)
             ->order_by("vadate $order, vacfin $order");
         // select per section
         if ($this->section) {

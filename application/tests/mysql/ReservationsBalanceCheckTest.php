@@ -41,8 +41,7 @@ class ReservationsBalanceCheckTest extends TestCase
             $this->supprimer_comptes();
             $this->markTestSkipped('Le club ne contrôle pas le solde');
         }
-        $this->section = (int) $this->db->query(
-            'SELECT MIN(id) AS id FROM sections WHERE id > 0')->row()->id;
+        $this->section = $this->premiere_section();
         $this->jour = date('Y-m-d', strtotime('+30 days'));
 
         $this->tarif('h', 60);
@@ -72,7 +71,6 @@ class ReservationsBalanceCheckTest extends TestCase
             $this->db->where('id', $id)->delete('produits');
         }
         $this->db->where('description', $this->prefixe)->delete('ecritures');
-        $this->db->where('nom', $this->prefixe)->delete('comptes');
         $this->db->where('comment', $this->prefixe)->delete('licences');
         $this->db->query('DELETE FROM acceptance_records WHERE'
             . " user_login LIKE '{$this->prefixe}%'");
@@ -133,14 +131,6 @@ class ReservationsBalanceCheckTest extends TestCase
             . " WHERE active = 1 AND mandatory_level = 'mandatory_hard'");
         $this->compte = $this->creer_compte($login, '411');
         return $cookie;
-    }
-
-    private function creer_compte($pilote, $codec)
-    {
-        $this->db->insert('comptes', array('nom' => $this->prefixe,
-            'pilote' => $pilote, 'codec' => $codec, 'actif' => 1,
-            'saisie_par' => 'phpunit', 'club' => $this->section));
-        return (int) $this->db->insert_id();
     }
 
     /** Porte le solde du pilote à ce montant */

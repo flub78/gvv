@@ -281,14 +281,16 @@ if ($where) {
     }
 
     /**
-     * Retourne le dernier ou premier vol de l'année
+     * Retourne le dernier ou le premier vol
      *
+     * @param array $where conditions supplémentaires, par exemple l'année
+     * @param string $order "desc" pour le dernier vol, "asc" pour le premier
      * @return objet La liste
      */
     public function latest_flight($where = array(), $order = "desc") {
         $this->load->model('membres_model');
 
-        $where = "volsp.vppilid = membres.mlogin and volsp.vpmacid = machinesp.mpimmat";
+        $jointure = "volsp.vppilid = membres.mlogin and volsp.vpmacid = machinesp.mpimmat";
 
         $select = 'vpid, vpdate, vppilid, vpmacid, vpcdeb, vpcfin, vpduree, vpobs, vpinst as instructeur';
         $select .= ', YEAR(vpdate) as year';
@@ -297,6 +299,7 @@ if ($where) {
 
         $db_res = $this->db->select($select, FALSE)
             ->from('volsp, membres, machinesp')
+            ->where($jointure)
             ->where($where)
             ->order_by("vpdate $order, vpcdeb $order")
             ->limit(1)->get();

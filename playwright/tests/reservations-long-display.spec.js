@@ -185,4 +185,19 @@ test.describe('Réservations longues', () => {
         await page.waitForLoadState('networkidle');
         await expect(page.locator(`.reservation-event[data-event-id="${ids.reservation}"]`)).toHaveCount(0);
     });
+
+    /**
+     * Scénario: Un clic sur une réservation du planning montre son détail
+     *   Étant donné une réservation affichée sur le planning d'une journée
+     *   Quand on clique dessus
+     *   Alors son détail s'ouvre, avec les observations saisies
+     */
+    test('clicking a reservation on the timeline opens its details', async () => {
+        const page = session.page;
+        await page.goto(`/index.php/reservations/timeline?date=${ymd(addDays(RES_START, 4))}`);
+        await page.waitForLoadState('networkidle');
+        await page.locator(`.reservation-event[data-event-id="${ids.reservation}"]`).click();
+        await expect(page.locator('#eventNotes')).toBeVisible();
+        await expect(page.locator('#eventNotes')).toHaveValue(MARQUE);
+    });
 });

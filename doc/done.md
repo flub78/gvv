@@ -1,5 +1,11 @@
 ## Fait récemment
 
+* [x] Tests qui lisaient ou recopiaient le code, remplacés par des tests de comportement (HTTP, modèle ou Playwright)
+  * [x] Lot 1, droits : `MembreAdminAuthorizationTest`, `ComptaAuthorizationTest`, `TarifsSectionsAuthorizationTest`
+  * [x] Lot 2, données et solde : `SuppressionEcritureJustificatifsTest`, `ReservationsBalanceCheckTest`
+  * [x] Lot 3, le reste : `SaisieVolsTest`, `TerrainsAjoutRapideTest`, `CarnetsRouteTest`, `MembresFusionAuthorizationTest`, `ArchivedDocumentsSendTest`, et côté Playwright `archived-documents-email`, recherche dans la balance et clic sur une réservation du planning
+* [x] Vols avion : « Créer et faire une autre saisie » reprend la date du vol précédent
+* [x] Vols planeur : la saisie part du dernier vol de l'année en cours, et non toutes années confondues
 * [x] Lot sécurité des cookies (PR #119)
   * [x] Cookie de session `Secure` (en HTTPS) et `HttpOnly` ; jeton CSRF `Secure`, resté lisible par le script
   * [x] Clé `encryption_key` : valeur d'exemple publique retirée de `config.example.php`, clé générée par l'assistant d'installation, alerte aux administrateurs tant qu'un serveur utilise encore l'ancienne valeur

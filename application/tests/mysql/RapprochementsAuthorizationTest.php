@@ -40,7 +40,8 @@ class RapprochementsAuthorizationTest extends TestCase
         $this->section = (int) $sections[0]['id'];
         $this->autre_section = (int) $sections[1]['id'];
 
-        $comptes = array($this->creer_compte(), $this->creer_compte());
+        $comptes = array($this->creer_compte(null, '512'),
+            $this->creer_compte(null, '512'));
         $this->compte = $comptes[0];
         $this->rapprochee = $this->creer_ecriture($comptes);
         $this->libre = $this->creer_ecriture($comptes);
@@ -59,16 +60,7 @@ class RapprochementsAuthorizationTest extends TestCase
             . " WHERE string_releve LIKE '{$this->prefixe}%'");
         $this->db->where('description', $this->prefixe . ' ecriture')
             ->delete('ecritures');
-        $this->db->where('nom', $this->prefixe)->delete('comptes');
         $this->supprimer_comptes();
-    }
-
-    private function creer_compte()
-    {
-        $this->db->insert('comptes', array('nom' => $this->prefixe,
-            'codec' => '512', 'saisie_par' => 'phpunit',
-            'club' => $this->section));
-        return (int) $this->db->insert_id();
     }
 
     private function creer_ecriture($comptes)
