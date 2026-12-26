@@ -19,9 +19,6 @@
  *
  * @filesource vols_avion.php
  * @package controllers
- *
- * Playwright tests:
- *   - npx playwright test tests/bugfix-payeur-selector.spec.js
  */
 include('./application/libraries/Gvv_Controller.php');
 
@@ -784,8 +781,11 @@ class Vols_avion extends Gvv_Controller {
         }
         parent::create(TRUE);
         $this->data['vaid'] = 0;
-        $this->data['vadate'] = date("Y-m-d");
-
+        // "Créer et faire une autre saisie" : la date du vol précédent est
+        // déjà reprise par form_static_element()
+        if (! $this->session->flashdata('vols_avion_keep')) {
+            $this->data['vadate'] = date("Y-m-d");
+        }
 
         // et affiche le formulaire
         load_last_view('vols_avion/formView', $this->data);

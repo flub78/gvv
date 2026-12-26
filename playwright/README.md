@@ -35,7 +35,7 @@ npx playwright test --headed              # Avec affichage navigateur
 npx playwright test --project=chromium    # Tests parallèles (sans les projets sequential et rapprochements, à un seul worker)
 npx playwright show-report                # Rapport HTML
 npx playwright test --reporter=line       # Results in 
-npx playwright test tests/bugfix-payeur-selector.spec.js  # to run a single test
+npx playwright test tests/archived-documents-email.spec.js  # to run a single test
 
 BASE_URL=https://gvvg.flub78.net npx playwright test
 ```

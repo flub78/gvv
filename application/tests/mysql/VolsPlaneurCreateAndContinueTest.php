@@ -3,22 +3,8 @@
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
- * Régression : "Créer et faire une autre saisie" sur vols_planeur/create doit
- * reprendre uniquement date, moyen de lancement, altitude par défaut, remorqueur,
- * pilote remorqueur, type de vol et lieux de décollage/atterrissage pour la
- * saisie suivante, et repartir des valeurs par défaut pour tous les autres
- * champs (payeur en particulier).
- *
- * Le mécanisme utilisé est le prefill "dernier vol de l'année" de
- * Vols_planeur::form_static_element(), combiné à une vraie redirection HTTP
- * (Post-Redirect-Get) désormais activée pour la table volsp dans
- * Gvv_Controller::formValidation() — sans ce PRG, CodeIgniter réaffiche les
- * champs texte à partir de $_POST via set_value(), quelle que soit la valeur
- * passée à input_field().
- *
- * @covers Vols_planeur_model::latest_flight
- * @covers Vols_planeur::form_static_element
- * @covers Gvv_Controller::formValidation
+ * Dernier vol planeur du club, dont la saisie suivante reprend les données
+ * communes. La saisie elle-même est testée par SaisieVolsTest.
  */
 class VolsPlaneurCreateAndContinueTest extends TransactionalTestCase
 {
@@ -31,17 +17,14 @@ class VolsPlaneurCreateAndContinueTest extends TransactionalTestCase
 
         $this->CI->load->model('vols_planeur_model');
 
-        $pilot = $this->CI->db->select('mlogin')->from('membres')
-            ->where('actif', 1)->limit(1)->get()->row_array();
-        $machine = $this->CI->db->select('mpimmat')->from('machinesp')
-            ->where('actif', 1)->limit(1)->get()->row_array();
-
-        if (empty($pilot) || empty($machine)) {
-            $this->markTestSkipped('Aucun membre ou planeur actif trouvé en base pour ce test');
-        }
-
-        $this->pilot_login = $pilot['mlogin'];
-        $this->machine_immat = $machine['mpimmat'];
+        // Annulés avec la transaction : aucune donnée du club n'est supposée
+        $this->pilot_login = 'tpc_' . getmypid();
+        $this->machine_immat = 'ZT' . getmypid();
+        $this->CI->db->insert('membres', array('mlogin' => $this->pilot_login,
+            'mnom' => 'Dernier', 'mprenom' => 'Vol'));
+        $this->CI->db->insert('machinesp', array(
+            'mpimmat' => $this->machine_immat, 'mpconstruc' => 'Test',
+            'mpmodele' => 'Test'));
     }
 
     private function insertVol(array $overrides = []): int
@@ -72,10 +55,11 @@ class VolsPlaneurCreateAndContinueTest extends TransactionalTestCase
     }
 
     /**
-     * latest_flight() doit désormais renvoyer le vrai lieu d'atterrissage du
-     * vol (vplieuatt), pas seulement le lieu de décollage : un vol cross-country
-     * peut décoller et atterrir sur deux terrains différents, et le formulaire
-     * de saisie suivante doit reprendre les deux valeurs distinctement.
+     * @feature Saisie des vols
+     * Scénario: Le dernier vol planeur est retrouvé avec ses deux terrains
+     *   Étant donné deux vols planeur, dont le plus récent s'est posé sur un autre terrain que celui du départ
+     *   Quand on cherche le dernier vol du club
+     *   Alors le plus récent est retrouvé, avec son terrain de départ, son terrain d'arrivée et son type de vol
      */
     public function testLatestFlightReturnsRealLandingSiteAndCategory()
     {
@@ -102,46 +86,5 @@ class VolsPlaneurCreateAndContinueTest extends TransactionalTestCase
         $this->assertSame('EBSG', $latest[0]['vplieudeco']);
         $this->assertSame('EBSH', $latest[0]['vplieuatt'], 'vplieuatt doit être le vrai lieu d\'atterrissage du dernier vol, pas une copie de vplieudeco');
         $this->assertEquals(3, $latest[0]['vpcategorie'], 'vpcategorie (type de vol) doit être remonté par latest_flight()');
-    }
-
-    /**
-     * Vols_planeur::form_static_element() doit copier vpcategorie et le vrai
-     * vplieuatt (pas vplieudeco) depuis le dernier vol lors d'une création.
-     */
-    public function testFormStaticElementCopiesCategoryAndRealLandingSite()
-    {
-        $controller_file = APPPATH . 'controllers/vols_planeur.php';
-        $source = file_get_contents($controller_file);
-
-        $this->assertStringContainsString(
-            "\$this->data ['vpcategorie'] = \$latestf [0] ['vpcategorie'];",
-            $source,
-            "form_static_element() doit reprendre vpcategorie (type de vol) du dernier vol"
-        );
-
-        $this->assertStringContainsString(
-            "\$this->data ['vplieuatt'] = \$latestf [0] ['vplieuatt'];",
-            $source,
-            "form_static_element() doit reprendre le vrai lieu d'atterrissage, pas vplieudeco"
-        );
-    }
-
-    /**
-     * "Créer et faire une autre saisie" sur vols_planeur doit passer par une
-     * vraie redirection HTTP (Post-Redirect-Get) plutôt que le réaffichage en
-     * place utilisé par défaut par Gvv_Controller, sans quoi les champs texte
-     * (payeur, altitude, observations...) resteraient affichés avec la valeur
-     * postée via set_value(), quelle que soit la valeur passée à input_field().
-     */
-    public function testGvvControllerExcludesVolspFromInPlaceRedisplay()
-    {
-        $controller_file = APPPATH . 'libraries/Gvv_Controller.php';
-        $source = file_get_contents($controller_file);
-
-        $this->assertStringContainsString(
-            "\$table != 'achats' && \$table != 'volsp'",
-            $source,
-            "formValidation() doit exclure la table volsp du réaffichage en place, pour permettre la vraie redirection PRG de validationOkPage()"
-        );
     }
 }
