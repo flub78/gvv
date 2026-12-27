@@ -67,7 +67,7 @@ class Tarifs_model extends Common_Model {
         }
         if ($date) {
             // Seul le tarif applicable à cette date
-            $this->db->where('tarifs.date <=', date_ht2db($date))->limit(1);
+            $this->db->where('tarifs.date <=', $date)->limit(1);
         }
         $result = $this->safe_get();
 

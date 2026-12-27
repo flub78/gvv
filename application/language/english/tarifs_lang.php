@@ -9,6 +9,7 @@
 
 $lang['gvv_tarifs_title'] = "Price";
 $lang['gvv_tarifs_title_list'] = "Price list";
+$lang['gvv_tarifs_title_list_au'] = "Price list as of %s";
 
 $lang['gvv_tarifs_field_date'] = "Application date";
 $lang['gvv_tarifs_field_prix'] = "Unitary price";

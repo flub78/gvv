@@ -9,6 +9,7 @@
 
 $lang['gvv_tarifs_title'] = "Tarief";
 $lang['gvv_tarifs_title_list'] = "Prijslijst";
+$lang['gvv_tarifs_title_list_au'] = "Prijslijst op %s";
 
 $lang['gvv_tarifs_field_date'] = "Geldig vanaf";
 $lang['gvv_tarifs_field_prix'] = "Eenheidsprijs";

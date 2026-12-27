@@ -106,22 +106,73 @@ if (! function_exists('filtre_demande')) {
     }
 }
 
+if (! function_exists('filtre_valeur_admise')) {
+    /**
+     * Une valeur reçue convient-elle au critère ?
+     *
+     * @param mixed $valeur
+     * @param mixed $attendu 'texte', 'date' (aaaa-mm-jj), liste des valeurs
+     *        possibles, ou NULL si la page accepte tout
+     */
+    function filtre_valeur_admise($valeur, $attendu) {
+        if ($attendu === NULL) {
+            return TRUE;
+        }
+        if (! is_string($valeur)) {
+            return FALSE;
+        }
+        if (is_array($attendu)) {
+            return in_array($valeur, $attendu, TRUE);
+        }
+        if ($attendu == 'date') {
+            return preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $valeur, $m)
+                && checkdate($m[2], $m[3], $m[1]);
+        }
+        return TRUE;
+    }
+}
+
 if (! function_exists('filtre_saisir')) {
     /**
      * Enregistre les critères du formulaire envoyé, ou les efface si
-     * l'utilisateur a demandé à réinitialiser le filtre
+     * l'utilisateur a demandé à réinitialiser le filtre. Une valeur que le
+     * formulaire ne permet pas de saisir est écartée.
      *
      * @param string $page
-     * @param array $noms noms des critères
+     * @param array $attendus critère => voir filtre_valeur_admise()
      */
-    function filtre_saisir($page, $noms) {
+    function filtre_saisir($page, $attendus) {
         $criteres = array();
         if (filtre_demande()) {
-            foreach ($noms as $nom) {
-                $criteres[$nom] = get_instance()->input->post($nom);
+            foreach ($attendus as $nom => $attendu) {
+                $valeur = get_instance()->input->post($nom);
+                if (filtre_valeur_admise($valeur, $attendu)) {
+                    $criteres[$nom] = $valeur;
+                }
             }
         }
         filtre_enregistrer($page, $criteres);
+    }
+}
+
+if (! function_exists('filtre_garder_choix')) {
+    /**
+     * Ajoute aux choix d'un critère sa valeur active quand elle n'est plus
+     * proposée (autre section, élément désactivé) : un critère qui agit doit
+     * rester visible.
+     *
+     * @param array $choix valeur => libellé
+     * @param string $page
+     * @param string $critere
+     * @param callable $libelle libellé d'une valeur
+     * @return array
+     */
+    function filtre_garder_choix($choix, $page, $critere, $libelle) {
+        $valeur = filtre_critere($page, $critere);
+        if ($valeur && ! isset($choix[$valeur])) {
+            $choix[$valeur] = $libelle($valeur) ?: $valeur;
+        }
+        return $choix;
     }
 }
 

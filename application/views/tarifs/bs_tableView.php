@@ -36,14 +36,16 @@ $this->lang->load('tarifs');
         controller_url($controller) . '/filterValidation',
         array('produit_id' => $produit_id)) ?>
         <div class="col-auto">
-            <?= $this->lang->line("gvv_tarifs_label_todate") . ": "
-                . input_field('filter_tarif_date', $filter_tarif_date, array('type' => 'text', 'size' => '15', 'title' => 'JJ/MM/AAAA', 'class' => 'datepicker')) ?>
+            <label for="filter_tarif_date" class="form-label form-label-sm"><?= $this->lang->line("gvv_tarifs_label_todate") ?></label>
+            <input type="date" class="form-control form-control-sm" id="filter_tarif_date" name="filter_tarif_date"
+                   value="<?= html_escape($filter_tarif_date) ?>">
         </div>
     <?= filtre_carte_fin() ?>
 
     <?php
-    $tarifs = $this->lang->line("gvv_tarifs_title_list");
-    if ($filter_tarif_date) $tarifs .= " au " . html_escape($filter_tarif_date);
+    $tarifs = $filter_tarif_date
+        ? sprintf($this->lang->line("gvv_tarifs_title_list_au"), date_db2ht($filter_tarif_date))
+        : $this->lang->line("gvv_tarifs_title_list");
 
     $attrs = array(
         'controller' => $controller,

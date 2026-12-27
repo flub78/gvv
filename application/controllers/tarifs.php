@@ -86,7 +86,7 @@ class Tarifs extends Gvv_Controller {
      */
     function filterValidation() {
         $produit_id = $this->input->post('produit_id');
-        filtre_saisir($this->controller, array('filter_tarif_date'));
+        filtre_saisir($this->controller, array('filter_tarif_date' => 'date'));
         redirect($this->controller . '/page/' . $produit_id);
     }
 

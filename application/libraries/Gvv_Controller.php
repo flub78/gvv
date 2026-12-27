@@ -979,8 +979,8 @@ class Gvv_Controller extends MY_Controller {
      * @param array $filter_variables noms des critères
      */
     function active_filter($filter_variables) {
-        filtre_saisir($this->controller,
-            array_diff($filter_variables, array('filter_active')));
+        filtre_saisir($this->controller, array_fill_keys(
+            array_diff($filter_variables, array('filter_active')), NULL));
     }
 
     /**

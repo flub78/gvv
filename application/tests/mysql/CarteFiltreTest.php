@@ -141,19 +141,119 @@ class CarteFiltreTest extends TestCase
         $this->assertSame(array('Filtres', FALSE), $this->carte($html));
     }
 
+    /** Libellé du choix affiché par un critère */
+    private function choix_affiche($html, $id)
+    {
+        $dom = new DOMDocument();
+        @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        foreach ($dom->getElementById($id)->getElementsByTagName('option')
+            as $option) {
+            if ($option->hasAttribute('selected')) {
+                return trim($option->textContent);
+            }
+        }
+        return NULL;
+    }
+
     /**
-     * Scénario: Un critère envoyé sous une forme inattendue est ignoré
+     * Scénario: Le titre du filtre suit la langue du site
+     *   Étant donné des textes en français, en anglais et en néerlandais
+     *   Quand un ou plusieurs critères sont actifs
+     *   Alors chaque langue a son titre, son décompte et ses boutons
+     */
+    public function testTextesDansToutesLesLangues()
+    {
+        $textes = array();
+        foreach (array('french', 'english', 'dutch') as $langue) {
+            $lang = array();
+            include APPPATH . "language/$langue/gvv_lang.php";
+            include APPPATH . "language/$langue/tarifs_lang.php";
+            foreach (array('titre', 'appliquer', 'reinitialiser', 'un_actif',
+                'du', 'au') as $cle) {
+                $this->assertNotEmpty($lang["gvv_filtre_$cle"], $langue);
+            }
+            $textes[] = sprintf($lang['gvv_filtre_actifs'], 3);
+            $this->assertStringContainsString('01/06/2024', sprintf(
+                $lang['gvv_tarifs_title_list_au'], '01/06/2024'), $langue);
+        }
+        $this->assertSame(array('3 critères actifs', '3 active criteria',
+            '3 actieve criteria'), $textes);
+    }
+
+    /**
+     * Scénario: Un critère actif reste visible après un changement de section
+     *   Étant donné un membre qui n'a de compte que dans une section
+     *   Et une liste de séances filtrée sur ce membre dans cette section
+     *   Quand l'instructeur passe dans une autre section
+     *   Alors le titre annonce toujours un critère actif
+     *   Et le nom de ce membre est toujours affiché dans le filtre
+     */
+    public function testCritereVisibleApresChangementDeSection()
+    {
+        $membre = $this->db->query("SELECT m.mlogin, m.mnom, m.mprenom,"
+            . " MIN(c.club) AS section FROM membres m"
+            . " JOIN comptes c ON c.pilote = m.mlogin AND c.codec = '411'"
+            . " WHERE c.club > 0 AND m.mnom <> '' AND m.mprenom <> ''"
+            . " GROUP BY m.mlogin HAVING COUNT(DISTINCT c.club) = 1"
+            . " LIMIT 1")->row_array();
+        $autre = $membre ? $this->db->select('id')
+            ->where('id !=', $membre['section'])->limit(1)
+            ->get('sections')->row_array() : NULL;
+        if (!$autre) {
+            $this->markTestSkipped("Pas de membre d'une seule section");
+        }
+        $nom = trim($membre['mnom'] . ' ' . $membre['mprenom']);
+
+        foreach (array($membre['section'], $autre['id']) as $i => $section) {
+            GvvTestHttp::post(GvvTestHttp::base_url()
+                . 'user_roles_per_section/set_section',
+                array('section' => $section), $this->cookie);
+            if ($i == 0) {
+                $this->filtrer(self::SEANCES,
+                    array('pilote_id' => $membre['mlogin']));
+            }
+            $html = $this->page(self::SEANCES);
+            $this->assertSame($nom, $this->choix_affiche($html,
+                'filter_pilote'));
+            $this->assertSame(array('Filtres1 critère actif', TRUE),
+                $this->carte($html));
+        }
+    }
+
+    /**
+     * Scénario: Une valeur impossible à saisir n'est pas retenue
      *   Étant donné un instructeur sur la liste des séances
-     *   Quand un critère reçoit plusieurs valeurs ou des guillemets
+     *   Quand un critère reçoit plusieurs valeurs, une date inexistante ou un
+     *     type de séance inconnu
+     *   Alors la liste n'est pas filtrée et aucun critère n'est annoncé
+     */
+    public function testValeurImpossibleEcartee()
+    {
+        foreach (array(
+            array('pilote_id' => array('x', 'y')),
+            array('date_debut' => '2024-02-31'),
+            array('date_fin' => 'x"0\'1'),
+            array('type' => 'inconnu'),
+        ) as $criteres) {
+            $this->filtrer(self::SEANCES, $criteres);
+            $this->assertSame(array('Filtres', FALSE),
+                $this->carte($this->page(self::SEANCES)), key($criteres));
+        }
+    }
+
+    /**
+     * Scénario: Des guillemets dans un critère n'empêchent pas la liste
+     *   Étant donné un instructeur sur la liste des séances
+     *   Quand un critère contient des guillemets
      *   Alors la liste s'affiche sans erreur
      */
-    public function testCritereInattendu()
+    public function testGuillemetsDansUnCritere()
     {
-        foreach (array(array('x', 'y'), 'x"0\'1') as $valeur) {
-            $this->filtrer(self::SEANCES,
-                array('pilote_id' => $valeur, 'date_debut' => $valeur));
+        foreach (array('pilote_id', 'instructeur_id', 'programme_id',
+            'categorie_seance') as $critere) {
+            $this->filtrer(self::SEANCES, array($critere => 'x"0\'1'));
             $this->assertStringContainsString('</html>',
-                $this->page(self::SEANCES));
+                $this->page(self::SEANCES), $critere);
         }
     }
 
@@ -172,10 +272,10 @@ class CarteFiltreTest extends TestCase
         $this->creer_produit();
         $id = array('produit_id' => $this->produit);
 
-        $this->filtrer('tarifs', $id + array('filter_tarif_date' => '01/06/2021'));
+        $this->filtrer('tarifs', $id + array('filter_tarif_date' => '2021-06-01'));
         $this->assertSame(array('10,11'), $this->prix_listes());
 
-        $this->filtrer('tarifs', $id + array('filter_tarif_date' => '01/06/2023'));
+        $this->filtrer('tarifs', $id + array('filter_tarif_date' => '2023-06-01'));
         $this->assertSame(array('20,22'), $this->prix_listes());
 
         $this->reinitialiser('tarifs', $id);
@@ -200,18 +300,20 @@ class CarteFiltreTest extends TestCase
     }
 
     /**
-     * Scénario: Une saisie malformée ne bloque pas la liste des tarifs
-     *   Étant donné un produit et ses tarifs
-     *   Quand la date demandée contient des guillemets ou des balises
-     *   Alors la page s'affiche et la saisie n'est pas interprétée
+     * Scénario: Une date malformée ne vide pas la liste des tarifs
+     *   Étant donné un produit qui a changé de prix
+     *   Quand la date demandée n'est pas une date
+     *   Alors les deux prix sont affichés et aucun critère n'est annoncé
      */
     public function testDateMalformee()
     {
         $this->creer_produit();
-        $this->filtrer('tarifs', array('produit_id' => $this->produit,
-            'filter_tarif_date' => 'x"\'<b>y'));
-        $html = $this->page('tarifs/page/' . $this->produit);
-        $this->assertStringContainsString('</html>', $html);
-        $this->assertStringNotContainsString('<b>y', $html);
+        foreach (array('abc', 'x"\'<b>y') as $date) {
+            $this->filtrer('tarifs', array('produit_id' => $this->produit,
+                'filter_tarif_date' => $date));
+            $this->assertSame(array('10,11', '20,22'), $this->prix_listes());
+            $this->assertSame(array('Filtres', FALSE),
+                $this->carte($this->page('tarifs/page/' . $this->produit)));
+        }
     }
 }

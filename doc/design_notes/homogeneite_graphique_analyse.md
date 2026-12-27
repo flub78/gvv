@@ -60,6 +60,10 @@ modules récents (`formation_seances*`, `maintenance_operations`,
 
 ## 2. Filtres
 
+> Les styles et propositions ci-dessous décrivent l'état de septembre 2026.
+> Ils sont remplacés par la « Décision (2026-12) », en fin de section, dont
+> l'avancement est suivi au point 6 du plan de priorisation.
+
 ### Styles identifiés
 
 | Style | Description | Exemples |

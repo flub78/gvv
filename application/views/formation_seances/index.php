@@ -46,7 +46,7 @@ $this->load->view('bs_banner');
                 <option value=""><?= $this->lang->line("gvv_tous") ?></option>
                 <?php foreach ($pilotes as $id => $nom): ?>
                     <?php if ($id): ?>
-                        <option value="<?= $id ?>" <?= (isset($filters['pilote_id']) && $filters['pilote_id'] == $id) ? 'selected' : '' ?>>
+                        <option value="<?= html_escape($id) ?>" <?= (isset($filters['pilote_id']) && $filters['pilote_id'] == $id) ? 'selected' : '' ?>>
                             <?= htmlspecialchars($nom) ?>
                         </option>
                     <?php endif; ?>
@@ -60,7 +60,7 @@ $this->load->view('bs_banner');
                 <option value=""><?= $this->lang->line("gvv_tous") ?></option>
                 <?php foreach ($instructeurs as $id => $nom): ?>
                     <?php if ($id): ?>
-                        <option value="<?= $id ?>" <?= (isset($filters['instructeur_id']) && $filters['instructeur_id'] == $id) ? 'selected' : '' ?>>
+                        <option value="<?= html_escape($id) ?>" <?= (isset($filters['instructeur_id']) && $filters['instructeur_id'] == $id) ? 'selected' : '' ?>>
                             <?= htmlspecialchars($nom) ?>
                         </option>
                     <?php endif; ?>
@@ -74,7 +74,7 @@ $this->load->view('bs_banner');
                 <option value=""><?= $this->lang->line("gvv_tous") ?></option>
                 <?php foreach ($programmes as $id => $titre): ?>
                     <?php if ($id): ?>
-                        <option value="<?= $id ?>" <?= (isset($filters['programme_id']) && $filters['programme_id'] == $id) ? 'selected' : '' ?>>
+                        <option value="<?= html_escape($id) ?>" <?= (isset($filters['programme_id']) && $filters['programme_id'] == $id) ? 'selected' : '' ?>>
                             <?= htmlspecialchars($titre) ?>
                         </option>
                     <?php endif; ?>
