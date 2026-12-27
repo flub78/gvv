@@ -281,7 +281,7 @@ document.getElementById('clear-filters').addEventListener('click', function() {
                         && !empty($doc['validation_status']) && $doc['validation_status'] === 'pending'
                         && (!$doc_is_private || $is_bureau || $is_strict_admin);
                     if ($can_validate_doc): ?>
-                    <a href="<?= site_url('archived_documents/approve/' . $doc['id']) ?>"
+                    <a href="<?= site_url('archived_documents/approve/' . $doc['id']) ?>" data-gvv-post="1"
                         class="btn btn-sm btn-success"
                         title="<?= $this->lang->line('archived_documents_approve') ?>">
                         <i class="fas fa-check"></i>

@@ -184,19 +184,12 @@ $lang['role_rp_desc'] = "Responsable du programme de formation de la section";
 # Authorization - General
 $lang['authorization_title'] = "Gestion des autorisations";
 $lang['authorization_roles'] = "Rôles";
-$lang['authorization_permissions'] = "Permissions";
 $lang['authorization_users'] = "Utilisateurs";
 $lang['authorization_audit_log'] = "Journal d'audit";
 $lang['authorization_data_access_rules'] = "Règles d'accès aux données";
 $lang['authorization_scope_global'] = "Global";
 $lang['authorization_scope_section'] = "Section";
-$lang['authorization_permission_view'] = "Voir";
-$lang['authorization_permission_create'] = "Créer";
-$lang['authorization_permission_edit'] = "Modifier";
-$lang['authorization_permission_delete'] = "Supprimer";
-$lang['authorization_permission_admin'] = "Administrer";
 $lang['authorization_access_denied'] = "Accès refusé";
-$lang['authorization_insufficient_permissions'] = "Permissions insuffisantes pour cette action";
 
 # Authorization - Dashboard
 $lang['authorization_system_status'] = "Statut du système";
@@ -208,8 +201,6 @@ $lang['authorization_manage'] = "Gérer";
 $lang['authorization_manage_roles'] = "Gérer les rôles";
 $lang['authorization_manage_roles_desc'] = "Définir les rôles et les autorisations";
 $lang['authorization_view'] = "Voir";
-$lang['authorization_manage_permissions'] = "Gérer les autorisations";
-$lang['authorization_manage_permissions_desc'] = "Contrôle d'accès affiné par rôle";
 $lang['authorization_view_audit'] = "Voir l'audit";
 $lang['authorization_view_audit_desc'] = "Suivre les modifications liées aux autorisations";
 $lang['authorization_recent_changes'] = "Changements récents";
@@ -240,12 +231,8 @@ $lang['authorization_global'] = "Global";
 $lang['authorization_system'] = "Système";
 
 # Authorization - Role Permissions
-$lang['authorization_add_permission'] = "Ajouter une permission";
-$lang['authorization_current_permissions'] = "Permissions actuelles";
-$lang['authorization_no_permissions'] = "Aucune permission définie pour ce rôle";
 $lang['authorization_controller'] = "Contrôleur";
 $lang['authorization_action'] = "Action";
-$lang['authorization_permission_type'] = "Type de permission";
 $lang['authorization_section'] = "Section";
 $lang['authorization_created'] = "Créé le";
 $lang['authorization_all_actions'] = "Toutes les actions";

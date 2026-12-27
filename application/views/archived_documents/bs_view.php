@@ -74,7 +74,7 @@ $is_rotatable = $can_access_file && (!empty($is_admin) || $is_owner) && (
         && (!$is_private || (isset($is_bureau) && $is_bureau) || (isset($is_strict_admin) && $is_strict_admin));
     if ($can_validate && isset($document['validation_status']) && $document['validation_status'] === 'pending'):
     ?>
-    <a href="<?= site_url('archived_documents/approve/' . $document['id']) ?>"
+    <a href="<?= site_url('archived_documents/approve/' . $document['id']) ?>" data-gvv-post="1"
          class="btn btn-sm btn-success">
         <i class="fas fa-check"></i> <?= $this->lang->line('archived_documents_approve') ?>
     </a>

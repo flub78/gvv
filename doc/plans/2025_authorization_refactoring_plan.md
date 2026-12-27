@@ -308,7 +308,7 @@ Les deux coexistent sans restriction : `user_roles_per_section` n'impose pas d'�
   - Verify all 53 controllers migrated
   - Check audit logs for any missed permissions
 - [x] **10.5** Database deprecation:
-  - Migration `202_archivage_permissions_par_role.php` renames `role_permissions` → `role_permissions_legacy`; data preserved for rollback
+  - Migration `202_archivage_permissions_par_role.php` renames `role_permissions` → `role_permissions_legacy` and drops its foreign keys; data preserved for rollback
   - `can_access()`, `get_role_permissions()`, `add_permission()` and `remove_permission()` removed: only tests called them
 - [ ] **10.6** UI updates:
   - Remove "Permissions" tab from authorization dashboard

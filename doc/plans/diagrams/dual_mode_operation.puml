@@ -1,4 +1,8 @@
 @startuml dual_mode_operation
+header
+Diagramme historique (transition de 2025). Les droits d'accès aux pages sont
+désormais déclarés dans les contrôleurs ; role_permissions est archivée.
+endheader
 !theme plain
 
 title Dual-Mode Authorization Operation During Migration

@@ -210,7 +210,6 @@ test.describe('Abraracourcix Recursive Authorization Crawl', () => {
      *   Étant donné un membre du conseil d'administration, également instructeur, connecté dans sa section
      *   Quand cette personne ouvre une à une les pages proposées par les menus et les écrans
      *   Alors aucune de ces pages ne lui est refusée
-     *   Et les données du club ne sont pas modifiées par cette visite
      */
     test('all visible links must be accessible (forbidden URLs must not appear in menus)', async ({ page }) => {
         test.setTimeout(300_000);

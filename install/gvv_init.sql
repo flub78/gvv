@@ -2884,9 +2884,7 @@ CREATE TABLE `role_permissions_legacy` (
   KEY `idx_role_section` (`types_roles_id`,`section_id`),
   KEY `idx_controller_action` (`controller`,`action`),
   KEY `idx_permission_lookup` (`types_roles_id`,`controller`,`action`),
-  KEY `fk_role_permissions_section` (`section_id`),
-  CONSTRAINT `fk_role_permissions_role` FOREIGN KEY (`types_roles_id`) REFERENCES `types_roles` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_role_permissions_section` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`) ON DELETE CASCADE
+  KEY `fk_role_permissions_section` (`section_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

@@ -1,4 +1,8 @@
 @startuml database_schema
+header
+Diagramme historique (transition de 2025). Les droits d'accès aux pages sont
+désormais déclarés dans les contrôleurs ; role_permissions est archivée.
+endheader
 !define Table(name,desc) class name as "desc" << (T,#FFAAAA) >>
 !define primary_key(x) <b>x</b>
 !define foreign_key(x) <i>x</i>
