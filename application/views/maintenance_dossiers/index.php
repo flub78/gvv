@@ -31,6 +31,7 @@ $statut_labels = array(
                 <small class="text-muted fs-6">— <?= htmlspecialchars($this->maintenance_dossier_model->entite_label($entite_type, $entite_id)) ?></small>
             <?php endif; ?>
         </h3>
+        <?php if ($peut_ecrire): ?>
         <div>
             <a href="<?= controller_url($controller) ?>/ouvrir_form/aeronef" class="btn btn-success">
                 <i class="fas fa-plus" aria-hidden="true"></i> <?= $this->lang->line('maintenance_dossier_ouvrir_aeronef') ?>
@@ -39,6 +40,7 @@ $statut_labels = array(
                 <i class="fas fa-plus" aria-hidden="true"></i> <?= $this->lang->line('maintenance_dossier_ouvrir_equipement') ?>
             </a>
         </div>
+        <?php endif; ?>
     </div>
 
     <?= render_flash($this->session) ?>

@@ -17,9 +17,11 @@ $this->load->view('bs_banner');
             <code class="fs-6 text-muted"><?= htmlspecialchars($programme['code']) ?></code>
         </h3>
         <div>
+            <?php if ($peut_ecrire): ?>
             <a href="<?= controller_url($controller) ?>/edit/<?= $programme['id'] ?>" class="btn btn-outline-primary">
                 <i class="fas fa-edit" aria-hidden="true"></i> <?= $this->lang->line('maintenance_equipements_edit') ?>
             </a>
+            <?php endif; ?>
             <a href="<?= controller_url($controller) ?>" class="btn btn-outline-secondary">
                 <i class="fas fa-arrow-left" aria-hidden="true"></i> <?= $this->lang->line('maintenance_btn_retour') ?>
             </a>
@@ -51,9 +53,11 @@ $this->load->view('bs_banner');
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <?= $this->lang->line('maintenance_programme_document') ?>
+                    <?php if ($peut_ecrire): ?>
                     <a href="<?= controller_url($controller) ?>/upload_form/<?= $programme['id'] ?>" class="btn btn-sm btn-primary">
                         <i class="fas fa-upload" aria-hidden="true"></i> <?= $this->lang->line('maintenance_programme_uploader') ?>
                     </a>
+                    <?php endif; ?>
                 </div>
                 <div class="card-body">
                     <?php if ($document): ?>

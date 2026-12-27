@@ -70,6 +70,8 @@ $statut_labels = array(
                 <?php endif; ?>
             </dl>
         </div>
+        <?php $termine = !in_array($dossier['statut'], array('ouvert', 'suspendu')); ?>
+        <?php if ($peut_ecrire || $termine): ?>
         <div class="card-footer text-end">
             <?php if ($dossier['statut'] === 'ouvert'): ?>
                 <a href="<?= controller_url($controller) ?>/suspend/<?= $dossier['id'] ?>" class="btn btn-outline-warning"
@@ -96,14 +98,17 @@ $statut_labels = array(
                 <span class="text-muted"><?= $this->lang->line('maintenance_dossier_termine') ?></span>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
     </div>
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <?= $this->lang->line('maintenance_dossier_operations') ?>
+            <?php if ($peut_ecrire): ?>
             <a href="<?= controller_url('maintenance_operations') ?>/create/<?= $dossier['id'] ?>" class="btn btn-sm btn-primary">
                 <i class="fas fa-plus" aria-hidden="true"></i> <?= $this->lang->line('maintenance_operation_create') ?>
             </a>
+            <?php endif; ?>
         </div>
         <div class="card-body">
             <?php if (empty($operations)): ?>
@@ -119,9 +124,11 @@ $statut_labels = array(
                                     <span class="badge bg-info"><i class="fas fa-paperclip" aria-hidden="true"></i> <?= $this->lang->line('maintenance_operation_compte_rendu') ?></span>
                                 <?php endif; ?>
                             </span>
+                            <?php if ($peut_ecrire): ?>
                             <a href="<?= controller_url('maintenance_operations') ?>/edit/<?= $operation['id'] ?>" class="btn btn-sm btn-outline-primary">
                                 <i class="fas fa-edit" aria-hidden="true"></i> <?= $this->lang->line('maintenance_equipements_edit') ?>
                             </a>
+                            <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                 </ul>

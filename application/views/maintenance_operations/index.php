@@ -50,9 +50,11 @@ $this->load->view('bs_banner');
                         <td><?= htmlspecialchars($operation['programme_code']) ?> - <?= htmlspecialchars($operation['programme_titre']) ?></td>
                         <td><?= htmlspecialchars($operation['mecano_prenom'] . ' ' . $operation['mecano_nom']) ?></td>
                         <td class="text-end">
+                            <?php if ($peut_ecrire): ?>
                             <a href="<?= controller_url($controller) ?>/edit/<?= $operation['id'] ?>" class="btn btn-sm btn-primary" title="<?= $this->lang->line('maintenance_equipements_edit') ?>">
                                 <i class="fas fa-edit" aria-hidden="true"></i>
                             </a>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

@@ -55,6 +55,8 @@ class Maintenance_operations extends MY_Controller {
         $this->load->vars([
             'nav_back_url'   => $this->session->userdata('nav_from_url')   ?: 'welcome/section/maintenance',
             'nav_back_label' => $this->session->userdata('nav_from_label') ?: $this->lang->line('db_section_maintenance'),
+            // Les vues ne proposent pas une action qui serait refusee
+            'peut_ecrire'    => $this->maintenance_access->can_write(),
         ]);
     }
 

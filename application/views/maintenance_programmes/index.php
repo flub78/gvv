@@ -15,10 +15,12 @@ $this->load->view('bs_banner');
             <i class="fas fa-clipboard-list" aria-hidden="true"></i>
             <?= $this->lang->line('maintenance_programmes_title') ?>
         </h3>
+        <?php if ($peut_ecrire): ?>
         <a href="<?= controller_url($controller) ?>/create" class="btn btn-success">
             <i class="fas fa-plus" aria-hidden="true"></i>
             <?= $this->lang->line('maintenance_programmes_create') ?>
         </a>
+        <?php endif; ?>
     </div>
 
     <?= render_flash($this->session) ?>
@@ -85,6 +87,7 @@ $this->load->view('bs_banner');
                                class="btn btn-sm btn-outline-secondary" title="<?= $this->lang->line('maintenance_programmes_view') ?>">
                                 <i class="fas fa-eye" aria-hidden="true"></i>
                             </a>
+                            <?php if ($peut_ecrire): ?>
                             <a href="<?= controller_url($controller) ?>/edit/<?= $programme['id'] ?>"
                                class="btn btn-sm btn-outline-primary" title="<?= $this->lang->line('maintenance_equipements_edit') ?>">
                                 <i class="fas fa-edit" aria-hidden="true"></i>
@@ -100,6 +103,7 @@ $this->load->view('bs_banner');
                                class="btn btn-sm btn-outline-success" title="<?= $this->lang->line('maintenance_equipements_reactivate') ?>">
                                 <i class="fas fa-undo" aria-hidden="true"></i>
                             </a>
+                            <?php endif; ?>
                             <?php endif; ?>
                         </td>
                     </tr>

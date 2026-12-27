@@ -21,7 +21,7 @@ $statut_badges = array(
             <i class="fas fa-bell" aria-hidden="true"></i>
             <?= $this->lang->line('maintenance_bulletins_title') ?>
         </h3>
-        <?php if ($machine_immat): ?>
+        <?php if ($machine_immat && $peut_ecrire): ?>
         <a href="<?= controller_url($controller) ?>/upload_form/<?= htmlspecialchars($machine_immat) ?>" class="btn btn-success">
             <i class="fas fa-plus" aria-hidden="true"></i> <?= $this->lang->line('maintenance_bulletins_deposer') ?>
         </a>
@@ -94,10 +94,12 @@ $statut_badges = array(
                             </span>
                         </td>
                         <td class="text-end">
+                            <?php if ($peut_ecrire): ?>
                             <?= form_open(controller_url($controller) . '/set_statut/' . $bulletin['id'], array('class' => 'd-inline-flex gap-1')) ?>
                             <?= form_dropdown('statut', $statuts, $bulletin['statut'], 'class="form-select form-select-sm"') ?>
                             <button type="submit" class="btn btn-sm btn-outline-primary"><?= $this->lang->line('maintenance_btn_enregistrer') ?></button>
                             <?= form_close() ?>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

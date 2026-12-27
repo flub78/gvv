@@ -62,8 +62,10 @@ test.describe('Maintenance - Dossiers entretien (mecano)', () => {
         await page.click('button[type="submit"]');
         await page.waitForLoadState('networkidle');
 
-        // Ouverture d'un dossier sur un aeronef
-        await page.goto('/index.php/maintenance_dossiers/ouvrir_form/aeronef');
+        // Ouverture d'un dossier sur un aeronef, depuis la liste
+        await page.goto('/index.php/maintenance_dossiers');
+        await expect(page.locator('a[href$="/ouvrir_form/equipement"]')).toBeVisible();
+        await page.click('a[href$="/ouvrir_form/aeronef"]');
         await page.waitForLoadState('networkidle');
         const aeronefOptions = await page.locator('#entite_id option').all();
         expect(aeronefOptions.length).toBeGreaterThan(1);
