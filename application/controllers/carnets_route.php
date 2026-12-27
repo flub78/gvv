@@ -48,20 +48,32 @@ class Carnets_route extends MY_Controller {
         $this->lang->load('carnets_route');
     }
 
+    /** Machine et période contrôlées */
+    private $attendus = array(
+        'carnet_macid' => 'texte',
+        'carnet_date_debut' => 'date',
+        'carnet_date_fin' => 'date',
+    );
+
+    /** Sans choix, la période va du début de l'année à aujourd'hui */
+    private function periode() {
+        return array(
+            'carnet_date_debut' => date('Y') . '-01-01',
+            'carnet_date_fin' => date('Y-m-d'),
+        );
+    }
+
+    /** @return array machine, début et fin de la période à contrôler */
+    private function criteres() {
+        return array_values(filtre_lire($this->controller, $this->attendus,
+            $this->periode()));
+    }
+
     /**
      * Sauvegarde les filtres en session et redirige vers page().
      */
     public function filter() {
-        $macid      = $this->input->post('carnet_macid');
-        $date_debut = $this->input->post('carnet_date_debut');
-        $date_fin   = $this->input->post('carnet_date_fin');
-
-        $this->session->set_userdata([
-            'carnet_macid'      => $macid,
-            'carnet_date_debut' => $date_debut,
-            'carnet_date_fin'   => $date_fin,
-        ]);
-
+        filtre_saisir($this->controller, $this->attendus, $this->periode());
         redirect($this->controller . '/page');
     }
 
@@ -69,16 +81,7 @@ class Carnets_route extends MY_Controller {
      * Affichage principal du contrôle de continuité.
      */
     public function page() {
-        $macid      = $this->session->userdata('carnet_macid');
-        $date_debut = $this->session->userdata('carnet_date_debut');
-        $date_fin   = $this->session->userdata('carnet_date_fin');
-
-        if (empty($date_debut)) {
-            $date_debut = date('Y') . '-01-01';
-        }
-        if (empty($date_fin)) {
-            $date_fin = date('Y-m-d');
-        }
+        list($macid, $date_debut, $date_fin) = $this->criteres();
 
         $avion_selector = $this->carnets_route_model->get_avions();
 
@@ -99,7 +102,9 @@ class Carnets_route extends MY_Controller {
         $this->data['macid']          = $macid;
         $this->data['date_debut']     = $date_debut;
         $this->data['date_fin']       = $date_fin;
-        $this->data['avion_selector'] = $avion_selector;
+        $this->data['avion_selector'] = array('' => '--')
+            + filtre_garder_choix($avion_selector, $this->controller,
+                'carnet_macid', 'strval');
         $this->data['rows']           = $rows;
         $this->data['summary']        = $summary;
         $this->data['error']          = $error;
@@ -155,9 +160,7 @@ class Carnets_route extends MY_Controller {
      *                    null si aucune machine n'est sélectionnée
      */
     private function continuity_export_rows() {
-        $macid      = $this->session->userdata('carnet_macid');
-        $date_debut = $this->session->userdata('carnet_date_debut') ?: date('Y') . '-01-01';
-        $date_fin   = $this->session->userdata('carnet_date_fin')   ?: date('Y-m-d');
+        list($macid, $date_debut, $date_fin) = $this->criteres();
 
         if (empty($macid)) {
             return null;
@@ -212,9 +215,7 @@ class Carnets_route extends MY_Controller {
      * Export PDF du contrôle de continuité avec coloration des anomalies.
      */
     public function pdf() {
-        $macid      = $this->session->userdata('carnet_macid');
-        $date_debut = $this->session->userdata('carnet_date_debut') ?: date('Y') . '-01-01';
-        $date_fin   = $this->session->userdata('carnet_date_fin')   ?: date('Y-m-d');
+        list($macid, $date_debut, $date_fin) = $this->criteres();
 
         if (empty($macid)) {
             redirect($this->controller . '/page');

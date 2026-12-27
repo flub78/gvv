@@ -123,7 +123,6 @@ $lang['acceptance_linked'] = 'Rattaché';
 $lang['acceptance_unlinked'] = 'Non rattaché';
 $lang['acceptance_link_status'] = 'Rattachement';
 $lang['acceptance_overdue'] = 'En retard';
-$lang['acceptance_filter_all'] = 'Tous';
 $lang['acceptance_yes'] = 'Oui';
 $lang['acceptance_no'] = 'Non';
 

@@ -50,33 +50,13 @@
         <div class="alert alert-danger"><?= $error ?></div>
     <?php endif; ?>
 
-    <form method="get" action="<?= site_url('forms_admin/submissions/' . (int) $form['id']) ?>" class="mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col-auto">
-                <label for="date_from" class="form-label mb-1"><?= $this->lang->line('forms_filter_date_from') ?></label>
-                <input type="date" class="form-control" id="date_from" name="date_from" value="<?= html_escape($date_from) ?>">
-            </div>
-            <div class="col-auto">
-                <label for="date_to" class="form-label mb-1"><?= $this->lang->line('forms_filter_date_to') ?></label>
-                <input type="date" class="form-control" id="date_to" name="date_to" value="<?= html_escape($date_to) ?>">
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-filter"></i> <?= $this->lang->line('forms_button_filter') ?>
-                </button>
-            </div>
-            <?php if ($has_date_filter): ?>
-                <div class="col-auto">
-                    <a class="btn btn-outline-secondary" href="<?= site_url('forms_admin/submissions/' . (int) $form['id']) ?>">
-                        <?= $this->lang->line('forms_button_reset') ?>
-                    </a>
-                </div>
-            <?php endif; ?>
-        </div>
-        <?php if ($has_date_filter): ?>
-            <div class="form-text mt-1"><?= sprintf($this->lang->line('forms_filter_active_note'), count($submissions)) ?></div>
-        <?php endif; ?>
-    </form>
+    <?= filtre_carte_debut($filtre, site_url('forms_admin/submissions/' . (int) $form['id'])) ?>
+    <?= filtre_date('date_from', $this->lang->line('forms_filter_date_from'), $date_from) ?>
+    <?= filtre_date('date_to', $this->lang->line('forms_filter_date_to'), $date_to) ?>
+    <?= filtre_carte_fin() ?>
+    <?php if ($has_date_filter): ?>
+        <div class="form-text mb-2"><?= sprintf($this->lang->line('forms_filter_active_note'), count($submissions)) ?></div>
+    <?php endif; ?>
 
     <div class="card shadow-sm">
         <div class="card-body p-0">

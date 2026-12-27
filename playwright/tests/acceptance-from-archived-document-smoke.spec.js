@@ -86,6 +86,14 @@ test.describe.serial('Acceptance from archived document smoke test', () => {
     await conn.end();
   });
 
+  /**
+   * @feature Acceptation de documents
+   * Scénario: Demander l'acceptation d'un document archivé
+   *   Étant donné un document que l'administrateur vient d'archiver
+   *   Quand il ouvre les acceptations de ce document et en ajoute une
+   *   Alors la demande reprend ce document et sa date, sans nouveau dépôt
+   *   Et elle figure dans la liste des acceptations, avec le document à consulter
+   */
   test('admin can create an acceptance item referencing an archived document', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -108,7 +116,7 @@ test.describe.serial('Acceptance from archived document smoke test', () => {
 
     // The list defaults to the admin's active section filter; the document
     // just uploaded has no section (club-wide), so clear filters to find it.
-    await page.click('#clear-filters');
+    await page.click('button[name="ne_pas_filtrer"]');
     await page.waitForLoadState('networkidle');
 
     const row = page.locator('tr', { hasText: description });

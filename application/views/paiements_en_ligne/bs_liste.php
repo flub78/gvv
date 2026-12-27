@@ -12,79 +12,21 @@
 <h3><?= $this->lang->line('gvv_liste_title') ?></h3>
 
 <!-- ── Filtres ────────────────────────────────────────────────── -->
-<div class="card mb-4">
-    <div class="card-header d-flex align-items-center gap-2"
-         data-bs-toggle="collapse"
-         data-bs-target="#pel-filter-collapse"
-         aria-expanded="true"
-         aria-controls="pel-filter-collapse"
-         style="cursor: pointer; user-select: none;">
-        <i class="fas fa-sliders-h"></i>
-        <strong><?= $this->lang->line('gvv_str_filter') ?></strong>
-        <i class="fas fa-chevron-down ms-auto pel-filter-chevron"></i>
-    </div>
-    <div class="collapse show" id="pel-filter-collapse">
-    <div class="card-body">
-        <form method="get" action="<?= controller_url('paiements_en_ligne/liste') ?>">
-            <div class="row g-2 align-items-end">
-                <div class="col-6 col-md-2">
-                    <label class="form-label small"><?= $this->lang->line('gvv_liste_filter_from') ?></label>
-                    <input type="date" name="date_from" class="form-control form-control-sm"
-                           value="<?= htmlspecialchars($filters['date_from']) ?>">
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small"><?= $this->lang->line('gvv_liste_filter_to') ?></label>
-                    <input type="date" name="date_to" class="form-control form-control-sm"
-                           value="<?= htmlspecialchars($filters['date_to']) ?>">
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small"><?= $this->lang->line('gvv_liste_filter_statut') ?></label>
-                    <select name="statut" class="form-select form-select-sm">
-                        <option value=""><?= $this->lang->line('gvv_liste_filter_all') ?></option>
-                        <option value="pending"   <?= $filters['statut'] === 'pending'   ? 'selected' : '' ?>>
-                            <?= $this->lang->line('gvv_pel_statut_pending') ?></option>
-                        <option value="completed" <?= $filters['statut'] === 'completed' ? 'selected' : '' ?>>
-                            <?= $this->lang->line('gvv_pel_statut_completed') ?></option>
-                        <option value="failed"    <?= $filters['statut'] === 'failed'    ? 'selected' : '' ?>>
-                            <?= $this->lang->line('gvv_pel_statut_failed') ?></option>
-                        <option value="cancelled" <?= $filters['statut'] === 'cancelled' ? 'selected' : '' ?>>
-                            <?= $this->lang->line('gvv_pel_statut_cancelled') ?></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small"><?= $this->lang->line('gvv_liste_filter_plateforme') ?></label>
-                    <select name="plateforme" class="form-select form-select-sm">
-                        <option value=""><?= $this->lang->line('gvv_liste_filter_all') ?></option>
-                        <option value="helloasso" <?= $filters['plateforme'] === 'helloasso' ? 'selected' : '' ?>>HelloAsso</option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small"><?= $this->lang->line('gvv_liste_filter_type') ?></label>
-                    <select name="type" class="form-select form-select-sm">
-                        <option value=""><?= $this->lang->line('gvv_liste_filter_all') ?></option>
-                        <option value="paiement_generique" <?= $filters['type'] === 'paiement_generique' ? 'selected' : '' ?>>
-                            <?= $this->lang->line('gvv_liste_type_paiement_generique') ?></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small"><?= $this->lang->line('gvv_liste_filter_section') ?></label>
-                    <select name="club" class="form-select form-select-sm">
-                        <option value=""><?= $this->lang->line('gvv_liste_filter_all') ?></option>
-                        <?php foreach ($sections as $s): ?>
-                        <option value="<?= (int)$s['id'] ?>" <?= (int)$filters['club'] === (int)$s['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($s['nom']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-12 col-md-2 d-flex gap-1 align-items-end">
-                    <button type="submit" class="btn btn-primary btn-sm"><?= $this->lang->line('gvv_liste_filter_apply') ?></button>
-                    <a href="<?= controller_url('paiements_en_ligne/liste') ?>" class="btn btn-outline-secondary btn-sm"><?= $this->lang->line('gvv_liste_filter_reset') ?></a>
-                </div>
-            </div>
-        </form>
-    </div>
-    </div><!-- /.collapse -->
-</div><!-- /.card -->
+<?= filtre_carte_debut('paiements_en_ligne', controller_url('paiements_en_ligne/liste')) ?>
+<?= filtre_date('date_from', $this->lang->line('gvv_liste_filter_from'), $filters['date_from']) ?>
+<?= filtre_date('date_to', $this->lang->line('gvv_liste_filter_to'), $filters['date_to']) ?>
+<?= filtre_choix('statut', $this->lang->line('gvv_liste_filter_statut'), array(
+    'pending'   => $this->lang->line('gvv_pel_statut_pending'),
+    'completed' => $this->lang->line('gvv_pel_statut_completed'),
+    'failed'    => $this->lang->line('gvv_pel_statut_failed'),
+    'cancelled' => $this->lang->line('gvv_pel_statut_cancelled'),
+), $filters['statut']) ?>
+<?= filtre_choix('plateforme', $this->lang->line('gvv_liste_filter_plateforme'), array('helloasso' => 'HelloAsso'), $filters['plateforme']) ?>
+<?= filtre_choix('type', $this->lang->line('gvv_liste_filter_type'), array(
+    'paiement_generique' => $this->lang->line('gvv_liste_type_paiement_generique'),
+), $filters['type']) ?>
+<?= filtre_choix('club', $this->lang->line('gvv_liste_filter_section'), $sections, $filters['club']) ?>
+<?= filtre_carte_fin() ?>
 
 <!-- ── Statistiques ───────────────────────────────────────────── -->
 <div class="row g-3 mb-4">
@@ -125,11 +67,6 @@
 <div class="alert alert-info"><?= $this->lang->line('gvv_liste_empty') ?></div>
 <?php else: ?>
 <?php
-// Map id => nom pour les sections
-$sections_map = array();
-foreach ($sections as $s) {
-    $sections_map[(int)$s['id']] = $s['nom'];
-}
 $show_description = !empty($filters['type']);
 ?>
 <table id="pel-transactions-table" class="table table-sm table-hover table-bordered">
@@ -189,7 +126,7 @@ $show_description = !empty($filters['type']);
             <td class="text-end text-nowrap"><?= euros((float)$tx['commission']) ?></td>
             <td><?= htmlspecialchars($tx['plateforme']) ?></td>
             <td class="font-monospace small"><?= htmlspecialchars($tx['transaction_id']) ?></td>
-            <td><?= htmlspecialchars(isset($sections_map[(int)$tx['club']]) ? $sections_map[(int)$tx['club']] : (int)$tx['club']) ?></td>
+            <td><?= htmlspecialchars(isset($sections[(int)$tx['club']]) ? $sections[(int)$tx['club']] : (int)$tx['club']) ?></td>
             <td><span class="badge <?= $cls ?>"><?= $lbl ?></span></td>
             <td>
             <?php if (!empty($tx['ecriture_id'])): ?>
@@ -206,13 +143,6 @@ $show_description = !empty($filters['type']);
 <?php endif; ?>
 
 </div>
-
-<style>
-.pel-filter-chevron { transition: transform 0.2s ease; }
-[data-bs-target="#pel-filter-collapse"][aria-expanded="false"] .pel-filter-chevron {
-    transform: rotate(-90deg);
-}
-</style>
 
 <script>
 $(document).ready(function() {
@@ -235,13 +165,5 @@ $(document).ready(function() {
         ],
         "fnDrawCallback": highlightSearchCallback
     });
-
-    // ── Filtre : replié par défaut sur smartphone ──────────────
-    if (window.innerWidth < 768) {
-        var collapseEl = document.getElementById('pel-filter-collapse');
-        if (collapseEl) {
-            bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false }).hide();
-        }
-    }
 });
 </script>

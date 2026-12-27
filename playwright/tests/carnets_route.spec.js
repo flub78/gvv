@@ -55,6 +55,13 @@ test('utilisateur sans rôle est redirigé', async ({ page }) => {
 
 // ── Formulaire de filtres ─────────────────────────────────────────────────────
 
+/**
+ * @feature Carnets de route
+ * Scénario: Choisir la machine et la période à contrôler
+ *   Étant donné un administrateur
+ *   Quand il ouvre les carnets de route
+ *   Alors il peut choisir un avion et une période, puis filtrer ou réinitialiser
+ */
 test('le formulaire de filtres est affiché', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(PAGE_URL);
@@ -63,7 +70,8 @@ test('le formulaire de filtres est affiché', async ({ page }) => {
     await expect(page.locator('select[name="carnet_macid"]')).toBeVisible();
     await expect(page.locator('input[name="carnet_date_debut"]')).toBeVisible();
     await expect(page.locator('input[name="carnet_date_fin"]')).toBeVisible();
-    await expect(page.locator('button[type="submit"]')).toBeVisible();
+    await expect(page.locator('button[name="filtrer"]')).toBeVisible();
+    await expect(page.locator('button[name="ne_pas_filtrer"]')).toBeVisible();
 });
 
 /**
@@ -93,6 +101,13 @@ test('les dates par défaut sont correctement initialisées', async ({ page }) =
 
 // ── Sélection d'un avion et affichage du tableau ──────────────────────────────
 
+/**
+ * @feature Carnets de route
+ * Scénario: Contrôler le carnet de route d'un avion
+ *   Étant donné un administrateur sur les carnets de route
+ *   Quand il choisit un avion
+ *   Alors ses vols sont affichés, ou un message indique qu'il n'y en a pas
+ */
 test('sélectionner un avion affiche le tableau', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(PAGE_URL);
@@ -108,7 +123,7 @@ test('sélectionner un avion affiche le tableau', async ({ page }) => {
     // Sélectionne le premier avion (index 1 = premier avion réel)
     const firstValue = await options[1].getAttribute('value');
     await page.selectOption('select[name="carnet_macid"]', firstValue);
-    await page.click('button[type="submit"]');
+    await page.click('button[name="filtrer"]');
     await page.waitForLoadState('networkidle');
 
     // La page ne doit pas afficher d'erreur
@@ -122,6 +137,13 @@ test('sélectionner un avion affiche le tableau', async ({ page }) => {
 
 // ── DataTable ─────────────────────────────────────────────────────────────────
 
+/**
+ * @feature Carnets de route
+ * Scénario: Chercher dans un carnet de route
+ *   Étant donné un avion qui a volé sur la période
+ *   Quand l'administrateur affiche son carnet de route
+ *   Alors il peut chercher dans la liste des vols
+ */
 test('le widget DataTable est initialisé (searchbox visible)', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(PAGE_URL);
@@ -135,7 +157,7 @@ test('le widget DataTable est initialisé (searchbox visible)', async ({ page })
 
     const firstValue = await options[1].getAttribute('value');
     await page.selectOption('select[name="carnet_macid"]', firstValue);
-    await page.click('button[type="submit"]');
+    await page.click('button[name="filtrer"]');
     await page.waitForLoadState('networkidle');
 
     const tableVisible = await page.locator('#carnet-table').isVisible().catch(() => false);
@@ -151,6 +173,13 @@ test('le widget DataTable est initialisé (searchbox visible)', async ({ page })
 
 // ── Boutons d'export ──────────────────────────────────────────────────────────
 
+/**
+ * @feature Carnets de route
+ * Scénario: Proposer l'export d'un carnet de route
+ *   Étant donné un avion qui a volé sur la période
+ *   Quand l'administrateur affiche son carnet de route
+ *   Alors il peut l'exporter en feuille de calcul ou en document à imprimer
+ */
 test('les boutons CSV et PDF sont présents après sélection d\'un avion', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(PAGE_URL);
@@ -164,7 +193,7 @@ test('les boutons CSV et PDF sont présents après sélection d\'un avion', asyn
 
     const firstValue = await options[1].getAttribute('value');
     await page.selectOption('select[name="carnet_macid"]', firstValue);
-    await page.click('button[type="submit"]');
+    await page.click('button[name="filtrer"]');
     await page.waitForLoadState('networkidle');
 
     const tableVisible = await page.locator('#carnet-table').isVisible().catch(() => false);
@@ -179,6 +208,13 @@ test('les boutons CSV et PDF sont présents après sélection d\'un avion', asyn
 
 // ── Export CSV ────────────────────────────────────────────────────────────────
 
+/**
+ * @feature Carnets de route
+ * Scénario: Exporter un carnet de route
+ *   Étant donné un avion qui a volé sur la période
+ *   Quand l'administrateur exporte son carnet de route
+ *   Alors il reçoit la liste des vols sous forme de texte
+ */
 test('l\'export CSV retourne du contenu texte', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(PAGE_URL);
@@ -193,7 +229,7 @@ test('l\'export CSV retourne du contenu texte', async ({ page }) => {
     // Applique les filtres pour remplir la session
     const firstValue = await options[1].getAttribute('value');
     await page.selectOption('select[name="carnet_macid"]', firstValue);
-    await page.click('button[type="submit"]');
+    await page.click('button[name="filtrer"]');
     await page.waitForLoadState('networkidle');
 
     const tableVisible = await page.locator('#carnet-table').isVisible().catch(() => false);

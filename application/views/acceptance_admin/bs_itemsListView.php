@@ -42,66 +42,47 @@ $filter_archived_document = isset($filter_archived_document) ? $filter_archived_
                 <?= $this->lang->line('acceptance_archived_document_not_found') ?>
             <?php endif; ?>
         </span>
-        <a href="<?= site_url('acceptance_admin/page') ?>" class="btn btn-sm btn-outline-secondary ms-auto">
+        <a href="<?= site_url('acceptance_admin/page?filter_archived_document_id=') ?>" class="btn btn-sm btn-outline-secondary ms-auto">
             <?= $this->lang->line('acceptance_clear_document_filter') ?>
         </a>
     </div>
 <?php endif; ?>
 
 <!-- Filters -->
-<form method="get" class="mb-3">
-    <?= form_hidden('filter_archived_document_id', $filter_archived_document_id) ?>
-    <div class="row g-2 align-items-end">
-        <div class="col-sm-2">
-            <label for="filter_category" class="form-label"><?= $this->lang->line('acceptance_category') ?></label>
-            <?= form_dropdown('filter_category', array(
-                '' => $this->lang->line('acceptance_filter_all'),
-                'document' => $this->lang->line('acceptance_category_document'),
-                'formation' => $this->lang->line('acceptance_category_formation'),
-                'controle' => $this->lang->line('acceptance_category_controle'),
-                'briefing' => $this->lang->line('acceptance_category_briefing'),
-                'autorisation' => $this->lang->line('acceptance_category_autorisation')
-            ), $filter_category, 'class="form-select" id="filter_category"') ?>
-        </div>
-        <div class="col-sm-2">
-            <label for="filter_active" class="form-label"><?= $this->lang->line('acceptance_active') ?></label>
-            <?= form_dropdown('filter_active', array(
-                'all' => $this->lang->line('acceptance_filter_all'),
-                '1' => $this->lang->line('acceptance_yes'),
-                '0' => $this->lang->line('acceptance_no')
-            ), $filter_active, 'class="form-select" id="filter_active"') ?>
-        </div>
-        <div class="col-sm-2">
-            <label class="form-label d-block">&nbsp;</label>
-            <div class="d-flex align-items-center" style="height: calc(1.5em + .75rem + 2px);">
-                <div class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" name="filter_overdue" id="filter_overdue" value="1" <?= $filter_overdue ? 'checked' : '' ?>>
-                    <label class="form-check-label <?= (isset($overdue_count) && $overdue_count > 0) ? 'text-danger fw-bold' : '' ?>" for="filter_overdue">
-                        <?= $this->lang->line('acceptance_overdue') ?> (<?= isset($overdue_count) ? $overdue_count : 0 ?>)
-                    </label>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-1">
-            <label class="form-label d-block">&nbsp;</label>
-            <button type="submit" class="btn btn-primary w-100">
-                <i class="fas fa-filter"></i>
-            </button>
-        </div>
-        <div class="col-sm-5 text-end">
-            <label class="form-label d-block">&nbsp;</label>
-            <?php if (!empty($filter_archived_document_id)): ?>
-                <a href="<?= site_url('acceptance_admin/create/' . $filter_archived_document_id) ?>" class="btn btn-success text-nowrap">
-                    <i class="fas fa-plus"></i> <?= $this->lang->line('acceptance_add_item_for_document') ?>
-                </a>
-            <?php else: ?>
-                <a href="<?= site_url('acceptance_admin/create') ?>" class="btn btn-success text-nowrap">
-                    <i class="fas fa-plus"></i> <?= $this->lang->line('acceptance_add_item') ?>
-                </a>
-            <?php endif; ?>
-        </div>
+<?= filtre_carte_debut('acceptance_admin', site_url('acceptance_admin/page'),
+    array('caches' => array('filter_archived_document_id' => $filter_archived_document_id))) ?>
+<?= filtre_choix('filter_category', $this->lang->line('acceptance_category'), array(
+    'document' => $this->lang->line('acceptance_category_document'),
+    'formation' => $this->lang->line('acceptance_category_formation'),
+    'controle' => $this->lang->line('acceptance_category_controle'),
+    'briefing' => $this->lang->line('acceptance_category_briefing'),
+    'autorisation' => $this->lang->line('acceptance_category_autorisation')
+), $filter_category) ?>
+<?= filtre_choix('filter_active', $this->lang->line('acceptance_active'), array(
+    'yes' => $this->lang->line('acceptance_yes'),
+    'no' => $this->lang->line('acceptance_no')
+), $filter_active) ?>
+<div class="col-auto">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="filter_overdue" id="filter_overdue" value="1" <?= $filter_overdue ? 'checked' : '' ?>>
+        <label class="form-check-label <?= (isset($overdue_count) && $overdue_count > 0) ? 'text-danger fw-bold' : '' ?>" for="filter_overdue">
+            <?= $this->lang->line('acceptance_overdue') ?> (<?= isset($overdue_count) ? $overdue_count : 0 ?>)
+        </label>
     </div>
-</form>
+</div>
+<?= filtre_carte_fin() ?>
+
+<div class="mb-3 text-end">
+    <?php if (!empty($filter_archived_document_id)): ?>
+        <a href="<?= site_url('acceptance_admin/create/' . (int) $filter_archived_document_id) ?>" class="btn btn-success text-nowrap">
+            <i class="fas fa-plus"></i> <?= $this->lang->line('acceptance_add_item_for_document') ?>
+        </a>
+    <?php else: ?>
+        <a href="<?= site_url('acceptance_admin/create') ?>" class="btn btn-success text-nowrap">
+            <i class="fas fa-plus"></i> <?= $this->lang->line('acceptance_add_item') ?>
+        </a>
+    <?php endif; ?>
+</div>
 
 <!-- Items table -->
 <div class="table-responsive">

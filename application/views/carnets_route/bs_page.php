@@ -29,28 +29,12 @@ $this->load->helper('validation');
 
 <h3><?= $this->lang->line('carnets_route_title') ?></h3>
 
-<!-- Zone de filtres -->
-<form action="<?= controller_url('carnets_route/filter') ?>" method="post" accept-charset="utf-8">
-    <div class="d-md-flex flex-row align-items-end gap-3 mb-3">
-        <div>
-            <label class="form-label"><?= $this->lang->line('carnets_route_filter_machine') ?></label>
-            <?= dropdown_field('carnet_macid', $macid, $avion_selector, 'class="form-select"') ?>
-        </div>
-        <div>
-            <label class="form-label"><?= $this->lang->line('carnets_route_filter_date_debut') ?></label>
-            <input type="date" name="carnet_date_debut" value="<?= htmlspecialchars($date_debut) ?>" class="form-control" />
-        </div>
-        <div>
-            <label class="form-label"><?= $this->lang->line('carnets_route_filter_date_fin') ?></label>
-            <input type="date" name="carnet_date_fin" value="<?= htmlspecialchars($date_fin) ?>" class="form-control" />
-        </div>
-        <div>
-            <button type="submit" class="btn btn-primary">
-                <?= $this->lang->line('gvv_str_select') ?>
-            </button>
-        </div>
-    </div>
-</form>
+<!-- Zone de filtres : dépliée, il faut choisir une machine -->
+<?= filtre_carte_debut('carnets_route', controller_url('carnets_route/filter'), array('ouverte' => TRUE)) ?>
+<?= filtre_choix('carnet_macid', $this->lang->line('carnets_route_filter_machine'), $avion_selector, $macid) ?>
+<?= filtre_date('carnet_date_debut', $this->lang->line('carnets_route_filter_date_debut'), $date_debut) ?>
+<?= filtre_date('carnet_date_fin', $this->lang->line('carnets_route_filter_date_fin'), $date_fin) ?>
+<?= filtre_carte_fin() ?>
 
 <?php if (!empty($error)): ?>
 <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>

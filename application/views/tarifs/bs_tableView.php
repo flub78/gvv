@@ -34,7 +34,7 @@ $this->lang->load('tarifs');
 
     <?= filtre_carte_debut($controller,
         controller_url($controller) . '/filterValidation',
-        array('produit_id' => $produit_id)) ?>
+        array('caches' => array('produit_id' => $produit_id))) ?>
         <div class="col-auto">
             <label for="filter_tarif_date" class="form-label form-label-sm"><?= $this->lang->line("gvv_tarifs_label_todate") ?></label>
             <input type="date" class="form-control form-control-sm" id="filter_tarif_date" name="filter_tarif_date"

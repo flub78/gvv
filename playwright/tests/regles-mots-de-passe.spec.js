@@ -177,8 +177,9 @@ test.describe('Renouvellement périodique et comptes inactifs', () => {
       "INSERT INTO password_renewals (user_id, created_by) VALUES (?, 'testadmin')", [ids[ANCIEN]]);
     await login(page, 'testadmin', 'password');
     await page.goto('/backend/users');
+    await page.click('#filtre_titre');
     await page.selectOption('#etat', 'exige');
-    await page.click('#filtrer');
+    await page.click('button[name="filtrer"]');
     await expect(page.locator('#etat')).toHaveValue('exige');
     const recherche = page.locator('.dataTables_filter input');
     const lignes = page.locator('table.dataTable tbody tr');

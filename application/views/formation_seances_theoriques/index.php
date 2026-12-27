@@ -26,87 +26,13 @@ $this->load->view('bs_banner');
     ?>
 
     <!-- Filtres -->
-    <div class="card mb-3">
-        <div class="card-header">
-            <i class="fas fa-filter" aria-hidden="true"></i> Filtres
-        </div>
-        <div class="card-body">
-            <?= form_open(controller_url($controller), array('method' => 'get', 'class' => 'row g-2 align-items-end')) ?>
-
-                <div class="col-md-2">
-                    <label for="filter_instructeur" class="form-label form-label-sm">
-                        <?= $this->lang->line('formation_seance_instructeur') ?>
-                    </label>
-                    <select class="form-select form-select-sm" id="filter_instructeur" name="instructeur_id">
-                        <option value="">Tous</option>
-                        <?php foreach ($instructeurs as $id => $nom): ?>
-                            <?php if ($id): ?>
-                                <option value="<?= $id ?>"
-                                    <?= (!empty($filters['instructeur_id']) && $filters['instructeur_id'] == $id) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($nom) ?>
-                                </option>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_participant" class="form-label form-label-sm">
-                        <?= $this->lang->line('formation_seance_participants') ?>
-                    </label>
-                    <select class="form-select form-select-sm" id="filter_participant" name="participant_id">
-                        <option value="">Tous</option>
-                        <?php foreach ($membres as $id => $nom): ?>
-                            <?php if ($id): ?>
-                                <option value="<?= htmlspecialchars($id) ?>"
-                                    <?= (!empty($filters['participant_id']) && $filters['participant_id'] == $id) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($nom) ?>
-                                </option>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_programme" class="form-label form-label-sm">
-                        <?= $this->lang->line('formation_seance_programme') ?>
-                    </label>
-                    <select class="form-select form-select-sm" id="filter_programme" name="programme_id">
-                        <option value="">Tous</option>
-                        <?php foreach ($programmes as $id => $titre): ?>
-                            <?php if ($id): ?>
-                                <option value="<?= $id ?>"
-                                    <?= (!empty($filters['programme_id']) && $filters['programme_id'] == $id) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($titre) ?>
-                                </option>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_date_debut" class="form-label form-label-sm">Du</label>
-                    <input type="date" class="form-control form-control-sm" id="filter_date_debut"
-                           name="date_debut" value="<?= $filters['date_debut'] ?? '' ?>">
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_date_fin" class="form-label form-label-sm">Au</label>
-                    <input type="date" class="form-control form-control-sm" id="filter_date_fin"
-                           name="date_fin" value="<?= $filters['date_fin'] ?? '' ?>">
-                </div>
-
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-sm btn-primary">
-                        <i class="fas fa-search" aria-hidden="true"></i> Filtrer
-                    </button>
-                    <a href="<?= controller_url($controller) ?>" class="btn btn-sm btn-secondary">
-                        <i class="fas fa-times" aria-hidden="true"></i>
-                    </a>
-                </div>
-
-            <?= form_close() ?>
-        </div>
+    <?= filtre_carte_debut($controller, controller_url($controller)) ?>
+    <?= filtre_choix('instructeur_id', $this->lang->line('formation_seance_instructeur'), $instructeurs, $filters['instructeur_id']) ?>
+    <?= filtre_choix('participant_id', $this->lang->line('formation_seance_participants'), $membres, $filters['participant_id']) ?>
+    <?= filtre_choix('programme_id', $this->lang->line('formation_seance_programme'), $programmes, $filters['programme_id']) ?>
+    <?= filtre_date('date_debut', $this->lang->line('gvv_filtre_du'), $filters['date_debut']) ?>
+    <?= filtre_date('date_fin', $this->lang->line('gvv_filtre_au'), $filters['date_fin']) ?>
+    <?= filtre_carte_fin() ?>
     </div>
 
     <!-- Tableau -->

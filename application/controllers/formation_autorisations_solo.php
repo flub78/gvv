@@ -83,28 +83,27 @@ class Formation_autorisations_solo extends MY_Controller {
     public function index() {
         log_message('debug', 'FORMATION_AUTORISATIONS_SOLO: index() method called');
 
-        // Get filters from query string
-        $filters = array(
-            'eleve_id' => $this->input->get('eleve_id'),
-            'instructeur_id' => $this->input->get('instructeur_id'),
-            'inscription_id' => $this->input->get('inscription_id')
-        );
-
-        // Remove empty filters
-        $filters = array_filter($filters, function ($value) {
-            return $value !== null && $value !== '';
-        });
+        $filters = filtre_recevoir('formation_autorisations_solo', array(
+            'eleve_id' => 'texte',
+            'instructeur_id' => 'texte'));
 
         // Get autorisations
         $autorisations = $this->formation_autorisation_solo_model->select_page($filters);
+
+        // Les choix dépendent de la section active, pas les critères gardés
+        $membre = array($this->membres_model, 'image');
 
         // Prepare data for view
         $data = array(
             'controller' => 'formation_autorisations_solo',
             'autorisations' => $autorisations,
             'filters' => $filters,
-            'pilotes' => $this->membres_model->get_selector(),
-            'instructeurs' => $this->membres_model->get_selector_instructeurs()
+            'pilotes' => filtre_garder_choix(
+                $this->membres_model->get_selector(),
+                'formation_autorisations_solo', 'eleve_id', $membre),
+            'instructeurs' => filtre_garder_choix(
+                $this->membres_model->get_selector_instructeurs(),
+                'formation_autorisations_solo', 'instructeur_id', $membre)
         );
 
         $this->load->view('formation_autorisations_solo/index', $data);

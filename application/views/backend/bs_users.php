@@ -38,29 +38,19 @@ $noms_roles = array();
 foreach ($roles as $r) {
 	$noms_roles[$r['nom']] = Renouvellement_mot_de_passe::nom_role($r);
 }
-?>
-<form method="get" action="<?= site_url('backend/users') ?>" class="row g-2 align-items-end mb-2" id="filtre_utilisateurs">
-	<div class="col-auto">
-		<label for="role"><?= $l('filtre_role') ?></label>
-		<select name="role" id="role" class="form-select form-select-sm">
-			<option value=""><?= $l('filtre_tous') ?></option>
-			<?php foreach ($roles as $r): ?>
-			<option value="<?= (int) $r['id'] ?>"<?= (int) $r['id'] === $role ? ' selected' : '' ?>><?= $h($noms_roles[$r['nom']]) ?></option>
-			<?php endforeach; ?>
-		</select>
-	</div>
-	<div class="col-auto">
-		<label for="etat"><?= $l('filtre_etat') ?></label>
-		<select name="etat" id="etat" class="form-select form-select-sm">
-			<option value=""><?= $l('filtre_tous') ?></option>
-			<?php foreach (array('ancien', 'exige', 'inactif', 'jamais') as $e): ?>
-			<option value="<?= $e ?>"<?= $e === $etat ? ' selected' : '' ?>><?= $h(sprintf($l('filtre_' . $e), $delai)) ?></option>
-			<?php endforeach; ?>
-		</select>
-	</div>
-	<div class="col-auto"><button type="submit" class="btn btn-outline-primary btn-sm" id="filtrer"><?= $l('filtrer') ?></button></div>
-</form>
-<?php
+$choix_roles = array();
+foreach ($roles as $r) {
+	$choix_roles[$r['id']] = $noms_roles[$r['nom']];
+}
+$choix_etats = array();
+foreach (array('ancien', 'exige', 'inactif', 'jamais') as $e) {
+	$choix_etats[$e] = sprintf($l('filtre_' . $e), $delai);
+}
+echo filtre_carte_debut('backend_users', site_url('backend/users'));
+echo filtre_choix('role', $l('filtre_role'), $choix_roles, $role);
+echo filtre_choix('etat', $l('filtre_etat'), $choix_etats, $etat);
+echo filtre_carte_fin();
+
 $create = new ButtonNew(array(
 	'controller' => 'backend',
 	'param' => ''));

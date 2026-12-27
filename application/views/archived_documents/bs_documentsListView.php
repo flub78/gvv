@@ -42,20 +42,6 @@ $filter_scope = isset($filters['scope']) ? $filters['scope'] : '';
 </div>
 
 <style>
-#doc-filter-form .select2-container { width: 100% !important; }
-#doc-filter-form .select2-selection--single {
-    height: 38px !important;
-    padding: 6px 12px !important;
-    border-color: #ced4da !important;
-    border-radius: 0.375rem !important;
-}
-#doc-filter-form .select2-selection__rendered {
-    line-height: 24px !important;
-    padding: 0 !important;
-}
-#doc-filter-form .select2-selection__arrow {
-    height: 36px !important;
-}
 /* Colonne fichier : toujours compacte - max-width prend le dessus sur le width inline que
    DataTables impose, overflow:hidden empêche tout texte de déborder. */
 #archived-docs-table th:first-child,
@@ -65,70 +51,28 @@ $filter_scope = isset($filters['scope']) ? $filters['scope'] : '';
     white-space: nowrap !important;
 }
 </style>
-<div class="card mb-3">
-    <div class="card-header">
-        <i class="fas fa-filter" aria-hidden="true"></i> Filtres
+<?= filtre_carte_debut('archived_documents', site_url('archived_documents/page'),
+    array('de_passage' => $de_passage)) ?>
+<div class="col-auto">
+<?php foreach (array(
+    array('filter_expired', $filter_expired, 'archived_documents_expired', $expired_count, 'text-danger'),
+    array('filter_expiring_soon', $filter_expiring_soon, 'archived_documents_expiring_soon', $expiring_soon_count, 'text-warning'),
+    array('filter_pending', $filter_pending, 'archived_documents_pending_documents', $pending_count, 'text-primary'),
+) as list($nom, $coche, $libelle, $nombre, $couleur)): ?>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="<?= $nom ?>" id="<?= $nom ?>" value="1" <?= $coche ? 'checked' : '' ?>>
+        <label class="form-check-label <?= $nombre > 0 ? $couleur . ' fw-bold' : '' ?>" for="<?= $nom ?>">
+            <?= $this->lang->line($libelle) ?> (<?= $nombre ?>)
+        </label>
     </div>
-    <div class="card-body">
-<form method="get" id="doc-filter-form">
-    <input type="hidden" name="filter_submitted" value="1">
-    <div class="row g-2 align-items-end">
-        <div class="col-sm-3">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="filter_expired" id="filter_expired" value="1" <?= $filter_expired ? 'checked' : '' ?>>
-                <label class="form-check-label <?= (isset($expired_count) && $expired_count > 0) ? 'text-danger fw-bold' : '' ?>" for="filter_expired">
-                    <?= $this->lang->line('archived_documents_expired') ?> (<?= isset($expired_count) ? $expired_count : 0 ?>)
-                </label>
-            </div>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="filter_expiring_soon" id="filter_expiring_soon" value="1" <?= $filter_expiring_soon ? 'checked' : '' ?>>
-                <label class="form-check-label <?= (isset($expiring_soon_count) && $expiring_soon_count > 0) ? 'text-warning fw-bold' : '' ?>" for="filter_expiring_soon">
-                    <?= $this->lang->line('archived_documents_expiring_soon') ?> (<?= isset($expiring_soon_count) ? $expiring_soon_count : 0 ?>)
-                </label>
-            </div>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="filter_pending" id="filter_pending" value="1" <?= $filter_pending ? 'checked' : '' ?>>
-                <label class="form-check-label <?= (isset($pending_count) && $pending_count > 0) ? 'text-primary fw-bold' : '' ?>" for="filter_pending">
-                    <?= $this->lang->line('archived_documents_pending_documents') ?> (<?= isset($pending_count) ? $pending_count : 0 ?>)
-                </label>
-            </div>
-        </div>
-        <div class="col-sm-2">
-            <label for="document_type_id" class="form-label"><?= $this->lang->line('archived_documents_type') ?></label>
-            <?= form_dropdown('document_type_id', $type_selector, $filter_type, 'class="form-select big_select" id="document_type_id"') ?>
-        </div>
-        <div class="col-sm-2">
-            <label for="section_id" class="form-label"><?= $this->lang->line('archived_documents_section') ?></label>
-            <?= form_dropdown('section_id', $section_selector, $filter_section, 'class="form-select" id="section_id"') ?>
-        </div>
-        <div class="col-sm-2">
-            <label for="pilot_login" class="form-label"><?= $this->lang->line('archived_documents_pilot') ?></label>
-            <?= form_dropdown('pilot_login', $pilot_selector, $filter_pilot, 'class="form-select big_select" id="pilot_login"') ?>
-        </div>
-        <div class="col-sm-2 ps-3">
-            <label for="machine_immat" class="form-label"><?= $this->lang->line('archived_documents_machine') ?></label>
-            <?php
-            $count_machines = count($machine_selector) - 1;
-            $select_class = ($count_machines > 10) ? 'form-select big_select' : 'form-select';
-            echo form_dropdown('machine_immat', $machine_selector, $filter_machine, 'class="' . $select_class . '" id="machine_immat"');
-            ?>
-        </div>
-        <div class="col-sm-1">
-            <label for="scope" class="form-label"><?= $this->lang->line('archived_documents_scope') ?></label>
-            <?= form_dropdown('scope', $scope_selector, $filter_scope, 'class="form-select" id="scope"') ?>
-        </div>
-        <div class="col-sm-1 d-flex gap-1">
-            <button type="submit" class="btn btn-primary flex-grow-1" title="<?= $this->lang->line('archived_documents_filter_apply') ?>">
-                <i class="fas fa-filter"></i>
-            </button>
-            <button type="button" class="btn btn-outline-secondary" id="clear-filters" title="<?= $this->lang->line('archived_documents_filter_clear') ?>">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-    </div>
-</form>
-    </div>
+<?php endforeach; ?>
 </div>
+<?= filtre_choix('document_type_id', $this->lang->line('archived_documents_type'), $type_selector, $filter_type, TRUE) ?>
+<?= filtre_choix('section_id', $this->lang->line('archived_documents_section'), $section_selector, $filter_section) ?>
+<?= filtre_choix('pilot_login', $this->lang->line('archived_documents_pilot'), $pilot_selector, $filter_pilot, TRUE) ?>
+<?= filtre_choix('machine_immat', $this->lang->line('archived_documents_machine'), $machine_selector, $filter_machine, count($machine_selector) > 11) ?>
+<?= filtre_choix('scope', $this->lang->line('archived_documents_scope'), $scope_selector, $filter_scope) ?>
+<?= filtre_carte_fin() ?>
 <script>
 // Purge le state DataTables sauvegardé pour cette table afin que les largeurs de colonnes
 // ne soient pas restaurées depuis une ancienne session où du texte d'erreur les avait élargies.
@@ -142,28 +86,6 @@ $filter_scope = isset($filters['scope']) ? $filters['scope'] : '';
         });
     } catch(e) {}
 })();
-
-document.getElementById('clear-filters').addEventListener('click', function() {
-    try {
-        document.getElementById('filter_expired').checked = false;
-        document.getElementById('filter_expiring_soon').checked = false;
-        document.getElementById('filter_pending').checked = false;
-        ['document_type_id', 'section_id', 'pilot_login', 'machine_immat', 'scope'].forEach(function(id) {
-            var el = document.getElementById(id);
-            if (el) el.value = '';
-        });
-        if (typeof $ !== 'undefined' && $.fn.select2) {
-            $('#document_type_id, #section_id, #pilot_login, #machine_immat, #scope').val('').trigger('change');
-        }
-        // DataTables 1.9.x API (fnFilter)
-        try {
-            if (typeof $ !== 'undefined' && $.fn.dataTable) {
-                $('.datatable').dataTable().fnFilter('');
-            }
-        } catch(e) {}
-    } catch(e) {}
-    document.getElementById('doc-filter-form').submit();
-});
 </script>
 
 <div class="table-responsive">
