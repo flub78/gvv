@@ -42,7 +42,6 @@ if ($section) {
 $categories = array_merge(array('-1' => $this->lang->line("gvv_toutes")), $this->config->item('categories_vol_avion'));
 
 ?>
-<input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 <div class='mb-3'>
     <?= year_selector($controller, $year, $year_selector) ?>
 </div>
@@ -118,7 +117,7 @@ $categories = array_merge(array('-1' => $this->lang->line("gvv_toutes")), $this-
                         </div>
 
                         <div class="d-md-flex flex-row">
-                            <?= filter_buttons(true) ?>
+                            <?= filter_buttons($filter_active, true) ?>
                         </div>
 
                     </form>

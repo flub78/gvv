@@ -44,7 +44,6 @@ $auto = $launch[2];
 $ext = $launch[4];
 ?>
 
-<input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 <div class='mb-3'>
     <?= year_selector($controller, $year, $year_selector) ?>
 </div>
@@ -120,7 +119,7 @@ $ext = $launch[4];
                         </div>
 
                         <div class="d-md-flex flex-row">
-                            <?= filter_buttons(true) ?>
+                            <?= filter_buttons($filter_active, true) ?>
                         </div>
 
                     </form>

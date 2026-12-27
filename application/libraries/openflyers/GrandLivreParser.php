@@ -311,11 +311,11 @@ class GrandLivreParser {
         $CI->load->model('ecritures_model');
         $CI->load->model('sections_model');
 
-        $filter_active = $CI->session->userdata('filter_active');
-        $startDate = $CI->session->userdata('startDate');
-        $endDate = $CI->session->userdata('endDate');
-        $filter_type = $CI->session->userdata('filter_type');
-        $current_client = $CI->session->userdata('current_client');
+        $filter_active = filtre_actif('openflyers');
+        $startDate = filtre_critere('openflyers', 'startDate');
+        $endDate = filtre_critere('openflyers', 'endDate');
+        $filter_type = filtre_critere('openflyers', 'filter_type');
+        $current_client = filtre_critere('openflyers', 'current_client');
 
         // values for the compte selector select
         // Initialement on ne proposait que les comptes clients (codec 411)

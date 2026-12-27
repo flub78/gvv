@@ -1273,6 +1273,9 @@ require_once APPPATH . 'helpers/validation_helper.php';
 // Chemins des fichiers du club (autoloadé par l'application)
 require_once APPPATH . 'helpers/gvv_paths_helper.php';
 
+// Critères de filtrage des listes (autoloadé par l'application)
+require_once APPPATH . 'helpers/filtre_helper.php';
+
 // Add log_message function for log_helper
 if (!function_exists('log_message')) {
     function log_message($level, $message, $php_error = FALSE) {

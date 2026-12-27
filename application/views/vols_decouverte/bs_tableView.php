@@ -169,7 +169,7 @@ if ($has_modification_rights) {
                         
                         <div>
                             <div class="mb-2 mt-2">
-                                <?= filter_buttons() ?>
+                                <?= filter_buttons($filter_active) ?>
                             </div>
                         </div>
                     </form>

@@ -287,11 +287,11 @@ class Comptes extends Gvv_Controller {
      * dans la section de filtrage.
      */
     function filter_solde() {
-        $this->data['filter_active'] = $this->session->userdata('filter_active');
+        $this->data['filter_active'] = filtre_actif('comptes');
 
         $filter_solde = 0;
-        if ($this->session->userdata('filter_solde')) {
-            $filter_solde = $this->session->userdata('filter_solde');
+        if (filtre_critere('comptes', 'filter_solde')) {
+            $filter_solde = filtre_critere('comptes', 'filter_solde');
         }
 
         return $filter_solde;
@@ -304,12 +304,11 @@ class Comptes extends Gvv_Controller {
      * 2 = Comptes masqués uniquement
      */
     function filter_masked() {
-        $filter_masked = $this->session->userdata('filter_masked');
+        $filter_masked = filtre_critere('comptes', 'filter_masked');
         
         // Défaut: afficher uniquement les comptes non masqués
         if ($filter_masked === false || $filter_masked === null) {
             $filter_masked = 1;
-            $this->session->set_userdata('filter_masked', $filter_masked);
         }
         
         $this->data['filter_masked'] = $filter_masked;

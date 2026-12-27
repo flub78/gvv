@@ -31,7 +31,6 @@ $this->lang->load('tickets');
 <div id="body" class="body container-fluid">
     <h3><?= $this->lang->line("gvv_tickets_title_list") ?></h3>
     <input type="hidden" name="controller_url" id="controller_url" value="<?= controller_url($controller) ?>" />
-    <input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 
     <div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
         <div class="accordion-item">
@@ -61,7 +60,7 @@ $this->lang->load('tickets');
                             </div>
 
                             <div class="d-md-flex flex-row">
-                                <?= filter_buttons() ?>
+                                <?= filter_buttons($filter_active) ?>
                             </div>
                         </form>
                     </div>

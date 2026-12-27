@@ -86,8 +86,7 @@ class Tarifs extends Gvv_Controller {
      */
     function filterValidation() {
         $produit_id = $this->input->post('produit_id');
-        $button = $this->input->post('button');
-        if ($button == "Afficher tout") {
+        if (!filtre_demande()) {
             gvv_debug("filterValidation tout");
             $session['filter_tarif_tout'] = true;
             $session['filter_tarif_date'] = '';

@@ -30,7 +30,6 @@ $this->load->view('bs_menu');
 ?>
 <div id="body" class="body container-fluid">
     <h3>Utilisation de la pompe </h3>
-    <input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
     <?php
     // -----------------------------------------------------------------------------------------
     // Filtre
@@ -63,7 +62,7 @@ $this->load->view('bs_menu');
                             </div>
 
                             <div class="d-md-flex flex-row">
-                                <?= filter_buttons() ?>
+                                <?= filter_buttons($filter_active) ?>
                             </div>
                         </form>
                     </div>

@@ -55,6 +55,15 @@ test.describe('Types de documents – bascule en un clic', () => {
         await db.end();
     });
 
+    /**
+     * @feature Documents archivés
+     * Scénario: Activer ou couper l'alarme d'un type de document en un clic
+     *   Étant donné un type de document dont l'alarme est active
+     *   Quand l'administrateur clique sur la case de l'alarme
+     *   Alors l'alarme est coupée et un message le confirme
+     *   Quand il clique de nouveau
+     *   Alors l'alarme est rétablie
+     */
     test('un clic sur la case Alarmes active ou désactive le booléen', async ({ page }) => {
         await login(page, ADMIN);
         await page.goto('/index.php/document_types');
@@ -74,8 +83,13 @@ test.describe('Types de documents – bascule en un clic', () => {
         await expect(page.locator('#gvv-toggle-message.alert-success')).toBeVisible();
         await expect(box).toBeChecked();
         await expect.poll(() => column('alarm_enabled')).toBe(1);
-        const [after] = await db.query("SELECT active FROM alarm_definitions WHERE code = ?", [`document_${typeId}`]);
-        expect(after[0].active).toBe(1);
+        // L'alarme est enregistrée juste après le type de document
+        await expect.poll(async () => {
+            const [after] = await db.query(
+                'SELECT active FROM alarm_definitions WHERE code = ?',
+                [`document_${typeId}`]);
+            return after[0]?.active;
+        }).toBe(1);
     });
 
     test('les autres booléens de la liste sont aussi des cases cliquables', async ({ page }) => {

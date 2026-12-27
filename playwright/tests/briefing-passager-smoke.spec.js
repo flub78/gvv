@@ -788,11 +788,27 @@ test('a briefing past its retention is deleted without a reason', async ({ page 
 // briefing. ». Désormais une ouverture sans paramètre repart d'un formulaire vierge et
 // la réponse est acceptée sans être rattachée à un vol.
 
+/**
+ * @feature Briefing passager
+ * Scénario: Un briefing ouvert sans vol n'hérite pas du vol précédent
+ *   Étant donné un briefing commencé depuis un vol de découverte puis abandonné
+ *   Quand le gestionnaire ouvre un briefing sans choisir de vol
+ *   Alors le formulaire est vierge
+ *   Quand il l'enregistre
+ *   Alors il est averti qu'aucun vol de découverte n'y est rattaché
+ *   Et le vol précédent est inchangé
+ */
 test('briefing opened without VLD after a VLD briefing: blank form, saved, not attached to the previous VLD', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     const benef = `PW BRIEFING SANS VLD ${Date.now()}`;
-    const [maxRows] = await connection.execute('SELECT COALESCE(MAX(id), 0) AS max_id FROM form_submissions');
-    const maxSubmissionId = maxRows[0].max_id;
+    // Nom propre à ce test : d'autres briefings peuvent être déposés en même temps
+    const nom = `SansVol ${Date.now()}`;
+    const ownSubmissions = async () => (await connection.execute(
+        `SELECT s.id, s.subject_type, s.subject_id FROM form_submissions s
+         JOIN form_submission_values v ON v.submission_id = s.id
+         WHERE s.form_id = 2 AND v.field_name = 'nom' AND v.value_text = ?`,
+        [nom]
+    ))[0];
     const [ins] = await connection.execute(
         "INSERT INTO vols_decouverte (date_vente, club, product, saisie_par, beneficiaire) VALUES (CURDATE(), 2, 'abbeville_ulm', 'playwright', ?)",
         [benef]
@@ -820,13 +836,13 @@ test('briefing opened without VLD after a VLD briefing: blank form, saved, not a
 
         await page.fill('input[name="date_vol"]', '2026-10-04');
         await page.fill('input[name="prenom"]', 'Jean');
-        await page.fill('input[name="nom"]', 'SansVol');
+        await page.fill('input[name="nom"]', nom);
         await page.fill('input[name="date_naissance"]', '1990-01-01');
         await page.fill('input[name="poids_declare"]', '70');
         await page.fill('input[name="personne_a_prevenir"]', 'Marie');
         await page.fill('input[name="telephone"]', '0600000000');
         await page.click('button[data-sig-tab="text"]');
-        await page.fill('.gvv-sig-text-input', 'Jean SansVol');
+        await page.fill('.gvv-sig-text-input', `Jean ${nom}`);
         await page.click('button[type="submit"].btn-success');
         await page.waitForLoadState('domcontentloaded');
 
@@ -835,10 +851,7 @@ test('briefing opened without VLD after a VLD briefing: blank form, saved, not a
         await expect(successAlert).toContainText('aucun vol de découverte');
         await expect(page.locator('.alert-danger')).toHaveCount(0);
 
-        const [subs] = await connection.execute(
-            'SELECT id, subject_type, subject_id FROM form_submissions WHERE form_id = 2 AND id > ?',
-            [maxSubmissionId]
-        );
+        const subs = await ownSubmissions();
         expect(subs.length).toBe(1);
         expect(subs[0].subject_type).toBeNull();
         expect(subs[0].subject_id).toBeNull();
@@ -846,10 +859,7 @@ test('briefing opened without VLD after a VLD briefing: blank form, saved, not a
         const [vld] = await connection.execute('SELECT beneficiaire FROM vols_decouverte WHERE id = ?', [vdId]);
         expect(vld[0].beneficiaire).toBe(benef);
     } finally {
-        const [subs] = await connection.execute(
-            'SELECT id FROM form_submissions WHERE form_id = 2 AND id > ?',
-            [maxSubmissionId]
-        );
+        const subs = await ownSubmissions();
         for (const row of subs) {
             const [files] = await connection.execute('SELECT storage_path FROM form_submission_files WHERE submission_id = ?', [row.id]);
             for (const f of files) {

@@ -923,7 +923,7 @@ class Vols_avion extends Gvv_Controller {
         $this->data['action'] = VISUALISATION;
         $this->data['section'] = $this->gvv_model->section();
 
-        $this->data['filter_active'] = $this->session->userdata('filter_active');
+        $this->data['filter_active'] = filtre_actif('vols_avion');
         $this->data['filter_date'] = '';
         $this->data['date_end'] = '';
         $this->data['filter_pilote'] = '';
@@ -951,24 +951,25 @@ class Vols_avion extends Gvv_Controller {
         $this->data['year_selector'] = $this->gvv_model->getYearSelector("vadate");
         $this->data['year'] = $this->session->userdata('year');
 
-        if ($this->session->userdata('filter_active')) {
-            $order = "asc";
-
-            $filter_pilote = $this->session->userdata('filter_pilote');
+        // Même ordre d'affichage, que la liste soit filtrée ou non
+        $order = "asc";
+        if (filtre_actif('vols_avion')) {
+            $filter_pilote = filtre_critere('vols_avion', 'filter_pilote');
             if ($filter_pilote) {
                 $this->data['filter_pilote'] = $filter_pilote;
-                $selection .= " and (vapilid = \"$filter_pilote\" or vainst = \"$filter_pilote\" )";
+                $pilote = $this->db->escape_str($filter_pilote);
+                $selection .= " and (vapilid = \"$pilote\" or vainst = \"$pilote\" )";
             }
 
-            $filter_machine = $this->session->userdata('filter_machine');
+            $filter_machine = filtre_critere('vols_avion', 'filter_machine');
             if ($filter_machine) {
                 $this->data['filter_machine'] = $filter_machine;
                 if ($selection != '')
                     $selection .= " and ";
-                $selection .= "vamacid = \"$filter_machine\" ";
+                $selection .= "vamacid = \"" . $this->db->escape_str($filter_machine) . "\" ";
             }
 
-            $filter_aero = $this->session->userdata('filter_aero');
+            $filter_aero = filtre_critere('vols_avion', 'filter_aero');
             if ($filter_aero == "all") {
                 $filter_aero = '';
             }
@@ -976,10 +977,10 @@ class Vols_avion extends Gvv_Controller {
                 $this->data['filter_aero'] = $filter_aero;
                 if ($selection != '')
                     $selection .= " and ";
-                $selection .= "valieudeco = \"$filter_aero\" ";
+                $selection .= "valieudeco = \"" . $this->db->escape_str($filter_aero) . "\" ";
             }
 
-            $filter_25 = $this->session->userdata('filter_25');
+            $filter_25 = filtre_critere('vols_avion', 'filter_25');
             if ($filter_25 == 1) {
                 $this->data['filter_25'] = $filter_25;
                 $selection .= " and (mdaten >= \"$date25\" )";
@@ -988,36 +989,36 @@ class Vols_avion extends Gvv_Controller {
                 $selection .= " and (mdaten < \"$date25\" )";
             }
 
-            $filter_dc = $this->session->userdata('filter_dc');
+            $filter_dc = filtre_critere('vols_avion', 'filter_dc');
             if ($filter_dc) {
                 $this->data['filter_dc'] = $filter_dc;
-                $selection .= " and (vadc = \"$filter_dc\" )";
+                $selection .= " and (vadc = \"" . (int) $filter_dc . "\" )";
             }
 
-            $filter_vi = $this->session->userdata('filter_vi');
+            $filter_vi = filtre_critere('vols_avion', 'filter_vi');
             if ($filter_vi) {
                 $this->data['filter_vi'] = $filter_vi;
-                $categorie = $filter_vi - 1;
+                $categorie = (int) $filter_vi - 1;
                 $selection .= " and (vacategorie = \"$categorie\" )";
             }
 
-            $filter_prive = $this->session->userdata('filter_prive');
+            $filter_prive = filtre_critere('vols_avion', 'filter_prive');
             if ($filter_prive) {
                 $this->data['filter_prive'] = $filter_prive;
-                $filter_prive--;
+                $filter_prive = (int) $filter_prive - 1;
                 $selection .= " and (machinesa.maprive = \"$filter_prive\" )";
             }
 
-            $filter_date = $this->session->userdata('filter_date');
-            $date_end = $this->session->userdata('date_end');
+            $filter_date = filtre_critere('vols_avion', 'filter_date');
+            $date_end = filtre_critere('vols_avion', 'date_end');
             if ($filter_date) {
                 if ($selection != '')
                     $selection .= " and ";
                 $this->data['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "vadate >= \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "vadate >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 } else {
-                    $selection .= "vadate = \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "vadate = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 }
             } else {
                 if ($selection != '')
@@ -1030,7 +1031,7 @@ class Vols_avion extends Gvv_Controller {
                 if ($selection != '')
                     $selection .= " and ";
                 $this->data['date_end'] = $date_end;
-                $selection .= "vadate <= \"" . date_ht2db($date_end) . "\" ";
+                $selection .= "vadate <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
             } else {
                 $date_fin = $year . "-12-31";
                 if ($selection != '')
@@ -1070,7 +1071,7 @@ class Vols_avion extends Gvv_Controller {
         $this->data['premier'] = $premier;
         $this->data['message'] = $message;
 
-        if ($this->session->userdata('filter_active') && $filter_pilote) {
+        if (filtre_actif('vols_avion') && $filter_pilote) {
             // Calcul aussi les heures CDB, et instructeurs
             $this->data['by_pilote'] = 1;
             $this->data['dc'] = $this->gvv_model->sum('vaduree', $selection, array(
@@ -1275,41 +1276,25 @@ class Vols_avion extends Gvv_Controller {
      * Active ou désactive le filtrage
      */
     public function filterValidation($action) {
-        $button = $this->input->post('button');
 
-        if ($button == $this->lang->line("gvv_str_select")) {
+        if (filtre_demande()) {
             // Enable filtering
-            $session['filter_date'] = $this->input->post('filter_date');
-            $session['date_end'] = $this->input->post('date_end');
-            $session['filter_pilote'] = $this->input->post('filter_pilote');
-            $session['filter_machine'] = $this->input->post('filter_machine');
-            $session['filter_aero'] = $this->input->post('filter_aero');
+            $criteres = array();
+            $criteres['filter_date'] = $this->input->post('filter_date');
+            $criteres['date_end'] = $this->input->post('date_end');
+            $criteres['filter_pilote'] = $this->input->post('filter_pilote');
+            $criteres['filter_machine'] = $this->input->post('filter_machine');
+            $criteres['filter_aero'] = $this->input->post('filter_aero');
 
-            $session['filter_25'] = $this->input->post('filter_25');
-            $session['filter_dc'] = $this->input->post('filter_dc');
-            $session['filter_prive'] = $this->input->post('filter_prive');
-            $session['filter_vi'] = $this->input->post('filter_vi');
+            $criteres['filter_25'] = $this->input->post('filter_25');
+            $criteres['filter_dc'] = $this->input->post('filter_dc');
+            $criteres['filter_prive'] = $this->input->post('filter_prive');
+            $criteres['filter_vi'] = $this->input->post('filter_vi');
 
-            $session['filter_active'] = 1;
-            $this->session->set_userdata($session);
+            filtre_enregistrer('vols_avion', $criteres);
         } else {
             // Disable filtering
-            foreach (
-                array(
-                    'filter_date',
-                    'date_end',
-                    'filter_pilote',
-                    'filter_machine',
-                    'filter_aero',
-                    'filter_active',
-                    'filter_25',
-                    'filter_dc',
-                    'filter_prive',
-                    'filter_vi'
-                ) as $field
-            ) {
-                $this->session->unset_userdata($field);
-            }
+            filtre_effacer('vols_avion');
         }
         redirect($this->controller . '/page');
     }
@@ -1319,13 +1304,13 @@ class Vols_avion extends Gvv_Controller {
      */
     public function vols_de_la_machine($machine) {
         // Enable filtering
-        $session['filter_date'] = '';
-        $session['date_end'] = '';
-        $session['filter_pilote'] = '';
-        $session['filter_machine'] = $machine;
-        $session['filter_aero'] = 'all';
-        $session['filter_active'] = 1;
-        $this->session->set_userdata($session);
+        $criteres = array();
+        $criteres['filter_date'] = '';
+        $criteres['date_end'] = '';
+        $criteres['filter_pilote'] = '';
+        $criteres['filter_machine'] = $machine;
+        $criteres['filter_aero'] = 'all';
+        filtre_enregistrer('vols_avion', $criteres);
         $this->page();
     }
 
@@ -1334,13 +1319,13 @@ class Vols_avion extends Gvv_Controller {
      */
     public function vols_du_pilote($pilote) {
         // Enable filtering
-        $session['filter_date'] = '';
-        $session['date_end'] = '';
-        $session['filter_pilote'] = $pilote;
-        $session['filter_machine'] = '';
-        $session['filter_aero'] = 'all';
-        $session['filter_active'] = 1;
-        $this->session->set_userdata($session);
+        $criteres = array();
+        $criteres['filter_date'] = '';
+        $criteres['date_end'] = '';
+        $criteres['filter_pilote'] = $pilote;
+        $criteres['filter_machine'] = '';
+        $criteres['filter_aero'] = 'all';
+        filtre_enregistrer('vols_avion', $criteres);
         $this->page();
     }
 

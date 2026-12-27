@@ -35,27 +35,6 @@ echo heading($title_key, 3);
 
 echo form_hidden('controller_url', controller_url($controller), '"id"="controller_url"');
 
-// --------------------------------------------------------------------------------------------------
-// Filtre
-// echo form_hidden('filter_active', $filter_active);
-
-// $tab = 3;
-// echo form_fieldset("Filtre", array('class' => 'coolfieldset filtre',
-// 		'title' => 'Cliquez pour afficher/masquer les critères de selection'));
-// echo "<div>";
-// echo form_open(controller_url($controller) . "/filterValidation/" . $action, array('name' => 'saisie') );
-// echo "<table><tr><td>\n";
-// echo "Menbres: " . enumerate_radio_fields(array(0 => 'Tous', 1 => 'inactifs', 2 => 'actifs'), 'filter_membre_actif', $filter_membre_actif);
-
-// echo "</td></tr><tr><td>";
-// echo form_input(array('type' => 'submit', 'name' => 'button', 'value' => 'Filtrer'));
-// echo nbs();
-// echo form_input(array('type' => 'submit', 'name' => 'button', 'value' => 'Afficher tout'));
-// echo "</td></tr></table>\n";
-// echo form_close();
-// echo "</div>";
-// echo form_fieldset_close();
-
 $formation[0][0] = $this->lang->line("gvv_events_field_emlogin");
 $table = new DataTable(array(
 	'title' => "",

@@ -973,44 +973,33 @@ class Gvv_Controller extends MY_Controller {
     // are inherited from MY_Controller (application/core/MY_Controller.php)
 
     /**
-     * Enable ou disable a set of filter variables
+     * Enregistre ou efface les critères de filtrage de la page, selon le
+     * bouton utilisé
      *
-     * @param
-     *            filter_variables list of variables names
+     * @param array $filter_variables noms des critères
      */
     function active_filter($filter_variables) {
-        $button = $this->input->post('button');
-
-        // TODO remove 'Filtrer' when initernational support is completed
-        if (($button == "Filtrer") || ($button == $this->lang->line("gvv_str_select"))) {
-
-            // Enable filtering
-            foreach ($filter_variables as $field) {
-                $session[$field] = $this->input->post($field);
-                // echo "$field => " . $this->data[$field] . br();
-            }
-
-            $session['filter_active'] = 1;
-            $this->session->set_userdata($session);
-            // var_dump($session);
-        } else {
-            // Disable filtering
-            foreach ($filter_variables as $field) {
-                $this->session->unset_userdata($field);
-            }
+        if (!filtre_demande()) {
+            filtre_effacer($this->controller);
+            return;
         }
+        $criteres = array();
+        foreach (array_diff($filter_variables, array('filter_active')) as $field) {
+            $criteres[$field] = $this->input->post($field);
+        }
+        filtre_enregistrer($this->controller, $criteres);
     }
 
     /**
-     * Load a set of filter variables from the session
+     * Transmet à la vue les critères de filtrage de la page
      *
-     * @param
-     *            filter_variables list of variables names
+     * @param array $filter_variables noms des critères
      */
     function load_filter($filter_variables) {
         foreach ($filter_variables as $field) {
-            $this->data[$field] = $this->session->userdata($field);
-            // echo "$field => " . $this->data[$field] . br();
+            $this->data[$field] = ($field == 'filter_active')
+                ? filtre_actif($this->controller)
+                : filtre_critere($this->controller, $field);
         }
     }
 

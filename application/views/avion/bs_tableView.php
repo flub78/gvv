@@ -36,7 +36,6 @@ $this->lang->load('avion');
 
 	<input type="hidden" name="controller_url" value="<?= controller_url($controller) ?>" />
 
-	<input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 
 	<!-- Filtre -->
 	<div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
@@ -62,7 +61,7 @@ $this->lang->load('avion');
 								?>
 
 								<div class="mb-2 mt-2">
-									<?= filter_buttons() ?>
+									<?= filter_buttons($filter_active) ?>
 
 								</div>
 							</div>

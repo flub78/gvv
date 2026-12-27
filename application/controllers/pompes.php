@@ -50,11 +50,12 @@ class Pompes extends Gvv_Controller {
      * @see Gvv_Controller::page()
      */
     function page($pompe = 0, $premier = 0, $message = '', $parent_selection = array()) {
+        $pompe = (int) $pompe;
         $selection = "pnum = $pompe ";
         $this->data['pnum'] = $pompe;
 
         $this->data['action'] = VISUALISATION;
-        $this->data['filter_active'] = $this->session->userdata('filter_active');
+        $this->data['filter_active'] = filtre_actif('pompes');
         $this->data['filter_date'] = '';
         $this->data['date_end'] = '';
         $this->data['filter_pilote'] = '';
@@ -64,31 +65,31 @@ class Pompes extends Gvv_Controller {
         $pilote_selector = $this->membres_model->selector_with_null(array());
         $this->data['pilote_selector'] = $pilote_selector;
 
-        if ($this->session->userdata('filter_active')) {
+        if (filtre_actif('pompes')) {
             $order = "asc";
 
-            $filter_pilote = $this->session->userdata('filter_pilote');
+            $filter_pilote = filtre_critere('pompes', 'filter_pilote');
             if ($filter_pilote) {
                 $this->data['filter_pilote'] = $filter_pilote;
-                $selection .= " and (ppilid = \"$filter_pilote\" )";
+                $selection .= " and (ppilid = \"" . $this->db->escape_str($filter_pilote) . "\" )";
             }
 
-            $filter_date = $this->session->userdata('filter_date');
-            $date_end = $this->session->userdata('date_end');
+            $filter_date = filtre_critere('pompes', 'filter_date');
+            $date_end = filtre_critere('pompes', 'date_end');
             if ($filter_date) {
                 $selection .= " and ";
                 $this->data['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "pdatemvt >= \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "pdatemvt >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 } else {
-                    $selection .= "pdatemvt = \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "pdatemvt = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 }
             }
 
             if ($date_end) {
                 $selection .= " and ";
                 $this->data['date_end'] = $date_end;
-                $selection .= "pdatemvt <= \"" . date_ht2db($date_end) . "\" ";
+                $selection .= "pdatemvt <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
             }
         }
 
@@ -200,29 +201,17 @@ class Pompes extends Gvv_Controller {
      * Active ou désactive le filtrage
      */
     public function filterValidation() {
-        $button = $this->input->post('button');
         $num = $this->input->post('pnum');
-        if ($button == "Filtrer") {
+        if (filtre_demande()) {
             // Enable filtering
-            $session['filter_date'] = $this->input->post('filter_date');
-            $session['date_end'] = $this->input->post('date_end');
-            $session['filter_pilote'] = $this->input->post('filter_pilote');
-            $session['pnum'] = $this->input->post('pnum');
-
-            $session['filter_active'] = 1;
-            $this->session->set_userdata($session);
-            // var_dump($session);
+            $criteres = array();
+            $criteres['filter_date'] = $this->input->post('filter_date');
+            $criteres['date_end'] = $this->input->post('date_end');
+            $criteres['filter_pilote'] = $this->input->post('filter_pilote');
+            filtre_enregistrer('pompes', $criteres);
         } else {
             // Disable filtering
-            foreach (
-                array(
-                    'filter_date',
-                    'date_end',
-                    'filter_pilote'
-                ) as $field
-            ) {
-                $this->session->unset_userdata($field);
-            }
+            filtre_effacer('pompes');
         }
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte

@@ -38,7 +38,6 @@ echo render_flash($this->session);
 ?>
 
     <input type="hidden" name="controller_url" id="controller_url" value="<?= controller_url($controller) ?>" />
-    <input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 
     <div class="accordion accordion-flush collapsed mb-4" id="panels">
 
@@ -117,7 +116,7 @@ echo render_flash($this->session);
                         </div>
 
                         <div class="d-md-flex flex-row">
-                            <?= filter_buttons() ?>
+                            <?= filter_buttons($filter_active) ?>
                         </div>
 
                     </form>

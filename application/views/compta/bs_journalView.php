@@ -50,7 +50,6 @@ $this->lang->load('compta');
     <div class="mb-3">
         <?= year_selector($controller, $year, $year_selector) ?>
     </div>
-    <input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 
     <div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
         <div class="accordion-item">
@@ -59,7 +58,8 @@ $this->lang->load('compta');
                     <?= $this->lang->line("gvv_str_filter") ?>
                 </button>
             </h2>
-            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
+            <!-- Toujours ouvert : il contient le choix du compte -->
+            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse show" aria-labelledby="panelsStayOpen-headingOne">
                 <div class="accordion-body">
                     <div>
                         <form action="<?= controller_url($controller) . "/JournalFilterValidation/" . $compte ?>" method="post" accept-charset="utf-8" name="saisie">
@@ -124,7 +124,7 @@ $this->lang->load('compta');
                             </div>
 
                             <div class="d-md-flex flex-row">
-                                <?= filter_buttons(true) ?>
+                                <?= filter_buttons($filter_active, true) ?>
                             </div>
                         </form>
                     </div>
