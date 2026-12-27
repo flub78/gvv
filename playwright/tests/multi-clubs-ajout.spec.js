@@ -21,7 +21,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { CONSOLE, operateurProvisoire, seConnecter } = require('./helpers/platformConsole');
-const { CLUB_DE_TEST: T, php, retirerClubDeTest: retirer } = require('./helpers/clubDeTest');
+const { CLUB_DE_TEST: T, php, attendreClubDeTest, retirerClubDeTest: retirer } =
+  require('./helpers/clubDeTest');
 
 const CLUB = 'test-ajout';
 const retirerClubDeTest = () => retirer(CLUB);
@@ -139,6 +140,7 @@ test.describe('Ajout d\'un club', () => {
 /** Le premier administrateur se connecte au club ajouté et y voit son nom ; un compte de test non */
 async function verifierClubAjoute(page, nom, motDePasse) {
   const url = T.adresse.replace(/\/$/, '');
+  await attendreClubDeTest();
   await page.goto(url + '/index.php/auth/login');
   await page.fill('input[name="username"]', 'testadmin');
   await page.fill('input[name="password"]', 'password');

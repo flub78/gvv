@@ -17,7 +17,7 @@ const { test, expect } = require('@playwright/test');
 const crypto = require('crypto');
 const { CONSOLE, operateurProvisoire, seConnecter } =
   require('./helpers/platformConsole');
-const { CLUB_DE_TEST: T, ajouterClubDeTest, retirerClubDeTest } =
+const { CLUB_DE_TEST: T, ajouterClubDeTest, attendreClubDeTest, retirerClubDeTest } =
   require('./helpers/clubDeTest');
 
 const CLUB = 'test-reinit';
@@ -59,11 +59,12 @@ test.describe('Réinitialisation de la base d\'un club', () => {
   test.skip(!!T.raison, T.raison || '');
   test.describe.configure({ mode: 'serial' });
 
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     const r = ajouterClubDeTest(CLUB, {
       sigle: 'CRI', nom: 'Club des réinitialisations', ...ANCIEN,
     });
     expect(r.code, r.sortie).toBe(0);
+    await attendreClubDeTest();
   });
 
   test.afterAll(() => retirerClubDeTest(CLUB));

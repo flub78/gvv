@@ -17,7 +17,8 @@ const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
 const { csrfPost } = require('./helpers/csrf');
-const { GVV_ROOT, isHostedClub, platformIndex, hostedClubPath, includePhp } = require('./helpers/gvvPaths');
+const { GVV_ROOT, isHostedClub, platformIndex, hostedClubPath, includePhp, replaceConfigFile } =
+  require('./helpers/gvvPaths');
 
 const ADMIN = { username: 'testadmin', password: 'password' };
 
@@ -58,9 +59,10 @@ function snapshotConfig(club, noms) {
   });
   return () => {
     for (const { f, contenu } of avant) {
-      fs.rmSync(f, { force: true });
-      if (contenu !== null) {
-        fs.writeFileSync(f, contenu);
+      if (contenu === null) {
+        fs.rmSync(f, { force: true });
+      } else {
+        replaceConfigFile(f, contenu);
         fs.chmodSync(f, 0o664);
       }
     }

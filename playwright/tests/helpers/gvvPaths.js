@@ -218,6 +218,19 @@ function configReadFiles(name) {
 }
 
 /**
+ * Remplace un fichier de configuration d'un seul coup, avec les mêmes droits :
+ * les pages servies pendant ce temps ne lisent jamais un fichier incomplet.
+ * Le remplaçant garde le groupe du répertoire, que partage le serveur web.
+ */
+function replaceConfigFile(file, content) {
+  const mode = fs.existsSync(file) ? fs.statSync(file).mode & 0o777 : 0o664;
+  const provisoire = file + '.test-' + process.pid;
+  fs.writeFileSync(provisoire, content);
+  fs.chmodSync(provisoire, mode);
+  fs.renameSync(provisoire, file);
+}
+
+/**
  * Mémorise un fichier de configuration écrit par GVV ; la fonction renvoyée
  * le remet à l'identique, ou le supprime s'il n'existait pas.
  * @param {string} name nom sans .php
@@ -229,13 +242,13 @@ function snapshotConfigFile(name) {
     if (before === null) {
       fs.rmSync(file, { force: true });
     } else {
-      fs.writeFileSync(file, before);
+      replaceConfigFile(file, before);
     }
   };
 }
 
 module.exports = {
   GVV_ROOT, clubPath, refPath, restoreWorkdir, isDataRootMode,
-  configWriteFile, configReadFiles, snapshotConfigFile, isHostedClub, platformIndex, platformSettings, hostedClubPath, includePhp,
+  configWriteFile, configReadFiles, snapshotConfigFile, replaceConfigFile, isHostedClub, platformIndex, platformSettings, hostedClubPath, includePhp,
   testedClub, testedClubDeclaration, siteUrl,
 };

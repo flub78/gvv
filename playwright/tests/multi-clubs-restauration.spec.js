@@ -29,7 +29,7 @@ const { csrfPost } = require('./helpers/csrf');
 const { CONSOLE, operateurProvisoire, seConnecter } =
   require('./helpers/platformConsole');
 const { hostedClubPath } = require('./helpers/gvvPaths');
-const { CLUB_DE_TEST: T, ajouterClubDeTest, retirerClubDeTest } =
+const { CLUB_DE_TEST: T, ajouterClubDeTest, attendreClubDeTest, retirerClubDeTest } =
   require('./helpers/clubDeTest');
 
 const CLUB = 'test-restau';
@@ -91,11 +91,12 @@ test.describe('Restaurations dans un club hébergé', () => {
   test.skip(!!T.raison, T.raison || '');
   test.describe.configure({ mode: 'serial' });
 
-  test.beforeAll(() => {
+  test.beforeAll(async () => {
     const r = ajouterClubDeTest(CLUB, {
       sigle: 'CRT', nom: 'Club des restaurations', ...ADMIN,
     });
     expect(r.code, r.sortie).toBe(0);
+    await attendreClubDeTest();
     creerRepertoire(uploads);
     creerRepertoire(backups);
   });
