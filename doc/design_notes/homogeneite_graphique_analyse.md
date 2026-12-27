@@ -86,6 +86,20 @@ modules récents (`formation_seances*`, `maintenance_operations`,
    cohérent avec le reste de la page) et à `licences/bs_tableView.php`
    (style A, cohérent avec `licences/bs_TablePerYear.php` une fois aligné).
 
+### Décision (2026-12)
+
+Toutes les listes adoptent la même carte de filtre, qui reprend la
+présentation du style B et la mémoire en session du style A :
+
+- carte repliable, dépliée quand un critère est actif ;
+- nombre de critères actifs dans le titre, visible même carte repliée ;
+- boutons « Filtrer » et « Réinitialiser », pas d'application immédiate ;
+- critères gardés en session, propres à chaque page.
+
+Le rendu et la mémoire des critères sont dans `filtre_helper.php` ; une vue
+ne fournit que ses champs, entre `filtre_carte_debut()` et
+`filtre_carte_fin()`.
+
 ---
 
 ## 3. Messages de validation / flash
@@ -188,7 +202,7 @@ pagination (lignes 505-536), mais **aucune vue échantillonnée ne l'utilise**
 | 5A (structurel) | Centraliser le rendu des messages flash success/error (`render_flash()` dans `form_elements_helper.php`) | 46 vues + helper, branche `refactoring/render-flash-helper` | ✅ Fait (2026-09-16) |
 | 5B (structurel) | Activer `table-hover`/`table-responsive` par défaut dans `MetaData.php::table()`/`::empty_table()` | 1 fichier, effet automatique sur ~36 vues appelantes, branche `refactoring/table-hover-responsive` | ✅ Fait (2026-09-16) |
 | 5C (structurel, à valider séparément) | Faire servir le bouton de création natif (`$attrs['create']`) au lieu de le laisser mort | `MetaData.php` + ~34 vues à modifier — déplace le bouton de création (aujourd'hui au-dessus du tableau) dans l'en-tête du tableau, à revalider comme choix UX avant implémentation | À faire |
-| 6 (gros chantier, à décider) | Étendre le style de filtre moderne (carte + GET) au-delà de `formation_seances*` | ~15 vues, changement de paradigme (session → GET) | À faire |
+| 6 (gros chantier) | Carte de filtre commune à toutes les listes (voir § 2, « Décision ») | ~20 vues, en lots : 1. critères propres à chaque page (PR #166) ; 2. carte commune, essayée sur `tarifs` et `formation_seances` ; 3. styles B et formulaires nus ; 4. machines, membres, tickets, pompes, vols de découverte, cotisations ; 5. vols, compta, rapprochements, relevé, OpenFlyers | Lots 1 et 2 faits (2026-12-27) |
 
 Aucune modification de code n'a été effectuée — ce document est l'analyse et
 le plan demandés. Selon la politique du projet, chaque item touchant plus de

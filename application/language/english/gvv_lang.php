@@ -311,6 +311,13 @@ $lang['gvv_str_filter_tooltip'] = "Click to display/hide select criteria";
 $lang['gvv_str_select'] = "Select";
 $lang['gvv_str_display'] = "Display all";
 $lang['gvv_str_all_dates'] = "All dates";
+$lang['gvv_filtre_titre'] = "Filters";
+$lang['gvv_filtre_appliquer'] = "Filter";
+$lang['gvv_filtre_reinitialiser'] = "Reset";
+$lang['gvv_filtre_un_actif'] = "1 active criterion";
+$lang['gvv_filtre_actifs'] = "%d active criteria";
+$lang['gvv_filtre_du'] = "From";
+$lang['gvv_filtre_au'] = "To";
 $lang['gvv_str_actions'] = "Actions";
 
 $lang['gvv_owner_type'] = array(

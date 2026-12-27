@@ -72,11 +72,19 @@ test.describe('Formation – Séances théoriques', () => {
         await expect(badges).toBeVisible();
     });
 
+    /**
+     * @feature Formation
+     * Scénario: Filtrer les séances selon leur nature
+     *   Étant donné un instructeur sur la liste des séances
+     *   Quand il déplie le filtre
+     *   Alors il peut choisir entre les vols et les cours au sol
+     */
     test('La liste des séances (historique) contient le filtre Nature', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await page.goto('/index.php/formation_seances');
         await expect(page).not.toHaveURL(/login/);
 
+        await page.locator('#filtre_titre').click();
         const natureFilter = page.locator('select[name="nature"]');
         await expect(natureFilter).toBeVisible();
 

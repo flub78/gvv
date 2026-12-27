@@ -80,21 +80,9 @@ class Formation_seances extends MY_Controller {
     public function index() {
         log_message('debug', 'FORMATION_SEANCES: index() method called');
 
-        // Get filters from query string
-        $filters = array(
-            'pilote_id' => $this->input->get('pilote_id'),
-            'instructeur_id' => $this->input->get('instructeur_id'),
-            'programme_id' => $this->input->get('programme_id'),
-            'type' => $this->input->get('type'),
-            'categorie_seance' => $this->input->get('categorie_seance'),
-            'date_debut' => $this->input->get('date_debut'),
-            'date_fin' => $this->input->get('date_fin'),
-            'nature' => $this->input->get('nature'),
-        );
-
-        // Remove empty filters
-        $filters = array_filter($filters, function($value) {
-            return $value !== null && $value !== '';
+        // Un critère est toujours un texte, jamais une liste
+        $filters = array_filter(filtre_criteres('formation_seances'), function($value) {
+            return is_string($value) && $value !== '';
         });
 
         // Get seances
@@ -112,6 +100,16 @@ class Formation_seances extends MY_Controller {
         );
 
         $this->load->view('formation_seances/index', $data);
+    }
+
+    /**
+     * Enregistre ou efface les critères de filtrage de la liste
+     */
+    public function filterValidation() {
+        filtre_saisir('formation_seances', array(
+            'pilote_id', 'instructeur_id', 'programme_id', 'type',
+            'categorie_seance', 'date_debut', 'date_fin', 'nature'));
+        redirect('formation_seances');
     }
 
     /**

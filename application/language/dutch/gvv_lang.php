@@ -305,6 +305,13 @@ $lang['gvv_str_filter_tooltip'] = "Klik om cirteria te verbergen/tonen";
 $lang['gvv_str_select'] = "Selecteer";
 $lang['gvv_str_display'] = "Weergave";
 $lang['gvv_str_all_dates'] = "Alle datums";
+$lang['gvv_filtre_titre'] = "Filters";
+$lang['gvv_filtre_appliquer'] = "Filteren";
+$lang['gvv_filtre_reinitialiser'] = "Wissen";
+$lang['gvv_filtre_un_actif'] = "1 actief criterium";
+$lang['gvv_filtre_actifs'] = "%d actieve criteria";
+$lang['gvv_filtre_du'] = "Van";
+$lang['gvv_filtre_au'] = "Tot";
 $lang['gvv_str_actions'] = "Acties";
 $lang['gvv_succesful_creation'] = "Aangemaakt";
 

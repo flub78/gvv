@@ -979,15 +979,8 @@ class Gvv_Controller extends MY_Controller {
      * @param array $filter_variables noms des critères
      */
     function active_filter($filter_variables) {
-        if (!filtre_demande()) {
-            filtre_effacer($this->controller);
-            return;
-        }
-        $criteres = array();
-        foreach (array_diff($filter_variables, array('filter_active')) as $field) {
-            $criteres[$field] = $this->input->post($field);
-        }
-        filtre_enregistrer($this->controller, $criteres);
+        filtre_saisir($this->controller,
+            array_diff($filter_variables, array('filter_active')));
     }
 
     /**

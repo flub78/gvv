@@ -49,79 +49,27 @@ class Tarifs_model extends Common_Model {
      * @return objet La liste
      */
     public function select_page($produit_id, $nb = 1000, $debut = 0) {
-        $session = $this->session->all_userdata();
-        $tarif_tout = isset($session['filter_tarif_tout']) ? $session['filter_tarif_tout'] : true;
-        $tarif_date = isset($session['filter_tarif_date']) ? $session['filter_tarif_date'] : '';
+        $date = filtre_critere('tarifs', 'filter_tarif_date');
 
-        gvv_debug("session=" . var_export($session, true));
-        gvv_debug("tarifs select tout=" . $tarif_tout);
-        gvv_debug("tarifs select date=" . $tarif_date);
-
-        $select = 'tarifs.id as id, tarifs.date as date, produits.public as public,
+        $this->db->select('tarifs.id as id, tarifs.date as date, produits.public as public,
                    produits.reference as reference, produits.description as description, tarifs.prix as prix,
                    produits.club as club, comptes.nom as nom_compte, tarifs.nb_tickets as nb_tickets,
-                   produits.type_ticket as type_ticket, produits.is_cotisation as is_cotisation';
+                   produits.type_ticket as type_ticket, produits.is_cotisation as is_cotisation')
+            ->from("tarifs")
+            ->join("produits", "produits.id = tarifs.produit_id")
+            ->join("comptes", "produits.compte = comptes.id")
+            ->where("tarifs.produit_id", $produit_id)
+            ->order_by('tarifs.date', 'desc')
+            ->order_by('tarifs.id', 'desc');
 
-        if ($tarif_tout) {
-            $this->db->select($select)
-                ->from("tarifs")
-                ->join("produits", "produits.id = tarifs.produit_id")
-                ->join("comptes", "produits.compte = comptes.id")
-                ->where("tarifs.produit_id", $produit_id)
-                ->order_by('produits.reference', 'asc')
-                ->order_by('tarifs.date', 'desc');
-
-            if ($this->section) {
-                $this->db->where('produits.club', $this->section_id);
-            }
-
-            $result = $this->safe_get();
-        } else {
-            if (! $tarif_date) {
-                $tarif_date = date("d/m/Y");
-            }
-            $filter_date = date_ht2db($tarif_date);
-            $tarif_public = isset($session['filter_tarif_public']) ? $session['filter_tarif_public'] : 0;
-            gvv_debug("tarifs select public=" . $tarif_public);
-
-            if (isset($session['filter_tarif_public'])) {
-                if ($session['filter_tarif_public'] == 1) {
-                    $public = "produits.public = 1";
-                } elseif ($session['filter_tarif_public'] == 2) {
-                    $public = "produits.public = 0";
-                } else {
-                    $public = "produits.public >= 0"; // match everything
-                }
-            } else {
-                $public = "produits.public >= 0"; // match everything
-            }
-
-            $this->db->select($select)
-                ->from("tarifs")
-                ->join("produits", "produits.id = tarifs.produit_id")
-                ->join("comptes", "produits.compte = comptes.id")
-                ->where("tarifs.produit_id", $produit_id)
-                ->where("tarifs.date <= '$filter_date'")
-                ->where($public);
-
-            if ($this->section) {
-                $this->db->where('produits.club', $this->section_id);
-            }
-
-            $this->db->order_by('produits.reference', 'asc')
-                ->order_by('tarifs.date', 'desc');
-            $tmp = $this->safe_get();
-
-            // Take only the first one
-            $result = array();
-            $refs = array();
-            foreach ($tmp as $row) {
-                if (! array_key_exists($row['reference'], $refs)) {
-                    $result[] = $row;
-                }
-                $refs[$row['reference']] = 1;
-            }
+        if ($this->section) {
+            $this->db->where('produits.club', $this->section_id);
         }
+        if ($date) {
+            // Seul le tarif applicable à cette date
+            $this->db->where('tarifs.date <=', date_ht2db($date))->limit(1);
+        }
+        $result = $this->safe_get();
 
         foreach ($result as $key => $row) {
             $kid = $this->primary_key;
@@ -138,7 +86,7 @@ class Tarifs_model extends Common_Model {
 
     /**
      * Tous les tarifs d'un produit, sans les filtres de session de la page
-     * tarifs/page (filter_tarif_tout/date/public, cf. select_page() ci-dessus).
+     * tarifs/page (cf. select_page() ci-dessus).
      * Utilisé par le panneau tarifs intégré à produits/create|edit, qui doit
      * toujours refléter l'état réel en base, indépendamment d'un filtre laissé
      * actif par un passage antérieur sur tarifs/page.

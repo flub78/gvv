@@ -242,16 +242,16 @@ class FiltresListesTest extends TestCase
         }
         $page = 'tarifs/page/' . $produit['id'];
         $criteres = array('produit_id' => $produit['id'],
-            'filter_tarif_date' => '01/06/2024', 'filter_tarif_public' => 0);
+            'filter_tarif_date' => '01/06/2024');
 
         $this->filtrer('tarifs/filterValidation', $criteres);
         $html = $this->page($page);
-        $this->assertStringContainsString(self::ACTIF, $html);
+        $this->assertStringContainsString('1 critère actif', $html);
         $this->assertSame('01/06/2024', $this->champ($html, 'filter_tarif_date'));
 
         $this->ne_pas_filtrer('tarifs/filterValidation', $criteres);
         $html = $this->page($page);
-        $this->assertStringNotContainsString(self::ACTIF, $html);
+        $this->assertStringNotContainsString('critère actif', $html);
         $this->assertSame('', $this->champ($html, 'filter_tarif_date'));
     }
 

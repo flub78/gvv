@@ -62,6 +62,12 @@ async function login(page) {
   }
 }
 
+/** Déplie la carte de filtre, repliée tant qu'aucun critère n'est actif */
+async function deplierFiltre(page) {
+  await page.locator('#filtre_titre').click();
+  await expect(page.locator('#filter_type')).toBeVisible();
+}
+
 test.describe('Formation Seances Workflow', () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -78,6 +84,13 @@ test.describe('Formation Seances Workflow', () => {
     if (programme) await programme.retirer();
   });
 
+  /**
+   * @feature Formation
+   * Scénario: Consulter la liste des séances
+   *   Étant donné un instructeur
+   *   Quand il ouvre la liste des séances
+   *   Alors il peut déplier le filtre et enregistrer une nouvelle séance
+   */
   test('Step 1: should access seances list page', async ({ page }) => {
     await login(page);
 
@@ -97,7 +110,7 @@ test.describe('Formation Seances Workflow', () => {
     await expect(page.locator('a[href*="/formation_seances/create"]')).toBeVisible();
 
     // Verify filter section exists
-    await expect(page.locator('#filter_type')).toBeVisible();
+    await deplierFiltre(page);
 
     // Verify table exists
     await expect(page.locator('#seances-table, .text-muted').first()).toBeVisible();
@@ -260,6 +273,13 @@ test.describe('Formation Seances Workflow', () => {
     console.log('Libre session edited successfully');
   });
 
+  /**
+   * @feature Formation
+   * Scénario: Ne lister que les séances libres
+   *   Étant donné une séance sans dossier de formation
+   *   Quand l'instructeur filtre sur les séances libres
+   *   Alors ce choix reste affiché et des séances libres sont listées
+   */
   test('Step 5: should filter seances by type libre', async ({ page }) => {
     test.skip(!libreSeanceId, 'No libre session created in previous test');
 
@@ -269,6 +289,7 @@ test.describe('Formation Seances Workflow', () => {
     await page.waitForLoadState('networkidle');
 
     // Filter by type "libre"
+    await deplierFiltre(page);
     await page.selectOption('#filter_type', 'libre');
     await page.click('button:has-text("Filtrer")');
     await page.waitForLoadState('networkidle');
@@ -287,6 +308,13 @@ test.describe('Formation Seances Workflow', () => {
     console.log('Type filter (libre) works correctly');
   });
 
+  /**
+   * @feature Formation
+   * Scénario: Ne lister que les séances d'un dossier de formation
+   *   Étant donné un instructeur sur la liste des séances
+   *   Quand il filtre sur les séances de formation
+   *   Alors ce choix reste affiché dans le filtre
+   */
   test('Step 6: should filter seances by type formation', async ({ page }) => {
     await login(page);
 
@@ -294,6 +322,7 @@ test.describe('Formation Seances Workflow', () => {
     await page.waitForLoadState('networkidle');
 
     // Filter by type "formation"
+    await deplierFiltre(page);
     await page.selectOption('#filter_type', 'formation');
     await page.click('button:has-text("Filtrer")');
     await page.waitForLoadState('networkidle');

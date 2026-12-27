@@ -62,14 +62,15 @@ if (! function_exists('filtre_effacer')) {
     }
 }
 
-if (! function_exists('filtre_actif')) {
+if (! function_exists('filtre_nombre')) {
     /**
-     * Un critère au moins restreint-il la liste de cette page ?
+     * Nombre de critères qui restreignent la liste de cette page
      *
      * @param string $page
      * @param array $sans_effet critères qui n'agissent pas sur la vue affichée
      */
-    function filtre_actif($page, $sans_effet = array()) {
+    function filtre_nombre($page, $sans_effet = array()) {
+        $nombre = 0;
         foreach (filtre_criteres($page) as $critere => $valeur) {
             if (in_array($critere, $sans_effet, TRUE)) {
                 continue;
@@ -79,10 +80,19 @@ if (! function_exists('filtre_actif')) {
                 continue;
             }
             if (! empty($valeur) && $valeur !== 'all' && $valeur !== 'display_all') {
-                return TRUE;
+                $nombre++;
             }
         }
-        return FALSE;
+        return $nombre;
+    }
+}
+
+if (! function_exists('filtre_actif')) {
+    /**
+     * Un critère au moins restreint-il la liste de cette page ?
+     */
+    function filtre_actif($page, $sans_effet = array()) {
+        return filtre_nombre($page, $sans_effet) > 0;
     }
 }
 
@@ -93,5 +103,85 @@ if (! function_exists('filtre_demande')) {
      */
     function filtre_demande() {
         return get_instance()->input->post('filtrer') !== FALSE;
+    }
+}
+
+if (! function_exists('filtre_saisir')) {
+    /**
+     * Enregistre les critères du formulaire envoyé, ou les efface si
+     * l'utilisateur a demandé à réinitialiser le filtre
+     *
+     * @param string $page
+     * @param array $noms noms des critères
+     */
+    function filtre_saisir($page, $noms) {
+        $criteres = array();
+        if (filtre_demande()) {
+            foreach ($noms as $nom) {
+                $criteres[$nom] = get_instance()->input->post($nom);
+            }
+        }
+        filtre_enregistrer($page, $criteres);
+    }
+}
+
+if (! function_exists('filtre_carte_debut')) {
+    /**
+     * Début de la carte de filtre d'une liste : titre avec le nombre de
+     * critères actifs, puis le formulaire. La carte est dépliée quand un
+     * critère est actif. La vue place ensuite ses champs dans des colonnes
+     * Bootstrap (<div class="col-…">) et termine par filtre_carte_fin().
+     *
+     * @param string $page
+     * @param string $action adresse qui enregistre les critères
+     * @param array $caches champs cachés, nom => valeur
+     * @param array $sans_effet voir filtre_nombre()
+     */
+    function filtre_carte_debut($page, $action, $caches = array(), $sans_effet = array()) {
+        $lang = get_instance()->lang;
+        $nombre = filtre_nombre($page, $sans_effet);
+
+        $badge = '';
+        if ($nombre) {
+            $texte = $nombre == 1 ? $lang->line('gvv_filtre_un_actif')
+                : sprintf($lang->line('gvv_filtre_actifs'), $nombre);
+            $badge = '<span class="badge bg-warning text-dark ms-2">'
+                . $texte . '</span>';
+        }
+
+        return '<div class="card mb-3" id="filtre">'
+            . '<button type="button" id="filtre_titre"'
+            . ' class="accordion-button py-2' . ($nombre ? '' : ' collapsed') . '"'
+            . ' data-bs-toggle="collapse" data-bs-target="#filtre_criteres"'
+            . ' aria-expanded="' . ($nombre ? 'true' : 'false') . '"'
+            . ' aria-controls="filtre_criteres"'
+            . ' title="' . html_escape($lang->line('gvv_str_filter_tooltip')) . '">'
+            . '<i class="fas fa-filter me-2" aria-hidden="true"></i>'
+            . $lang->line('gvv_filtre_titre') . $badge
+            . '</button>'
+            . '<div id="filtre_criteres" class="collapse' . ($nombre ? ' show' : '') . '"'
+            . ' aria-labelledby="filtre_titre">'
+            . '<div class="card-body">'
+            . form_open($action, array('method' => 'post',
+                'class' => 'row g-2 align-items-end'), $caches);
+    }
+}
+
+if (! function_exists('filtre_carte_fin')) {
+    /**
+     * Boutons « Filtrer » et « Réinitialiser », puis fin de la carte
+     */
+    function filtre_carte_fin() {
+        $lang = get_instance()->lang;
+        return '<div class="col-12">'
+            . '<button type="submit" name="filtrer" value="1"'
+            . ' class="btn btn-sm btn-primary me-2">'
+            . '<i class="fas fa-search" aria-hidden="true"></i> '
+            . $lang->line('gvv_filtre_appliquer') . '</button>'
+            . '<button type="submit" name="ne_pas_filtrer" value="1"'
+            . ' class="btn btn-sm btn-secondary">'
+            . '<i class="fas fa-times" aria-hidden="true"></i> '
+            . $lang->line('gvv_filtre_reinitialiser') . '</button>'
+            . '</div></form></div></div></div>';
     }
 }

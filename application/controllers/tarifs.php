@@ -86,19 +86,7 @@ class Tarifs extends Gvv_Controller {
      */
     function filterValidation() {
         $produit_id = $this->input->post('produit_id');
-        if (!filtre_demande()) {
-            gvv_debug("filterValidation tout");
-            $session['filter_tarif_tout'] = true;
-            $session['filter_tarif_date'] = '';
-            $session['filter_tarif_public'] = 0;
-            $this->session->set_userdata($session);
-        } else {
-            $session['filter_tarif_tout'] = false;
-            $session['filter_tarif_date'] = $this->input->post('filter_tarif_date');
-            $session['filter_tarif_public'] = $this->input->post('filter_tarif_public');
-            $this->session->set_userdata($session);
-            gvv_debug("filterValidation selection " . $session['filter_tarif_date'] . ", public=" . $session['filter_tarif_public']);
-        }
+        filtre_saisir($this->controller, array('filter_tarif_date'));
         redirect($this->controller . '/page/' . $produit_id);
     }
 
@@ -135,19 +123,7 @@ class Tarifs extends Gvv_Controller {
         $this->data['has_modification_rights'] = $this->_peut_modifier_produit($produit_id);
         $this->data['section'] = $this->gvv_model->section();
 
-        if ($this->session->userdata('filter_tarif_tout')) {
-            $this->data['filter_tarif_date'] = "";
-            $this->data['filter_tarif_public'] = 0;
-        } else {
-            if ($this->session->userdata('filter_tarif_date')) {
-                $this->data['filter_tarif_date'] = $this->session->userdata('filter_tarif_date');
-            } else {
-                $this->data['filter_tarif_date'] = "";
-            }
-            $this->data['filter_tarif_public'] = $this->session->userdata('filter_tarif_public');
-        }
-        $this->data['filter_active'] = $this->data['filter_tarif_date']
-            || $this->data['filter_tarif_public'];
+        $this->load_filter(array('filter_tarif_date'));
 
         // Fil d'ariane retour vers la liste des produits
         $this->set_nav_back('produits/page', 'db_btn_retour_liste');
