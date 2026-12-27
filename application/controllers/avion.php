@@ -133,13 +133,13 @@ class Avion extends Gvv_Controller {
 
             $filter_machine_active = filtre_critere('avion', 'filter_machine_actif');
             if ($filter_machine_active) {
-                $filter_machine_active--;
+                $filter_machine_active = (int) $filter_machine_active - 1;
                 $selection .= "(actif = \"$filter_machine_active\" )";
             }
 
             $filter_categorie = filtre_critere('avion', 'filter_proprio');
             if ($filter_categorie) {
-                $categorie = $filter_categorie - 1;
+                $categorie = (int) $filter_categorie - 1;
                 if ($selection) {
                     $selection .= " and ";
                 }

@@ -50,6 +50,7 @@ class Pompes extends Gvv_Controller {
      * @see Gvv_Controller::page()
      */
     function page($pompe = 0, $premier = 0, $message = '', $parent_selection = array()) {
+        $pompe = (int) $pompe;
         $selection = "pnum = $pompe ";
         $this->data['pnum'] = $pompe;
 
@@ -70,7 +71,7 @@ class Pompes extends Gvv_Controller {
             $filter_pilote = filtre_critere('pompes', 'filter_pilote');
             if ($filter_pilote) {
                 $this->data['filter_pilote'] = $filter_pilote;
-                $selection .= " and (ppilid = \"$filter_pilote\" )";
+                $selection .= " and (ppilid = \"" . $this->db->escape_str($filter_pilote) . "\" )";
             }
 
             $filter_date = filtre_critere('pompes', 'filter_date');
@@ -79,16 +80,16 @@ class Pompes extends Gvv_Controller {
                 $selection .= " and ";
                 $this->data['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "pdatemvt >= \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "pdatemvt >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 } else {
-                    $selection .= "pdatemvt = \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "pdatemvt = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 }
             }
 
             if ($date_end) {
                 $selection .= " and ";
                 $this->data['date_end'] = $date_end;
-                $selection .= "pdatemvt <= \"" . date_ht2db($date_end) . "\" ";
+                $selection .= "pdatemvt <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
             }
         }
 

@@ -483,7 +483,8 @@ class Vols_planeur extends Gvv_Controller {
             if ($filter_pilote) {
                 $this->data ['filter_pilote'] = $filter_pilote;
                 if ($selection != '') $selection .= " and ";
-                $selection .= " (vppilid = \"$filter_pilote\" or vpinst = \"$filter_pilote\")";
+                $pilote = $this->db->escape_str($filter_pilote);
+                $selection .= " (vppilid = \"$pilote\" or vpinst = \"$pilote\")";
             }
 
             $filter_25 = filtre_critere('vols_planeur', 'filter_25');
@@ -502,13 +503,13 @@ class Vols_planeur extends Gvv_Controller {
             if ($filter_dc) {
                 $this->data ['filter_dc'] = $filter_dc;
                 if ($selection != '') $selection .= " and ";
-                $selection .= " (vpdc = \"$filter_dc\")";
+                $selection .= " (vpdc = \"" . (int) $filter_dc . "\")";
             }
 
             $filter_vi = filtre_critere('vols_planeur', 'filter_vi');
             if ($filter_vi) {
                 $this->data ['filter_vi'] = $filter_vi;
-                $categorie = $filter_vi - 1;
+                $categorie = (int) $filter_vi - 1;
                 if ($selection != '') $selection .= " and ";
                 
                 $selection .= " (vpcategorie = \"$categorie\")";
@@ -517,7 +518,7 @@ class Vols_planeur extends Gvv_Controller {
             $filter_prive = filtre_critere('vols_planeur', 'filter_prive');
             if ($filter_prive) {
                 $this->data ['filter_prive'] = $filter_prive;
-                $filter_prive --;
+                $filter_prive = (int) $filter_prive - 1;
                 if ($selection != '') $selection .= " and ";
                 
                 $selection .= " (machinesp.mpprive = \"$filter_prive\")";
@@ -528,14 +529,14 @@ class Vols_planeur extends Gvv_Controller {
                 $this->data ['filter_lanc'] = $filter_lanc;
                 if ($selection != '') $selection .= " and ";
                 
-                $selection .= " (vpautonome = \"$filter_lanc\")";
+                $selection .= " (vpautonome = \"" . (int) $filter_lanc . "\")";
             } 
 
             $filter_machine = filtre_critere('vols_planeur', 'filter_machine');
             if ($filter_machine) {
                 $this->data ['filter_machine'] = $filter_machine;
                 if ($selection != '') $selection .= " and ";
-                $selection .= "vpmacid = \"$filter_machine\" ";
+                $selection .= "vpmacid = \"" . $this->db->escape_str($filter_machine) . "\" ";
             } else {
             	if ($gesasso) {
             		if ($selection != '') $selection .= " and ";
@@ -551,7 +552,7 @@ class Vols_planeur extends Gvv_Controller {
                 $this->data ['filter_aero'] = $filter_aero;
                 if ($selection != '')
                     $selection .= " and ";
-                $selection .= "vplieudeco = \"$filter_aero\" ";
+                $selection .= "vplieudeco = \"" . $this->db->escape_str($filter_aero) . "\" ";
             }
 
             $filter_date = filtre_critere('vols_planeur', 'filter_date');
@@ -560,9 +561,9 @@ class Vols_planeur extends Gvv_Controller {
                 if ($selection != '') $selection .= " and ";
                 $this->data ['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "vpdate >= \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "vpdate >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 } else {
-                    $selection .= "vpdate = \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "vpdate = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 }
             } else {
             	if ($selection != '') $selection .= " and ";
@@ -574,7 +575,7 @@ class Vols_planeur extends Gvv_Controller {
                 if ($selection != '')
                     $selection .= " and ";
                 $this->data ['date_end'] = $date_end;
-                $selection .= "vpdate <= \"" . date_ht2db($date_end) . "\" ";
+                $selection .= "vpdate <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
             } else {
             	$date_fin = $year . "-12-31";
             	if ($selection != '') $selection .= " and ";

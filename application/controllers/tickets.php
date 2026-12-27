@@ -234,10 +234,10 @@ class Tickets extends Gvv_Controller {
             $filter_pilote = filtre_critere('tickets', 'filter_pilote');
             if ($filter_pilote) {
                 $this->data ['filter_pilote'] = $filter_pilote;
-                $selection = "(tickets.pilote = \"$filter_pilote\"  )";
+                $selection = "(tickets.pilote = \"" . $this->db->escape_str($filter_pilote) . "\"  )";
                 $this->data ['solde_pilote'] = $this->gvv_model->solde($filter_pilote);
             } else if ($pilote != '') {
-                $selection = "(tickets.pilote = \"$pilote\"  )";
+                $selection = "(tickets.pilote = \"" . $this->db->escape_str($pilote) . "\"  )";
                 $this->data ['solde_pilote'] = $this->gvv_model->solde($pilote);
             }
 
@@ -248,9 +248,9 @@ class Tickets extends Gvv_Controller {
                     $selection .= " and ";
                 $this->data ['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "tickets.date >= \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "tickets.date >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 } else {
-                    $selection .= "tickets.date = \"" . date_ht2db($filter_date) . "\" ";
+                    $selection .= "tickets.date = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
                 }
             }
 
@@ -258,7 +258,7 @@ class Tickets extends Gvv_Controller {
                 if ($selection != '')
                     $selection .= " and ";
                 $this->data ['date_end'] = $date_end;
-                $selection .= "tickets.date <= \"" . date_ht2db($date_end) . "\" ";
+                $selection .= "tickets.date <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
             }
 
             if ($selection == "")

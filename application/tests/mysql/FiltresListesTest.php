@@ -391,4 +391,65 @@ class FiltresListesTest extends TestCase
         $this->assertStringContainsString('</html>',
             $this->page("compta/journal_compte/$compte"));
     }
+
+    public static function criteres_libres_des_listes()
+    {
+        $pages = array(
+            'vols avion' => array('vols_avion/filterValidation/page',
+                array('vols_avion/page'),
+                array('filter_date', 'date_end', 'filter_pilote',
+                    'filter_machine', 'filter_aero', 'filter_dc', 'filter_vi',
+                    'filter_prive')),
+            'vols planeur' => array('vols_planeur/filterValidation',
+                array('vols_planeur/page', 'vols_planeur/ajax_page'),
+                array('filter_date', 'date_end', 'filter_pilote',
+                    'filter_machine', 'filter_aero', 'filter_dc', 'filter_vi',
+                    'filter_prive', 'filter_lanc')),
+            'tickets' => array('tickets/filterValidation/page',
+                array('tickets/page'),
+                array('filter_date', 'date_end', 'filter_pilote')),
+            'pompes' => array('pompes/filterValidation',
+                array('pompes/page/0'),
+                array('filter_date', 'date_end', 'filter_pilote')),
+            'membres' => array('membre/filterValidation',
+                array('membre/page'),
+                array('filter_membre_actif', 'filter_categorie')),
+            'avions' => array('avion/filterValidation',
+                array('avion/page'),
+                array('filter_machine_actif', 'filter_proprio')),
+            'planeurs' => array('planeur/filterValidation',
+                array('planeur/page'),
+                array('filter_machine_actif', 'filter_proprio')),
+        );
+        $cas = array();
+        foreach ($pages as $nom => list($action, $adresses, $criteres)) {
+            foreach ($criteres as $critere) {
+                $cas["$nom, $critere"] = array($action, $adresses, $critere);
+            }
+        }
+        return $cas;
+    }
+
+    /**
+     * Scénario: Des guillemets dans un critère n'empêchent pas la liste
+     *   Étant donné une liste de vols, de tickets, de membres ou de machines
+     *   Quand un critère de son filtre contient des guillemets
+     *   Alors la liste s'affiche sans erreur
+     *
+     * @dataProvider criteres_libres_des_listes
+     */
+    public function testGuillemetsDansUnFiltreDeListe($action, array $adresses,
+        $critere)
+    {
+        $this->filtrer($action, array($critere => 'x"0\'1', 'pnum' => 0));
+
+        foreach ($adresses as $adresse) {
+            $html = $this->page($adresse);
+            if (strpos($adresse, 'ajax_page') !== FALSE) {
+                $this->assertIsArray(json_decode($html, TRUE), $adresse);
+            } else {
+                $this->assertStringContainsString('</html>', $html, $adresse);
+            }
+        }
+    }
 }

@@ -295,7 +295,7 @@ class Membre extends Gvv_Controller {
 
             $filter_membre_actif = filtre_critere('membre', 'filter_membre_actif');
             if ($is_ca && $filter_membre_actif) {
-                $filter_membre_actif--;
+                $filter_membre_actif = (int) $filter_membre_actif - 1;
                 if ($selection) $selection .= " and ";
                 $selection .= "(actif = \"$filter_membre_actif\" )";
             }
@@ -316,7 +316,7 @@ class Membre extends Gvv_Controller {
 
             $filter_categorie = filtre_critere('membre', 'filter_categorie');
             if ($filter_categorie) {
-                $categorie = $filter_categorie - 1;
+                $categorie = (int) $filter_categorie - 1;
                 if ($selection) {
                     $selection .= " and ";
                 }
