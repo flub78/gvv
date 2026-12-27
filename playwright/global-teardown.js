@@ -5,19 +5,17 @@
  * global-setup.js, and restore their recent flight check.
  */
 const mysql = require('mysql2/promise');
-const fs = require('fs');
-const path = require('path');
 const { DB_CONFIG } = require('./tests/helpers/gvv-config');
 const { releaseTestUsersAcceptances } = require('./tests/helpers/testUsersAcceptances');
 const { restoreRecentFlightCheck } = require('./tests/helpers/testUsersRecentFlight');
 const { removeTestStatements } = require('./tests/helpers/bankStatementsCleanup');
-
-const CONFIG_KEY = 'vd.email.sender_email';
-// Un fichier par base : deux passages sur deux clubs ne se mélangent pas
-const SAVE_FILE = path.join(__dirname,
-    `.original_sender_email.${DB_CONFIG.database}.tmp`);
+const { restoreSenderEmail } = require('./tests/helpers/senderEmail');
+const { holdsRunLock, releaseRunLock } = require('./tests/helpers/runLock');
 
 module.exports = async function globalTeardown() {
+    // Lancement refusé : les réglages en place sont ceux d'un autre
+    if (!holdsRunLock()) return;
+
     const startedAt = Number(process.env.GVV_PLAYWRIGHT_STARTED_AT);
     if (startedAt) {
         const removed = removeTestStatements(startedAt);
@@ -29,26 +27,12 @@ module.exports = async function globalTeardown() {
     const cleanup = await mysql.createConnection(DB_CONFIG);
     const released = await releaseTestUsersAcceptances(cleanup);
     await restoreRecentFlightCheck(cleanup);
+    const message = await restoreSenderEmail(cleanup);
     await cleanup.end();
+    console.log(`[global-teardown] ${message}`);
     if (released > 0) {
         console.log(`[global-teardown] ${released} temporary acceptance(s) of the test users removed`);
     }
 
-    if (!fs.existsSync(SAVE_FILE)) {
-        console.warn('[global-teardown] save file not found, skipping restore');
-        return;
-    }
-
-    const original = fs.readFileSync(SAVE_FILE, 'utf8');
-    fs.unlinkSync(SAVE_FILE);
-
-    const connection = await mysql.createConnection(DB_CONFIG);
-
-    await connection.execute(
-        'UPDATE configuration SET valeur = ? WHERE cle = ?',
-        [original, CONFIG_KEY]
-    );
-
-    await connection.end();
-    console.log(`[global-teardown] sender_email restored to: ${original}`);
+    releaseRunLock();
 };
