@@ -73,7 +73,7 @@ $this->lang->load('archived_documents');
                     <a href="<?= site_url('archived_documents/view/' . $doc['id']) ?>" class="btn btn-sm btn-outline-primary" title="<?= $this->lang->line('archived_documents_view') ?>">
                         <i class="fas fa-eye"></i>
                     </a>
-                    <a href="<?= site_url('archived_documents/approve/' . $doc['id']) ?>"
+                    <a href="<?= site_url('archived_documents/approve/' . $doc['id']) ?>" data-gvv-post="1"
                        class="btn btn-sm btn-success"
                        title="<?= $this->lang->line('archived_documents_approve') ?>">
                         <i class="fas fa-check"></i>

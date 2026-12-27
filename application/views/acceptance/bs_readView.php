@@ -55,10 +55,10 @@ $already_decided = !empty($record) && in_array($record['status'], array('accepte
 <?php endif; ?>
 
 <div id="acceptanceActions" class="d-flex gap-2 mt-3 <?= $has_pdf ? 'd-none' : '' ?>">
-    <a href="<?= site_url('acceptance/accept/' . $item['id']) ?>" class="btn btn-primary" id="acceptanceAcceptBtn">
+    <a href="<?= site_url('acceptance/accept/' . $item['id']) ?>" data-gvv-post="1" class="btn btn-primary" id="acceptanceAcceptBtn">
         <i class="fas fa-check"></i> <?= $this->lang->line('acceptance_btn_accept') ?>
     </a>
-    <a href="<?= site_url('acceptance/refuse/' . $item['id']) ?>" class="btn btn-outline-danger" id="acceptanceRefuseBtn"
+    <a href="<?= site_url('acceptance/refuse/' . $item['id']) ?>" data-gvv-post="1" class="btn btn-outline-danger" id="acceptanceRefuseBtn"
        onclick="return confirm(<?= js_str($this->lang->line('acceptance_confirm_refuse')) ?>);">
         <i class="fas fa-times"></i> <?= $this->lang->line('acceptance_btn_refuse') ?>
     </a>

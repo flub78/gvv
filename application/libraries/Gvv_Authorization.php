@@ -43,52 +43,6 @@ class Gvv_Authorization
     }
 
     /**
-     * Check if user can access a controller/action
-     *
-     * @param int $user_id User ID
-     * @param string $controller Controller name
-     * @param string $action Action name (NULL for any action)
-     * @param int $section_id Section ID (NULL for global check)
-     * @return bool TRUE if access granted
-     */
-    public function can_access($user_id, $controller, $action = NULL, $section_id = NULL)
-    {
-        // Cache key
-        $cache_key = "access_{$user_id}_{$controller}_{$action}_{$section_id}";
-        if (isset($this->cache[$cache_key])) {
-            return $this->cache[$cache_key];
-        }
-
-        // Get user's roles for this section
-        $roles = $this->get_user_roles($user_id, $section_id);
-
-        if (empty($roles)) {
-            $this->cache[$cache_key] = FALSE;
-            $this->_log_access_denied($user_id, $controller, $action, $section_id, 'No roles');
-            return FALSE;
-        }
-
-        // L'administrateur du club a tous les droits
-        if (in_array('club-admin', array_column($roles, 'role_name'), TRUE)) {
-            $this->cache[$cache_key] = TRUE;
-            return TRUE;
-        }
-
-        // Check if any role grants access
-        foreach ($roles as $role) {
-            if ($this->_role_has_permission($role['types_roles_id'], $controller, $action, $section_id)) {
-                $this->cache[$cache_key] = TRUE;
-                $this->_log_access_granted($user_id, $controller, $action, $section_id, $role['role_name']);
-                return TRUE;
-            }
-        }
-
-        $this->cache[$cache_key] = FALSE;
-        $this->_log_access_denied($user_id, $controller, $action, $section_id, 'Permission denied');
-        return FALSE;
-    }
-
-    /**
      * Check if user can access specific data row
      *
      * @param int $user_id User ID
@@ -573,49 +527,6 @@ class Gvv_Authorization
     // ========================================================================
 
     /**
-     * Check if a role has permission for controller/action
-     *
-     * @param int $types_roles_id Role ID
-     * @param string $controller Controller name
-     * @param string $action Action name (NULL for any)
-     * @param int $section_id Section ID
-     * @return bool TRUE if permission exists
-     */
-    private function _role_has_permission($types_roles_id, $controller, $action, $section_id)
-    {
-        // Build section condition: match the given section OR global permissions (section_id IS NULL)
-        $section_cond = ($section_id !== NULL)
-            ? '(section_id = ' . (int) $section_id . ' OR section_id IS NULL)'
-            : 'section_id IS NULL';
-
-        // Check exact match (controller + action)
-        if ($action !== NULL) {
-            $exact = $this->CI->db
-                ->where('types_roles_id', $types_roles_id)
-                ->where('controller', $controller)
-                ->where('action', $action)
-                ->where($section_cond)
-                ->get('role_permissions')
-                ->row_array();
-
-            if ($exact) {
-                return TRUE;
-            }
-        }
-
-        // Check wildcard: controller + NULL action means all actions
-        $wildcard = $this->CI->db
-            ->where('types_roles_id', $types_roles_id)
-            ->where('controller', $controller)
-            ->where('action IS NULL')
-            ->where($section_cond)
-            ->get('role_permissions')
-            ->row_array();
-
-        return !empty($wildcard);
-    }
-
-    /**
      * Check data access rule against row data
      *
      * @param array $rule Data access rule
@@ -648,44 +559,6 @@ class Gvv_Authorization
             default:
                 return FALSE;
         }
-    }
-
-    /**
-     * Log access granted event
-     *
-     * @param int $user_id User ID
-     * @param string $controller Controller name
-     * @param string $action Action name
-     * @param int $section_id Section ID
-     * @param string $role_name Role that granted access
-     */
-    private function _log_access_granted($user_id, $controller, $action, $section_id, $role_name)
-    {
-        // Only log in debug mode to avoid excessive logging
-        if (ENVIRONMENT === 'development') {
-            log_message('debug', "GVV_Auth: Access granted - user={$user_id}, controller={$controller}, action={$action}, section={$section_id}, role={$role_name}");
-        }
-    }
-
-    /**
-     * Log access denied event
-     *
-     * @param int $user_id User ID
-     * @param string $controller Controller name
-     * @param string $action Action name
-     * @param int $section_id Section ID
-     * @param string $reason Reason for denial
-     */
-    private function _log_access_denied($user_id, $controller, $action, $section_id, $reason)
-    {
-        log_message('info', "GVV_Auth: Access denied - user={$user_id}, controller={$controller}, action={$action}, section={$section_id}, reason={$reason}");
-
-        // Log to audit table
-        $this->_audit_log('access_denied', NULL, $user_id, NULL, $section_id, json_encode(array(
-            'controller' => $controller,
-            'action' => $action,
-            'reason' => $reason
-        )));
     }
 
     /**

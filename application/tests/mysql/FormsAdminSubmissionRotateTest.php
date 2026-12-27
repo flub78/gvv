@@ -78,9 +78,9 @@ class FormsAdminSubmissionRotateTest extends TestCase
         }
     }
 
-    private function http_get($url, $cookie = null)
+    private function http_post($url, $cookie = null)
     {
-        return GvvTestHttp::get($url, $cookie)['headers'];
+        return GvvTestHttp::post($url, array(), $cookie)['headers'];
     }
 
     private function location_header(array $headers)
@@ -93,6 +93,13 @@ class FormsAdminSubmissionRotateTest extends TestCase
         return null;
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: L'administrateur redresse un scan reçu de travers
+     *   Étant donné une réponse à un formulaire envoyée sous forme d'image
+     *   Quand l'administrateur la fait pivoter d'un quart de tour
+     *   Alors sa largeur et sa hauteur sont échangées
+     */
     public function testAuthenticatedAdminCanRotateUploadedResponse()
     {
         $cookie = GvvTestHttp::login();
@@ -100,7 +107,7 @@ class FormsAdminSubmissionRotateTest extends TestCase
 
         $before = getimagesize($this->file_path);
 
-        $headers = $this->http_get(
+        $headers = $this->http_post(
             GvvTestHttp::base_url() . 'forms_admin/submission_rotate/' . $this->form_id . '/' . $this->submission_id . '/cw',
             $cookie
         );
@@ -115,11 +122,19 @@ class FormsAdminSubmissionRotateTest extends TestCase
         $this->assertSame($before[0], $after[1], 'La hauteur après rotation doit être l\'ancienne largeur');
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: Un visiteur non connecté ne peut pas faire pivoter un fichier
+     *   Étant donné une réponse à un formulaire envoyée sous forme d'image
+     *   Quand un visiteur non connecté demande sa rotation
+     *   Alors il est invité à se connecter
+     *   Et l'image est inchangée
+     */
     public function testUnauthenticatedRequestDoesNotRotateAndRedirectsToLogin()
     {
         $before = getimagesize($this->file_path);
 
-        $headers = $this->http_get(
+        $headers = $this->http_post(
             GvvTestHttp::base_url() . 'forms_admin/submission_rotate/' . $this->form_id . '/' . $this->submission_id . '/cw',
             null
         );
@@ -134,12 +149,45 @@ class FormsAdminSubmissionRotateTest extends TestCase
         $this->assertSame($before[1], $after[1]);
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: Un simple lien ne fait pas pivoter un fichier
+     *   Étant donné un administrateur connecté
+     *   Et une réponse à un formulaire envoyée sous forme d'image
+     *   Quand il ouvre un lien qui demande la rotation de l'image
+     *   Alors la demande est refusée avec un message qui l'explique
+     *   Et l'image est inchangée
+     */
+    public function testLinkDoesNotRotate()
+    {
+        $cookie = GvvTestHttp::login();
+        $this->assertNotNull($cookie, 'Connexion admin');
+        $before = md5_file($this->file_path);
+
+        // Requête sans jeton, comme un lien piégé
+        $response = GvvTestHttp::get(GvvTestHttp::base_url()
+            . 'forms_admin/submission_rotate/' . $this->form_id . '/'
+            . $this->submission_id . '/cw', $cookie, array('csrf' => FALSE));
+
+        $this->assertSame(405, $response['status']);
+        $this->assertStringContainsString("Aucune donnée n'a été modifiée",
+            $response['body']);
+        $this->assertSame($before, md5_file($this->file_path));
+    }
+
+    /**
+     * @feature Formulaires
+     * Scénario: Une rotation dans un sens inconnu est refusée
+     *   Étant donné une réponse à un formulaire envoyée sous forme d'image
+     *   Quand l'administrateur demande une rotation dans un sens inconnu
+     *   Alors l'image est inchangée
+     */
     public function testInvalidDirectionIsRejected()
     {
         $cookie = GvvTestHttp::login();
         $before = getimagesize($this->file_path);
 
-        $headers = $this->http_get(
+        $headers = $this->http_post(
             GvvTestHttp::base_url() . 'forms_admin/submission_rotate/' . $this->form_id . '/' . $this->submission_id . '/sideways',
             $cookie
         );

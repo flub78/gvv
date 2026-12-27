@@ -436,11 +436,25 @@ $fullcalendar_locale = isset($locale_map[$ci_language]) ? $locale_map[$ci_langua
     }
 
     /**
-     * Show a toast notification
+     * Affiche une confirmation, qui se ferme seule après quelques secondes
      */
     function showToast(message, type = 'info') {
-        // Simple console log for now (can be enhanced with actual toast UI later)
-        console.log(`[${type.toUpperCase()}] ${message}`);
+        const alertEl = document.createElement('div');
+        alertEl.className = `alert alert-${type} alert-dismissible fade show`
+            + ' position-fixed top-0 end-0 m-3 shadow presence-message';
+        alertEl.style.zIndex = 1100;
+        alertEl.setAttribute('role', 'status');
+        alertEl.textContent = message;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close';
+        closeBtn.setAttribute('data-bs-dismiss', 'alert');
+        alertEl.appendChild(closeBtn);
+
+        document.querySelectorAll('.presence-message').forEach(e => e.remove());
+        document.body.appendChild(alertEl);
+        setTimeout(() => alertEl.remove(), 5000);
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -562,7 +576,7 @@ $fullcalendar_locale = isset($locale_map[$ci_language]) ? $locale_map[$ci_langua
                         alert(data.error || TRANSLATIONS.error_unknown);
                         info.revert();
                     } else {
-                        console.log('Presence moved successfully');
+                        showToast(data.message, 'success');
                     }
                 })
                 .catch(error => {
@@ -595,7 +609,7 @@ $fullcalendar_locale = isset($locale_map[$ci_language]) ? $locale_map[$ci_langua
                         alert(data.error || TRANSLATIONS.error_unknown);
                         info.revert();
                     } else {
-                        console.log('Presence resized successfully');
+                        showToast(data.message, 'success');
                     }
                 })
                 .catch(error => {

@@ -100,27 +100,6 @@ class Authorization_model extends CI_Model {
     }
 
     /**
-     * Get permissions for a role
-     *
-     * @param int $types_roles_id Role ID
-     * @param int $section_id Section ID (NULL for all sections)
-     * @return array Array of permissions
-     */
-    public function get_role_permissions($types_roles_id, $section_id = NULL)
-    {
-        $this->db->select('*')
-            ->from('role_permissions')
-            ->where('types_roles_id', $types_roles_id);
-
-        if ($section_id !== NULL) {
-            $this->db->where('section_id', $section_id);
-        }
-
-        $query = $this->db->get();
-        return $query->result_array();
-    }
-
-    /**
      * Get data access rules for a role and table
      *
      * @param int $types_roles_id Role ID
@@ -136,63 +115,6 @@ class Authorization_model extends CI_Model {
 
         $query = $this->db->get();
         return $query->result_array();
-    }
-
-    /**
-     * Add a permission to a role
-     *
-     * @param int $types_roles_id Role ID
-     * @param string $controller Controller name
-     * @param string $action Action name (NULL for all actions)
-     * @param int $section_id Section ID (NULL for global)
-     * @param string $permission_type Permission type (view, create, edit, delete, admin)
-     * @return bool TRUE on success
-     */
-    public function add_permission($types_roles_id, $controller, $action, $section_id, $permission_type = 'view')
-    {
-        // Use 0 for global permissions (NULL section_id)
-        if ($section_id === NULL) {
-            $section_id = 0;
-        }
-
-        // Check if permission already exists
-        $existing = $this->db
-            ->where('types_roles_id', $types_roles_id)
-            ->where('controller', $controller)
-            ->where('action', $action)
-            ->where('section_id', $section_id)
-            ->get('role_permissions')
-            ->row_array();
-
-        if ($existing) {
-            return FALSE; // Already exists
-        }
-
-        $data = array(
-            'types_roles_id' => $types_roles_id,
-            'section_id' => $section_id,
-            'controller' => $controller,
-            'action' => $action,
-            'permission_type' => $permission_type,
-            'created' => date('Y-m-d H:i:s'),
-            'modified' => date('Y-m-d H:i:s')
-        );
-
-        $result = $this->db->insert('role_permissions', $data);
-        return $result ? TRUE : FALSE;
-    }
-
-    /**
-     * Remove a permission from a role
-     *
-     * @param int $permission_id Permission ID
-     * @return bool TRUE on success
-     */
-    public function remove_permission($permission_id)
-    {
-        return $this->db
-            ->where('id', $permission_id)
-            ->delete('role_permissions');
     }
 
     /**
@@ -389,10 +311,6 @@ class Authorization_model extends CI_Model {
      */
     public function delete_role($types_roles_id)
     {
-        // First delete associated permissions
-        $this->db->where('types_roles_id', $types_roles_id);
-        $this->db->delete('role_permissions');
-        
         // Delete associated data access rules
         $this->db->where('types_roles_id', $types_roles_id);
         $this->db->delete('data_access_rules');

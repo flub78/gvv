@@ -160,19 +160,12 @@ $lang['role_rp_desc'] = "Verantwoordelijk voor het opleidingsprogramma van de se
 # Authorization - General
 $lang['authorization_title'] = "Autorisatiebeheer";
 $lang['authorization_roles'] = "Rollen";
-$lang['authorization_permissions'] = "Rechten";
 $lang['authorization_users'] = "Gebruikers";
 $lang['authorization_audit_log'] = "Auditlogboek";
 $lang['authorization_data_access_rules'] = "Gegevenstoegangsregels";
 $lang['authorization_scope_global'] = "Globaal";
 $lang['authorization_scope_section'] = "Sectie";
-$lang['authorization_permission_view'] = "Bekijken";
-$lang['authorization_permission_create'] = "Aanmaken";
-$lang['authorization_permission_edit'] = "Wijzigen";
-$lang['authorization_permission_delete'] = "Verwijderen";
-$lang['authorization_permission_admin'] = "Beheren";
 $lang['authorization_access_denied'] = "Toegang geweigerd";
-$lang['authorization_insufficient_permissions'] = "Onvoldoende rechten voor deze actie";
 
 # Authorization - Dashboard
 $lang['authorization_system_status'] = "Systeemstatus";
@@ -184,8 +177,6 @@ $lang['authorization_manage'] = "Beheren";
 $lang['authorization_manage_roles'] = "Rollen beheren";
 $lang['authorization_manage_roles_desc'] = "Rollen en rechten definiëren";
 $lang['authorization_view'] = "Bekijken";
-$lang['authorization_manage_permissions'] = "Rechten beheren";
-$lang['authorization_manage_permissions_desc'] = "Fijnmazige toegangscontrole per rol";
 $lang['authorization_view_audit'] = "Audit bekijken";
 $lang['authorization_view_audit_desc'] = "Autorisatiegerelateerde wijzigingen bijhouden";
 $lang['authorization_recent_changes'] = "Recente wijzigingen";
@@ -216,12 +207,8 @@ $lang['authorization_global'] = "Globaal";
 $lang['authorization_system'] = "Systeem";
 
 # Authorization - Role Permissions
-$lang['authorization_add_permission'] = "Recht toevoegen";
-$lang['authorization_current_permissions'] = "Huidige rechten";
-$lang['authorization_no_permissions'] = "Geen rechten gedefinieerd voor deze rol";
 $lang['authorization_controller'] = "Controller";
 $lang['authorization_action'] = "Actie";
-$lang['authorization_permission_type'] = "Rechttype";
 $lang['authorization_section'] = "Sectie";
 $lang['authorization_created'] = "Aangemaakt";
 $lang['authorization_all_actions'] = "Alle acties";

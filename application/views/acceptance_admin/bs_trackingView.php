@@ -207,7 +207,7 @@ $filter_linked = isset($filter_linked) ? $filter_linked : '';
                         <?= form_close() ?>
                     <?php endif; ?>
                     <?php if (in_array($record['status'], array('accepted', 'refused'))): ?>
-                        <a href="<?= site_url('acceptance_admin/reset_approval/' . $record['id']) ?>"
+                        <a href="<?= site_url('acceptance_admin/reset_approval/' . $record['id']) ?>" data-gvv-post="1"
                            class="btn btn-sm btn-outline-warning"
                            title="<?= $this->lang->line('acceptance_reset_approval') ?>"
                            onclick="return confirm(<?= js_str($this->lang->line('acceptance_confirm_reset')) ?>);">

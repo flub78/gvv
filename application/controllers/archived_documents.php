@@ -43,6 +43,10 @@ class Archived_documents extends Gvv_Controller {
 
     protected $rules = array();
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'rotate', 'approve',
+        'reject', 'toggle_alarm');
+
     /**
      * Constructor
      */

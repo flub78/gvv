@@ -89,17 +89,15 @@ class AssetsHelperIntegrationTest extends TestCase
     }
 
     /**
-     * Test helper loading mechanism itself
+     * Scénario: L'adresse d'un fichier de l'application est complète
+     *   Étant donné un fichier livré avec l'application
+     *   Quand on demande son adresse
+     *   Alors elle se termine par l'emplacement de ce fichier
      */
     public function testHelperLoadingMechanism()
     {
-        // Test that we can load another helper
         $this->CI->load->helper('url');
-        
-        // URL helper should now be available (it might already be loaded)
-        $this->assertTrue(function_exists('base_url'), "base_url function should be available");
-        $this->assertTrue(function_exists('site_url'), "site_url function should be available");
-        
+
         // Test base_url function works
         $base = base_url('test/path');
         $this->assertStringContainsString('test/path', $base, "base_url should append path correctly");

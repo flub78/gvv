@@ -38,6 +38,8 @@ class Presences extends MY_Controller {
 
         // Bouton retour → tableau de bord Développement
         $this->lang->load('tableaux_de_bord');
+        // Aussi pour les réponses aux enregistrements, pas seulement la page
+        $this->lang->load('presences');
         $this->load->vars([
             'nav_back_url'   => $this->session->userdata('nav_from_url')   ?: 'welcome',
             'nav_back_label' => $this->session->userdata('nav_from_label') ?: $this->lang->line('db_btn_retour'),
@@ -50,7 +52,6 @@ class Presences extends MY_Controller {
     function index() {
         $this->load->model('calendar_model');
         $this->load->model('membres_model');
-        $this->lang->load('presences');
         $this->lang->load('welcome'); // For role options
 
         // Get pilots list (active members in the section)

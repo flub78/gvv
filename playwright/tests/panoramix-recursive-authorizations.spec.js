@@ -207,6 +207,13 @@ async function getCurrentSection(page) {
 
 test.describe('Panoramix Recursive Authorization Crawl', () => {
 
+    /**
+     * @feature Authentification et autorisations
+     * Scénario: Aucun lien proposé à un administrateur du club ne lui est refusé
+     *   Étant donné un administrateur du club, connecté dans sa section
+     *   Quand cette personne ouvre une à une les pages proposées par les menus et les écrans
+     *   Alors aucune de ces pages ne lui est refusée
+     */
     test('all visible links must be accessible (forbidden URLs must not appear in menus)', async ({ page }) => {
         test.setTimeout(300_000);
 

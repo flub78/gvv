@@ -490,58 +490,66 @@ class CryptoHelperTest extends TestCase
     }
 
     /**
-     * Test decrypt_file with wrong passphrase
+     * Texte « Content » chiffré avec « bonne phrase ». Échantillon fixe : avec
+     * un sel tiré au hasard, une mauvaise phrase produit environ une fois sur
+     * 256 une fin de fichier plausible, et openssl ne signale alors rien.
+     */
+    const SAUVEGARDE_CHIFFREE = 'U2FsdGVkX193t8jCKWZOfaT2N13ndmDAtlbzgQBKvHs=';
+
+    /** Écrit l'échantillon, vérifie qu'il est lisible avec sa phrase. */
+    private function ecrire_sauvegarde_chiffree($chiffre, $dechiffre)
+    {
+        file_put_contents($chiffre, base64_decode(self::SAUVEGARDE_CHIFFREE));
+        $this->assertTrue(decrypt_file($chiffre, $dechiffre, 'bonne phrase'));
+        $this->assertSame('Content', file_get_contents($dechiffre));
+        unlink($dechiffre);
+    }
+
+    /**
+     * @feature Sauvegarde et migrations
+     * Scénario: Une sauvegarde n'est pas déchiffrée avec une mauvaise phrase secrète
+     *   Étant donné une sauvegarde chiffrée, lisible avec sa phrase secrète
+     *   Quand on tente de la déchiffrer avec une autre phrase secrète
+     *   Alors le déchiffrement échoue
      */
     public function testDecryptFileWithWrongPassphrase()
     {
-        // Create and encrypt a file
-        $originalFile = tempnam(sys_get_temp_dir(), 'test_wrong_pass_');
-        file_put_contents($originalFile, 'Content');
-
-        $encryptedFile = $originalFile . '.enc';
-        $decryptedFile = $originalFile . '.dec';
-        $correctPass = 'correct_password';
-        $wrongPass = 'wrong_password';
-
+        $base = tempnam(sys_get_temp_dir(), 'test_wrong_pass_');
+        $chiffre = $base . '.enc';
+        $dechiffre = $base . '.dec';
         try {
-            // Encrypt with correct password
-            encrypt_file($originalFile, $encryptedFile, $correctPass);
-
-            // Try to decrypt with wrong password
-            $result = decrypt_file($encryptedFile, $decryptedFile, $wrongPass);
-
-            // Should fail with wrong password
-            $this->assertFalse($result, 'Decryption should fail with wrong password');
-
+            $this->ecrire_sauvegarde_chiffree($chiffre, $dechiffre);
+            $this->assertFalse(
+                decrypt_file($chiffre, $dechiffre, 'mauvaise phrase'));
         } finally {
-            if (file_exists($originalFile)) unlink($originalFile);
-            if (file_exists($encryptedFile)) unlink($encryptedFile);
-            if (file_exists($decryptedFile)) unlink($decryptedFile);
+            foreach (array($base, $chiffre, $dechiffre) as $f) {
+                if (file_exists($f)) unlink($f);
+            }
         }
     }
 
     /**
      * @feature Sauvegarde et migrations
      * Scénario: Une sauvegarde déchiffrée avec une mauvaise phrase secrète donne la raison de l'échec
-     *   Étant donné une sauvegarde chiffrée avec une phrase secrète
+     *   Étant donné une sauvegarde chiffrée, lisible avec sa phrase secrète
      *   Quand on tente de la déchiffrer avec une autre phrase secrète
      *   Alors le déchiffrement échoue
      *   Et le message d'erreur de l'outil de chiffrement est rapporté
      */
     public function testOpensslEncRun_WrongPassphraseReportsError()
     {
-        $original = tempnam(sys_get_temp_dir(), 'test_enc_run_');
-        file_put_contents($original, 'Content');
-        $chiffre = $original . '.enc';
-        $dechiffre = $original . '.dec';
+        $base = tempnam(sys_get_temp_dir(), 'test_enc_run_');
+        $chiffre = $base . '.enc';
+        $dechiffre = $base . '.dec';
         try {
-            $this->assertSame(0, openssl_enc_run(false, $original, $chiffre, 'bonne phrase'));
+            $this->ecrire_sauvegarde_chiffree($chiffre, $dechiffre);
             $erreur = '';
-            $code = openssl_enc_run(true, $chiffre, $dechiffre, 'mauvaise phrase', $erreur);
+            $code = openssl_enc_run(true, $chiffre, $dechiffre,
+                'mauvaise phrase', $erreur);
             $this->assertNotSame(0, $code);
             $this->assertStringContainsString('bad decrypt', $erreur);
         } finally {
-            foreach (array($original, $chiffre, $dechiffre) as $f) {
+            foreach (array($base, $chiffre, $dechiffre) as $f) {
                 if (file_exists($f)) unlink($f);
             }
         }

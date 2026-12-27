@@ -238,10 +238,8 @@ DROP TABLE use_new_authorization;
 
 ### Archive Legacy Permissions
 
-```sql
--- Keep for reference but not used
-RENAME TABLE role_permissions TO role_permissions_legacy_backup;
-```
+Done by migration 202: `role_permissions` is kept as `role_permissions_legacy`
+and no longer used.
 
 ---
 

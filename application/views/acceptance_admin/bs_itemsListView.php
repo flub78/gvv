@@ -209,7 +209,7 @@ $filter_archived_document = isset($filter_archived_document) ? $filter_archived_
                             <i class="fas fa-eye"></i>
                         </a>
                         <?php endif; ?>
-                        <a href="<?= site_url('acceptance_admin/toggle_active/' . $item['id']) ?>"
+                        <a href="<?= site_url('acceptance_admin/toggle_active/' . $item['id']) ?>" data-gvv-post="1"
                            class="btn btn-outline-<?= $item['active'] ? 'warning' : 'success' ?>"
                            title="<?= $item['active'] ? $this->lang->line('acceptance_deactivate') : $this->lang->line('acceptance_activate') ?>"
                            onclick="return confirm(<?= js_str(($item['active'] ? $this->lang->line('acceptance_confirm_deactivate') : $this->lang->line('acceptance_confirm_activate'))) ?>);">

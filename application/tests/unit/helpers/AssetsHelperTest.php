@@ -53,16 +53,6 @@ class AssetsHelperTest extends TestCase
     }
 
     /**
-     * Test theme function returns correct URL
-     */
-    public function testTheme()
-    {
-        // We need to test with a real or mocked CI instance
-        // For now, just verify the function exists
-        $this->assertTrue(function_exists('theme'));
-    }
-
-    /**
      * Test css_url generates correct CSS URL
      */
     public function testCssUrl()
@@ -224,19 +214,5 @@ class AssetsHelperTest extends TestCase
         $url = controller_url('');
 
         $this->assertIsString($url);
-    }
-
-    /**
-     * Test all functions exist
-     */
-    public function testAllFunctionsExist()
-    {
-        $this->assertTrue(function_exists('theme'));
-        $this->assertTrue(function_exists('css_url'));
-        $this->assertTrue(function_exists('js_url'));
-        $this->assertTrue(function_exists('image_dir'));
-        $this->assertTrue(function_exists('img_url'));
-        $this->assertTrue(function_exists('asset_url'));
-        $this->assertTrue(function_exists('controller_url'));
     }
 }
