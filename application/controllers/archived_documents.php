@@ -148,23 +148,26 @@ class Archived_documents extends Gvv_Controller {
         $this->push_return_url("archived_documents alternate");
         $this->session->set_userdata('archived_documents_list_url', current_url());
 
+        $sections = $this->sections_model->section_selector_with_null();
         $criteres = filtre_recevoir('archived_documents', array(
             'filter_expired' => array('1'),
             'filter_expiring_soon' => array('1'),
             'filter_pending' => array('1'),
             'document_type_id' => 'texte',
-            'section_id' => 'texte',
+            'section_id' => filtre_proposes($sections),
             'pilot_login' => 'texte',
             'machine_immat' => 'texte',
             'scope' => array('pilot', 'section', 'club'),
         ));
 
         // Retour d'une validation, ou lien vers les documents expirés : cet
-        // état s'ajoute aux critères déjà choisis
+        // état s'ajoute aux critères choisis, pour ce seul affichage
+        $this->data['de_passage'] = 0;
         $etat = $this->input->get('filter');
-        if ($etat === 'pending' || $etat === 'expired') {
+        if (($etat === 'pending' || $etat === 'expired')
+                && ! $criteres['filter_' . $etat]) {
             $criteres['filter_' . $etat] = '1';
-            filtre_enregistrer('archived_documents', $criteres);
+            $this->data['de_passage'] = 1;
         }
 
         $filters = array(
@@ -233,7 +236,7 @@ class Archived_documents extends Gvv_Controller {
             'none' => $this->lang->line('archived_documents_type_other'),
         ) + filtre_garder_choix($type_selector,
             'archived_documents', 'document_type_id', $type);
-        $this->data['section_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + $this->sections_model->section_selector_with_null();
+        $this->data['section_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + $sections;
         $this->data['pilot_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + filtre_garder_choix(
             $this->membres_model->selector_with_null(array('actif' => 1)),
             'archived_documents', 'pilot_login', array($this->membres_model, 'image'));

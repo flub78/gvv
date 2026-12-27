@@ -566,9 +566,11 @@ class Authorization extends MY_Controller {
         $offset = $page * $per_page;
 
         $actions = array('grant_role', 'revoke_role', 'access_denied');
+        $data['utilisateurs'] = array_column($this->db->select('id, username')
+            ->order_by('username')->get('users')->result_array(), 'username', 'id');
         $criteres = filtre_recevoir('authorization_audit_log', array(
             'action_type' => $actions,
-            'user_id' => 'texte'));
+            'user_id' => filtre_proposes($data['utilisateurs'])));
         $filters = array_filter(array(
             'action_type' => $criteres['action_type'],
             'target_user_id' => $criteres['user_id']));
@@ -582,8 +584,6 @@ class Authorization extends MY_Controller {
         foreach ($actions as $action) {
             $data['actions'][$action] = $this->lang->line('authorization_' . $action);
         }
-        $data['utilisateurs'] = array_column($this->db->select('id, username')
-            ->order_by('username')->get('users')->result_array(), 'username', 'id');
 
         load_last_view('authorization/audit_log', $data);
     }

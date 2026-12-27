@@ -1559,7 +1559,7 @@ class Paiements_en_ligne extends MY_Controller {
             'statut'     => array('pending', 'completed', 'failed', 'cancelled'),
             'plateforme' => array('helloasso'),
             'type'       => array('paiement_generique'),
-            'club'       => array_map('strval', array_keys($sections)),
+            'club'       => filtre_proposes($sections),
         ), array(
             // Sans choix, le mois en cours
             'date_from'  => date('Y-m-01'),

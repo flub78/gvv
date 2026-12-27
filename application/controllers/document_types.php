@@ -54,9 +54,11 @@ class Document_types extends Gvv_Controller {
      * Page principale - liste des types de documents, avec filtres portée et section
      */
     public function page($premier = 0, $message = '', $selection = array()) {
+        $this->load->model('sections_model');
+        $sections = $this->sections_model->section_selector_with_null();
         $filters = filtre_recevoir('document_types', array(
             'scope' => array('pilot', 'section', 'club'),
-            'section_id' => 'texte'));
+            'section_id' => filtre_proposes($sections)));
 
         if (!empty($filters['scope'])) {
             $selection['document_types.scope'] = $filters['scope'];
@@ -65,7 +67,6 @@ class Document_types extends Gvv_Controller {
             $selection['document_types.section_id'] = $filters['section_id'];
         }
 
-        $this->load->model('sections_model');
         $this->data['scope_selector'] = array(
             ''        => $this->lang->line('document_types_filter_all'),
             'pilot'   => $this->lang->line('document_types_scope_pilot'),
@@ -73,7 +74,7 @@ class Document_types extends Gvv_Controller {
             'club'    => $this->lang->line('document_types_scope_club'),
         );
         $this->data['section_selector']  = array('' => $this->lang->line('document_types_filter_all'))
-            + $this->sections_model->section_selector_with_null();
+            + $sections;
         $this->data['filter_scope']      = $filters['scope'];
         $this->data['filter_section_id'] = $filters['section_id'];
 

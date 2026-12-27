@@ -123,7 +123,6 @@ $lang['acceptance_linked'] = 'Gekoppeld';
 $lang['acceptance_unlinked'] = 'Niet gekoppeld';
 $lang['acceptance_link_status'] = 'Koppelingsstatus';
 $lang['acceptance_overdue'] = 'Achterstallig';
-$lang['acceptance_filter_all'] = 'Alle';
 $lang['acceptance_yes'] = 'Ja';
 $lang['acceptance_no'] = 'Nee';
 

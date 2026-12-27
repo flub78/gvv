@@ -14,6 +14,8 @@ class CarteFiltrePagesTest extends TestCase
     private $db;
     private $cookie;
     private $prefixe;
+    /** Enregistrements créés, seuls supprimés à la fin : (table, id) */
+    private $crees = array();
 
     protected function setUp(): void
     {
@@ -24,9 +26,8 @@ class CarteFiltrePagesTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (array('acceptance_items', 'forms') as $table) {
-            $this->db->query("DELETE FROM $table WHERE title LIKE "
-                . $this->db->escape($this->prefixe . '%'));
+        foreach ($this->crees as list($table, $id)) {
+            $this->db->where('id', $id)->delete($table);
         }
     }
 
@@ -79,13 +80,21 @@ class CarteFiltrePagesTest extends TestCase
         return '';
     }
 
+    /** Retient l'enregistrement qui vient d'être créé et donne son id */
+    private function noter($table)
+    {
+        $id = (int) $this->db->insert_id();
+        $this->crees[] = array($table, $id);
+        return $id;
+    }
+
     private function creer_acceptation($titre, $active)
     {
         $this->db->insert('acceptance_items', array(
             'title' => $this->prefixe . $titre, 'category' => 'document',
             'target_type' => 'external', 'active' => $active,
             'created_by' => 'testadmin', 'created_at' => date('Y-m-d H:i:s')));
-        return (int) $this->db->insert_id();
+        return $this->noter('acceptance_items');
     }
 
     private function creer_formulaire($nom)
@@ -93,7 +102,7 @@ class CarteFiltrePagesTest extends TestCase
         $this->db->insert('forms', array('code' => $this->prefixe . $nom,
             'title' => $this->prefixe . $nom, 'status' => 'draft',
             'public_slug' => strtolower($this->prefixe . $nom)));
-        return (int) $this->db->insert_id();
+        return $this->noter('forms');
     }
 
     /** Remplace {acceptation} et {formulaire} par un enregistrement créé */
@@ -336,5 +345,70 @@ class CarteFiltrePagesTest extends TestCase
         $this->assertSame('1', $this->valeur($dom, 'filter_expired'));
         $this->assertSame('club', $this->valeur($dom, 'scope'));
         $this->assertSame('Filtres2 critères actifs', $this->titre($dom));
+    }
+
+    private function changer_section($id)
+    {
+        GvvTestHttp::post(GvvTestHttp::base_url()
+            . 'user_roles_per_section/set_section',
+            array('section' => $id), $this->cookie);
+    }
+
+    /**
+     * Scénario: Le retour d'une validation ne modifie pas le filtre
+     *   Étant donné un administrateur qui n'a rien choisi dans le filtre
+     *   Quand il revient aux documents après en avoir validé un
+     *   Alors les documents à valider sont demandés et le filtre l'annonce
+     *   Quand il change de section et rouvre la liste
+     *   Alors les documents à valider ne sont plus demandés
+     *   Et la liste suit la nouvelle section
+     */
+    public function testRetourDUneValidation()
+    {
+        $page = 'archived_documents/page';
+        $sections = $this->db->select('id')->from('sections')
+            ->where('id !=', 0)->limit(2)->get()->result_array();
+        $this->assertCount(2, $sections);
+
+        $this->changer_section($sections[0]['id']);
+        $dom = $this->page($page . '?filter=pending');
+        $this->assertSame('1', $this->valeur($dom, 'filter_pending'));
+        $this->assertSame((string) $sections[0]['id'],
+            $this->valeur($dom, 'section_id'));
+        $this->assertSame('Filtres2 critères actifs', $this->titre($dom));
+
+        $this->changer_section($sections[1]['id']);
+        $dom = $this->page($page);
+        $this->assertSame('', $this->valeur($dom, 'filter_pending'));
+        $this->assertSame((string) $sections[1]['id'],
+            $this->valeur($dom, 'section_id'));
+        $this->assertSame('Filtres1 critère actif', $this->titre($dom));
+    }
+
+    public static function choix_fermes()
+    {
+        return array(
+            'utilisateurs' => array('backend/users', 'role'),
+            'journal des autorisations' => array('authorization/audit_log',
+                'user_id'),
+            'types de documents' => array('document_types/page', 'section_id'),
+            'documents archivés' => array('archived_documents/page',
+                'section_id'),
+        );
+    }
+
+    /**
+     * Scénario: Un lien périmé n'annonce pas de critère
+     *   Étant donné un lien dont le critère désigne un choix disparu
+     *   Quand l'utilisateur l'ouvre
+     *   Alors la liste n'est pas filtrée et aucun critère n'est annoncé
+     *
+     * @dataProvider choix_fermes
+     */
+    public function testLienPerime($page, $critere)
+    {
+        $dom = $this->page("$page?$critere=99999999");
+        $this->assertSame('', $this->valeur($dom, $critere));
+        $this->assertSame('Filtres', $this->titre($dom));
     }
 }

@@ -139,6 +139,18 @@ if (! function_exists('filtre_valeur_admise')) {
     }
 }
 
+if (! function_exists('filtre_proposes')) {
+    /**
+     * Valeurs possibles d'un critère choisi dans une liste, pour
+     * filtre_valeur_admise()
+     *
+     * @param array $choix valeur => libellé
+     */
+    function filtre_proposes($choix) {
+        return array_map('strval', array_keys($choix));
+    }
+}
+
 if (! function_exists('filtre_trier')) {
     /**
      * Critères à enregistrer parmi les valeurs reçues. Sont écartées celles
@@ -255,12 +267,15 @@ if (! function_exists('filtre_carte_debut')) {
      *        'caches' : champs cachés, nom => valeur
      *        'sans_effet' : voir filtre_nombre()
      *        'ouverte' : TRUE pour déplier la carte même sans critère
+     *        'de_passage' : nombre de critères appliqués à ce seul affichage,
+     *        sans être enregistrés
      */
     function filtre_carte_debut($page, $action, $options = array()) {
         $options += array('caches' => array(), 'sans_effet' => array(),
-            'ouverte' => FALSE);
+            'ouverte' => FALSE, 'de_passage' => 0);
         $lang = get_instance()->lang;
-        $nombre = filtre_nombre($page, $options['sans_effet']);
+        $nombre = filtre_nombre($page, $options['sans_effet'])
+            + $options['de_passage'];
         $ouverte = $nombre || $options['ouverte'];
 
         $badge = '';

@@ -123,7 +123,6 @@ $lang['acceptance_linked'] = 'Linked';
 $lang['acceptance_unlinked'] = 'Unlinked';
 $lang['acceptance_link_status'] = 'Link status';
 $lang['acceptance_overdue'] = 'Overdue';
-$lang['acceptance_filter_all'] = 'All';
 $lang['acceptance_yes'] = 'Yes';
 $lang['acceptance_no'] = 'No';
 

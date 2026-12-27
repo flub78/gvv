@@ -51,7 +51,8 @@ $filter_scope = isset($filters['scope']) ? $filters['scope'] : '';
     white-space: nowrap !important;
 }
 </style>
-<?= filtre_carte_debut('archived_documents', site_url('archived_documents/page')) ?>
+<?= filtre_carte_debut('archived_documents', site_url('archived_documents/page'),
+    array('de_passage' => $de_passage)) ?>
 <div class="col-auto">
 <?php foreach (array(
     array('filter_expired', $filter_expired, 'archived_documents_expired', $expired_count, 'text-danger'),

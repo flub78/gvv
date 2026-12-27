@@ -135,15 +135,17 @@ class Backend extends GVV_Controller {
         $migre = $this->dx_auth->mots_de_passe_migres();
         $actif = $comptes->delai();
         $delai = $actif ?: Comptes_inactifs::MOIS_PROPOSE;
-        $criteres = filtre_recevoir('backend_users',
-            array('role' => 'texte', 'etat' => $this->etats));
+        $roles = $renouvellement->roles();
+        $criteres = filtre_recevoir('backend_users', array(
+            'role' => filtre_proposes(array_column($roles, 'nom', 'id')),
+            'etat' => $this->etats));
         return array(
             'suivi' => $migre ? $renouvellement->suivi() : array(),
             'inactifs' => $migre
                 ? array_column($comptes->comptes($delai), 'id') : array(),
             'delai' => $delai,
             'delai_actif' => $actif !== NULL,
-            'roles' => $renouvellement->roles(),
+            'roles' => $roles,
             'role' => (int) $criteres['role'],
             'etat' => $criteres['etat'],
         );
