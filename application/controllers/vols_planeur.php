@@ -982,6 +982,9 @@ class Vols_planeur extends Gvv_Controller {
             return TRUE;
         }
 
+        list($vpid, $pilote, $date, $vpcdeb, $vpcfin) = $this->db->escape_str(
+            array($vpid, $pilote, $date, $vpcdeb, $vpcfin));
+
         // le vol n'est pas le vol du formulaire (pour les modifications)
         $selection = "vpid != \"$vpid\"";
         // et le pilote est pilote ou  instructeur (ou pourrait ajouter treuillard ou remorqueur
@@ -1021,6 +1024,9 @@ class Vols_planeur extends Gvv_Controller {
         $planeur = $this->planeurs_model->get_by_id('mpimmat', $machine);
         if ($planeur ['mpprive'] == 2)  // machine extérieure
             return TRUE;
+
+        list($vpid, $machine, $date, $vpcdeb, $vpcfin) = $this->db->escape_str(
+            array($vpid, $machine, $date, $vpcdeb, $vpcfin));
 
         // le vol n'est pas le vol du formulaire (pour les modifications)
         $selection = "vpid != \"$vpid\"";
