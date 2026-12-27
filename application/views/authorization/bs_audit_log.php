@@ -31,54 +31,10 @@ $this->load->view('bs_banner');
     <h3><?= $title ?></h3>
 
     <!-- Filters Card -->
-    <div class="card mb-4">
-        <div class="card-header">
-            <h5 class="mb-0"><i class="fas fa-filter"></i> <?= $this->lang->line('authorization_filters') ?></h5>
-        </div>
-        <div class="card-body">
-            <form method="get" action="<?= site_url('authorization/audit_log') ?>">
-                <div class="row">
-                    <div class="col-md-3">
-                        <label for="action_type" class="form-label"><?= $this->lang->line('authorization_action_type') ?></label>
-                        <select class="form-select" id="action_type" name="action_type">
-                            <option value="">-- <?= $this->lang->line('authorization_all') ?> --</option>
-                            <option value="grant_role" <?= isset($filters['action_type']) && $filters['action_type'] === 'grant_role' ? 'selected' : '' ?>>
-                                <?= $this->lang->line('authorization_grant_role') ?>
-                            </option>
-                            <option value="revoke_role" <?= isset($filters['action_type']) && $filters['action_type'] === 'revoke_role' ? 'selected' : '' ?>>
-                                <?= $this->lang->line('authorization_revoke_role') ?>
-                            </option>
-                            <option value="access_denied" <?= isset($filters['action_type']) && $filters['action_type'] === 'access_denied' ? 'selected' : '' ?>>
-                                <?= $this->lang->line('authorization_access_denied') ?>
-                            </option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="user_id" class="form-label"><?= $this->lang->line('authorization_user_filter') ?></label>
-                        <select class="form-select" id="user_id" name="user_id">
-                            <option value="">-- <?= $this->lang->line('authorization_all_users') ?> --</option>
-                            <?php
-                            $users = $this->db->select('id, username')->from('users')->order_by('username')->get()->result_array();
-                            foreach ($users as $user):
-                            ?>
-                                <option value="<?= $user['id'] ?>" <?= isset($filters['target_user_id']) && $filters['target_user_id'] == $user['id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($user['username']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary me-2">
-                            <i class="fas fa-search"></i> <?= $this->lang->line('authorization_filter') ?>
-                        </button>
-                        <a href="<?= site_url('authorization/audit_log') ?>" class="btn btn-secondary">
-                            <i class="fas fa-redo"></i> <?= $this->lang->line('authorization_reset') ?>
-                        </a>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
+    <?= filtre_carte_debut('authorization_audit_log', site_url('authorization/audit_log')) ?>
+    <?= filtre_choix('action_type', $this->lang->line('authorization_action_type'), $actions, $criteres['action_type']) ?>
+    <?= filtre_choix('user_id', $this->lang->line('authorization_user_filter'), $utilisateurs, $criteres['user_id'], TRUE) ?>
+    <?= filtre_carte_fin() ?>
 
     <!-- Audit Log Table -->
     <div class="card">

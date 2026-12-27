@@ -632,10 +632,12 @@ class Forms_admin extends MY_Controller {
         $fields = $this->_parse_form_fields($form);
         list($identifier_names, $identifier_fields) = $this->_identifier_fields($fields);
 
-        // Filtre par période de soumission (submitted_at). Dates au format
-        // Y-m-d ; une valeur mal formée est ignorée silencieusement.
-        $date_from = $this->_valid_date_or_null($this->input->get('date_from'));
-        $date_to   = $this->_valid_date_or_null($this->input->get('date_to'));
+        // Filtre par période de soumission (submitted_at), propre au formulaire
+        $filtre = 'forms_submissions_' . (int) $form['id'];
+        $periode = filtre_recevoir($filtre,
+            array('date_from' => 'date', 'date_to' => 'date'));
+        $date_from = $periode['date_from'];
+        $date_to = $periode['date_to'];
 
         $submissions = $this->form_submissions_model->get_form_submissions(
             (int) $form['id'], 200, 0, $identifier_names, $date_from, $date_to
@@ -675,8 +677,9 @@ class Forms_admin extends MY_Controller {
             // Same rule as the constructor guard: the workflow bypass does not cover deletion.
             'can_delete_submissions' => $this->user_has_role('ca') || $this->user_has_role('club-admin'),
             'retention_until'   => $this->briefing_retention->protected_until($form, $submissions),
-            'date_from'         => $date_from ?: '',
-            'date_to'           => $date_to ?: '',
+            'filtre'            => $filtre,
+            'date_from'         => $date_from,
+            'date_to'           => $date_to,
             'success'           => $this->session->flashdata('forms_success') ?: '',
             'error'             => $this->session->flashdata('forms_error') ?: '',
         );

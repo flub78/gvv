@@ -63,21 +63,13 @@ class Formation_seances_theoriques extends MY_Controller {
     // -----------------------------------------------------------------------
 
     public function index() {
-        $filters = array(
-            'instructeur_id' => $this->input->get('instructeur_id'),
-            'participant_id' => $this->input->get('participant_id'),
-            'programme_id'   => $this->input->get('programme_id'),
-            'date_debut'     => $this->input->get('date_debut'),
-            'date_fin'       => $this->input->get('date_fin'),
-            'nature'         => 'theorique',  // always filter on theoretical
-        );
-
-        foreach ($filters as $k => $v) {
-            if ($v === '' || $v === null) {
-                unset($filters[$k]);
-            }
-        }
-        $filters['nature'] = 'theorique';
+        $criteres = filtre_recevoir('formation_seances_theoriques', array(
+            'instructeur_id' => 'texte',
+            'participant_id' => 'texte',
+            'programme_id' => 'texte',
+            'date_debut' => 'date',
+            'date_fin' => 'date'));
+        $filters = array('nature' => 'theorique') + $criteres;
 
         $seances = $this->formation_seance_model->select_page($filters, 200);
 
@@ -88,13 +80,26 @@ class Formation_seances_theoriques extends MY_Controller {
             : null;
         $is_all_sections = !$q || $q->num_rows() === 0;
 
+        // Les choix dépendent de la section active, pas les critères gardés
+        $membre = array($this->membres_model, 'image');
+        $programme = function($id) {
+            $programme = $this->formation_programme_model->get($id);
+            return $programme ? $programme['titre'] : '';
+        };
+
         $data = array(
             'controller'   => 'formation_seances_theoriques',
             'seances'      => $seances,
             'filters'      => $filters,
-            'instructeurs' => $is_all_sections ? $this->_get_all_instructeurs() : $this->membres_model->get_selector_instructeurs(),
-            'membres'      => $is_all_sections ? $this->_get_all_members() : $this->membres_model->get_selector(),
-            'programmes'   => $this->formation_programme_model->get_selector(),
+            'instructeurs' => filtre_garder_choix(
+                $is_all_sections ? $this->_get_all_instructeurs() : $this->membres_model->get_selector_instructeurs(),
+                'formation_seances_theoriques', 'instructeur_id', $membre),
+            'membres'      => filtre_garder_choix(
+                $is_all_sections ? $this->_get_all_members() : $this->membres_model->get_selector(),
+                'formation_seances_theoriques', 'participant_id', $membre),
+            'programmes'   => filtre_garder_choix(
+                $this->formation_programme_model->get_selector(),
+                'formation_seances_theoriques', 'programme_id', $programme),
         );
 
         $this->load->view('formation_seances_theoriques/index', $data);

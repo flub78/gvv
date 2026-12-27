@@ -25,6 +25,13 @@ if (! function_exists('filtre_criteres')) {
             'avion' => array('filter_machine_actif' => 2),
             'planeur' => array('filter_machine_actif' => 2)
         );
+        // et les documents de la section active
+        if ($page == 'archived_documents') {
+            $section = get_instance()->gvv_model->section();
+            if (! empty($section)) {
+                $defauts[$page] = array('section_id' => $section['id']);
+            }
+        }
 
         $criteres = get_instance()->session->userdata('filtre_' . $page);
         if (is_array($criteres)) {
@@ -132,26 +139,85 @@ if (! function_exists('filtre_valeur_admise')) {
     }
 }
 
+if (! function_exists('filtre_trier')) {
+    /**
+     * Critères à enregistrer parmi les valeurs reçues. Sont écartées celles
+     * que le formulaire ne permet pas de saisir, et celles qui s'appliquent
+     * de toute façon sans choix de l'utilisateur.
+     *
+     * @param callable $lire donne la valeur reçue pour un critère
+     * @param array $attendus critère => voir filtre_valeur_admise()
+     * @param array $implicites critère => valeur appliquée sans choix
+     * @return array critère => valeur
+     */
+    function filtre_trier($lire, $attendus, $implicites) {
+        $criteres = array();
+        foreach ($attendus as $nom => $attendu) {
+            $valeur = $lire($nom);
+            if (filtre_valeur_admise($valeur, $attendu)
+                    && (! isset($implicites[$nom]) || $valeur !== $implicites[$nom])) {
+                $criteres[$nom] = $valeur;
+            }
+        }
+        return $criteres;
+    }
+}
+
 if (! function_exists('filtre_saisir')) {
     /**
      * Enregistre les critères du formulaire envoyé, ou les efface si
-     * l'utilisateur a demandé à réinitialiser le filtre. Une valeur que le
-     * formulaire ne permet pas de saisir est écartée.
+     * l'utilisateur a demandé à réinitialiser le filtre
      *
      * @param string $page
-     * @param array $attendus critère => voir filtre_valeur_admise()
+     * @param array $attendus voir filtre_trier()
+     * @param array $implicites voir filtre_trier()
      */
-    function filtre_saisir($page, $attendus) {
-        $criteres = array();
-        if (filtre_demande()) {
-            foreach ($attendus as $nom => $attendu) {
-                $valeur = get_instance()->input->post($nom);
-                if (filtre_valeur_admise($valeur, $attendu)) {
-                    $criteres[$nom] = $valeur;
-                }
-            }
+    function filtre_saisir($page, $attendus, $implicites = array()) {
+        $lire = array(get_instance()->input, 'post');
+        filtre_enregistrer($page, filtre_demande()
+            ? filtre_trier($lire, $attendus, $implicites) : array());
+    }
+}
+
+if (! function_exists('filtre_lire')) {
+    /**
+     * Valeur de chaque critère : celle enregistrée, sinon celle appliquée
+     * sans choix de l'utilisateur, sinon une chaîne vide
+     */
+    function filtre_lire($page, $attendus, $implicites = array()) {
+        $valeurs = array();
+        foreach (array_keys($attendus) as $nom) {
+            $valeurs[$nom] = filtre_critere($page, $nom)
+                ?: (isset($implicites[$nom]) ? $implicites[$nom] : '');
         }
-        filtre_enregistrer($page, $criteres);
+        return $valeurs;
+    }
+}
+
+if (! function_exists('filtre_recevoir')) {
+    /**
+     * Pour une liste qui reçoit elle-même son formulaire de filtre :
+     * enregistre les critères envoyés, puis donne ceux à appliquer.
+     *
+     * Des critères présents dans l'adresse (lien, favori) remplacent ceux
+     * enregistrés.
+     *
+     * @param string $page
+     * @param array $attendus voir filtre_trier()
+     * @param array $implicites voir filtre_trier()
+     * @return array voir filtre_lire()
+     */
+    function filtre_recevoir($page, $attendus, $implicites = array()) {
+        $input = get_instance()->input;
+        if (filtre_demande() || $input->post('ne_pas_filtrer') !== FALSE) {
+            filtre_saisir($page, $attendus, $implicites);
+            redirect(uri_string());
+        }
+        if (array_intersect_key($_GET, $attendus)) {
+            filtre_enregistrer($page, filtre_trier(
+                array($input, 'get'), $attendus, $implicites));
+        }
+        return filtre_lire($page, $attendus, $implicites);
     }
 }
 
@@ -185,12 +251,17 @@ if (! function_exists('filtre_carte_debut')) {
      *
      * @param string $page
      * @param string $action adresse qui enregistre les critères
-     * @param array $caches champs cachés, nom => valeur
-     * @param array $sans_effet voir filtre_nombre()
+     * @param array $options
+     *        'caches' : champs cachés, nom => valeur
+     *        'sans_effet' : voir filtre_nombre()
+     *        'ouverte' : TRUE pour déplier la carte même sans critère
      */
-    function filtre_carte_debut($page, $action, $caches = array(), $sans_effet = array()) {
+    function filtre_carte_debut($page, $action, $options = array()) {
+        $options += array('caches' => array(), 'sans_effet' => array(),
+            'ouverte' => FALSE);
         $lang = get_instance()->lang;
-        $nombre = filtre_nombre($page, $sans_effet);
+        $nombre = filtre_nombre($page, $options['sans_effet']);
+        $ouverte = $nombre || $options['ouverte'];
 
         $badge = '';
         if ($nombre) {
@@ -202,19 +273,64 @@ if (! function_exists('filtre_carte_debut')) {
 
         return '<div class="card mb-3" id="filtre">'
             . '<button type="button" id="filtre_titre"'
-            . ' class="accordion-button py-2' . ($nombre ? '' : ' collapsed') . '"'
+            . ' class="accordion-button py-2' . ($ouverte ? '' : ' collapsed') . '"'
             . ' data-bs-toggle="collapse" data-bs-target="#filtre_criteres"'
-            . ' aria-expanded="' . ($nombre ? 'true' : 'false') . '"'
+            . ' aria-expanded="' . ($ouverte ? 'true' : 'false') . '"'
             . ' aria-controls="filtre_criteres"'
             . ' title="' . html_escape($lang->line('gvv_str_filter_tooltip')) . '">'
             . '<i class="fas fa-filter me-2" aria-hidden="true"></i>'
             . $lang->line('gvv_filtre_titre') . $badge
             . '</button>'
-            . '<div id="filtre_criteres" class="collapse' . ($nombre ? ' show' : '') . '"'
+            . '<div id="filtre_criteres" class="collapse' . ($ouverte ? ' show' : '') . '"'
             . ' aria-labelledby="filtre_titre">'
             . '<div class="card-body">'
             . form_open($action, array('method' => 'post',
-                'class' => 'row g-2 align-items-end'), $caches);
+                'class' => 'row g-2 align-items-end'), $options['caches']);
+    }
+}
+
+if (! function_exists('filtre_choix')) {
+    /**
+     * Champ de la carte de filtre : liste de choix. Sans choix vide fourni,
+     * le premier est « Tous ».
+     *
+     * @param string $nom
+     * @param string $libelle
+     * @param array $choix valeur => libellé
+     * @param string $valeur
+     * @param boolean $recherche liste longue, avec recherche au clavier
+     */
+    function filtre_choix($nom, $libelle, $choix, $valeur, $recherche = FALSE) {
+        if (empty($choix[''])) {
+            unset($choix['']);
+            $choix = array('' => get_instance()->lang->line('gvv_tous')) + $choix;
+        }
+        $res = '<div class="' . ($recherche ? 'col-auto' : 'col-md-2') . '">'
+            . '<label for="' . $nom . '" class="form-label form-label-sm d-block">'
+            . $libelle . '</label>'
+            . '<select class="form-select form-select-sm'
+            . ($recherche ? ' big_select' : '') . '" id="' . $nom . '" name="'
+            . $nom . '">';
+        foreach ($choix as $cle => $texte) {
+            $res .= '<option value="' . html_escape($cle) . '"'
+                . ((string) $cle === (string) $valeur ? ' selected' : '') . '>'
+                . html_escape($texte) . '</option>';
+        }
+        return $res . '</select></div>';
+    }
+}
+
+if (! function_exists('filtre_date')) {
+    /**
+     * Champ de la carte de filtre : date
+     */
+    function filtre_date($nom, $libelle, $valeur) {
+        return '<div class="col-md-2">'
+            . '<label for="' . $nom . '" class="form-label form-label-sm d-block">'
+            . $libelle . '</label>'
+            . '<input type="date" class="form-control form-control-sm" id="'
+            . $nom . '" name="' . $nom . '" value="' . html_escape($valeur)
+            . '"></div>';
     }
 }
 
@@ -230,7 +346,7 @@ if (! function_exists('filtre_carte_fin')) {
             . '<i class="fas fa-search" aria-hidden="true"></i> '
             . $lang->line('gvv_filtre_appliquer') . '</button>'
             . '<button type="submit" name="ne_pas_filtrer" value="1"'
-            . ' class="btn btn-sm btn-secondary">'
+            . ' formnovalidate class="btn btn-sm btn-secondary">'
             . '<i class="fas fa-times" aria-hidden="true"></i> '
             . $lang->line('gvv_filtre_reinitialiser') . '</button>'
             . '</div></form></div></div></div>';

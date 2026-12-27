@@ -565,20 +565,25 @@ class Authorization extends MY_Controller {
         $per_page = 50;
         $offset = $page * $per_page;
 
-        // Get filters from session/GET
-        $filters = array();
-        if ($this->input->get('action_type')) {
-            $filters['action_type'] = $this->input->get('action_type');
-        }
-        if ($this->input->get('user_id')) {
-            $filters['target_user_id'] = $this->input->get('user_id');
-        }
+        $actions = array('grant_role', 'revoke_role', 'access_denied');
+        $criteres = filtre_recevoir('authorization_audit_log', array(
+            'action_type' => $actions,
+            'user_id' => 'texte'));
+        $filters = array_filter(array(
+            'action_type' => $criteres['action_type'],
+            'target_user_id' => $criteres['user_id']));
 
         // Get audit log entries
         $data['audit_log'] = $this->authorization_model->get_audit_log($filters, $per_page, $offset);
         $data['page'] = $page;
         $data['per_page'] = $per_page;
-        $data['filters'] = $filters;
+        $data['criteres'] = $criteres;
+        $data['actions'] = array();
+        foreach ($actions as $action) {
+            $data['actions'][$action] = $this->lang->line('authorization_' . $action);
+        }
+        $data['utilisateurs'] = array_column($this->db->select('id, username')
+            ->order_by('username')->get('users')->result_array(), 'username', 'id');
 
         load_last_view('authorization/audit_log', $data);
     }

@@ -148,49 +148,35 @@ class Archived_documents extends Gvv_Controller {
         $this->push_return_url("archived_documents alternate");
         $this->session->set_userdata('archived_documents_list_url', current_url());
 
-        $session_key = 'archived_documents_filters';
+        $criteres = filtre_recevoir('archived_documents', array(
+            'filter_expired' => array('1'),
+            'filter_expiring_soon' => array('1'),
+            'filter_pending' => array('1'),
+            'document_type_id' => 'texte',
+            'section_id' => 'texte',
+            'pilot_login' => 'texte',
+            'machine_immat' => 'texte',
+            'scope' => array('pilot', 'section', 'club'),
+        ));
 
-        if ($this->input->get('filter_submitted')) {
-            $section_id = $this->input->get('section_id');
-            $filters = array(
-                'expired'       => $this->input->get('filter_expired') ? true : false,
-                'expiring_soon' => $this->input->get('filter_expiring_soon') ? true : false,
-                'pending'       => $this->input->get('filter_pending') ? true : false,
-                'document_type_id' => $this->input->get('document_type_id'),
-                'section_id' => $section_id,
-                'pilot_login' => $this->input->get('pilot_login'),
-                'machine_immat' => $this->input->get('machine_immat'),
-                'scope' => $this->input->get('scope'),
-            );
-            $this->session->set_userdata($session_key, $filters);
-        } else {
-            $saved = $this->session->userdata($session_key);
-            if ($saved !== false && is_array($saved)) {
-                $filters = $saved;
-                if (!isset($filters['expiring_soon'])) {
-                    $filters['expiring_soon'] = false;
-                }
-                if (!isset($filters['scope'])) {
-                    $filters['scope'] = null;
-                }
-            } else {
-                $active_section = $this->gvv_model->section();
-                $filters = array(
-                    'expired'       => false,
-                    'expiring_soon' => false,
-                    'pending'       => false,
-                    'document_type_id' => null,
-                    'section_id' => !empty($active_section) ? $active_section['id'] : null,
-                    'pilot_login' => null,
-                    'machine_immat' => null,
-                    'scope' => null,
-                );
-            }
+        // Retour d'une validation, ou lien vers les documents expirés : cet
+        // état s'ajoute aux critères déjà choisis
+        $etat = $this->input->get('filter');
+        if ($etat === 'pending' || $etat === 'expired') {
+            $criteres['filter_' . $etat] = '1';
+            filtre_enregistrer('archived_documents', $criteres);
         }
 
-        if ($this->input->get('filter') === 'pending' && !$this->input->get('filter_submitted')) {
-            $filters['pending'] = true;
-        }
+        $filters = array(
+            'expired'          => (bool) $criteres['filter_expired'],
+            'expiring_soon'    => (bool) $criteres['filter_expiring_soon'],
+            'pending'          => (bool) $criteres['filter_pending'],
+            'document_type_id' => $criteres['document_type_id'],
+            'section_id'       => $criteres['section_id'],
+            'pilot_login'      => $criteres['pilot_login'],
+            'machine_immat'    => $criteres['machine_immat'],
+            'scope'            => $criteres['scope'],
+        );
 
         $this->data['filters'] = $filters;
         $documents = $this->gvv_model->get_filtered_documents($filters);
@@ -236,14 +222,24 @@ class Archived_documents extends Gvv_Controller {
         $this->data['expiring_soon_count'] = $expiring_soon_count;
         $this->data['pending_count']       = $pending_count;
 
+        // Un critère actif reste affiché même si son choix n'est plus proposé
+        $type = function($id) {
+            $type = $this->document_types_model->get_by_id('id', $id);
+            return $type ? $type['name'] : '';
+        };
         $type_selector = $this->document_types_model->type_selector();
         $this->data['type_selector'] = array(
             ''     => $this->lang->line('archived_documents_filter_all'),
             'none' => $this->lang->line('archived_documents_type_other'),
-        ) + $type_selector;
+        ) + filtre_garder_choix($type_selector,
+            'archived_documents', 'document_type_id', $type);
         $this->data['section_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + $this->sections_model->section_selector_with_null();
-        $this->data['pilot_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + $this->membres_model->selector_with_null(array('actif' => 1));
-        $this->data['machine_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + $this->_get_machine_selector($filters['section_id'] ?: null);
+        $this->data['pilot_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + filtre_garder_choix(
+            $this->membres_model->selector_with_null(array('actif' => 1)),
+            'archived_documents', 'pilot_login', array($this->membres_model, 'image'));
+        $this->data['machine_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + filtre_garder_choix(
+            $this->_get_machine_selector($filters['section_id'] ?: null),
+            'archived_documents', 'machine_immat', 'strval');
         $this->data['scope_selector'] = array('' => $this->lang->line('archived_documents_filter_all')) + $this->document_types_model->scope_selector();
 
         $this->data['controller'] = $this->controller;

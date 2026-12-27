@@ -56,7 +56,7 @@ class CarnetsRouteTest extends TestCase
     {
         return GvvTestHttp::post($this->url('carnets_route/filter'), array(
             'carnet_macid' => $this->avion, 'carnet_date_debut' => '2020-03-01',
-            'carnet_date_fin' => '2020-03-31'), $cookie);
+            'carnet_date_fin' => '2020-03-31', 'filtrer' => 1), $cookie);
     }
 
     /**

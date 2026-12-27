@@ -84,24 +84,13 @@ $filter_linked = isset($filter_linked) ? $filter_linked : '';
 </div>
 
 <!-- Filters -->
-<form method="get" class="mb-3">
-    <div class="row g-2 align-items-end">
-        <div class="col-sm-2">
-            <label for="filter_status" class="form-label"><?= $this->lang->line('acceptance_status') ?></label>
-            <?= form_dropdown('filter_status', array(
-                '' => $this->lang->line('acceptance_filter_all'),
-                'pending' => $this->lang->line('acceptance_status_pending'),
-                'accepted' => $this->lang->line('acceptance_status_accepted'),
-                'refused' => $this->lang->line('acceptance_status_refused')
-            ), $filter_status, 'class="form-select" id="filter_status"') ?>
-        </div>
-        <div class="col-sm-1">
-            <button type="submit" class="btn btn-primary w-100">
-                <i class="fas fa-filter"></i>
-            </button>
-        </div>
-    </div>
-</form>
+<?= filtre_carte_debut($filtre, site_url('acceptance_admin/tracking/' . $item['id'])) ?>
+<?= filtre_choix('filter_status', $this->lang->line('acceptance_status'), array(
+    'pending' => $this->lang->line('acceptance_status_pending'),
+    'accepted' => $this->lang->line('acceptance_status_accepted'),
+    'refused' => $this->lang->line('acceptance_status_refused')
+), $filter_status) ?>
+<?= filtre_carte_fin() ?>
 
 <!-- Records table -->
 <div class="table-responsive">

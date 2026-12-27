@@ -59,6 +59,14 @@ test.describe('EF4 — Liste paiements trésorier', () => {
 
     // ── 3. Filtres et tableau présents ────────────────────────────────────
 
+    /**
+     * @feature Paiements en ligne
+     * Scénario: Le trésorier consulte et filtre les paiements en ligne
+     *   Étant donné un trésorier sur la liste des paiements en ligne
+     *   Quand il déplie le filtre
+     *   Alors il peut choisir une période et un statut
+     *   Et la liste, ou un message si elle est vide, est affichée
+     */
     test('Liste page shows filter form and table (or empty message)', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -72,7 +80,8 @@ test.describe('EF4 — Liste paiements trésorier', () => {
             return;
         }
 
-        // Formulaire de filtres
+        // Formulaire de filtres, replié tant qu'aucun critère n'est choisi
+        await page.click('#filtre_titre');
         await expect(page.locator('input[name="date_from"]')).toBeVisible();
         await expect(page.locator('input[name="date_to"]')).toBeVisible();
         await expect(page.locator('select[name="statut"]')).toBeVisible();

@@ -1552,18 +1552,19 @@ class Paiements_en_ligne extends MY_Controller {
         }
 
         // Filtres
-        $date_from  = $this->input->get('date_from')  ?: date('Y-m-01');  // 1er du mois
-        $date_to    = $this->input->get('date_to')    ?: date('Y-m-d');
-        $statut     = $this->input->get('statut')     ?: '';
-        $plateforme = $this->input->get('plateforme') ?: '';
-        $type       = $this->input->get('type')       ?: '';
-        $club_filter= (int) $this->input->get('club');
-
-        $filters = array('date_from' => $date_from, 'date_to' => $date_to);
-        if ($statut)      $filters['statut']     = $statut;
-        if ($plateforme)  $filters['plateforme'] = $plateforme;
-        if ($type)        $filters['type']       = $type;
-        if ($club_filter) $filters['club']       = $club_filter;
+        $sections = array_column($this->sections_model->section_list(), 'nom', 'id');
+        $filters = filtre_recevoir('paiements_en_ligne', array(
+            'date_from'  => 'date',
+            'date_to'    => 'date',
+            'statut'     => array('pending', 'completed', 'failed', 'cancelled'),
+            'plateforme' => array('helloasso'),
+            'type'       => array('paiement_generique'),
+            'club'       => array_map('strval', array_keys($sections)),
+        ), array(
+            // Sans choix, le mois en cours
+            'date_from'  => date('Y-m-01'),
+            'date_to'    => date('Y-m-d'),
+        ));
 
         $transactions = $this->paiements_en_ligne_model->get_transactions_with_user($filters);
 
@@ -1577,20 +1578,11 @@ class Paiements_en_ligne extends MY_Controller {
             }
         }
 
-        $sections = $this->sections_model->section_list();
-
         $data = array(
             'transactions' => $transactions,
             'stats'        => $stats,
             'sections'     => $sections,
-            'filters'      => array(
-                'date_from'  => $date_from,
-                'date_to'    => $date_to,
-                'statut'     => $statut,
-                'plateforme' => $plateforme,
-                'type'       => $type,
-                'club'       => $club_filter,
-            ),
+            'filters'      => $filters,
         );
 
         $this->load->view('bs_header', $data);

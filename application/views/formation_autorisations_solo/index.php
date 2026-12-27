@@ -48,47 +48,10 @@ $this->lang->load('gvv');
     ?>
 
     <!-- Filters -->
-    <div class="card mb-3">
-        <div class="card-header">
-            <i class="fas fa-filter" aria-hidden="true"></i> Filtres
-        </div>
-        <div class="card-body">
-            <form method="get" action="<?= controller_url($controller) ?>" class="row g-3">
-                <div class="col-md-4">
-                    <label for="eleve_id" class="form-label"><?= $this->lang->line("formation_autorisation_solo_eleve") ?></label>
-                    <select class="form-select big_select_large" id="eleve_id" name="eleve_id">
-                        <option value="">-- Tous --</option>
-                        <?php foreach ($pilotes as $id => $nom): ?>
-                            <option value="<?= $id ?>" <?= isset($filters['eleve_id']) && $filters['eleve_id'] == $id ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($nom) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-4">
-                    <label for="instructeur_id" class="form-label"><?= $this->lang->line("formation_autorisation_solo_instructeur") ?></label>
-                    <select class="form-select big_select_large" id="instructeur_id" name="instructeur_id">
-                        <option value="">-- Tous --</option>
-                        <?php foreach ($instructeurs as $id => $nom): ?>
-                            <option value="<?= $id ?>" <?= isset($filters['instructeur_id']) && $filters['instructeur_id'] == $id ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($nom) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-3 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-filter" aria-hidden="true"></i> Filtrer
-                    </button>
-                    <a href="<?= controller_url($controller) ?>" class="btn btn-secondary ms-2">
-                        <i class="fas fa-times" aria-hidden="true"></i>
-                    </a>
-                </div>
-            </form>
-        </div>
-    </div>
+    <?= filtre_carte_debut($controller, controller_url($controller)) ?>
+    <?= filtre_choix('eleve_id', $this->lang->line("formation_autorisation_solo_eleve"), $pilotes, $filters['eleve_id'], TRUE) ?>
+    <?= filtre_choix('instructeur_id', $this->lang->line("formation_autorisation_solo_instructeur"), $instructeurs, $filters['instructeur_id'], TRUE) ?>
+    <?= filtre_carte_fin() ?>
 
     <!-- Autorisations list -->
     <?php if (empty($autorisations)): ?>

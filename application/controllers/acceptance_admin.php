@@ -88,17 +88,23 @@ class Acceptance_admin extends Gvv_Controller {
         $this->push_return_url("acceptance_admin page");
 
         // Filters
-        $filter_category = $this->input->get('filter_category') ?: '';
-        $filter_active = $this->input->get('filter_active') ?: 'all';
-        $filter_overdue = $this->input->get('filter_overdue') ?: '';
-        $filter_archived_document_id = $this->input->get('filter_archived_document_id') ?: '';
+        $criteres = filtre_recevoir('acceptance_admin', array(
+            'filter_category' => array('document', 'formation', 'controle',
+                'briefing', 'autorisation'),
+            'filter_active' => array('yes', 'no'),
+            'filter_overdue' => array('1'),
+            'filter_archived_document_id' => 'texte'));
+        $filter_category = $criteres['filter_category'];
+        $filter_active = $criteres['filter_active'];
+        $filter_overdue = $criteres['filter_overdue'];
+        $filter_archived_document_id = $criteres['filter_archived_document_id'];
 
         $where = array();
         if (!empty($filter_category)) {
             $where['acceptance_items.category'] = $filter_category;
         }
-        if ($filter_active !== 'all') {
-            $where['acceptance_items.active'] = (int) $filter_active;
+        if ($filter_active) {
+            $where['acceptance_items.active'] = $filter_active === 'yes' ? 1 : 0;
         }
         if (!empty($filter_archived_document_id)) {
             $where['acceptance_items.archived_document_id'] = (int) $filter_archived_document_id;
@@ -482,7 +488,9 @@ class Acceptance_admin extends Gvv_Controller {
         }
 
         // Get filter
-        $filter_status = $this->input->get('filter_status');
+        $filtre = 'acceptance_tracking_' . (int) $item_id;
+        $filter_status = filtre_recevoir($filtre, array('filter_status' =>
+            array('pending', 'accepted', 'refused')))['filter_status'];
         $filter_linked = $this->input->get('filter_linked');
 
         $where = array('acceptance_records.item_id' => $item_id);
@@ -562,6 +570,7 @@ class Acceptance_admin extends Gvv_Controller {
 
         $this->data['item'] = $item;
         $this->data['records'] = $records;
+        $this->data['filtre'] = $filtre;
         $this->data['filter_status'] = $filter_status;
         $this->data['filter_linked'] = $filter_linked;
         $this->data['pending_count'] = $pending_count;

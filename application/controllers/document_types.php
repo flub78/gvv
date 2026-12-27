@@ -54,20 +54,9 @@ class Document_types extends Gvv_Controller {
      * Page principale - liste des types de documents, avec filtres portée et section
      */
     public function page($premier = 0, $message = '', $selection = array()) {
-        $session_key = 'document_types_filters';
-
-        if ($this->input->get('filter_submitted')) {
-            $filters = array(
-                'scope'      => $this->input->get('scope'),
-                'section_id' => $this->input->get('section_id'),
-            );
-            $this->session->set_userdata($session_key, $filters);
-        } else {
-            $saved = $this->session->userdata($session_key);
-            $filters = ($saved !== false && is_array($saved))
-                ? $saved
-                : array('scope' => '', 'section_id' => '');
-        }
+        $filters = filtre_recevoir('document_types', array(
+            'scope' => array('pilot', 'section', 'club'),
+            'section_id' => 'texte'));
 
         if (!empty($filters['scope'])) {
             $selection['document_types.scope'] = $filters['scope'];
