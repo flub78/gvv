@@ -121,9 +121,9 @@ if ($has_anomaly):
                 <td><?= horametre_display($f['vacdeb'], $mode) ?></td>
                 <td><?= horametre_display($f['vacfin'], $mode) ?></td>
                 <td><?= horametre_display($f['vaduree'], $mode) ?></td>
-                <td><?= htmlspecialchars($f['valieudeco']) ?></td>
-                <td><?= htmlspecialchars($f['valieuatt']) ?></td>
-                <td><?= htmlspecialchars($f['vaobs']) ?></td>
+                <td><?= htmlspecialchars((string) $f['valieudeco']) ?></td>
+                <td><?= htmlspecialchars((string) $f['valieuatt']) ?></td>
+                <td><?= htmlspecialchars((string) $f['vaobs']) ?></td>
             </tr>
         <?php else: ?>
             <?php

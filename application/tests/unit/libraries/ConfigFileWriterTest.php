@@ -69,6 +69,34 @@ class ConfigFileWriterTest extends TestCase
     }
 
     /**
+     * Scénario: Une page affichée pendant un enregistrement lit une configuration complète
+     *   Étant donné un fichier de configuration du club
+     *   Et une page qui a commencé à le lire
+     *   Quand l'administrateur enregistre un paramètre
+     *   Alors cette page lit l'ancienne configuration en entier
+     *   Et les pages suivantes lisent la nouvelle, avec les mêmes droits d'accès
+     *   Et aucun fichier provisoire ne reste
+     */
+    public function testWrite_NeverExposesPartialFile()
+    {
+        $file = $this->tmp_config($this->sample());
+        chmod($file, 0660);
+        $avant = scandir(dirname($file));
+        $lecture = fopen($file, 'r');
+        $debut = fread($lecture, 10);
+
+        $this->assertTrue($this->writer->write($file, 'email_club', 'nouveau@example.org'));
+
+        $this->assertSame($this->sample(), $debut . stream_get_contents($lecture));
+        fclose($lecture);
+        clearstatcache();
+        $this->assertSame('nouveau@example.org', $this->writer->read($file, 'email_club'));
+        $this->assertSame(0660, fileperms($file) & 0777);
+        $this->assertSame(array(), preg_grep('/' . preg_quote(basename($file), '/') . '\.tmp/',
+            array_diff(scandir(dirname($file)), $avant)));
+    }
+
+    /**
      * Scénario: Les caractères spéciaux d'une valeur sont conservés tels quels
      *   Étant donné un fichier de configuration du club
      *   Quand l'administrateur saisit un nom contenant apostrophe, guillemets, barre oblique inverse et symbole dollar

@@ -328,6 +328,9 @@ class Comptes_model extends Common_Model {
      */
     public function image($key) {
         $vals = $this->get_by_id('id', $key);
+        if (!$vals) {
+            return '';
+        }
         $image = '(' . $vals['codec'] . ':' . $vals['section_name'] . ") " . $vals['nom'];
         return $image;
     }
@@ -352,11 +355,11 @@ class Comptes_model extends Common_Model {
          * Et ca génére une duplication de l'information, donc des risques...
          */
 
-        if ($compte_deb['actif'] != $compte_cred['actif']) {
+        // Un compte supprimé n'a plus de solde à tenir à jour
+        if ($compte_deb) {
             $compte_deb['debit'] += $montant;
-            $compte_cred['credit'] += $montant;
-        } else {
-            $compte_deb['debit'] += $montant;
+        }
+        if ($compte_cred) {
             $compte_cred['credit'] += $montant;
         }
 
@@ -377,9 +380,13 @@ class Comptes_model extends Common_Model {
             unset($compte_cred['section_name']);
         }
 
-        $this->update('id', $compte_deb);
+        if ($compte_deb) {
+            $this->update('id', $compte_deb);
+        }
         // gvv_debug("sql: " . $this->db->last_query());
-        $this->update('id', $compte_cred);
+        if ($compte_cred) {
+            $this->update('id', $compte_cred);
+        }
         // gvv_debug("sql: " . $this->db->last_query());
     }
 
@@ -419,9 +426,9 @@ class Comptes_model extends Common_Model {
             return $result->row_array();
         } else {
             if ($target_section) {
-                gvv_error("Aucun compte 411 trouvé pour le pilote $pilote dans la section " . $target_section['nom']);
+                gvv_info("Aucun compte 411 trouvé pour le pilote $pilote dans la section " . $target_section['nom']);
             } else {
-                gvv_error("Aucun compte 411 trouvé pour le pilote $pilote (aucune section active)");
+                gvv_info("Aucun compte 411 trouvé pour le pilote $pilote (aucune section active)");
             }
             return null;
         }

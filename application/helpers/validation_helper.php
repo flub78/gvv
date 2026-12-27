@@ -216,7 +216,7 @@ if (! function_exists('minute_to_time')) {
      */
     function minute_to_time($time) {
         $pattern = '/(\d+)\:(\d+)/';
-        if (preg_match($pattern, $time)) {
+        if (preg_match($pattern, (string) $time)) {
             // time est déjà au format 
             gvv_debug("minute_to_time($time) = $time ");
             return $time;

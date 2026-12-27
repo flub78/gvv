@@ -450,12 +450,12 @@ if (!function_exists('parse_csv_emails')) {
         $has_header = isset($config['has_header']) ? (bool)$config['has_header'] : TRUE;
         $delimiter = isset($config['delimiter']) ? $config['delimiter'] : ',';
 
-        $lines = str_getcsv($content, "\n");
+        $lines = str_getcsv($content, "\n", '"', '\\');
         $result = array();
         $start_line = $has_header ? 1 : 0;
 
         for ($i = $start_line; $i < count($lines); $i++) {
-            $row = str_getcsv($lines[$i], $delimiter);
+            $row = str_getcsv($lines[$i], $delimiter, '"', '\\');
 
             if (empty($row)) {
                 continue;

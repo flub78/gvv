@@ -12,3 +12,4 @@ node_modules/
 
 .original_sender_email*.tmp
 .recent_flight_exemptions*.tmp
+.playwright_run*.lock

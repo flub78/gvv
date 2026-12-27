@@ -600,6 +600,13 @@ class Membre extends Gvv_Controller {
     }
 
     /**
+     * Le membre inconnu est signalé par edit(), avec son identifiant
+     */
+    protected function element_introuvable($id) {
+        $this->data = array();
+    }
+
+    /**
      * (non-PHPdoc)
      *
      * @see Gvv_Controller::form2database()
@@ -622,7 +629,7 @@ class Membre extends Gvv_Controller {
             // 'vallicencefed'
             as $field
         ) {
-            if ($processed_data[$field] == '')
+            if (!isset($processed_data[$field]) || $processed_data[$field] == '')
                 unset($processed_data[$field]);
         }
         // memail porte un index unique : MySQL accepte plusieurs NULL mais un seul '',
@@ -630,7 +637,7 @@ class Membre extends Gvv_Controller {
         if (array_key_exists('memail', $processed_data) && trim((string) $processed_data['memail']) === '') {
             $processed_data['memail'] = null;
         }
-        if (!$processed_data['photo']) unset($processed_data['photo']);
+        if (empty($processed_data['photo'])) unset($processed_data['photo']);
         // Un membre ne peut pas se dispenser lui-même du contrôle
         if (!$this->user_has_role('ca')) {
             unset($processed_data['exemption_vol_recent']);
@@ -932,6 +939,12 @@ class Membre extends Gvv_Controller {
 
         if ($mlogin != "") {
             parent::edit($mlogin, false);
+        }
+        if (empty($this->data['mlogin'])) {
+            // Bulletin vierge, à remplir à la main
+            $this->data = array_merge(array_fill_keys(array('photo', 'mnom',
+                'mprenom', 'madresse', 'cp', 'ville', 'mdaten', 'profession',
+                'mtelf', 'mtelm', 'memail'), ''), $this->data);
         }
         $this->load->model('comptes_model');
         $this->load_certificats($mlogin);

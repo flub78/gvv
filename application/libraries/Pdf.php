@@ -33,6 +33,7 @@ class PDF extends tFPDF {
     protected $border;
     protected $fill;
     protected $link;
+    public $title;
 
     function __construct($orientation = "P", $unit = "mm", $format = "A4") {
         parent::__construct($orientation, $unit, $format);

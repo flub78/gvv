@@ -53,6 +53,13 @@ class Backend extends GVV_Controller {
     function index() {
         $this->users();
     }
+
+    /**
+     * La liste des comptes est celle de users()
+     */
+    function page($premier = 0, $message = '', $selection = array()) {
+        redirect('backend/users');
+    }
     function users($offset = 0) {
         $this->load->model('dx_auth/users', 'users');
 

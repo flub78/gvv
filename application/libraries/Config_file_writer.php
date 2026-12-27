@@ -112,7 +112,7 @@ class Config_file_writer {
         }
         $content = "<?php if (!defined('BASEPATH')) exit('No direct script access allowed');\n"
             . "/* Créé par la page Configuration de GVV. */\n";
-        if (file_put_contents($file, $content, LOCK_EX) === FALSE) {
+        if (!$this->_replace($file, $content)) {
             $this->error = "write_failed";
             return FALSE;
         }
@@ -160,7 +160,7 @@ class Config_file_writer {
             return FALSE;
         }
 
-        if (file_put_contents($file, $out, LOCK_EX) === FALSE) {
+        if (!$this->_replace($file, $out)) {
             $this->error = "write_failed";
             return FALSE;
         }
@@ -201,7 +201,7 @@ class Config_file_writer {
             $this->error = "syntax_error";
             return FALSE;
         }
-        if (file_put_contents($file, $out, LOCK_EX) === FALSE) {
+        if (!$this->_replace($file, $out)) {
             $this->error = "write_failed";
             return FALSE;
         }
@@ -209,6 +209,43 @@ class Config_file_writer {
             @opcache_invalidate($file, TRUE);
         }
         return TRUE;
+    }
+
+    /**
+     * Remplace le contenu du fichier d'un seul coup : une page servie pendant
+     * l'enregistrement lit l'ancienne ou la nouvelle version, jamais un
+     * fichier incomplet.
+     *
+     * Le nouveau fichier appartient à celui qui écrit. Quand le remplacement
+     * est impossible (répertoire non modifiable) ou retirerait l'accès au
+     * propriétaire actuel, le fichier est réécrit sur place.
+     *
+     * @return bool FALSE si l'écriture a échoué
+     */
+    private function _replace($file, $content) {
+        $target = realpath($file) ?: $file;
+        $dir = dirname($target);
+        if (is_writable($dir)) {
+            clearstatcache();
+            $exists = is_file($target);
+            // En .php : son contenu ne peut pas être téléchargé
+            $tmp = $target . '.tmp' . getmypid() . '.php';
+            if (file_put_contents($tmp, $content) === strlen($content)) {
+                clearstatcache();
+                $same_access = !$exists || (filegroup($tmp) === filegroup($target)
+                    && (fileowner($tmp) === fileowner($target)
+                        || (fileperms($target) & 0060) === 0060));
+                if ($same_access
+                        && (!$exists || chmod($tmp, fileperms($target) & 0777))
+                        && rename($tmp, $target)) {
+                    return TRUE;
+                }
+            }
+            if (is_file($tmp)) {
+                unlink($tmp);
+            }
+        }
+        return file_put_contents($target, $content, LOCK_EX) === strlen($content);
     }
 
     /**

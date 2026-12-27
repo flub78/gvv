@@ -652,7 +652,7 @@ class Pages_statiques {
         $this->CI->lang->load('gvv');
         $res = array();
         foreach (self::MENUS as $cle => $libelle) {
-            $ligne = $this->CI->lang->line($libelle);
+            $ligne = $this->CI->lang->line($libelle, FALSE);
             $res[$cle] = $ligne ? $ligne : $libelle;
         }
         return $res;

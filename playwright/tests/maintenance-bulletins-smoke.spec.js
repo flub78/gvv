@@ -34,6 +34,9 @@ async function switchToPlaneurSection(page) {
 }
 
 test.describe('Maintenance - Bulletins de service (mecano)', () => {
+    // Un seul processus pour tout le fichier : sinon chacun exécute le
+    // nettoyage ci-dessous et supprime le bulletin que l'autre utilise
+    test.describe.configure({ mode: 'default' });
 
     // Bulletin déposé, son statut et son fichier : supprimés même en cas
     // d'échec, et restes d'une exécution interrompue purgés avant.

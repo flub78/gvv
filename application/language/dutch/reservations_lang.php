@@ -73,5 +73,13 @@ $lang['reservations_conflict_aircraft_conflict'] = "Dit vliegtuig is al gereserv
 $lang['reservations_conflict_pilot_conflict'] = "Deze piloot heeft al een reservering voor dit tijdvak";
 $lang['reservations_conflict_instructor_conflict'] = "Deze instructeur heeft al een reservering voor dit tijdvak";
 
+$lang['previous'] = "Vorige";
+$lang['next'] = "Volgende";
+$lang['month'] = "Maand";
+$lang['week'] = "Week";
+$lang['list'] = "Lijst";
+$lang['today'] = "Vandaag";
+
+
 /* End of file reservations_lang.php */
 /* Location: ./application/language/dutch/reservations_lang.php */

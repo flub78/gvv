@@ -1170,7 +1170,7 @@
      if ( $Alpha > 100) { $Alpha = 100; }
 
      $Alpha = $this->convertAlpha($Alpha);
-     return(imagecolorallocatealpha($Picture,$R,$G,$B,$Alpha));
+     return(imagecolorallocatealpha($Picture,(int)$R,(int)$G,(int)$B,(int)$Alpha));
     }
 
    /* Load a PNG file and draw it over the chart */
@@ -2542,7 +2542,7 @@
    function modulo($Value1,$Value2)
     {
      if (floor($Value2) == 0) { return(0); }
-     if (floor($Value2) != 0) { return($Value1 % $Value2); }
+     if (floor($Value2) != 0) { return((int)$Value1 % (int)$Value2); }
 
      $MinValue = min($Value1,$Value2); $Factor = 10;
      while ( floor($MinValue*$Factor) == 0 )

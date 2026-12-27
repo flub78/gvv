@@ -564,7 +564,8 @@ class RealDatabase {
             throw new Exception("Insert failed: " . $this->connection->error . " SQL: " . $sql);
         }
 
-        return $this->insert_id();
+        // Comme CodeIgniter, vrai même pour une table sans numéro automatique
+        return $this->insert_id() ?: true;
     }
 
     public function insert_batch($table, $data) {

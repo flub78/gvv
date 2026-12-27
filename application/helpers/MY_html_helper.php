@@ -89,7 +89,8 @@ if (! function_exists('e_br')) {
 if (! function_exists('heading')) {
     function heading($txt = '', $h = '1', $attrs = '') {
         $CI = &get_instance();
-        $translation = $CI->lang->line($txt);
+        // Le texte est une clé, ou le titre lui-même
+        $translation = $CI->lang->line($txt, FALSE);
         if ($translation) {
             $txt = $translation;
         }
@@ -465,7 +466,7 @@ if (! function_exists('markup')) {
     /**
      * genere une balise script
      */
-    function markup($type = 'div', $content, $attrs = array()) {
+    function markup($type, $content, $attrs = array()) {
         return markup_open($type, $attrs) . $content . markup_close($type);
     }
 }

@@ -25,6 +25,8 @@ if (! defined('BASEPATH'))
  */
 set_include_path(getcwd() . "/..:" . get_include_path());
 
+require_once APPPATH . 'libraries/Refus_reservation.php';
+
 class Reservations extends MY_Controller {
 
     function __construct() {
@@ -148,7 +150,7 @@ class Reservations extends MY_Controller {
             
             echo json_encode($events);
         } catch (Exception $e) {
-            gvv_error("Error in get_events: " . $e->getMessage());
+            $this->_log_exception('get_events', $e);
             echo json_encode(array('error' => $e->getMessage()));
         }
     }
@@ -302,7 +304,7 @@ class Reservations extends MY_Controller {
             
             echo json_encode($response);
         } catch (Exception $e) {
-            gvv_error("Error in get_timeline_data: " . $e->getMessage());
+            $this->_log_exception('get_timeline_data', $e);
             echo json_encode(array('error' => $e->getMessage()));
         }
     }
@@ -334,7 +336,7 @@ class Reservations extends MY_Controller {
                 'reservation' => $reservation
             ));
         } catch (Exception $e) {
-            gvv_error("Error in on_event_click: " . $e->getMessage());
+            $this->_log_exception('on_event_click', $e);
             echo json_encode(array('success' => false, 'error' => $e->getMessage()));
         }
     }
@@ -372,12 +374,12 @@ class Reservations extends MY_Controller {
 
             // Validate actual datetime values (e.g., hours must be 0-23)
             if (!$this->_is_valid_datetime($start_datetime) || !$this->_is_valid_datetime($end_datetime)) {
-                throw new Exception($this->lang->line('reservations_error_invalid_datetime'));
+                throw new Refus_reservation($this->lang->line('reservations_error_invalid_datetime'));
             }
 
             // Validate that end is strictly after start
             if ($end_datetime <= $start_datetime) {
-                throw new Exception($this->lang->line('reservations_error_end_before_start'));
+                throw new Refus_reservation($this->lang->line('reservations_error_end_before_start'));
             }
 
             // Apply timeline increment constraint
@@ -399,7 +401,7 @@ class Reservations extends MY_Controller {
             // Read-only members cannot create or modify reservations
             if (!$drop_can_book) {
                 $this->lang->load('reservations');
-                throw new Exception($this->lang->line('reservations_error_not_authorized'));
+                throw new Refus_reservation($this->lang->line('reservations_error_not_authorized'));
             }
 
             if (!$drop_can_edit_others) {
@@ -410,7 +412,7 @@ class Reservations extends MY_Controller {
             if ($drop_is_auto_planchiste && !$drop_can_edit_others && !($drop_is_mecano && $drop_no_pilot)) {
                 if ($reservation['pilot_member_id'] !== $drop_username) {
                     $this->lang->load('reservations');
-                    throw new Exception($this->lang->line('reservations_error_not_authorized'));
+                    throw new Refus_reservation($this->lang->line('reservations_error_not_authorized'));
                 }
             }
 
@@ -435,7 +437,7 @@ class Reservations extends MY_Controller {
                 if (!$balance_check['ok']) {
                     $balance_str = number_format($balance_check['balance'], 2, ',', ' ') . ' €';
                     $cost_str    = number_format($balance_check['cost'],    2, ',', ' ') . ' €';
-                    throw new Exception(sprintf(
+                    throw new Refus_reservation(sprintf(
                         $this->lang->line('reservations_error_insufficient_balance'),
                         $balance_str,
                         $cost_str
@@ -461,7 +463,7 @@ class Reservations extends MY_Controller {
                     foreach ($conflict_check['conflicts'] as $conflict_type) {
                         $error_messages[] = $this->lang->line('reservations_conflict_' . $conflict_type);
                     }
-                    throw new Exception(implode(', ', $error_messages));
+                    throw new Refus_reservation(implode(', ', $error_messages));
                 }
             }
 
@@ -497,7 +499,7 @@ class Reservations extends MY_Controller {
                 'end_datetime' => $end_datetime
             ));
         } catch (Exception $e) {
-            gvv_error("Error in on_event_drop: " . $e->getMessage());
+            $this->_log_exception('on_event_drop', $e);
             echo json_encode(array('success' => false, 'error' => $e->getMessage()));
         }
     }
@@ -568,7 +570,7 @@ class Reservations extends MY_Controller {
                 'clicked_time' => $clicked_time
             ));
         } catch (Exception $e) {
-            gvv_error("Error in on_slot_click: " . $e->getMessage());
+            $this->_log_exception('on_slot_click', $e);
             echo json_encode(array('success' => false, 'error' => $e->getMessage()));
         }
     }
@@ -608,7 +610,7 @@ class Reservations extends MY_Controller {
 
             // Validate that pilot and instructor are not the same person
             if ($pilot_member_id !== null && $instructor_member_id !== null && $pilot_member_id === $instructor_member_id) {
-                throw new Exception($this->lang->line('reservations_error_pilot_is_instructor'));
+                throw new Refus_reservation($this->lang->line('reservations_error_pilot_is_instructor'));
             }
 
             // Validate required fields
@@ -641,7 +643,7 @@ class Reservations extends MY_Controller {
 
             // Validate that end is strictly after start
             if ($end_datetime <= $start_datetime) {
-                throw new Exception($this->lang->line('reservations_error_end_before_start'));
+                throw new Refus_reservation($this->lang->line('reservations_error_end_before_start'));
             }
 
             // Apply timeline increment constraint
@@ -656,7 +658,7 @@ class Reservations extends MY_Controller {
             // Read-only members cannot create or modify reservations
             if (!$can_book) {
                 $this->lang->load('reservations');
-                throw new Exception($this->lang->line('reservations_error_not_authorized'));
+                throw new Refus_reservation($this->lang->line('reservations_error_not_authorized'));
             }
 
             // Determine if this is a create or update
@@ -672,7 +674,7 @@ class Reservations extends MY_Controller {
             if ($is_auto_planchiste && !$can_edit_others && !$is_mecano) {
                 // maintenance and unavailable are restricted to privileged users
                 if (in_array($status, array('maintenance', 'unavailable'))) {
-                    throw new Exception($this->lang->line('reservations_error_not_authorized'));
+                    throw new Refus_reservation($this->lang->line('reservations_error_not_authorized'));
                 }
                 if ($is_create) {
                     // Force pilot to current user
@@ -681,7 +683,7 @@ class Reservations extends MY_Controller {
                     // Only allow editing own reservations
                     $this->lang->load('reservations');
                     if (!$existing || $existing['pilot_member_id'] !== $username) {
-                        throw new Exception($this->lang->line('reservations_error_not_authorized'));
+                        throw new Refus_reservation($this->lang->line('reservations_error_not_authorized'));
                     }
                     // Keep pilot as current user (cannot change pilot on own reservation)
                     $pilot_member_id = $username;
@@ -700,7 +702,7 @@ class Reservations extends MY_Controller {
                 if (!$balance_check['ok']) {
                     $balance_str = number_format($balance_check['balance'], 2, ',', ' ') . ' €';
                     $cost_str    = number_format($balance_check['cost'],    2, ',', ' ') . ' €';
-                    throw new Exception(sprintf(
+                    throw new Refus_reservation(sprintf(
                         $this->lang->line('reservations_error_insufficient_balance'),
                         $balance_str,
                         $cost_str
@@ -726,7 +728,7 @@ class Reservations extends MY_Controller {
                     foreach ($conflict_check['conflicts'] as $conflict_type) {
                         $error_messages[] = $this->lang->line('reservations_conflict_' . $conflict_type);
                     }
-                    throw new Exception(implode(', ', $error_messages));
+                    throw new Refus_reservation(implode(', ', $error_messages));
                 }
             }
 
@@ -791,7 +793,7 @@ class Reservations extends MY_Controller {
             }
 
         } catch (Exception $e) {
-            gvv_error("Error in update_reservation: " . $e->getMessage());
+            $this->_log_exception('update_reservation', $e);
             echo json_encode(array('success' => false, 'error' => $e->getMessage()));
         }
     }
@@ -821,7 +823,7 @@ class Reservations extends MY_Controller {
             // Read-only members cannot delete reservations
             if (!$del_can_book) {
                 $this->lang->load('reservations');
-                throw new Exception($this->lang->line('reservations_error_not_authorized'));
+                throw new Refus_reservation($this->lang->line('reservations_error_not_authorized'));
             }
 
             if (!$del_can_edit_others) {
@@ -835,7 +837,7 @@ class Reservations extends MY_Controller {
                 $del_reservation = $this->db->get_where('reservations', array('id' => $reservation_id))->row_array();
                 $del_no_pilot = empty($del_reservation['pilot_member_id']);
                 if (!$del_reservation || (!($del_is_mecano && $del_no_pilot) && $del_reservation['pilot_member_id'] !== $del_username)) {
-                    throw new Exception($this->lang->line('reservations_error_not_authorized'));
+                    throw new Refus_reservation($this->lang->line('reservations_error_not_authorized'));
                 }
             }
 
@@ -853,7 +855,7 @@ class Reservations extends MY_Controller {
                 throw new Exception('Failed to delete reservation');
             }
         } catch (Exception $e) {
-            gvv_error("Error in delete: " . $e->getMessage());
+            $this->_log_exception('delete', $e);
             echo json_encode(array('success' => false, 'error' => $e->getMessage()));
         }
     }
@@ -922,7 +924,7 @@ class Reservations extends MY_Controller {
                 'pilots' => $pilots
             ));
         } catch (Exception $e) {
-            gvv_error("Error in get_options: " . $e->getMessage());
+            $this->_log_exception('get_options', $e);
             echo json_encode(array('success' => false, 'error' => $e->getMessage()));
         }
     }
@@ -1155,7 +1157,7 @@ class Reservations extends MY_Controller {
         }
         $this->lang->load('reservations');
         if ($block) {
-            throw new Exception($this->lang->line('reservations_error_no_cotisation'));
+            throw new Refus_reservation($this->lang->line('reservations_error_no_cotisation'));
         }
         $this->load->model('membres_model');
         return sprintf($this->lang->line('reservations_warning_no_cotisation'),
@@ -1175,7 +1177,7 @@ class Reservations extends MY_Controller {
             return null;
         }
         if (!$is_club_admin) {
-            throw new Exception($issue . ' ' . $this->lang->line('reservations_instructor_required'));
+            throw new Refus_reservation($issue . ' ' . $this->lang->line('reservations_instructor_required'));
         }
         return $issue . ' ' . $this->lang->line('reservations_instructor_overridden');
     }
@@ -1323,7 +1325,7 @@ class Reservations extends MY_Controller {
             && !($existing && $this->_same_start($new_start, $existing['start_datetime']));
         if ($finished || $moved_into_past) {
             $this->lang->load('reservations');
-            throw new Exception($this->lang->line('reservations_error_past_reservation'));
+            throw new Refus_reservation($this->lang->line('reservations_error_past_reservation'));
         }
     }
 
@@ -1340,6 +1342,18 @@ class Reservations extends MY_Controller {
         return strtotime($new_start) === strtotime($existing_start);
     }
 
+
+    /**
+     * Journalise l'échec d'une action : un refus prévu par les règles du
+     * club est une information, le reste une erreur.
+     */
+    private function _log_exception($action, Exception $e) {
+        if ($e instanceof Refus_reservation) {
+            gvv_info("Reservation refused in $action: " . $e->getMessage());
+        } else {
+            gvv_error("Error in $action: " . $e->getMessage());
+        }
+    }
 }
 
 /* End of file reservations.php */

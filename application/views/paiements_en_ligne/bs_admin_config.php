@@ -220,7 +220,7 @@
       <label class="form-label fw-semibold"><?= $this->lang->line('gvv_vd_accueil_text_label') ?></label>
       <textarea name="vd_accueil_text" class="form-control font-monospace" rows="4"
                 placeholder="<?= htmlspecialchars($this->lang->line('gvv_vd_public_default_accueil')) ?>"
-      ><?= htmlspecialchars($cfg['vd_accueil_text']) ?></textarea>
+      ><?= htmlspecialchars((string) $cfg['vd_accueil_text']) ?></textarea>
     </div>
 
     <div class="row g-3 align-items-end">

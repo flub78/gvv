@@ -99,9 +99,13 @@ class Compta extends Gvv_Controller {
         if (!$section) {
             $msg = $this->lang->line('gvv_compta_no_section');
             $this->session->set_flashdata('message', $msg);
-            echo "Activez une section pour modifier l'écriture $msg";
+            echo $msg;
         }
         $this->data = $this->gvv_model->get_by_id($this->kid, $id);
+        if (!$this->data) {
+            $this->element_introuvable($id);
+            return;
+        }
         $this->session->set_userdata('back_url', current_url());
 
         if ($this->data['achat']) {
@@ -422,8 +426,9 @@ class Compta extends Gvv_Controller {
         }
 
         // Le droit dépend de la section de l'écriture enregistrée, pas de la
-        // section active ni de celle du formulaire.
-        if ($action == MODIFICATION) {
+        // section active ni de celle du formulaire. Toute action autre que la
+        // création modifie l'écriture.
+        if ($action != CREATION) {
             $enregistree = $this->gvv_model->get_by_id($this->kid,
                 $this->input->post($this->kid));
             if (!$enregistree
@@ -2589,7 +2594,7 @@ class Compta extends Gvv_Controller {
             gvv_debug("mon_compte: target_section=" . $target_section['nom'] . " (id=$section_id)");
 
             if (!$this->comptes_model->has_compte_in_section($mlogin, $section_id)) {
-                gvv_error("mon_compte: no account for $mlogin in section " . $target_section['nom']);
+                gvv_info("mon_compte: no account for $mlogin in section " . $target_section['nom']);
                 $this->session->set_flashdata('error', $this->lang->line('gvv_comptes_error_account_not_found'));
                 redirect('welcome');
                 return;
@@ -2645,7 +2650,7 @@ class Compta extends Gvv_Controller {
 
         if (!isset($destinations[$destination]) || $section_id <= 0 || !$has_user_role
             || !$this->comptes_model->has_compte_in_section($mlogin, $section_id)) {
-            gvv_error("aller_section: $mlogin refusé vers la section $section_id ($destination)");
+            gvv_info("aller_section: $mlogin refusé vers la section $section_id ($destination)");
             $this->session->set_flashdata('error', $this->lang->line('gvv_comptes_error_account_not_found'));
             redirect('welcome');
             return;

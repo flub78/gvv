@@ -52,6 +52,16 @@ function ajouterClubDeTest(club, { sigle, nom, identifiant, motDePasse }) {
 }
 
 /**
+ * Attend que le site serve le club ajouté : le serveur web garde un instant en
+ * mémoire l'index des adresses précédent quand l'ajout vient d'une commande.
+ */
+async function attendreClubDeTest() {
+  const connexion = CLUB_DE_TEST.adresse.replace(/\/$/, '') + '/index.php/auth/login';
+  await expect.poll(async () => (await fetch(connexion, { redirect: 'manual' })).status,
+    { message: `club servi à ${connexion}`, timeout: 10000, intervals: [500] }).toBe(200);
+}
+
+/**
  * Retire le club de test, quel que soit l'état où le test l'a laissé :
  * répertoire, index des adresses, base de test vidée.
  */
@@ -68,4 +78,4 @@ function retirerClubDeTest(club) {
   expect(vider.code, vider.sortie).toBe(0);
 }
 
-module.exports = { CLUB_DE_TEST, php, ajouterClubDeTest, retirerClubDeTest };
+module.exports = { CLUB_DE_TEST, php, ajouterClubDeTest, attendreClubDeTest, retirerClubDeTest };

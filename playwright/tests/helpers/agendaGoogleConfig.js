@@ -14,7 +14,7 @@
  * fichier se fait sous un verrou, pour qu'aucune n'efface les clés d'une autre.
  */
 const fs = require('fs');
-const { configWriteFile } = require('./gvvPaths');
+const { configWriteFile, replaceConfigFile } = require('./gvvPaths');
 
 const PROGRAM_FILE = configWriteFile('program');
 const LOCK_FILE = PROGRAM_FILE + '.pw-lock';
@@ -80,7 +80,7 @@ function applyProgramConfig(values) {
             const line = `$config['${key}'] = ${literal(value)};\n`;
             content = match ? content.replace(keyPattern(key), line) : content.replace(/\?>\s*$/, '') + (content.endsWith('\n') ? '' : '\n') + line;
         }
-        fs.writeFileSync(PROGRAM_FILE, content);
+        replaceConfigFile(PROGRAM_FILE, content);
     });
 
     return function restore() {
@@ -93,7 +93,7 @@ function applyProgramConfig(values) {
             if (current === EMPTY) {
                 fs.rmSync(PROGRAM_FILE, { force: true });
             } else {
-                fs.writeFileSync(PROGRAM_FILE, current);
+                replaceConfigFile(PROGRAM_FILE, current);
             }
         });
     };

@@ -60,7 +60,7 @@ if (! function_exists('month_chart')) {
             $label = array_shift($row);
             array_shift($row);
             if (in_array($nb, $selection))
-                $MyData->addPoints($row, $label);
+                $MyData->addPoints($row, (string) $label);
             $nb ++;
         }
 
@@ -252,7 +252,7 @@ if (! function_exists('machine_barchart')) {
             array_shift($row);
             array_shift($row);
             array_shift($row);
-            $MyData->addPoints($row, $label);
+            $MyData->addPoints($row, (string) $label);
         }
 
         $MyData->setAxisName(0, $title);

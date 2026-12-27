@@ -7,7 +7,8 @@
  *   - extraire une écriture clôturée en la ramenant après la date de gel
  *   - déplacer une écriture postérieure à la date de gel avant (ou à) la date de gel
  *
- * L'écriture de test est créée puis supprimée via l'application (soldes restaurés).
+ * L'écriture de test est créée puis supprimée via l'application (soldes restaurés), sur
+ * deux comptes propres à ce fichier : aucun autre test ne modifie leurs soldes.
  * L'écriture clôturée existante n'est pas modifiée si le contrôle fonctionne ; dans le
  * cas contraire sa date d'origine est restaurée (seule la date change, les soldes sont inchangés).
  *
@@ -23,6 +24,18 @@ const { deleteViaApp } = require('./helpers/csrf');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 
 const SECTION_ID = 1;
+const MARQUE = `PW date gel ${Date.now()}p${process.pid}`;
+
+/** Comptes de charge et de banque du test, créés avant et supprimés après */
+let comptesTest = [];
+
+async function creerCompte(connection, codec) {
+    const [r] = await connection.query(
+        `INSERT INTO comptes (nom, pilote, \`desc\`, codec, actif, debit, credit, club, saisie_par)
+         VALUES (?, '', ?, ?, 1, 0, 0, ?, 'testadmin')`,
+        [`${MARQUE} ${codec}`, MARQUE, codec, SECTION_ID]);
+    return r.insertId;
+}
 
 function toDb(date) {
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -70,15 +83,13 @@ async function submitEditDate(page, id, dbDate) {
 async function createEntry(page, connection, description, dbDate) {
     await page.goto('/index.php/compta/depenses');
     await page.waitForLoadState('networkidle');
-    const [charge, banque] = await page.evaluate(() => ['compte1', 'compte2'].map(n =>
-        Array.from(document.querySelectorAll(`select[name="${n}"] option`)).map(o => o.value).find(v => v !== '')));
-    const comptes = [Number(charge), Number(banque)];
+    const comptes = comptesTest;
     const soldesAvant = await soldes(connection, comptes);
 
     await page.evaluate(([c1, c2]) => {
         $('select[name="compte1"]').val(c1).trigger('change');
         $('select[name="compte2"]').val(c2).trigger('change');
-    }, [charge, banque]);
+    }, comptes.map(String));
     await page.fill('input[name="date_op"]', dbToFr(dbDate));
     await page.fill('input[name="montant"]', '1.11');
     await page.fill('textarea[name="description"]', description);
@@ -130,12 +141,22 @@ test.describe('Compta - modification et date de gel', () => {
             "SELECT DATE_FORMAT(date, '%Y-%m-%d') AS d FROM clotures WHERE section = ? ORDER BY date DESC, id DESC LIMIT 1",
             [SECTION_ID]);
         freezeDate = rows.length ? rows[0].d : null;
+        comptesTest = [await creerCompte(connection, '606'), await creerCompte(connection, '512')];
     });
 
     test.afterAll(async () => {
-        if (connection) await connection.end();
+        if (!connection) return;
+        await connection.query('DELETE FROM comptes WHERE `desc` = ?', [MARQUE]);
+        await connection.end();
     });
 
+    /**
+     * Scénario: Une écriture d'une période clôturée ne peut pas en sortir
+     *   Étant donné une écriture datée d'une période clôturée
+     *   Quand le trésorier veut la dater après la clôture
+     *   Alors elle est présentée en lecture seule, avec le motif
+     *   Et sa date ne change pas, même si l'envoi est forcé
+     */
     test('rejette l\'extraction d\'une écriture clôturée', async ({ page }) => {
         test.skip(!freezeDate, `Pas de date de gel pour la section ${SECTION_ID}`);
 
@@ -183,6 +204,15 @@ test.describe('Compta - modification et date de gel', () => {
         }
     });
 
+    /**
+     * Scénario: Une écriture ne peut pas être déplacée dans une période clôturée
+     *   Étant donné une écriture d'une période ouverte
+     *   Quand le trésorier la date après la clôture
+     *   Alors la nouvelle date est enregistrée
+     *   Quand il la date du jour de la clôture, ou d'avant
+     *   Alors le changement est refusé avec la date de clôture
+     *   Et l'écriture garde sa date
+     */
     test('accepte un déplacement après la date de gel, rejette un déplacement avant', async ({ page }) => {
         test.skip(!freezeDate, `Pas de date de gel pour la section ${SECTION_ID}`);
         const today = toDb(new Date());
@@ -218,6 +248,13 @@ test.describe('Compta - modification et date de gel', () => {
         }
     });
 
+    /**
+     * Scénario: Une écriture gelée ne peut pas être modifiée
+     *   Étant donné une écriture gelée
+     *   Quand le trésorier force l'envoi d'un autre montant
+     *   Alors un message indique que l'écriture est gelée
+     *   Et ni le montant ni les soldes des comptes ne changent
+     */
     test('rejette la modification forcée d\'une écriture gelée sans toucher aux soldes', async ({ page }) => {
         const description = `PW GEL ${Date.now()}`;
         let id = null;

@@ -986,6 +986,8 @@ class GVVMetadata extends Metadata {
                 $this->field['vue_document_types']['name']['Name'] = 'Nom';
                 $this->field['vue_document_types']['section_name']['Name'] = 'Section';
                 $this->field['vue_document_types']['scope']['Name'] = 'Portee';
+                $this->field['vue_document_types']['scope']['Enumerate'] =
+                    $this->field['document_types']['scope']['Enumerate'];
                 $this->field['vue_document_types']['required']['Name'] = 'Obligatoire';
                 $this->field['vue_document_types']['required']['Subtype'] = 'toggle';
                 $this->field['vue_document_types']['required']['ToggleUrl'] = 'document_types/ajax_toggle';

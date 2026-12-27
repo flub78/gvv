@@ -132,8 +132,7 @@ test.describe('Enregistrement des formulaires : refus pour un simple membre', ()
      */
     test('simple member cannot delete a certificate', async ({ page }) => {
         await login(page, 'asterix');
-        const response = await deleteViaApp(page, 'event', 999999999, { maxRedirects: 0 });
-        expect(response.status()).toBe(404);
+        expectDenied(await submit(page, 'event/delete/999999999'), 'suppression d\'un certificat');
     });
 
     /**

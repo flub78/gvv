@@ -185,9 +185,6 @@ class User_roles_per_section extends Gvv_Controller {
      *            message message à afficher
      */
     function page($premier = 0, $message = '', $selection = array()) {
-        $this->data['section_selector'] = $this->section_selector;
-        $section = $this->session->userdata('section');
-
         parent::page($premier, $message, $selection);
     }
 

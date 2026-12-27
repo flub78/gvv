@@ -31,3 +31,5 @@ $lang['gvv_filter_end_date'] = "Tot";
 $lang['gvv_rapprochements_drop_file'] = "Sleep uw bankafschrift hiernaartoe";
 $lang['gvv_rapprochements_or_click'] = "of klik om een bestand te selecteren";
 
+$lang['gvv_of_select'] = "Kies het af te stemmen afschrift.";
+$lang['gvv_rapprochements_title_operations'] = "Verrichtingen";

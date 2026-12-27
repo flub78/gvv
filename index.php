@@ -128,9 +128,9 @@ $application_folder = 'application';
  */
 // $assign_to_config['name_of_config_item'] = 'value of config item';
 
-if (!ini_get('date.timezone')) {
-	date_default_timezone_set('Europe/Paris');
-}
+// Dès le démarrage, quel que soit le réglage du serveur : sinon le début de
+// chaque requête est daté en UTC dans le journal
+date_default_timezone_set('Europe/Paris');
 
 
 // --------------------------------------------------------------------

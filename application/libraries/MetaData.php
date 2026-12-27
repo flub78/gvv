@@ -227,16 +227,17 @@ abstract class Metadata {
      *
      * @param string $table Table name
      * @param string $field Field name
+     * @param bool $signaler journalise l'absence de tout libellé
      * @return string Display name for field
      */
-    function field_name($table, $field) {
+    function field_name($table, $field, $signaler = TRUE) {
         $this->resolve($table, $field);
 
         $key = "gvv_" . $table . "_short_field_" . $field;
         // echo "$key = ". br();
-        if ($this->CI->lang->line($key)) {
-            // echo "$key = " . $this->CI->lang->line($key) . br();
-            return $this->CI->lang->line($key);
+        $label = $this->CI->lang->line($key, FALSE);
+        if ($label) {
+            return $label;
         }
 
         // look for the exact definition
@@ -258,7 +259,10 @@ abstract class Metadata {
             return $name;
         }
 
-        // echo "field_name ($real_table, $real_field) = $field" . br();
+        // Aucun libellé : le nom technique sera affiché, ce qui est à corriger
+        if ($signaler) {
+            $this->CI->lang->line($key);
+        }
         return $field;
     }
 
@@ -273,8 +277,9 @@ abstract class Metadata {
         $this->resolve($table, $field);
 
         $key = "gvv_" . $table . "_field_" . $field;
-        if ($this->CI->lang->line($key)) {
-            $label = $this->CI->lang->line($key);
+        $label = $this->CI->lang->line($key, FALSE);
+        if ($label) {
+            // libellé traduit
         } elseif (isset($this->field[$table][$field]['Comment'])) {
             $label = $this->field[$table][$field]['Comment'];
             if (!$label) $label = ucwords($field);
@@ -644,7 +649,7 @@ abstract class Metadata {
                 foreach ($actions as $action) {
 
                     $url = "$base_controller/$action";  // Use base_controller (relative path) not $controller (full URL)
-                    $elt_image = isset($row['image']) ? $row['image'] : $row[$this->table_key($table)];
+                    $elt_image = isset($row['image']) ? $row['image'] : $elt_id;
                     if ($action === 'briefing_vd' && array_key_exists('has_briefing', $row)) {
                         $elt_image = array(
                             'has_briefing'  => $row['has_briefing'],
@@ -1769,7 +1774,7 @@ abstract class Metadata {
 
                 echo nbs(8) . "type=" . $this->field_type($table, $field);
                 echo nbs(8) . "size=" . $this->field_size($table, $field);
-                echo nbs(8) . "name=" . $this->field_name($table, $field);
+                echo nbs(8) . "name=" . $this->field_name($table, $field, FALSE);
                 echo nbs(8) . "default=" . $this->field_default($table, $field);
                 echo nbs(8) . "subtype=" . $this->field_subtype($table, $field);
                 // echo nbs(8) . "collatione=" . $this->field_attr($table, $field, 'Collation');
@@ -1779,7 +1784,8 @@ abstract class Metadata {
                 echo br();
 
                 foreach ($row as $key => $value) {
-                    echo nbs(8) . "\$this->field['$table']['$field']['$key'] = '$value';" . br();
+                    echo nbs(8) . "\$this->field['$table']['$field']['$key'] = '"
+                        . (is_array($value) ? implode(', ', $value) : $value) . "';" . br();
                 }
             }
         }
