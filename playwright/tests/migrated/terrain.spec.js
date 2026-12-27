@@ -7,7 +7,8 @@
  * - Create new terrains
  * - Verify duplicate creation fails with error message
  * - Delete terrains
- * - Verify table row counts after each operation
+ * - Check the presence of its own airfields in the list after each operation
+ *   (never the total: other tests create and delete airfields meanwhile)
  *
  * Usage:
  *   npx playwright test tests/migrated/terrain.spec.js
@@ -43,56 +44,27 @@ function generateTestTerrains() {
 }
 
 /**
- * Helper function to get total count from DataTables info
- * Looks for text like "Affichage de 1 à 100 sur 102 éléments"
+ * Vérifie que la liste des terrains contient le terrain une seule fois, ou
+ * qu'elle ne le contient pas.
  * @param {Page} page - Playwright page object
- * @returns {number} Total number of elements (not just visible rows)
- */
-async function getTotalCount(page) {
-  await page.waitForSelector('table', { timeout: 10000 });
-  await page.waitForTimeout(500);
-
-  // Look for DataTables info text
-  const infoText = await page.locator('.dataTables_info, div[id$="_info"]').textContent().catch(() => null);
-
-  if (infoText) {
-    // Extract total from text like "Affichage de 1 à 100 sur 102 éléments"
-    const match = infoText.match(/sur\s+(\d+)/i);
-    if (match) {
-      return parseInt(match[1], 10);
-    }
-  }
-
-  // Fallback: count visible rows (may not be accurate with pagination)
-  const rows = await page.locator('table tbody tr').count();
-  console.log(`⚠️  Using visible row count (${rows}) - DataTables info not found`);
-  return rows;
-}
-
-/**
- * Helper function to verify terrain exists by searching for it
- * @param {Page} page - Playwright page object
+ * @param {LoginPage} loginPage - LoginPage helper
  * @param {string} oaci - OACI code to search for
- * @returns {boolean} True if terrain found
+ * @param {boolean} present - expected presence
  */
-async function terrainExists(page, oaci) {
-  // Use the search box if available
-  const searchBox = page.locator('input[type="search"]');
-  if (await searchBox.count() > 0) {
-    await searchBox.fill(oaci);
-    await page.waitForTimeout(1000);
+async function expectTerrain(page, loginPage, oaci, present) {
+  await loginPage.goto('terrains/page');
+  // Recherche de la liste, et non celle du menu
+  const recherche = page.locator('.dataTables_filter input');
+  await recherche.waitFor({ state: 'visible' });
+  // La liste garde la recherche précédente : on repart d'un champ vide
+  await recherche.fill('');
+  await recherche.pressSequentially(oaci);
+  await expect(recherche).toHaveValue(oaci);
 
-    const found = await page.locator(`td:has-text("${oaci}")`).isVisible({ timeout: 2000 }).catch(() => false);
-
-    // Clear search
-    await searchBox.fill('');
-    await page.waitForTimeout(500);
-
-    return found;
-  }
-
-  // Fallback: check if visible in current page
-  return await page.locator(`td:has-text("${oaci}")`).isVisible({ timeout: 2000 }).catch(() => false);
+  // Filtrée, la liste n'a plus qu'une ligne : le terrain, ou « aucun élément »
+  await expect(page.locator('table.datatable tbody tr')).toHaveCount(1);
+  await expect(page.locator('table.datatable td[data-field="oaci"]')
+    .filter({ hasText: oaci })).toHaveCount(present ? 1 : 0);
 }
 
 /**
@@ -164,145 +136,68 @@ async function deleteTerrain(page, loginPage, oaci) {
 
 test.describe('GVV Terrain CRUD Tests (Migrated from Dusk)', () => {
 
+  /**
+   * Scénario: Créer des terrains, refuser les doublons, puis les supprimer
+   *   Étant donné un administrateur connecté
+   *   Quand il crée deux terrains
+   *   Alors chacun apparaît une fois dans la liste
+   *   Quand il crée de nouveau un terrain qui existe déjà
+   *   Alors un message lui indique que l'élément existe déjà
+   *   Et le terrain n'apparaît toujours qu'une fois
+   *   Quand il supprime ces terrains
+   *   Alors ils n'apparaissent plus dans la liste
+   */
   test('should complete full CRUD workflow for terrains', async ({ page }) => {
+    test.setTimeout(120000);
     const loginPage = new LoginPage(page);
+    const terrains = generateTestTerrains();
 
-    // Generate unique test data
-    const TEST_TERRAINS = generateTestTerrains();
-    console.log(`Using test terrains: ${TEST_TERRAINS.map(t => t.oaci).join(', ')}`);
-
-    // Login
     await loginPage.open();
     await loginPage.login(TEST_USER, TEST_PASSWORD);
-    console.log('✓ Logged in');
 
-    // Navigate to terrains page and get initial count
-    await loginPage.goto('terrains/page');
-    await page.waitForLoadState('domcontentloaded');
+    try {
+      for (const terrain of terrains) {
+        await expectTerrain(page, loginPage, terrain.oaci, false);
+        await createTerrain(page, loginPage, terrain);
+        await expectTerrain(page, loginPage, terrain.oaci, true);
+      }
 
-    const initialCount = await getTotalCount(page);
-    console.log(`✓ Initial terrain count: ${initialCount}`);
-    expect(initialCount).toBeGreaterThan(0);
+      for (const terrain of terrains) {
+        await loginPage.goto('terrains/create');
+        await page.fill('input[name="oaci"]', terrain.oaci);
+        await page.fill('input[name="nom"]', terrain.nom);
+        await page.fill('input[name="freq1"]', terrain.freq1);
+        await page.fill('textarea[name="comment"], input[name="comment"]', terrain.comment);
+        await page.locator('#validate').click();
 
-    // ===== CREATE PHASE =====
-    console.log('\n--- CREATE PHASE ---');
+        await expect(page.locator('text=/élément existe déjà/i').first()).toBeVisible();
+        await expectTerrain(page, loginPage, terrain.oaci, true);
+      }
 
-    for (const terrain of TEST_TERRAINS) {
-      await createTerrain(page, loginPage, terrain);
-      console.log(`✓ Created terrain: ${terrain.oaci} - ${terrain.nom}`);
-    }
-
-    // Verify count (may not increase if filtered by section)
-    await loginPage.goto('terrains/page');
-    const afterCreateCount = await getTotalCount(page);
-    console.log(`Count after creation: initial=${initialCount}, after=${afterCreateCount}`);
-
-    // Note: Section filtering may affect counts, so just verify no decrease
-    expect(afterCreateCount).toBeGreaterThanOrEqual(initialCount);
-
-    // Try to verify terrains exist by searching
-    let foundCount = 0;
-    for (const terrain of TEST_TERRAINS) {
-      const exists = await terrainExists(page, terrain.oaci);
-      if (exists) {
-        console.log(`✓ Verified terrain exists: ${terrain.oaci}`);
-        foundCount++;
-      } else {
-        console.log(`⚠️  Terrain not found (may be filtered): ${terrain.oaci}`);
+      for (const terrain of terrains) {
+        await deleteTerrain(page, loginPage, terrain.oaci);
+        await expectTerrain(page, loginPage, terrain.oaci, false);
+      }
+    } finally {
+      // Sans effet si le test est allé au bout
+      for (const terrain of terrains) {
+        await deleteViaApp(page, 'terrains', terrain.oaci);
       }
     }
 
-    if (foundCount === TEST_TERRAINS.length) {
-      console.log(`✓ All ${foundCount} terrains found`);
-    } else {
-      console.log(`⚠️  Found ${foundCount}/${TEST_TERRAINS.length} terrains (others may be section-filtered)`);
-    }
-
-    // ===== DUPLICATE CREATION ERROR PHASE =====
-    console.log('\n--- DUPLICATE CREATION ERROR PHASE ---');
-
-    for (const terrain of TEST_TERRAINS) {
-      // Try to create duplicate - should fail
-      await loginPage.goto('terrains/create');
-      await page.waitForLoadState('domcontentloaded');
-
-      await page.fill('input[name="oaci"]', terrain.oaci);
-      await page.fill('input[name="nom"]', terrain.nom);
-      await page.fill('input[name="freq1"]', terrain.freq1);
-      await page.fill('textarea[name="comment"], input[name="comment"]', terrain.comment);
-
-      const validateButton = page.locator('#validate');
-      await validateButton.scrollIntoViewIfNeeded();
-      await validateButton.click();
-
-      await page.waitForLoadState('domcontentloaded');
-      await page.waitForTimeout(1000);
-
-      // Should see error message
-      const errorMessage = await page.locator('text=/élément existe déjà/i').isVisible({ timeout: 5000 }).catch(() => false);
-
-      if (errorMessage) {
-        console.log(`✓ Duplicate creation correctly rejected for ${terrain.oaci}`);
-      } else {
-        // Try alternate error messages
-        const hasError = await page.locator('.alert-danger, .error, text=/erreur/i, text=/error/i').isVisible({ timeout: 2000 }).catch(() => false);
-        if (hasError) {
-          console.log(`✓ Error message shown for duplicate ${terrain.oaci}`);
-        } else {
-          console.log(`⚠️  Expected error message for duplicate ${terrain.oaci}, but may have been handled differently`);
-        }
-      }
-    }
-
-    // Verify count hasn't changed (no duplicates created)
-    await loginPage.goto('terrains/page');
-    const afterDuplicateAttemptCount = await getTotalCount(page);
-    console.log(`✓ Count after duplicate attempts: ${afterDuplicateAttemptCount}`);
-    expect(afterDuplicateAttemptCount).toBe(afterCreateCount);
-
-    // ===== DELETE PHASE =====
-    console.log('\n--- DELETE PHASE ---');
-
-    for (const terrain of TEST_TERRAINS) {
-      await deleteTerrain(page, loginPage, terrain.oaci);
-      console.log(`✓ Deleted terrain: ${terrain.oaci}`);
-    }
-
-    // Verify count decreased back to approximately initial
-    await loginPage.goto('terrains/page');
-    const afterDeleteCount = await getTotalCount(page);
-    console.log(`Final count: initial=${initialCount}, after deletion=${afterDeleteCount}`);
-
-    // Note: Other tests may run in parallel, so count may not match exactly
-    // Just verify it's close to initial (within +/- 5)
-    expect(Math.abs(afterDeleteCount - initialCount)).toBeLessThanOrEqual(5);
-
-    // Verify terrains no longer exist
-    for (const terrain of TEST_TERRAINS) {
-      const exists = await terrainExists(page, terrain.oaci);
-      if (!exists) {
-        console.log(`✓ Verified terrain deleted: ${terrain.oaci}`);
-      } else {
-        console.log(`⚠️  Terrain still exists: ${terrain.oaci}`);
-      }
-    }
-
-    // Logout
     await loginPage.logout();
-    console.log('\n✓ Test completed successfully - Full CRUD cycle verified');
   });
 
+  /**
+   * Scénario: Créer puis supprimer un terrain
+   *   Étant donné un administrateur connecté
+   *   Quand il crée un terrain
+   *   Alors ce terrain apparaît dans la liste
+   *   Quand il le supprime
+   *   Alors ce terrain n'apparaît plus dans la liste
+   */
   test('should create single terrain successfully', async ({ page }) => {
     const loginPage = new LoginPage(page);
-
-    await loginPage.open();
-    await loginPage.login(TEST_USER, TEST_PASSWORD);
-
-    // Get initial count
-    await loginPage.goto('terrains/page');
-    const initialCount = await getTotalCount(page);
-
-    // Create one terrain with unique ID
     const timestamp = Date.now().toString().slice(-6);
     const testTerrain = {
       oaci: `TZ${timestamp}`,
@@ -310,53 +205,29 @@ test.describe('GVV Terrain CRUD Tests (Migrated from Dusk)', () => {
       freq1: '118.50',
       comment: 'Playwright temporary test terrain'
     };
-    console.log(`Using test terrain: ${testTerrain.oaci}`);
 
-    await createTerrain(page, loginPage, testTerrain);
-    console.log(`✓ Created test terrain: ${testTerrain.oaci}`);
+    await loginPage.open();
+    await loginPage.login(TEST_USER, TEST_PASSWORD);
 
-    // Verify it was created
-    await loginPage.goto('terrains/page');
-    const afterCreateCount = await getTotalCount(page);
-    console.log(`Count: initial=${initialCount}, after=${afterCreateCount}`);
+    try {
+      await createTerrain(page, loginPage, testTerrain);
+      await expectTerrain(page, loginPage, testTerrain.oaci, true);
 
-    // Note: Terrain creation may filter by section, so count may not increase
-    // Just verify count hasn't decreased and terrain search works
-    expect(afterCreateCount).toBeGreaterThanOrEqual(initialCount);
-
-    // Try to verify it exists (may fail if filtered by section)
-    const exists = await terrainExists(page, testTerrain.oaci);
-    if (exists) {
-      console.log(`✓ Verified terrain exists: ${testTerrain.oaci}`);
-    } else {
-      console.log(`⚠️  Terrain not found in table (may be filtered): ${testTerrain.oaci}`);
-    }
-
-    // Clean up - delete it
-    await deleteTerrain(page, loginPage, testTerrain.oaci);
-    console.log(`✓ Cleaned up test terrain: ${testTerrain.oaci}`);
-
-    // Verify deletion
-    await loginPage.goto('terrains/page');
-    const finalCount = await getTotalCount(page);
-    console.log(`Count: initial=${initialCount}, final=${finalCount}`);
-
-    // Note: Other tests may run in parallel, so count may not match exactly
-    // Just verify it's reasonable (within +/- 5 of initial)
-    expect(Math.abs(finalCount - initialCount)).toBeLessThanOrEqual(5);
-
-    // Verify terrain no longer exists
-    const stillExists = await terrainExists(page, testTerrain.oaci);
-    if (!stillExists) {
-      console.log(`✓ Verified terrain deleted: ${testTerrain.oaci}`);
-    } else {
-      console.log(`⚠️  Terrain may still exist: ${testTerrain.oaci}`);
+      await deleteTerrain(page, loginPage, testTerrain.oaci);
+      await expectTerrain(page, loginPage, testTerrain.oaci, false);
+    } finally {
+      await deleteViaApp(page, 'terrains', testTerrain.oaci);
     }
 
     await loginPage.logout();
-    console.log('✓ Single terrain create/delete test completed');
   });
 
+  /**
+   * Scénario: Consulter la liste des terrains
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la page des terrains
+   *   Alors la liste des terrains est affichée
+   */
   test('should verify terrains page is accessible', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

@@ -322,6 +322,13 @@ test.describe('Isolation entre deux clubs hébergés', () => {
     const avantB = listerB();
     const avantA = listerA();
     let sauvegarde = null;
+    // Pilotes de longue date de l'autre club : le nombre total de membres
+    // varie pendant le test, d'autres tests en créant et en supprimant
+    const anciensA = async () => (await dbA.query(
+      `SELECT mlogin, mnom, mprenom FROM membres WHERE mlogin IN (
+         SELECT vapilid FROM volsa WHERE vadate < CURDATE() - INTERVAL 1 YEAR
+         UNION SELECT vppilid FROM volsp WHERE vpdate < CURDATE() - INTERVAL 1 YEAR)
+       ORDER BY mlogin`))[0];
     try {
       await dbB.query("INSERT INTO membres (mlogin, mnom, mprenom, memail, actif) VALUES (?, 'Isolation', 'Sauvegarde', NULL, 1)", [sauve]);
       await login(page, P.b);
@@ -333,15 +340,14 @@ test.describe('Isolation entre deux clubs hébergés', () => {
 
       await dbB.query('DELETE FROM membres WHERE mlogin = ?', [sauve]);
       await dbA.query("INSERT INTO membres (mlogin, mnom, mprenom, memail, actif) VALUES (?, 'Isolation', 'Sentinelle', NULL, 1)", [sentinelle]);
-      const [[{ n: membresA }]] = await dbA.query('SELECT COUNT(*) AS n FROM membres');
+      const membresA = await anciensA();
 
       const restore = await csrfPost(page, P.b.url + '/index.php/admin/restore_from_backup/' + sauvegarde, { timeout: 150000 });
       expect(restore.status()).toBe(200);
 
       const [lignesB] = await dbB.query('SELECT mlogin FROM membres WHERE mlogin = ?', [sauve]);
       expect(lignesB, 'données sauvegardées retrouvées').toHaveLength(1);
-      const [[{ n: membresApres }]] = await dbA.query('SELECT COUNT(*) AS n FROM membres');
-      expect(membresApres).toBe(membresA);
+      expect(await anciensA(), "membres de l'autre club inchangés").toEqual(membresA);
       const [lignesA] = await dbA.query('SELECT mlogin FROM membres WHERE mlogin IN (?, ?)', [sentinelle, sauve]);
       expect(lignesA.map((r) => r.mlogin)).toEqual([sentinelle]);
     } finally {
