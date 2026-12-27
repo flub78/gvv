@@ -111,7 +111,7 @@ echo '<h4>' . $this->lang->line('gvv_rapprochements_list_title') . '</h4>';
 ?>
 
 <form method="post" action="<?= site_url('rapprochements/filter') ?>" class="row g-2 align-items-end mb-3">
-  <input type="hidden" name="button" value="Filtrer">
+  <input type="hidden" name="filtrer" value="1">
   <input type="hidden" name="return_url" value="rapprochements/select_releve">
   <div class="col-auto">
     <label class="form-label"><?= $this->lang->line('gvv_filter_start_date') ?></label>

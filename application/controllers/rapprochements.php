@@ -134,17 +134,17 @@ class Rapprochements extends MY_Controller {
         $data['bank_selector'] = $bank_selector;
         $data['bank_account'] = ''; // Default value for the dropdown
 
-        $filter_active = $this->session->userdata('filter_active');
-        $startDate = $this->session->userdata('startDate');
+        $filter_active = filtre_actif('rapprochements');
+        $startDate = filtre_critere('rapprochements', 'startDate');
         if (!$startDate) {
             $startDate = date('Y') . '-01-01';
         }
-        $endDate = $this->session->userdata('endDate');
+        $endDate = filtre_critere('rapprochements', 'endDate');
         if (!$endDate) {
             $endDate = date('Y') . '-12-31';
         }
-        $filter_type = $this->session->userdata('filter_type');
-        $type_selector = $this->session->userdata('type_selector');
+        $filter_type = filtre_critere('rapprochements', 'filter_type');
+        $type_selector = filtre_critere('rapprochements', 'type_selector');
 
         $data['filter_active'] = $filter_active;
         $data['startDate'] = $startDate;
@@ -269,7 +269,7 @@ class Rapprochements extends MY_Controller {
             // on a chargé le fichier
             $data = $this->upload->data();
 
-            $this->session->set_userdata('filter_active', false);
+            filtre_effacer('rapprochements');
 
             $filename = $config['upload_path'] . $data['file_name'];
             $this->session->set_userdata('file_releve', $filename);
@@ -303,17 +303,17 @@ class Rapprochements extends MY_Controller {
     private function get_filtered_gvv_lines($startDate, $endDate, $gvv_bank) {
         $gvv_lines = $this->get_gvv_lines($startDate, $endDate, $gvv_bank);
 
-        $filter_active = $this->session->userdata('filter_active');
-        $startDate = $this->session->userdata('startDate');
+        $filter_active = filtre_actif('rapprochements');
+        $startDate = filtre_critere('rapprochements', 'startDate');
         if (!$startDate) {
             $startDate = date('Y') . '-01-01';
         }
-        $endDate = $this->session->userdata('endDate');
+        $endDate = filtre_critere('rapprochements', 'endDate');
         if (!$endDate) {
             $endDate = date('Y') . '-12-31';
         }
-        $filter_type = $this->session->userdata('filter_type');
-        $type_selector = $this->session->userdata('type_selector');
+        $filter_type = filtre_critere('rapprochements', 'filter_type');
+        $type_selector = filtre_critere('rapprochements', 'type_selector');
 
         $cnt = 0;
         $filtered_lines = [];
@@ -359,17 +359,17 @@ class Rapprochements extends MY_Controller {
      */
     public function import_releve_from_file() {
 
-        $filter_active = $this->session->userdata('filter_active');
-        $startDate = $this->session->userdata('startDate');
+        $filter_active = filtre_actif('rapprochements');
+        $startDate = filtre_critere('rapprochements', 'startDate');
         if (!$startDate) {
             $startDate = date('Y') . '-01-01';
         }
-        $endDate = $this->session->userdata('endDate');
+        $endDate = filtre_critere('rapprochements', 'endDate');
         if (!$endDate) {
             $endDate = date('Y') . '-12-31';
         }
-        $filter_type = $this->session->userdata('filter_type');
-        $type_selector = $this->session->userdata('type_selector');
+        $filter_type = filtre_critere('rapprochements', 'filter_type');
+        $type_selector = filtre_critere('rapprochements', 'type_selector');
 
         try {
             // Réinitialiser le reconciliator en cache quand on recharge la page principale
@@ -620,9 +620,8 @@ class Rapprochements extends MY_Controller {
         // Redirection vers la page de sélection du relevé
         $post = $this->input->post();
         // gvv_dump($post);
-        $button = $post['button'] ?? '';
 
-        if ($button == 'Filtrer') {
+        if (filtre_demande()) {
             // Validate and sanitize input data
             $start_date = $this->_validate_date($post['startDate'] ?? '');
             $end_date = $this->_validate_date($post['endDate'] ?? '');
@@ -638,17 +637,14 @@ class Rapprochements extends MY_Controller {
                 $end_date = '';
             }
 
-            $this->session->set_userdata('startDate', $start_date);
-            $this->session->set_userdata('endDate', $end_date);
-            $this->session->set_userdata('filter_type', $filter_type);
-            $this->session->set_userdata('type_selector', $type_selector);
-            $this->session->set_userdata('filter_active', true);
+            filtre_enregistrer('rapprochements', array(
+                'startDate' => $start_date,
+                'endDate' => $end_date,
+                'filter_type' => $filter_type,
+                'type_selector' => $type_selector
+            ));
         } else {
-            $this->session->unset_userdata('startDate');
-            $this->session->unset_userdata('endDate');
-            $this->session->unset_userdata('filter_type');
-            $this->session->unset_userdata('type_selector');
-            $this->session->set_userdata('filter_active', false);
+            filtre_effacer('rapprochements');
         }
 
         // Validate return_url parameter
@@ -835,11 +831,11 @@ class Rapprochements extends MY_Controller {
      */
     public function export_ecritures($mode = 'csv') {
         // Get current filter settings
-        $startDate = $this->session->userdata('startDate');
+        $startDate = filtre_critere('rapprochements', 'startDate');
         if (!$startDate) {
             $startDate = date('Y') . '-01-01';
         }
-        $endDate = $this->session->userdata('endDate');
+        $endDate = filtre_critere('rapprochements', 'endDate');
         if (!$endDate) {
             $endDate = date('Y') . '-12-31';
         }
@@ -1192,17 +1188,17 @@ class Rapprochements extends MY_Controller {
             }
 
             // Récupérer les paramètres de session pour le filtrage (same as import_releve_from_file)
-            $filter_active = $this->session->userdata('filter_active');
-            $startDate = $this->session->userdata('startDate');
+            $filter_active = filtre_actif('rapprochements');
+            $startDate = filtre_critere('rapprochements', 'startDate');
             if (!$startDate) {
                 $startDate = date('Y') . '-01-01';
             }
-            $endDate = $this->session->userdata('endDate');
+            $endDate = filtre_critere('rapprochements', 'endDate');
             if (!$endDate) {
                 $endDate = date('Y') . '-12-31';
             }
-            $filter_type = $this->session->userdata('filter_type');
-            $type_selector = $this->session->userdata('type_selector');
+            $filter_type = filtre_critere('rapprochements', 'filter_type');
+            $type_selector = filtre_critere('rapprochements', 'type_selector');
 
             // Create the type dropdown (similar to import_releve_from_file)
             $type_hash = ["all" => "Tous les types"];

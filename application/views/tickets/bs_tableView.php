@@ -61,7 +61,7 @@ $this->lang->load('tickets');
                             </div>
 
                             <div class="d-md-flex flex-row">
-                                <?= filter_buttons() ?>
+                                <?= filter_buttons($filter_active) ?>
                             </div>
                         </form>
                     </div>

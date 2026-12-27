@@ -128,7 +128,7 @@ echo '<h4>' . $this->lang->line("gvv_rapprochements_title_operations") . '</h4>'
                         <div>
 
                             <div class="mb-2 mt-2">
-                                <?= filter_buttons() ?>
+                                <?= filter_buttons($filter_active) ?>
 
                             </div>
                     </form>

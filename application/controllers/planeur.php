@@ -111,18 +111,18 @@ class Planeur extends Gvv_Controller {
      * dans la section de filtrage.
      */
     function selection() {
-        $this->data['filter_active'] = $this->session->userdata('filter_active');
+        $this->data['filter_active'] = filtre_actif('planeur');
 
         $selection = "";
-        if ($this->session->userdata('filter_active')) {
+        if (filtre_actif('planeur')) {
 
-            $filter_machine_active = $this->session->userdata('filter_machine_actif');
+            $filter_machine_active = filtre_critere('planeur', 'filter_machine_actif');
             if ($filter_machine_active) {
                 $filter_machine_active--;
                 $selection .= "(actif = \"$filter_machine_active\" )";
             }
 
-            $filter_categorie = $this->session->userdata('filter_proprio');
+            $filter_categorie = filtre_critere('planeur', 'filter_proprio');
             if ($filter_categorie) {
                 $categorie = $filter_categorie - 1;
                 if ($selection) {

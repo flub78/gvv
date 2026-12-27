@@ -167,15 +167,7 @@ class Auth extends CI_Controller {
                 $logged_username = $this->dx_auth->get_username();
                 gvv_info("Login: " . $logged_username);
 
-                // set some session defaults
-
-                // By default only display active items
-                $session = [
-                    'filter_active' => 1,
-                    'filter_25' => 0,
-                    'filter_membre_actif' => 2,
-                    'filter_machine_actif' => 2
-                ];
+                $session = [];
 
                 // legacy gui mode was set by a checkbox on the login page
                 if ($this->input->post('legacy_gui')) {

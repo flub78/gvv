@@ -226,21 +226,21 @@ class Event extends Gvv_Controller {
      * dans la section de filtrage.
      */
     function selection() {
-        $this->data ['filter_active'] = $this->session->userdata('filter_active');
+        $this->data ['filter_active'] = filtre_actif('event');
 
         $selection = "";
         $year = $this->session->userdata('year');
         $date25 = date_m25ans($year);
 
-        if ($this->session->userdata('filter_active')) {
+        if (filtre_actif('event')) {
 
-            $filter_membre_actif = $this->session->userdata('filter_membre_actif');
+            $filter_membre_actif = filtre_critere('event', 'filter_membre_actif');
             if ($filter_membre_actif) {
                 $filter_membre_actif --;
                 $selection .= "(actif = \"$filter_membre_actif\" )";
             }
 
-            $filter_25 = $this->session->userdata('filter_25');
+            $filter_25 = filtre_critere('event', 'filter_25');
 
             if ($filter_25 == 1) {
                 if ($selection) {
@@ -254,7 +254,7 @@ class Event extends Gvv_Controller {
                 $selection .= "(mdaten < \"$date25\" )";
             }
 
-            $filter_categorie = $this->session->userdata('filter_categorie');
+            $filter_categorie = filtre_critere('event', 'filter_categorie');
             if ($filter_categorie) {
                 $categorie = $filter_categorie - 1;
                 if ($selection) {

@@ -177,26 +177,16 @@ class Tickets extends Gvv_Controller {
      *            constants.php
      */
     public function filterValidation($action) {
-        $button = $this->input->post('button');
 
-        if ($button == "Filtrer") {
+        if (filtre_demande()) {
             // Enable filtering
-            $session ['filter_date'] = $this->input->post('filter_date');
-            $session ['date_end'] = $this->input->post('date_end');
-            $session ['filter_pilote'] = $this->input->post('filter_pilote');
-            $session ['filter_active'] = 1;
-            $this->session->set_userdata($session);
+            $criteres ['filter_date'] = $this->input->post('filter_date');
+            $criteres ['date_end'] = $this->input->post('date_end');
+            $criteres ['filter_pilote'] = $this->input->post('filter_pilote');
+            filtre_enregistrer('tickets', $criteres);
         } else {
             // Disable filtering
-            foreach ( array (
-                    'filter_date',
-                    'date_end',
-                    'filter_pilote',
-                    'filter_machine',
-                    'filter_active'
-            ) as $field ) {
-                $this->session->unset_userdata($field);
-            }
+            filtre_effacer('tickets');
         }
         redirect($this->controller . '/page');
     }
@@ -217,7 +207,7 @@ class Tickets extends Gvv_Controller {
         }
 
         $this->data ['action'] = VISUALISATION;
-        $this->data ['filter_active'] = $this->session->userdata('filter_active');
+        $this->data ['filter_active'] = filtre_actif('tickets');
 
         $this->data ['filter_date'] = '';
         $this->data ['date_end'] = '';
@@ -236,11 +226,11 @@ class Tickets extends Gvv_Controller {
 
         $order = "desc";
 
-        if ($this->session->userdata('filter_active') or ($pilote != '')) {
+        if (filtre_actif('tickets') or ($pilote != '')) {
             $order = "asc";
 
             $selection = "";
-            $filter_pilote = $this->session->userdata('filter_pilote');
+            $filter_pilote = filtre_critere('tickets', 'filter_pilote');
             if ($filter_pilote) {
                 $this->data ['filter_pilote'] = $filter_pilote;
                 $selection = "(tickets.pilote = \"$filter_pilote\"  )";
@@ -250,8 +240,8 @@ class Tickets extends Gvv_Controller {
                 $this->data ['solde_pilote'] = $this->gvv_model->solde($pilote);
             }
 
-            $filter_date = $this->session->userdata('filter_date');
-            $date_end = $this->session->userdata('date_end');
+            $filter_date = filtre_critere('tickets', 'filter_date');
+            $date_end = filtre_critere('tickets', 'date_end');
             if ($filter_date) {
                 if ($selection != '')
                     $selection .= " and ";

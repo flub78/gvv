@@ -1952,17 +1952,17 @@ class Compta extends Gvv_Controller {
      * Rempli les données à transmettre au formulaire avec la selection du filtrage
      */
     private function selection_filter() {
-        $this->data['filter_active'] = $this->session->userdata('filter_active');
-        $this->data['filter_date'] = $this->session->userdata('filter_date');
-        $this->data['date_end'] = $this->session->userdata('date_end');
-        $this->data['filter_code1'] = $this->session->userdata('filter_code1');
-        $this->data['code1_end'] = $this->session->userdata('code1_end');
-        $this->data['filter_code2'] = $this->session->userdata('filter_code2');
-        $this->data['code2_end'] = $this->session->userdata('code2_end');
-        $this->data['montant_min'] = $this->session->userdata('montant_min');
-        $this->data['montant_max'] = $this->session->userdata('montant_max');
-        $this->data['filter_checked'] = $this->session->userdata('filter_checked');
-        $this->data['filter_debit'] = $this->session->userdata('filter_debit');
+        $this->data['filter_active'] = filtre_actif('compta');
+        $this->data['filter_date'] = filtre_critere('compta', 'filter_date');
+        $this->data['date_end'] = filtre_critere('compta', 'date_end');
+        $this->data['filter_code1'] = filtre_critere('compta', 'filter_code1');
+        $this->data['code1_end'] = filtre_critere('compta', 'code1_end');
+        $this->data['filter_code2'] = filtre_critere('compta', 'filter_code2');
+        $this->data['code2_end'] = filtre_critere('compta', 'code2_end');
+        $this->data['montant_min'] = filtre_critere('compta', 'montant_min');
+        $this->data['montant_max'] = filtre_critere('compta', 'montant_max');
+        $this->data['filter_checked'] = filtre_critere('compta', 'filter_checked');
+        $this->data['filter_debit'] = filtre_critere('compta', 'filter_debit');
     }
 
     /**
@@ -2053,7 +2053,7 @@ class Compta extends Gvv_Controller {
         } else {
             $date_fin = date("d/m/Y");
         }
-        if ($this->session->userdata('filter_active')) {
+        if (filtre_actif('compta')) {
             // sauf en cas de selection explicit
             if ($this->data['filter_date']) {
                 $date_deb = $this->data['filter_date'];
@@ -2664,36 +2664,19 @@ class Compta extends Gvv_Controller {
      * Validation du filtre d'affichage de compte.
      */
     private function _filterValidation() {
-        $button = $this->input->post('button');
-        $filter_variables = array(
-            'filter_date',
-            'date_end',
-            'filter_code1',
-            'code1_end',
-            'filter_code2',
-            'code2_end',
-            'montant_min',
-            'montant_max',
-            'filter_active',
-            'filter_checked',
-            'filter_debit'
-        );
-
-        if ($button == "Filtrer") {
-            gvv_debug("filtrage compta enabled");
-            // Enable filtering
-            foreach ($filter_variables as $field) {
-                $session[$field] = $this->input->post($field);
-            }
-            $session['filter_active'] = 1;
-            $this->session->set_userdata($session);
-        } else {
-            gvv_debug("filtrage compta disabled");
-            // Disable filtering
-            foreach ($filter_variables as $field) {
-                $this->session->unset_userdata($field);
-            }
+        if (!filtre_demande()) {
+            filtre_effacer('compta');
+            return;
         }
+        $criteres = array();
+        foreach (array(
+            'filter_date', 'date_end', 'filter_code1', 'code1_end',
+            'filter_code2', 'code2_end', 'montant_min', 'montant_max',
+            'filter_checked', 'filter_debit'
+        ) as $champ) {
+            $criteres[$champ] = $this->input->post($champ);
+        }
+        filtre_enregistrer('compta', $criteres);
     }
 
     /**
@@ -2722,31 +2705,24 @@ class Compta extends Gvv_Controller {
      */
     public function query($selection) {
         // echo "query = $selection" . br();
-        $session = array();
-        $session['filter_active'] = 1;
-        $filter_variables = array(
-            'filter_code1',
-            'code1_end',
-            'filter_code2',
-            'code2_end'
-        );
-        foreach ($filter_variables as $field) {
-            $this->session->unset_userdata($field);
+        $criteres = filtre_criteres('compta');
+        foreach (array('filter_code1', 'code1_end', 'filter_code2', 'code2_end') as $champ) {
+            unset($criteres[$champ]);
         }
         if ($selection == 1) {
-            $session['filter_code1'] = 600;
-            $session['code1_end'] = 700;
+            $criteres['filter_code1'] = 600;
+            $criteres['code1_end'] = 700;
         } else if ($selection == 2) {
-            $session['filter_code2'] = 700;
-            $session['code2_end'] = 800;
+            $criteres['filter_code2'] = 700;
+            $criteres['code2_end'] = 800;
         } else if ($selection == 3) {
-            $session['filter_code2'] = 411;
-            $session['code2_end'] = 411;
+            $criteres['filter_code2'] = 411;
+            $criteres['code2_end'] = 411;
         } else if ($selection == 4) {
-            $session['filter_code1'] = 200;
-            $session['code1_end'] = 300;
+            $criteres['filter_code1'] = 200;
+            $criteres['code1_end'] = 300;
         }
-        $this->session->set_userdata($session);
+        filtre_enregistrer('compta', $criteres);
         $this->pop_return_url();
     }
 

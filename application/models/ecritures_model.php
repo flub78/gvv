@@ -35,17 +35,17 @@ class Ecritures_model extends Common_Model {
         $selection = "";
         $year = $this->session->userdata('year');
         $selection = "YEAR(date_op) = \"$year\"";
-        if ($this->session->userdata('filter_active')) {
+        if (filtre_actif('compta')) {
 
-            $filter_date = $this->session->userdata('filter_date');
-            $date_end = $this->session->userdata('date_end');
-            $filter_code1 = $this->session->userdata('filter_code1');
-            $code1_end = $this->session->userdata('code1_end');
-            $filter_code2 = $this->session->userdata('filter_code2');
-            $code2_end = $this->session->userdata('code2_end');
-            $montant_min = $this->session->userdata('montant_min');
-            $montant_max = $this->session->userdata('montant_max');
-            $filter_checked = $this->session->userdata('filter_checked');
+            $filter_date = filtre_critere('compta', 'filter_date');
+            $date_end = filtre_critere('compta', 'date_end');
+            $filter_code1 = filtre_critere('compta', 'filter_code1');
+            $code1_end = filtre_critere('compta', 'code1_end');
+            $filter_code2 = filtre_critere('compta', 'filter_code2');
+            $code2_end = filtre_critere('compta', 'code2_end');
+            $montant_min = filtre_critere('compta', 'montant_min');
+            $montant_max = filtre_critere('compta', 'montant_max');
+            $filter_checked = filtre_critere('compta', 'filter_checked');
 
             if ($filter_date) {
                 // When a start date is selected
@@ -166,8 +166,8 @@ class Ecritures_model extends Common_Model {
      * @param unknown_type $compte
      */
     private function _filtrage_compte($compte) {
-        if ($this->session->userdata('filter_active')) {
-            $filter_debit = $this->session->userdata('filter_debit');
+        if (filtre_actif('compta')) {
+            $filter_debit = filtre_critere('compta', 'filter_debit');
             if ($filter_debit) {
                 if ($filter_debit == 1) {
                     return " and (ecritures.compte1 = \"$compte\" ) ";
@@ -2489,12 +2489,12 @@ array (size=2)
      * For use with the ecritures table (not vue_journal)
      */
     private function _apply_session_filters() {
-        $filter_date = $this->session->userdata('filter_date');
-        $date_end = $this->session->userdata('date_end');
-        $montant_min = $this->session->userdata('montant_min');
-        $montant_max = $this->session->userdata('montant_max');
-        $filter_checked = $this->session->userdata('filter_checked');
-        $filter_debit = $this->session->userdata('filter_debit');
+        $filter_date = filtre_critere('compta', 'filter_date');
+        $date_end = filtre_critere('compta', 'date_end');
+        $montant_min = filtre_critere('compta', 'montant_min');
+        $montant_max = filtre_critere('compta', 'montant_max');
+        $filter_checked = filtre_critere('compta', 'filter_checked');
+        $filter_debit = filtre_critere('compta', 'filter_debit');
 
         if ($filter_date) {
             $this->db->where("ecritures.date_op >= STR_TO_DATE('$filter_date', '%d/%m/%Y')");

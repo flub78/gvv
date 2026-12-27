@@ -168,7 +168,7 @@ class Membre extends Gvv_Controller {
         $this->data['sections'] = $this->sections_model->section_list();
 
         // Get section filter before calling parent
-        $filter_sections = $this->session->userdata('filter_sections');
+        $filter_sections = filtre_critere('membre', 'filter_sections');
 
         // If no filter is set, initialize with all sections checked by default
         if ($filter_sections === FALSE || $filter_sections === NULL) {
@@ -176,13 +176,13 @@ class Membre extends Gvv_Controller {
             foreach ($this->data['sections'] as $section) {
                 $all_section_ids[] = $section['id'];
             }
-            $this->session->set_userdata('filter_sections', $all_section_ids);
             $filter_sections = $all_section_ids;
         }
+        $this->data['filter_sections'] = $filter_sections;
 
         // Apply section filter BEFORE calling parent (parent renders the view immediately)
         // Check if section filtering is active and needed
-        $filter_active = $this->session->userdata('filter_active');
+        $filter_active = filtre_actif('membre');
 
         if ($filter_active && !empty($filter_sections) && is_array($filter_sections)) {
             // Check if all sections are selected (no filtering needed)
@@ -259,6 +259,15 @@ class Membre extends Gvv_Controller {
     public function filterValidation() {
         $this->active_filter($this->filter_variables);
 
+        // Toutes les sections cochées : ce critère ne restreint rien
+        $criteres = filtre_criteres('membre');
+        $this->load->model('sections_model');
+        if (!empty($criteres['filter_sections'])
+            && count($criteres['filter_sections']) >= count($this->sections_model->section_list())) {
+            unset($criteres['filter_sections']);
+            filtre_enregistrer('membre', $criteres);
+        }
+
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte
         redirect($this->controller . '/page');
@@ -270,7 +279,7 @@ class Membre extends Gvv_Controller {
      * dans la section de filtrage.
      */
     function selection() {
-        $this->data['filter_active'] = $this->session->userdata('filter_active');
+        $this->data['filter_active'] = filtre_actif('membre');
         $is_ca = $this->user_has_role('ca');
 
         $selection = "";
@@ -282,16 +291,16 @@ class Membre extends Gvv_Controller {
             $selection .= "(actif = 1)";
         }
 
-        if ($this->session->userdata('filter_active')) {
+        if (filtre_actif('membre')) {
 
-            $filter_membre_actif = $this->session->userdata('filter_membre_actif');
+            $filter_membre_actif = filtre_critere('membre', 'filter_membre_actif');
             if ($is_ca && $filter_membre_actif) {
                 $filter_membre_actif--;
                 if ($selection) $selection .= " and ";
                 $selection .= "(actif = \"$filter_membre_actif\" )";
             }
 
-            $filter_25 = $this->session->userdata('filter_25');
+            $filter_25 = filtre_critere('membre', 'filter_25');
 
             if ($filter_25 == 1) {
                 if ($selection) {
@@ -305,7 +314,7 @@ class Membre extends Gvv_Controller {
                 $selection .= "(mdaten < \"$date25\" )";
             }
 
-            $filter_categorie = $this->session->userdata('filter_categorie');
+            $filter_categorie = filtre_critere('membre', 'filter_categorie');
             if ($filter_categorie) {
                 $categorie = $filter_categorie - 1;
                 if ($selection) {
@@ -314,7 +323,7 @@ class Membre extends Gvv_Controller {
                 $selection .= "(categorie = \"$categorie\" )";
             }
 
-            $filter_validation = $this->session->userdata('filter_validation');
+            $filter_validation = filtre_critere('membre', 'filter_validation');
             if ($filter_validation) {
                 if ($selection) {
                     $selection .= " and ";

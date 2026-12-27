@@ -142,14 +142,14 @@ class OpenFlyers extends MY_Controller {
             $this->session->unset_userdata('status');
         }
 
-        $filter_active = $this->session->userdata('filter_active');
-        $startDate = $this->session->userdata('startDate');
-        $endDate = $this->session->userdata('endDate');
-        $filter_type = $this->session->userdata('filter_type');
+        $filter_active = filtre_actif('openflyers');
+        $startDate = filtre_critere('openflyers', 'startDate');
+        $endDate = filtre_critere('openflyers', 'endDate');
+        $filter_type = filtre_critere('openflyers', 'filter_type');
         if (!$filter_type) {
             $filter_type = "display_all"; // Default filter type
         }
-        $current_client = $this->session->userdata('current_client');
+        $current_client = filtre_critere('openflyers', 'current_client');
         if (!$current_client) {
             $current_client = "all"; // Default to "all" if not set
         }
@@ -813,31 +813,22 @@ class OpenFlyers extends MY_Controller {
      *       [endDate] => 
      *       [filter_type] => filter_matched
      *       [current_client] => 1276
-     *       [button] => Filtrer
+     *       [filtrer] => libellé du bouton
      */
     public function filter() {
         // Redirection vers la page de sélection du relevé
         $post = $this->input->post();
         // gvv_dump($post);
-        $button = $post['button'] ?? '';
-        if ($button == 'Filtrer') {
+        if (filtre_demande()) {
             // On filtre les opérations
-            $start_date = $post['startDate'] ?? '';
-            $end_date = $post['endDate'] ?? '';
-            $filter_type = $post['filter_type'] ?? '';
-            $current_client = $post['current_client'] ?? '';
-
-            $this->session->set_userdata('startDate', $start_date);
-            $this->session->set_userdata('endDate', $end_date);
-            $this->session->set_userdata('filter_type', $filter_type);
-            $this->session->set_userdata('current_client', $current_client);
-            $this->session->set_userdata('filter_active', true);
+            filtre_enregistrer('openflyers', array(
+                'startDate' => $post['startDate'] ?? '',
+                'endDate' => $post['endDate'] ?? '',
+                'filter_type' => $post['filter_type'] ?? '',
+                'current_client' => $post['current_client'] ?? ''
+            ));
         } else {
-            $this->session->unset_userdata('startDate');
-            $this->session->unset_userdata('endDate');
-            $this->session->unset_userdata('filter_type');
-            $this->session->unset_userdata('current_client');
-            $this->session->set_userdata('filter_active', false);
+            filtre_effacer('openflyers');
         }
 
         redirect('openflyers/import_operations_from_file');

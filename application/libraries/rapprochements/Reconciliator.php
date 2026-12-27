@@ -158,11 +158,11 @@ class Reconciliator {
 
         $this->gvv_bank_account = $this->CI->associations_releve_model->get_gvv_account($this->iban());
 
-        $filter_active = $this->CI->session->userdata('filter_active');
-        $startDate = $this->CI->session->userdata('startDate');
-        $endDate = $this->CI->session->userdata('endDate');
-        $filter_type = $this->CI->session->userdata('filter_type');
-        $type_selector = $this->CI->session->userdata('type_selector');
+        $filter_active = filtre_actif('rapprochements');
+        $startDate = filtre_critere('rapprochements', 'startDate');
+        $endDate = filtre_critere('rapprochements', 'endDate');
+        $filter_type = filtre_critere('rapprochements', 'filter_type');
+        $type_selector = filtre_critere('rapprochements', 'type_selector');
 
         foreach ($this->parser_result['ops'] as $op) {
             // D'abord on filtre sur la date et le type. Ce sont les informations de filtrage indépendantes 
