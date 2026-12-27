@@ -14,11 +14,21 @@
  * - Verify full_day = 1 by default
  * - Multi-day presence handling
  *
+ * Chaque présence créée porte une marque propre au passage dans son
+ * commentaire : les tests ne modifient et ne suppriment que les leurs,
+ * jamais celles des membres affichées sur le même calendrier.
+ *
+ * @feature Calendrier et présences
+ *
  * Usage:
  *   npx playwright test tests/presences-fullcalendar.spec.js
  */
 
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
+
+const MARQUE = 'zpwpres' + Date.now();
 
 // Test configuration
 const PRESENCES_URL = '/index.php/presences';
@@ -118,15 +128,73 @@ async function fillPresenceForm(page, data) {
 // Helper function to save presence
 async function savePresence(page) {
   await page.click('#saveEventBtn');
-  await page.waitForTimeout(1000); // Wait for save to complete
+  await expect(page.locator('#eventModal')).toBeHidden({ timeout: 10000 });
 }
 
-// Helper function to count events on calendar
-async function countEvents(page) {
-  return await page.locator('.fc-event').count();
+/** Jour du mois en cours, au format des champs de date */
+function jour(numero) {
+  const d = new Date();
+  const mois = String(d.getMonth() + 1).padStart(2, '0');
+  return `${d.getFullYear()}-${mois}-${String(numero).padStart(2, '0')}`;
+}
+
+/** Présence du test affichée sur le calendrier, d'après son commentaire */
+function presenceAffichee(page, commentaire) {
+  return page.locator('.fc-event').filter({ hasText: commentaire }).first();
+}
+
+/** Crée une présence depuis l'écran et attend son affichage */
+async function creerPresence(page, { pilot, role, debut, fin, commentaire }) {
+  await clickOnDay(page, debut);
+  await expect(page.locator('#eventModalTitle')).toHaveText(
+    /Nouvelle Présence|New Presence|Nieuwe Aanwezigheid/);
+  await fillPresenceForm(page, {
+    pilot, role,
+    startDate: jour(debut),
+    endDate: jour(fin || debut),
+    comment: commentaire
+  });
+  await savePresence(page);
+  await expect(presenceAffichee(page, commentaire))
+    .toBeVisible({ timeout: 15000 });
+}
+
+/** Ouvre la présence du test, et seulement elle */
+async function ouvrirPresence(page, commentaire) {
+  await presenceAffichee(page, commentaire).click();
+  await expect(page.locator('#eventModal.show')).toBeVisible();
+  await expect(page.locator('#eventModalTitle')).toHaveText(
+    /Modifier|Edit|Bewerken/);
+  await expect(page.locator('#eventComment')).toHaveValue(commentaire);
+}
+
+async function capture(page, nom) {
+  await page.screenshot({
+    path: `build/playwright-captures/presences-${nom}.png`,
+    fullPage: true
+  });
 }
 
 test.describe.serial('Presences FullCalendar v6', () => {
+
+  let db;
+
+  /** Présences enregistrées par ce test */
+  async function presences() {
+    const [lignes] = await db.execute(
+      'SELECT mlogin, role, commentaire, DATE(start_datetime) AS debut,'
+      + ' DATE(end_datetime) AS fin FROM calendar'
+      + ' WHERE commentaire LIKE ? ORDER BY id', [MARQUE + '%']);
+    return lignes;
+  }
+
+  test.beforeAll(async () => {
+    db = await mysql.createConnection(DB_CONFIG_EXACT);
+  });
+
+  test.afterAll(async () => {
+    await db.end();
+  });
 
   test.beforeEach(async ({ page }) => {
     // Login as admin for most tests
@@ -140,49 +208,9 @@ test.describe.serial('Presences FullCalendar v6', () => {
     await waitForCalendar(page);
   });
 
-  test.afterEach(async ({ page }) => {
-    // Clean up all presences created for test users during this test
-    try {
-      // Re-login as admin (in case a test switched to a different user)
-      await page.goto('/index.php/auth/logout');
-      await page.waitForLoadState('networkidle');
-      await login(page, TEST_USERS.admin.username, TEST_USERS.admin.password);
-
-      // Fetch events for a 3-month window around today
-      const today = new Date();
-      const startParam = new Date(today.getFullYear(), today.getMonth() - 1, 1).toISOString().split('T')[0];
-      const endParam = new Date(today.getFullYear(), today.getMonth() + 2, 1).toISOString().split('T')[0];
-
-      const events = await page.evaluate(async ({ start, end }) => {
-        try {
-          const res = await fetch(`/index.php/presences/get_events?start=${start}&end=${end}`);
-          const data = await res.json();
-          return Array.isArray(data) ? data : [];
-        } catch (e) {
-          return [];
-        }
-      }, { start: startParam, end: endParam });
-
-      const testLogins = ['testuser', 'testca', 'testbureau'];
-      const testEvents = events.filter(e => e.extendedProps && testLogins.includes(e.extendedProps.mlogin));
-
-      for (const event of testEvents) {
-        await page.evaluate(async (id) => {
-          const formData = new FormData();
-          formData.append('id', id);
-          await fetch('/index.php/presences/delete_presence', {
-            method: 'POST',
-            body: formData
-          }).catch(() => {});
-        }, event.id);
-      }
-
-      if (testEvents.length > 0) {
-        console.log(`Cleanup: supprimé ${testEvents.length} présence(s) de test`);
-      }
-    } catch (e) {
-      console.log('Cleanup error (non-fatal):', e.message);
-    }
+  test.afterEach(async () => {
+    await db.execute('DELETE FROM calendar WHERE commentaire LIKE ?',
+      [MARQUE + '%']);
   });
 
   test('should display FullCalendar with correct views', async ({ page }) => {
@@ -212,463 +240,211 @@ test.describe.serial('Presences FullCalendar v6', () => {
     });
   });
 
+  /**
+   * Scénario: Une présence d'un jour est ajoutée au calendrier
+   *   Étant donné un responsable sur le calendrier des présences
+   *   Quand il ajoute la présence d'un instructeur pour une journée
+   *   Alors la présence apparaît sur le calendrier, à la date choisie
+   */
   test('should open modal on day click and create presence', async ({ page }) => {
-    const initialEventCount = await countEvents(page);
+    const commentaire = `${MARQUE} creation`;
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: 15, commentaire });
 
-    // Click on a day (day 15 of current month)
-    await clickOnDay(page, 15);
-
-    // Verify modal is open
-    await expect(page.locator('#eventModal.show')).toBeVisible();
-    await expect(page.locator('#eventModalTitle')).toHaveText(/Nouvelle Présence|New Presence|Nieuwe Aanwezigheid/);
-
-    // Fill form
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = String(today.getMonth() + 1).padStart(2, '0');
-    const testDate = `${currentYear}-${currentMonth}-15`;
-
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'instructeur',
-      startDate: testDate,
-      endDate: testDate,
-      comment: 'Test presence from Playwright'
-    });
-
-    // Save
-    await savePresence(page);
-
-    // Verify modal is closed
-    await expect(page.locator('#eventModal.show')).not.toBeVisible({ timeout: 5000 });
-
-    // Verify event appears on calendar
-    await page.waitForTimeout(2000);
-    const newEventCount = await countEvents(page);
-    expect(newEventCount).toBeGreaterThan(initialEventCount);
-
-    console.log(`Created presence: ${initialEventCount} -> ${newEventCount} events`);
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-created.png',
-      fullPage: true
-    });
+    expect(await presences()).toEqual([{ mlogin: 'testuser',
+      role: 'Inst', commentaire, debut: jour(15), fin: jour(15) }]);
+    await capture(page, 'created');
   });
 
+  /**
+   * Scénario: Une présence peut durer plusieurs jours
+   *   Étant donné un responsable sur le calendrier des présences
+   *   Quand il ajoute une présence de trois jours
+   *   Alors la présence apparaît sur le calendrier pour ces trois jours
+   */
   test('should create multi-day presence by date selection', async ({ page }) => {
-    // Switch to month view if not already
-    await page.click('.fc-dayGridMonth-button');
-    await page.waitForTimeout(500);
+    const commentaire = `${MARQUE} plusieurs jours`;
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'remorqueur',
+      debut: 10, fin: 12, commentaire });
 
-    const initialEventCount = await countEvents(page);
-
-    // Select a date range (this requires mouse actions)
-    // We'll use the date inputs in the modal instead
-    await clickOnDay(page, 10);
-
-    // Wait for modal
-    await expect(page.locator('#eventModal.show')).toBeVisible();
-
-    // Create a 3-day presence
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = String(today.getMonth() + 1).padStart(2, '0');
-    const startDate = `${currentYear}-${currentMonth}-10`;
-    const endDate = `${currentYear}-${currentMonth}-12`;
-
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'remorqueur',
-      startDate: startDate,
-      endDate: endDate,
-      comment: 'Multi-day presence test'
-    });
-
-    await savePresence(page);
-
-    // Verify modal closed
-    await expect(page.locator('#eventModal.show')).not.toBeVisible({ timeout: 5000 });
-
-    // Verify event count increased
-    await page.waitForTimeout(2000);
-    const newEventCount = await countEvents(page);
-    expect(newEventCount).toBeGreaterThan(initialEventCount);
-
-    console.log(`Created multi-day presence: ${initialEventCount} -> ${newEventCount} events`);
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-multiday.png',
-      fullPage: true
-    });
+    expect(await presences()).toMatchObject([
+      { debut: jour(10), fin: jour(12) }]);
+    await capture(page, 'multiday');
   });
 
+  /**
+   * Scénario: Le commentaire d'une présence est modifié
+   *   Étant donné une présence sur le calendrier
+   *   Quand un responsable l'ouvre et change son commentaire
+   *   Alors le nouveau commentaire apparaît sur le calendrier
+   */
   test('should edit existing presence', async ({ page }) => {
-    // First create a presence to edit
-    await clickOnDay(page, 20);
+    const commentaire = `${MARQUE} avant`;
+    const nouveau = `${MARQUE} modifiee`;
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: 20, commentaire });
 
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'instructeur',
-      comment: 'Original comment'
-    });
-
-    await savePresence(page);
-    await page.waitForTimeout(2000);
-
-    // Now click on the created event to edit it
-    const event = page.locator('.fc-event').first();
-    await event.click();
-
-    // Verify modal opened in edit mode
-    await expect(page.locator('#eventModal.show')).toBeVisible();
-    await expect(page.locator('#eventModalTitle')).toHaveText(/Modifier|Edit|Bewerken/);
-
-    // Verify delete button is visible in edit mode
+    await ouvrirPresence(page, commentaire);
     await expect(page.locator('#deleteEventBtn')).toBeVisible();
-
-    // Modify the comment
-    await page.fill('#eventComment', 'Updated comment from Playwright');
-
-    // Save changes
+    await page.fill('#eventComment', nouveau);
     await savePresence(page);
 
-    // Verify modal closed
-    await expect(page.locator('#eventModal.show')).not.toBeVisible({ timeout: 5000 });
-
-    console.log('Presence edited successfully');
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-edited.png',
-      fullPage: true
-    });
+    await expect(presenceAffichee(page, nouveau)).toBeVisible();
+    expect(await presences()).toMatchObject([{ commentaire: nouveau }]);
+    await capture(page, 'edited');
   });
 
+  /**
+   * Scénario: Une présence est supprimée
+   *   Étant donné une présence sur le calendrier
+   *   Quand un responsable la supprime et confirme
+   *   Alors elle n'apparaît plus sur le calendrier
+   */
   test('should delete presence', async ({ page }) => {
-    // First create a presence to delete
-    await clickOnDay(page, 25);
+    const commentaire = `${MARQUE} a supprimer`;
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'Solo',
+      debut: 25, commentaire });
 
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'Solo',
-      comment: 'To be deleted'
-    });
-
-    await page.click('#saveEventBtn');
-    await page.waitForLoadState('networkidle');
-
-    // Find the specific event we just created by its comment text
-    // The event title includes the comment, e.g. "Test Testuser - Solo - To be deleted"
-    const targetEvent = page.locator('.fc-event').filter({ hasText: 'To be deleted' }).first();
-    await expect(targetEvent).toBeVisible({ timeout: 15000 });
-
-    // Click on the specific event to open edit modal
-    await targetEvent.click();
-
-    // Wait for modal
-    await expect(page.locator('#eventModal.show')).toBeVisible();
-
-    // Set up dialog handler for confirmation
-    page.on('dialog', dialog => {
-      console.log('Confirmation dialog:', dialog.message());
-      dialog.accept();
-    });
-
-    // Click delete button
+    await ouvrirPresence(page, commentaire);
+    page.on('dialog', dialog => dialog.accept());
     await page.click('#deleteEventBtn');
 
-    // Wait for deletion to complete
-    await page.waitForTimeout(2000);
-
-    // Verify modal closed
-    await expect(page.locator('#eventModal.show')).not.toBeVisible({ timeout: 5000 });
-
-    // Verify the specific event is no longer visible (not affected by parallel tests)
-    await expect(page.locator('.fc-event').filter({ hasText: 'To be deleted' })).not.toBeVisible({ timeout: 5000 });
-
-    console.log('Deleted presence: specific event removed from calendar');
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-deleted.png',
-      fullPage: true
-    });
+    await expect(page.locator('#eventModal')).toBeHidden({ timeout: 10000 });
+    await expect(presenceAffichee(page, commentaire)).toHaveCount(0);
+    expect(await presences()).toEqual([]);
+    await capture(page, 'deleted');
   });
 
-  test('should move presence by drag and drop', async ({ page }) => {
-    // Create a presence first
-    await clickOnDay(page, 5);
+  /**
+   * Scénario: Une présence est déplacée à une autre date
+   *   Étant donné une présence d'une journée sur le calendrier
+   *   Quand un responsable l'ouvre et choisit une autre date
+   *   Alors la présence est enregistrée à la nouvelle date
+   */
+  test('should move presence to another date', async ({ page }) => {
+    const commentaire = `${MARQUE} a deplacer`;
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: 5, commentaire });
 
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = String(today.getMonth() + 1).padStart(2, '0');
-    const originalDate = `${currentYear}-${currentMonth}-05`;
-
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'instructeur',
-      startDate: originalDate,
-      endDate: originalDate,
-      comment: 'Drag test'
-    });
-
+    await ouvrirPresence(page, commentaire);
+    await page.fill('#eventStartDate', jour(8));
+    await page.fill('#eventEndDate', jour(8));
     await savePresence(page);
-    await page.waitForTimeout(2000);
 
-    // Get the event element
-    const event = page.locator('.fc-event').first();
-
-    // Get original position
-    const originalBox = await event.boundingBox();
-    console.log('Original event position:', originalBox);
-
-    // Try to drag the event (Note: This is tricky with FullCalendar)
-    // We'll simulate by clicking on the event and using the form to change date
-    await event.click();
-    await expect(page.locator('#eventModal.show')).toBeVisible();
-
-    // Change the date to simulate drag
-    const newDate = `${currentYear}-${currentMonth}-08`;
-    await page.fill('#eventStartDate', newDate);
-    await page.fill('#eventEndDate', newDate);
-
-    await savePresence(page);
-    await page.waitForTimeout(2000);
-
-    console.log('Presence moved successfully via form edit');
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-moved.png',
-      fullPage: true
-    });
+    expect(await presences()).toMatchObject([
+      { debut: jour(8), fin: jour(8) }]);
+    await capture(page, 'moved');
   });
 
-  test('should extend presence by resizing (multi-day)', async ({ page }) => {
-    // Create a single-day presence
-    await clickOnDay(page, 18);
+  /**
+   * Scénario: Une présence d'un jour est prolongée
+   *   Étant donné une présence d'une journée sur le calendrier
+   *   Quand un responsable l'ouvre et repousse sa date de fin de deux jours
+   *   Alors la présence dure trois jours
+   */
+  test('should extend presence to several days', async ({ page }) => {
+    const commentaire = `${MARQUE} a prolonger`;
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: 18, commentaire });
 
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = String(today.getMonth() + 1).padStart(2, '0');
-    const startDate = `${currentYear}-${currentMonth}-18`;
-
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'instructeur',
-      startDate: startDate,
-      endDate: startDate,
-      comment: 'Resize test'
-    });
-
+    await ouvrirPresence(page, commentaire);
+    await page.fill('#eventEndDate', jour(20));
     await savePresence(page);
-    await page.waitForTimeout(2000);
 
-    // Click on event to edit and extend it
-    const event = page.locator('.fc-event').first();
-    await event.click();
-
-    await expect(page.locator('#eventModal.show')).toBeVisible();
-
-    // Extend to 3 days
-    const endDate = `${currentYear}-${currentMonth}-20`;
-    await page.fill('#eventEndDate', endDate);
-
-    await savePresence(page);
-    await page.waitForTimeout(2000);
-
-    console.log('Presence extended to multi-day successfully');
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-resized.png',
-      fullPage: true
-    });
+    expect(await presences()).toMatchObject([
+      { debut: jour(18), fin: jour(20) }]);
+    await capture(page, 'resized');
   });
 
+  /**
+   * Scénario: Une présence occupe la journée entière
+   *   Étant donné un responsable sur le calendrier des présences
+   *   Quand il ajoute une présence sans préciser d'heure
+   *   Alors le calendrier la présente comme une journée entière
+   */
   test('should verify full_day = 1 by default via API', async ({ page }) => {
-    // Create a presence
-    await clickOnDay(page, 28);
+    const commentaire = `${MARQUE} journee`;
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: 28, commentaire });
 
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = String(today.getMonth() + 1).padStart(2, '0');
-    const testDate = `${currentYear}-${currentMonth}-28`;
-
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'instructeur',
-      startDate: testDate,
-      endDate: testDate,
-      comment: 'Full day test'
-    });
-
-    await savePresence(page);
-    await page.waitForTimeout(2000);
-
-    // Fetch events via API and verify full_day = 1
-    const response = await page.evaluate(async () => {
+    const evenements = await page.evaluate(async () => {
       const res = await fetch('/index.php/presences/get_events');
       return await res.json();
     });
-
-    // Verify at least one event has allDay = true
-    const hasAllDayEvent = response.some(event => event.allDay === true);
-    expect(hasAllDayEvent).toBeTruthy();
-
-    console.log('Verified: Events have allDay = true');
-    console.log('Sample event:', response[0]);
+    const cree = evenements.filter(e => e.title.includes(commentaire));
+    expect(cree).toHaveLength(1);
+    expect(cree[0].allDay).toBe(true);
   });
 
+  /**
+   * Scénario: Un membre ne modifie pas la présence d'un autre
+   *   Étant donné une présence saisie pour un autre membre
+   *   Quand un simple membre l'ouvre et tente de la modifier
+   *   Alors un message lui signale l'échec
+   *   Et la présence est inchangée
+   */
   test('should show authorization error for regular user editing another user presence', async ({ page }) => {
-    // First, login as admin and create a presence for admin
-    await clickOnDay(page, 12);
+    const commentaire = `${MARQUE} autre membre`;
+    await creerPresence(page, { pilot: 'Testbureau Test', role: 'instructeur',
+      debut: 12, commentaire });
+    const avant = await presences();
 
-    await fillPresenceForm(page, {
-      pilot: 'Testbureau Test',
-      role: 'instructeur',
-      comment: 'Admin presence for bureau user'
-    });
-
-    await savePresence(page);
-    await page.waitForTimeout(2000);
-
-    // Now logout and login as regular user
     await page.goto('/index.php/auth/logout');
-    await page.waitForTimeout(1000);
-
-    // Login as regular user
     await login(page, TEST_USERS.regular.username, TEST_USERS.regular.password);
-
-    // Go to presences page
     await page.goto(PRESENCES_URL);
     await waitForCalendar(page);
 
-    // Try to click on admin's presence
-    const event = page.locator('.fc-event').first();
-
-    if (await event.count() > 0) {
-      await event.click();
-
-      // The event might open the modal, but save should fail
-      // Or the event might not open at all
-      const modalVisible = await page.locator('#eventModal.show').isVisible({ timeout: 2000 }).catch(() => false);
-
-      if (modalVisible) {
-        // Try to modify and save
-        await page.fill('#eventComment', 'Unauthorized modification attempt');
-        await page.click('#saveEventBtn');
-
-        // Should see error or modal should stay open
-        await page.waitForTimeout(2000);
-
-        console.log('Attempted unauthorized edit');
-      } else {
-        console.log('Event did not open for unauthorized user (expected)');
-      }
-    }
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-unauthorized.png',
-      fullPage: true
-    });
-  });
-
-  test('should allow CA to edit all presences', async ({ page }) => {
-    // CA user (testadmin) is already logged in from beforeEach
-
-    // Create a presence
-    await clickOnDay(page, 22);
-
-    await fillPresenceForm(page, {
-      pilot: 'Testca Test', // Different user
-      role: 'Solo',
-      comment: 'CA can edit this'
-    });
-
-    await savePresence(page);
-    await page.waitForTimeout(2000);
-
-    // Now edit it
-    const event = page.locator('.fc-event').first();
-    await event.click();
-
-    await expect(page.locator('#eventModal.show')).toBeVisible();
-
-    // Modify it
-    await page.fill('#eventComment', 'Modified by CA');
-
-    await savePresence(page);
-
-    // Should succeed without error
-    await expect(page.locator('#eventModal.show')).not.toBeVisible({ timeout: 5000 });
-
-    console.log('CA successfully edited another user\'s presence');
-
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-ca-edit.png',
-      fullPage: true
-    });
-  });
-
-  test('should handle conflict warning when creating overlapping presence', async ({ page }) => {
-    // Create first presence
-    await clickOnDay(page, 14);
-
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = String(today.getMonth() + 1).padStart(2, '0');
-    const conflictDate = `${currentYear}-${currentMonth}-14`;
-
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'instructeur',
-      startDate: conflictDate,
-      endDate: conflictDate,
-      comment: 'First presence'
-    });
-
-    await savePresence(page);
-    await page.waitForTimeout(2000);
-
-    // Create overlapping presence for same pilot
-    await clickOnDay(page, 14);
-
-    // Set up dialog handler for potential warning
-    let warningReceived = false;
+    await ouvrirPresence(page, commentaire);
+    await page.fill('#eventComment', `${MARQUE} interdit`);
+    const messages = [];
     page.on('dialog', dialog => {
-      console.log('Dialog message:', dialog.message());
-      if (dialog.message().toLowerCase().includes('conflit') ||
-          dialog.message().toLowerCase().includes('conflict') ||
-          dialog.message().toLowerCase().includes('warning')) {
-        warningReceived = true;
-      }
+      messages.push(dialog.message());
       dialog.accept();
     });
+    await page.click('#saveEventBtn');
 
-    await fillPresenceForm(page, {
-      pilot: 'Testuser Test',
-      role: 'remorqueur',
-      startDate: conflictDate,
-      endDate: conflictDate,
-      comment: 'Conflicting presence'
-    });
+    await expect.poll(() => messages.length).toBe(1);
+    expect(await presences()).toEqual(avant);
+    await capture(page, 'unauthorized');
+  });
 
+  /**
+   * Scénario: Un membre du CA modifie la présence d'un autre membre
+   *   Étant donné une présence saisie pour un autre membre
+   *   Quand un membre du CA change son commentaire
+   *   Alors la modification est enregistrée
+   */
+  test('should allow CA to edit all presences', async ({ page }) => {
+    const commentaire = `${MARQUE} autre`;
+    const nouveau = `${MARQUE} modifiee par le CA`;
+    await creerPresence(page, { pilot: 'Testca Test', role: 'Solo',
+      debut: 22, commentaire });
+
+    await ouvrirPresence(page, commentaire);
+    await page.fill('#eventComment', nouveau);
     await savePresence(page);
-    await page.waitForTimeout(2000);
 
-    // The system should allow creation but may show warning
-    console.log('Conflict warning received:', warningReceived);
+    expect(await presences()).toMatchObject([
+      { mlogin: 'testca', commentaire: nouveau }]);
+    await capture(page, 'ca-edit');
+  });
 
-    // Take screenshot
-    await page.screenshot({
-      path: 'build/playwright-captures/presences-conflict.png',
-      fullPage: true
-    });
+  /**
+   * Scénario: Un membre peut avoir deux présences le même jour
+   *   Étant donné un membre déjà présent un jour donné
+   *   Quand un responsable lui ajoute une autre présence ce jour-là
+   *   Alors les deux présences sont enregistrées
+   */
+  test('should accept overlapping presences of the same pilot', async ({ page }) => {
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: 14, commentaire: `${MARQUE} premiere` });
+
+    page.on('dialog', dialog => dialog.accept());
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'remorqueur',
+      debut: 14, commentaire: `${MARQUE} seconde` });
+
+    expect(await presences()).toHaveLength(2);
+    await capture(page, 'conflict');
   });
 
   test('should switch between calendar views', async ({ page }) => {
