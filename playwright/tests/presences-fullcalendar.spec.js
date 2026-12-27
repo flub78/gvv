@@ -28,7 +28,7 @@ const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const { DB_CONFIG_EXACT } = require('./helpers/gvv-config');
 
-const MARQUE = 'zpwpres' + Date.now();
+const MARQUE = `zpwpres${Date.now()}p${process.pid}`;
 
 // Test configuration
 const PRESENCES_URL = '/index.php/presences';
@@ -168,6 +168,15 @@ async function ouvrirPresence(page, commentaire) {
   await expect(page.locator('#eventComment')).toHaveValue(commentaire);
 }
 
+/** Une confirmation est affichée à l'utilisateur */
+async function verifierConfirmation(page, texte) {
+  await expect(page.locator('.alert-success')).toContainText(texte);
+}
+
+const CREEE = /créée avec succès|created successfully|succesvol aangemaakt/;
+const MODIFIEE = /mise à jour avec succès|updated successfully|bijgewerkt/;
+const SUPPRIMEE = /supprimée avec succès|deleted successfully|verwijderd/;
+
 async function capture(page, nom) {
   await page.screenshot({
     path: `build/playwright-captures/presences-${nom}.png`,
@@ -244,12 +253,14 @@ test.describe.serial('Presences FullCalendar v6', () => {
    * Scénario: Une présence d'un jour est ajoutée au calendrier
    *   Étant donné un responsable sur le calendrier des présences
    *   Quand il ajoute la présence d'un instructeur pour une journée
-   *   Alors la présence apparaît sur le calendrier, à la date choisie
+   *   Alors une confirmation s'affiche
+   *   Et la présence apparaît sur le calendrier, à la date choisie
    */
   test('should open modal on day click and create presence', async ({ page }) => {
     const commentaire = `${MARQUE} creation`;
     await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
       debut: 15, commentaire });
+    await verifierConfirmation(page, CREEE);
 
     expect(await presences()).toEqual([{ mlogin: 'testuser',
       role: 'Inst', commentaire, debut: jour(15), fin: jour(15) }]);
@@ -276,7 +287,8 @@ test.describe.serial('Presences FullCalendar v6', () => {
    * Scénario: Le commentaire d'une présence est modifié
    *   Étant donné une présence sur le calendrier
    *   Quand un responsable l'ouvre et change son commentaire
-   *   Alors le nouveau commentaire apparaît sur le calendrier
+   *   Alors une confirmation s'affiche
+   *   Et le nouveau commentaire apparaît sur le calendrier
    */
   test('should edit existing presence', async ({ page }) => {
     const commentaire = `${MARQUE} avant`;
@@ -289,6 +301,7 @@ test.describe.serial('Presences FullCalendar v6', () => {
     await page.fill('#eventComment', nouveau);
     await savePresence(page);
 
+    await verifierConfirmation(page, MODIFIEE);
     await expect(presenceAffichee(page, nouveau)).toBeVisible();
     expect(await presences()).toMatchObject([{ commentaire: nouveau }]);
     await capture(page, 'edited');
@@ -298,7 +311,8 @@ test.describe.serial('Presences FullCalendar v6', () => {
    * Scénario: Une présence est supprimée
    *   Étant donné une présence sur le calendrier
    *   Quand un responsable la supprime et confirme
-   *   Alors elle n'apparaît plus sur le calendrier
+   *   Alors une confirmation s'affiche
+   *   Et la présence n'apparaît plus sur le calendrier
    */
   test('should delete presence', async ({ page }) => {
     const commentaire = `${MARQUE} a supprimer`;
@@ -310,6 +324,7 @@ test.describe.serial('Presences FullCalendar v6', () => {
     await page.click('#deleteEventBtn');
 
     await expect(page.locator('#eventModal')).toBeHidden({ timeout: 10000 });
+    await verifierConfirmation(page, SUPPRIMEE);
     await expect(presenceAffichee(page, commentaire)).toHaveCount(0);
     expect(await presences()).toEqual([]);
     await capture(page, 'deleted');

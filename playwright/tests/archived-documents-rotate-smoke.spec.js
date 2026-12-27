@@ -17,7 +17,7 @@ const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { refPath } = require('./helpers/gvvPaths');
 
-const MARQUE = 'zpwrotdoc' + Date.now();
+const MARQUE = `zpwrotdoc${Date.now()}p${process.pid}`;
 const REFERENCE = `documents/${MARQUE}/image.png`;
 
 let db;
