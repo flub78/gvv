@@ -93,6 +93,9 @@ $lang['gvv_ecritures_short_field_code2'] = "Code";
 $lang['gvv_ecritures_short_field_compte2'] = "Credit";
 $lang['gvv_ecritures_short_field_description'] = "Description";
 $lang['gvv_ecritures_short_field_num_cheque'] = "Reference";
+$lang['gvv_compta_no_section'] = "Select a section to edit the entry.";
+$lang['gvv_ecritures_short_field_debit'] = "Debit";
+$lang['gvv_ecritures_short_field_credit'] = "Credit";
 $lang['gvv_ecritures_short_field_montant'] = "Amount";
 $lang['gvv_ecritures_short_field_gel'] = "Frozen";
 

@@ -234,7 +234,8 @@ class Attachments extends Gvv_Controller {
         // I am not sure that we need the capacity to specify a filename ...
         // The description is likely enough
 
-        $storage_file = rand(100000, 999999) . '_' . $this->sanitize_filename($_FILES['userfile']['name']);
+        $storage_file = rand(100000, 999999) . '_' . $this->sanitize_filename(
+            isset($_FILES['userfile']['name']) ? $_FILES['userfile']['name'] : '');
 
         $config['upload_path'] = $dirname;
         $config['allowed_types'] = '*';
@@ -250,6 +251,11 @@ class Attachments extends Gvv_Controller {
             $this->data['message'] = '<div class="text-danger">' . $this->upload->display_errors() .
                 '<br><small>Chemin: ' . htmlspecialchars($dirname) . '</small></div>';
 
+            // La saisie est réaffichée, avec l'élément auquel le fichier se rattache
+            foreach (array('referenced_table', 'referenced_id', 'user_id', 'description') as $champ) {
+                $this->data[$champ] = html_escape((string) $this->input->post($champ));
+            }
+            $this->data['file'] = '';
             $this->form_static_element($action);
             load_last_view($this->form_view, $this->data);
         } else {

@@ -241,10 +241,13 @@ class Ajout_club {
     }
 
     private function creer_repertoire($repertoire) {
-        if (!@mkdir($repertoire, 02770) && !is_dir($repertoire)) {
+        if (!is_dir($repertoire) && !@mkdir($repertoire, 02770) && !is_dir($repertoire)) {
             throw new RuntimeException("impossible de créer $repertoire");
         }
-        @chmod($repertoire, 02770);
+        // Le umask a pu retirer des droits à la création
+        if ((fileperms($repertoire) & 07777) !== 02770) {
+            @chmod($repertoire, 02770);
+        }
     }
 
     private function connecter(array $base) {

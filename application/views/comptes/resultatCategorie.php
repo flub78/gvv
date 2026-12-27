@@ -37,10 +37,11 @@ $table = array();
 $table[0] = array("Catégorie",  "Code", "Compte", "Montant", "Total", "");
 
 $current = "";
+$full_total = 0;
 $subtable = array();
 foreach ($results as $row) {
     $annee_exercise = $row['annee_exercise'];
-    $categorie = $row['categorie'];
+    $categorie = isset($row['categorie']) ? $row['categorie'] : '';
     $nom_compte1 = $row['nom_compte1'];
     $compte1 = $row['compte1'];
     $code1 = $row['code1'];

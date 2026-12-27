@@ -31,6 +31,7 @@ $lang['gvv_vue_comptes_short_field_codec'] = "Code";
 $lang['gvv_vue_comptes_short_field_id'] = "Compte";
 $lang['gvv_vue_comptes_short_field_solde_debit'] = "Solde débiteur";
 $lang['gvv_vue_comptes_short_field_solde_credit'] = "Solde créditeur";
+$lang['gvv_comptes_short_field_club'] = "Section";
 $lang['gvv_vue_comptes_short_field_nom'] = "Compte";
 $lang['gvv_vue_comptes_short_field_section_name'] = "Section";
 

@@ -147,6 +147,8 @@ class Tarifs extends Gvv_Controller {
             }
             $this->data['filter_tarif_public'] = $this->session->userdata('filter_tarif_public');
         }
+        $this->data['filter_active'] = $this->data['filter_tarif_date']
+            || $this->data['filter_tarif_public'];
 
         // Fil d'ariane retour vers la liste des produits
         $this->set_nav_back('produits/page', 'db_btn_retour_liste');

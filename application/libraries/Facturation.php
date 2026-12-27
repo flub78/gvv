@@ -296,8 +296,8 @@ class Facturation {
         $duree = $vol['vaduree']; // durée du vol en heure
         $machine = $vol['vamacid']; // immatriculation de l'avion
         $vol_id = $vol['vaid']; // identifiant du vol
-        $payeur = $vol['payeur']; // identifiant du payeur si ce n'est pas le pilote
-        $pourcentage = $vol['pourcentage']; // pourcentage à la charge du payeur
+        $payeur = isset($vol['payeur']) ? $vol['payeur'] : ''; // identifiant du payeur si ce n'est pas le pilote
+        $pourcentage = isset($vol['pourcentage']) ? $vol['pourcentage'] : 0; // pourcentage à la charge du payeur
         $pilote = $vol['vapilid'];
 
         // On va chercher en base les informations suplémentaire sur le pilote,

@@ -53,7 +53,7 @@ echo '<div class="border border-secondary border-3 rounded p-2 mb-3">';
 echo table_from_array($header, ['class' => ' table border']);
 echo '</div>';
 
-echo '<h4>Opérations' . $this->lang->line("gvv_rapprochements_title_operations") . '</h4>';
+echo '<h4>' . $this->lang->line("gvv_rapprochements_title_operations") . '</h4>';
 
 ?>
 

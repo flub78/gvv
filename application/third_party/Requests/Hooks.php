@@ -13,6 +13,9 @@
  * @subpackage Utilities
  */
 class Requests_Hooks implements Requests_Hooker {
+	/** @var array Registered callbacks, by hook then priority */
+	protected $hooks = array();
+
 	/**
 	 * Constructor
 	 */

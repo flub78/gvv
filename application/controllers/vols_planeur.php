@@ -276,6 +276,12 @@ class Vols_planeur extends Gvv_Controller {
             return;
         }
         
+        if (! $this->input->post('vpdate') || ! $this->input->post('terrain')) {
+            // Page ouverte sans passer par le choix du jour et du terrain
+            redirect($this->controller . '/plancheauto_select');
+            return;
+        }
+
         $this->data ['controller'] = $this->controller;
         // affichage de la planche du terrain et du jour choisi
         $this->data ['saisie_par'] = $this->dx_auth->get_username();
@@ -293,7 +299,7 @@ class Vols_planeur extends Gvv_Controller {
         // téléchargement du fichier JSON depuis cunimb.fr
         $this->config->load('club');
         $url = $this->config->item('url_planche_auto');
-        $url .= '?d=' . $sdate . '&a=' . $_POST ['terrain'] . '&j=2&s=QFE&u=m&z=' . $_POST ['z'];
+        $url .= '?d=' . $sdate . '&a=' . $_POST ['terrain'] . '&j=2&s=QFE&u=m&z=' . $this->input->post('z');
 
         $planche = file_get_contents($url);
         $planche = json_decode($planche, true);
@@ -1439,7 +1445,11 @@ class Vols_planeur extends Gvv_Controller {
         $pdf->title($title1);
         $x = $pdf->GetX();
         $y = $pdf->GetY();
-        $pdf->Image(gvv_public_path() . "planeur_machine_$year.png", $x + 10, $y, 170);
+        // Le graphique est créé par la page des statistiques
+        $graphique = gvv_public_path() . "planeur_machine_$year.png";
+        if (is_file($graphique)) {
+            $pdf->Image($graphique, $x + 10, $y, 170);
+        }
 
         $pdf->Output('I', pdf_filename($title1));
     }
@@ -1476,18 +1486,13 @@ class Vols_planeur extends Gvv_Controller {
         $machine = $this->input->post('machine');
 
         $planeur = $this->planeurs_model->get_by_id('mpimmat', $machine);
-        $id = $planeur ['mpimmat'];
-        $treuillable = $planeur ['mptreuil'];
-        $autonome = $planeur ['mpautonome'];
-        $biplace = $planeur ['mpbiplace'];
-
-        $json = '{';
-        $json .= "\"machine\": \"$id\"";
-        $json .= ", \"treuil\": $treuillable";
-        $json .= ", \"autonome\": $autonome";
-        $json .= ", \"biplace\": $biplace";
-        $json .= "}";
-        echo $json;
+        // Aucune machine choisie : informations vides
+        echo json_encode(array(
+            'machine' => $planeur ? $planeur['mpimmat'] : '',
+            'treuil' => $planeur ? (int) $planeur['mptreuil'] : 0,
+            'autonome' => $planeur ? (int) $planeur['mpautonome'] : 0,
+            'biplace' => $planeur ? (int) $planeur['mpbiplace'] : 0,
+        ));
     }
 
     /**
@@ -1495,7 +1500,7 @@ class Vols_planeur extends Gvv_Controller {
      */
     function matching_row($row, $pattern) {
         foreach ( $row as $elt ) {
-            if (preg_match('/' . $pattern . '/', $elt, $matches)) {
+            if (preg_match('/' . $pattern . '/', (string) $elt)) {
                 return TRUE;
             }
         }

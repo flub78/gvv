@@ -301,7 +301,7 @@ class Tickets extends Gvv_Controller {
 
         if ($pilote != '') {
             $info_pilote = $this->membres_model->get_by_id('mlogin', $pilote);
-            if ($info_pilote ['compte'] && $lien) {
+            if (!empty($info_pilote ['compte']) && $lien) {
                 $this->load->model('comptes_model');
                 $account = $this->comptes_model->get_by_id('id', $info_pilote ['compte']);
                 $pilote = $account ['pilote'];

@@ -87,8 +87,12 @@ class Forms_file_storage {
 
     /** Writes a file then forces group-write, for the same umask reason as make_dir(). */
     private function write_file($path, $content) {
+        $nouveau = !is_file($path);
         file_put_contents($path, $content);
-        chmod($path, 0660);
+        // Un fichier existant a déjà ces droits et peut appartenir à un autre
+        if ($nouveau) {
+            chmod($path, 0660);
+        }
     }
 
     /** Copies a file then forces group-write, for the same umask reason as make_dir(). */

@@ -73,5 +73,13 @@ $lang['reservations_conflict_aircraft_conflict'] = "This aircraft is already res
 $lang['reservations_conflict_pilot_conflict'] = "This pilot already has a reservation for this time slot";
 $lang['reservations_conflict_instructor_conflict'] = "This instructor already has a reservation for this time slot";
 
+$lang['previous'] = "Previous";
+$lang['next'] = "Next";
+$lang['month'] = "Month";
+$lang['week'] = "Week";
+$lang['list'] = "List";
+$lang['today'] = "Today";
+
+
 /* End of file reservations_lang.php */
 /* Location: ./application/language/english/reservations_lang.php */

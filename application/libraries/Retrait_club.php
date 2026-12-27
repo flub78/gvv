@@ -117,7 +117,10 @@ class Retrait_club {
                 throw new RuntimeException("impossible d'écrire $archive");
             }
         } finally {
-            @unlink($partielle);
+            clearstatcache();
+            if (is_file($partielle)) {
+                @unlink($partielle);
+            }
             self::supprimer_arborescence($travail);
         }
         return array('archive' => $nom, 'chemin' => $archive, 'taille' => filesize($archive),

@@ -31,3 +31,5 @@ $lang['gvv_filter_end_date'] = "To";
 $lang['gvv_rapprochements_drop_file'] = "Drag and drop your bank statement here";
 $lang['gvv_rapprochements_or_click'] = "or click to select a file";
 
+$lang['gvv_of_select'] = "Choose the statement to reconcile.";
+$lang['gvv_rapprochements_title_operations'] = "Operations";

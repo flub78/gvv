@@ -31,3 +31,5 @@ $lang['gvv_filter_end_date'] = "Au";
 $lang['gvv_rapprochements_drop_file'] = "Glissez-déposez votre relevé bancaire ici";
 $lang['gvv_rapprochements_or_click'] = "ou cliquez pour sélectionner un fichier";
 
+$lang['gvv_of_select'] = "Choisissez le relevé à rapprocher.";
+$lang['gvv_rapprochements_title_operations'] = "Opérations";

@@ -63,6 +63,8 @@ class Vols_decouverte extends Gvv_Controller {
         $this->load->model('terrains_model');
         $this->load->model('vols_planeur_model');
         $this->load->library('session');
+        // Libellés des champs cités par les messages de validation
+        $this->lang->load('vols_decouverte');
     }
 
     /**

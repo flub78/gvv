@@ -189,12 +189,13 @@ class Event extends Gvv_Controller {
      * @see Gvv_Controller::formValidation()
      */
     public function formValidation($action, $return_on_success = false) {
-        if ($_POST ["event_type_flight"] == "aucun") {
+        $type_vol = $this->input->post('event_type_flight');
+        if ($type_vol == "aucun") {
             $_POST ['evaid'] = 0;
             $_POST ['evpid'] = 0;
-        } else if ($_POST ["event_type_flight"] == "planeur")
+        } else if ($type_vol == "planeur")
             $_POST ['evaid'] = 0;
-        else if ($_POST ["event_type_flight"] == "avion")
+        else if ($type_vol == "avion")
             $_POST ['evpid'] = 0;
         parent::formValidation($action);
     }

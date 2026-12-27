@@ -1643,7 +1643,7 @@ class Paiements_en_ligne extends MY_Controller {
         fputcsv($out, array(
             'Date', 'Pilote', 'Montant (€)', 'Commission (€)',
             'Plateforme', 'Référence', 'Statut', 'Section',
-        ), ';');
+        ), ';', '"', '\\');
 
         foreach ($transactions as $tx) {
             $prenom = isset($tx['mprenom']) ? $tx['mprenom'] : '';
@@ -1665,7 +1665,7 @@ class Paiements_en_ligne extends MY_Controller {
                 $tx['transaction_id'],
                 $statut_label,
                 $section_name,
-            ), ';');
+            ), ';', '"', '\\');
         }
 
         fclose($out);

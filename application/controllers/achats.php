@@ -98,7 +98,7 @@ class Achats extends Gvv_Controller {
 
         $produit = $this->config->item('ffvv_product');
         $tarif_info = $this->tarifs_model->get_by_id('reference', $produit);
-        $price = $tarif_info['prix'];
+        $price = isset($tarif_info['prix']) ? $tarif_info['prix'] : 0;
 
         $this->data['id'] = '';
         $this->data['date'] = $this->input->get('date');

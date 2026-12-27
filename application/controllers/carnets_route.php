@@ -126,7 +126,7 @@ class Carnets_route extends MY_Controller {
         fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF)); // BOM UTF-8
 
         foreach ($export['rows'] as $row) {
-            fputcsv($out, $row, ';');
+            fputcsv($out, $row, ';', '"', '\\');
         }
 
         fclose($out);

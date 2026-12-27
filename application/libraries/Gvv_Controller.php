@@ -357,13 +357,9 @@ class Gvv_Controller extends MY_Controller {
         // charge les données
         $this->data = $this->gvv_model->get_by_id($this->kid, $id);
 
-        // TODO le faire aussi en production
-        // Cela améliorera la qualité du code de signaler tous les tentatives d'accès à des données inconnues
-        // Cependant il faut être sur que les exceptions sont traitées partout
-        if (ENVIRONMENT == 'development') {
-            if (count($this->data) < 1) {
-                throw new Exception("$id not found");
-            }
+        if (!$this->data) {
+            $this->element_introuvable($id);
+            return;
         }
         $this->form_static_element($action);
 
@@ -380,6 +376,13 @@ class Gvv_Controller extends MY_Controller {
         if ($load_view) {
             return load_last_view($this->form_view, $this->data, $this->unit_test);
         }
+    }
+
+    /**
+     * Élément demandé absent de la base : message au lieu d'un formulaire vide
+     */
+    protected function element_introuvable($id) {
+        show_error($this->lang->line('gvv_error_not_found'), 404);
     }
 
     /**

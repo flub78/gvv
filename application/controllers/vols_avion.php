@@ -1597,7 +1597,11 @@ class Vols_avion extends Gvv_Controller {
         $pdf->title($title1);
         $x = $pdf->GetX();
         $y = $pdf->GetY();
-        $pdf->Image(gvv_public_path() . "avion_machine_$year.png", $x + 10, $y, 170);
+        // Le graphique est créé par la page des statistiques
+        $graphique = gvv_public_path() . "avion_machine_$year.png";
+        if (is_file($graphique)) {
+            $pdf->Image($graphique, $x + 10, $y, 170);
+        }
 
         $pdf->Output('I', pdf_filename($title1));
     }
@@ -1610,8 +1614,9 @@ class Vols_avion extends Gvv_Controller {
 
         gvv_debug("machine=$machine");
         $avion = $this->avions_model->get_by_id('macimmat', $machine);
-        $id = $avion['macimmat'];
-        $places = $avion['macplaces'];
+        // Aucune machine choisie : informations vides
+        $id = isset($avion['macimmat']) ? $avion['macimmat'] : '';
+        $places = isset($avion['macplaces']) ? $avion['macplaces'] : '';
         if (isset($avion['horametre_mode'])) {
             $horametre_mode = intval($avion['horametre_mode']);
         } elseif (isset($avion['horametre_en_minutes'])) {

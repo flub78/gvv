@@ -162,6 +162,7 @@ class Dbchecks_model extends Common_Model {
             $machines[$id] = $elt;
         }
 
+        $select = [];
         $query = $this->db->query('SELECT * FROM `volsp`');
         foreach ($query->result() as $row) {
             $elt = [
@@ -267,6 +268,7 @@ class Dbchecks_model extends Common_Model {
             $machines[$id] = $elt;
         }
 
+        $select = [];
         $query = $this->db->query('SELECT * FROM `volsa`');
         foreach ($query->result() as $row) {
             $elt = [

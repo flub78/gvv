@@ -385,7 +385,7 @@ class FFVV extends MY_Controller {
             if (!$request->success) {
                 echo "status_code = " . $request->status_code . br();
                 echo "success = " . $request->success . br();
-                return;
+                return array();
             }
 
             $result = json_decode($request->body, true);
@@ -403,7 +403,7 @@ class FFVV extends MY_Controller {
             if (!$request->success) {
                 echo "status_code = " . $request->status_code . br();
                 echo "success = " . $request->success . br();
-                return;
+                return array();
             }
             $info_pilot = json_decode($request->body, true);
             $first_name = isset($info_pilot['first_name']) ? $info_pilot['first_name'] : "";
@@ -427,7 +427,7 @@ class FFVV extends MY_Controller {
             if (!$request->success) {
                 echo "status_code = " . $request->status_code . br();
                 echo "success = " . $request->success . br();
-                return;
+                return array();
             }
 
             $result = json_decode($request->body, true);
