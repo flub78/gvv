@@ -23,8 +23,8 @@
  * @package vues
  */
 $this->load->view('bs_header');
-$this->load->view('bs_banner');
 $this->load->view('bs_menu');
+$this->load->view('bs_banner');
 $this->lang->load('tarifs');
 ?>
 <div id="body" class="body container-fluid">
@@ -32,44 +32,20 @@ $this->lang->load('tarifs');
 
     <input type="hidden" name="controller_url" id="controller_url" value="<?= controller_url($controller) ?>" />
 
-    <div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-        <div class="accordion-item">
-            <h2 class="accordion-header" id="panelsStayOpen-headingOne">
-                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-                    <?= $this->lang->line("gvv_str_filter") ?>
-                </button>
-            </h2>
-            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-                <div class="accordion-body">
-                    <div>
-                        <form action="<?= controller_url($controller) . "/filterValidation/" ?>" method="post" accept-charset="utf-8" name="saisie">
-                            <input type="hidden" name="produit_id" value="<?= $produit_id ?>" />
-
-                            <div class="d-md-flex flex-row mb-2">
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line("gvv_tarifs_label_todate") . ": " . input_field('filter_tarif_date', $filter_tarif_date, array('type'  => 'text', 'size' => '15', 'title' => 'JJ/MM/AAAA', 'class' => 'datepicker')) ?>
-                                </div>
-
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line("gvv_tarifs_label_public") . ": "
-                                        . enumerate_radio_fields($this->lang->line("gvv_tarifs_filter_public_select"), 'filter_tarif_public', $filter_tarif_public) ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row">
-                                <?= filter_buttons($filter_active) ?>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
+    <?= filtre_carte_debut($controller,
+        controller_url($controller) . '/filterValidation',
+        array('produit_id' => $produit_id)) ?>
+        <div class="col-auto">
+            <label for="filter_tarif_date" class="form-label form-label-sm"><?= $this->lang->line("gvv_tarifs_label_todate") ?></label>
+            <input type="date" class="form-control form-control-sm" id="filter_tarif_date" name="filter_tarif_date"
+                   value="<?= html_escape($filter_tarif_date) ?>">
         </div>
-
-    </div>
+    <?= filtre_carte_fin() ?>
 
     <?php
-    $tarifs = $this->lang->line("gvv_tarifs_title_list");
-    if ($filter_tarif_date) $tarifs .= " au $filter_tarif_date";
+    $tarifs = $filter_tarif_date
+        ? sprintf($this->lang->line("gvv_tarifs_title_list_au"), date_db2ht($filter_tarif_date))
+        : $this->lang->line("gvv_tarifs_title_list");
 
     $attrs = array(
         'controller' => $controller,

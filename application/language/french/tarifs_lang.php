@@ -9,6 +9,7 @@
 
 $lang['gvv_tarifs_title'] = "Tarif";
 $lang['gvv_tarifs_title_list'] = "Tarifs";
+$lang['gvv_tarifs_title_list_au'] = "Tarifs au %s";
 
 $lang['gvv_tarifs_field_date'] = "Date d'application";
 $lang['gvv_tarifs_field_prix'] = "Prix unitaire";
@@ -18,5 +19,3 @@ $lang['gvv_vue_tarifs_short_field_date'] = "Début";
 $lang['gvv_vue_tarifs_short_field_prix'] = "Prix";
 
 $lang['gvv_tarifs_label_todate'] = "Tarifs à la date du";
-$lang['gvv_tarifs_label_public'] = "Public";
-$lang['gvv_tarifs_filter_public_select'] = array(0 => 'Tous', 1 => 'public', 2 => 'privé');

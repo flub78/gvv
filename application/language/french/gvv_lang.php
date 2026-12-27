@@ -371,6 +371,13 @@ $lang['gvv_str_filter_tooltip'] = "Cliquez pour afficher/masquer les critères d
 $lang['gvv_str_select'] = "Filtrer";
 $lang['gvv_str_display'] = "Ne pas filtrer";
 $lang['gvv_str_all_dates'] = "Toutes les dates";
+$lang['gvv_filtre_titre'] = "Filtres";
+$lang['gvv_filtre_appliquer'] = "Filtrer";
+$lang['gvv_filtre_reinitialiser'] = "Réinitialiser";
+$lang['gvv_filtre_un_actif'] = "1 critère actif";
+$lang['gvv_filtre_actifs'] = "%d critères actifs";
+$lang['gvv_filtre_du'] = "Du";
+$lang['gvv_filtre_au'] = "Au";
 $lang['gvv_str_actions'] = "Actions";
 
 $lang['gvv_owner_type'] = array(

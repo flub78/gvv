@@ -80,38 +80,54 @@ class Formation_seances extends MY_Controller {
     public function index() {
         log_message('debug', 'FORMATION_SEANCES: index() method called');
 
-        // Get filters from query string
-        $filters = array(
-            'pilote_id' => $this->input->get('pilote_id'),
-            'instructeur_id' => $this->input->get('instructeur_id'),
-            'programme_id' => $this->input->get('programme_id'),
-            'type' => $this->input->get('type'),
-            'categorie_seance' => $this->input->get('categorie_seance'),
-            'date_debut' => $this->input->get('date_debut'),
-            'date_fin' => $this->input->get('date_fin'),
-            'nature' => $this->input->get('nature'),
-        );
-
-        // Remove empty filters
-        $filters = array_filter($filters, function($value) {
-            return $value !== null && $value !== '';
-        });
+        $filters = array_filter(filtre_criteres('formation_seances'));
 
         // Get seances
         $seances = $this->formation_seance_model->select_page($filters);
+
+        // Les choix dépendent de la section active, pas les critères gardés
+        $membre = array($this->membres_model, 'image');
+        $programme = function($id) {
+            $programme = $this->formation_programme_model->get($id);
+            return $programme ? $programme['titre'] : '';
+        };
 
         // Prepare data for view
         $data = array(
             'controller' => 'formation_seances',
             'seances' => $seances,
             'filters' => $filters,
-            'pilotes' => $this->membres_model->get_selector(),
-            'instructeurs' => $this->membres_model->get_selector_instructeurs(),
-            'programmes' => $this->formation_programme_model->get_selector(),
-            'categories' => $this->formation_seance_model->get_categories_selector()
+            'pilotes' => filtre_garder_choix(
+                $this->membres_model->get_selector(),
+                'formation_seances', 'pilote_id', $membre),
+            'instructeurs' => filtre_garder_choix(
+                $this->membres_model->get_selector_instructeurs(),
+                'formation_seances', 'instructeur_id', $membre),
+            'programmes' => filtre_garder_choix(
+                $this->formation_programme_model->get_selector(),
+                'formation_seances', 'programme_id', $programme),
+            'categories' => filtre_garder_choix(
+                $this->formation_seance_model->get_categories_selector(),
+                'formation_seances', 'categorie_seance', 'strval')
         );
 
         $this->load->view('formation_seances/index', $data);
+    }
+
+    /**
+     * Enregistre ou efface les critères de filtrage de la liste
+     */
+    public function filterValidation() {
+        filtre_saisir('formation_seances', array(
+            'pilote_id' => 'texte',
+            'instructeur_id' => 'texte',
+            'programme_id' => 'texte',
+            'categorie_seance' => 'texte',
+            'type' => array('formation', 'libre'),
+            'nature' => array('vol', 'theorique'),
+            'date_debut' => 'date',
+            'date_fin' => 'date'));
+        redirect('formation_seances');
     }
 
     /**

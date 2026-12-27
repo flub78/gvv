@@ -37,112 +37,97 @@ $this->load->view('bs_banner');
     ?>
 
     <!-- Filters -->
-    <div class="card mb-3">
-        <div class="card-header">
-            <i class="fas fa-filter" aria-hidden="true"></i> Filtres
+    <?= filtre_carte_debut($controller,
+        controller_url($controller) . '/filterValidation') ?>
+
+        <div class="col-md-2">
+            <label for="filter_pilote" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_pilote") ?></label>
+            <select class="form-select form-select-sm" id="filter_pilote" name="pilote_id">
+                <option value=""><?= $this->lang->line("gvv_tous") ?></option>
+                <?php foreach ($pilotes as $id => $nom): ?>
+                    <?php if ($id): ?>
+                        <option value="<?= html_escape($id) ?>" <?= (isset($filters['pilote_id']) && $filters['pilote_id'] == $id) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($nom) ?>
+                        </option>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </select>
         </div>
-        <div class="card-body">
-            <?= form_open(controller_url($controller), array('method' => 'get', 'class' => 'row g-2 align-items-end')) ?>
 
-                <div class="col-md-2">
-                    <label for="filter_pilote" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_pilote") ?></label>
-                    <select class="form-select form-select-sm" id="filter_pilote" name="pilote_id">
-                        <option value="">Tous</option>
-                        <?php foreach ($pilotes as $id => $nom): ?>
-                            <?php if ($id): ?>
-                                <option value="<?= $id ?>" <?= (isset($filters['pilote_id']) && $filters['pilote_id'] == $id) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($nom) ?>
-                                </option>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_instructeur" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_instructeur") ?></label>
-                    <select class="form-select form-select-sm" id="filter_instructeur" name="instructeur_id">
-                        <option value="">Tous</option>
-                        <?php foreach ($instructeurs as $id => $nom): ?>
-                            <?php if ($id): ?>
-                                <option value="<?= $id ?>" <?= (isset($filters['instructeur_id']) && $filters['instructeur_id'] == $id) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($nom) ?>
-                                </option>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_programme" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_programme") ?></label>
-                    <select class="form-select form-select-sm" id="filter_programme" name="programme_id">
-                        <option value="">Tous</option>
-                        <?php foreach ($programmes as $id => $titre): ?>
-                            <?php if ($id): ?>
-                                <option value="<?= $id ?>" <?= (isset($filters['programme_id']) && $filters['programme_id'] == $id) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($titre) ?>
-                                </option>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_type" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_type") ?></label>
-                    <select class="form-select form-select-sm" id="filter_type" name="type">
-                        <option value="" <?= empty($filters['type']) ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_type_toutes") ?></option>
-                        <option value="formation" <?= (isset($filters['type']) && $filters['type'] == 'formation') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_type_formation") ?></option>
-                        <option value="libre" <?= (isset($filters['type']) && $filters['type'] == 'libre') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_type_libre") ?></option>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_nature" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_nature") ?></label>
-                    <select class="form-select form-select-sm" id="filter_nature" name="nature">
-                        <option value="" <?= empty($filters['nature']) ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_nature_toutes") ?></option>
-                        <option value="vol" <?= (isset($filters['nature']) && $filters['nature'] == 'vol') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_nature_vol") ?></option>
-                        <option value="theorique" <?= (isset($filters['nature']) && $filters['nature'] == 'theorique') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_nature_theorique") ?></option>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="filter_categorie" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_categorie") ?></label>
-                    <select class="form-select form-select-sm" id="filter_categorie" name="categorie_seance">
-                        <option value=""><?= $this->lang->line("formation_seance_categorie_toutes") ?></option>
-                        <?php foreach ($categories as $cat_value => $cat_label): ?>
-                            <?php if ($cat_value): ?>
-                                <option value="<?= htmlspecialchars($cat_value) ?>"
-                                    <?= (isset($filters['categorie_seance']) && $filters['categorie_seance'] == $cat_value) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($cat_label) ?>
-                                </option>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="col-md-1">
-                    <label for="filter_date_debut" class="form-label form-label-sm">Du</label>
-                    <input type="date" class="form-control form-control-sm" id="filter_date_debut" name="date_debut"
-                           value="<?= $filters['date_debut'] ?? '' ?>">
-                </div>
-
-                <div class="col-md-1">
-                    <label for="filter_date_fin" class="form-label form-label-sm">Au</label>
-                    <input type="date" class="form-control form-control-sm" id="filter_date_fin" name="date_fin"
-                           value="<?= $filters['date_fin'] ?? '' ?>">
-                </div>
-
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-sm btn-primary">
-                        <i class="fas fa-search" aria-hidden="true"></i> Filtrer
-                    </button>
-                    <a href="<?= controller_url($controller) ?>" class="btn btn-sm btn-secondary">
-                        <i class="fas fa-times" aria-hidden="true"></i>
-                    </a>
-                </div>
-
-            <?= form_close() ?>
+        <div class="col-md-2">
+            <label for="filter_instructeur" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_instructeur") ?></label>
+            <select class="form-select form-select-sm" id="filter_instructeur" name="instructeur_id">
+                <option value=""><?= $this->lang->line("gvv_tous") ?></option>
+                <?php foreach ($instructeurs as $id => $nom): ?>
+                    <?php if ($id): ?>
+                        <option value="<?= html_escape($id) ?>" <?= (isset($filters['instructeur_id']) && $filters['instructeur_id'] == $id) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($nom) ?>
+                        </option>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </select>
         </div>
-    </div>
+
+        <div class="col-md-2">
+            <label for="filter_programme" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_programme") ?></label>
+            <select class="form-select form-select-sm" id="filter_programme" name="programme_id">
+                <option value=""><?= $this->lang->line("gvv_tous") ?></option>
+                <?php foreach ($programmes as $id => $titre): ?>
+                    <?php if ($id): ?>
+                        <option value="<?= html_escape($id) ?>" <?= (isset($filters['programme_id']) && $filters['programme_id'] == $id) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($titre) ?>
+                        </option>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="filter_type" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_type") ?></label>
+            <select class="form-select form-select-sm" id="filter_type" name="type">
+                <option value="" <?= empty($filters['type']) ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_type_toutes") ?></option>
+                <option value="formation" <?= (isset($filters['type']) && $filters['type'] == 'formation') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_type_formation") ?></option>
+                <option value="libre" <?= (isset($filters['type']) && $filters['type'] == 'libre') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_type_libre") ?></option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="filter_nature" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_nature") ?></label>
+            <select class="form-select form-select-sm" id="filter_nature" name="nature">
+                <option value="" <?= empty($filters['nature']) ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_nature_toutes") ?></option>
+                <option value="vol" <?= (isset($filters['nature']) && $filters['nature'] == 'vol') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_nature_vol") ?></option>
+                <option value="theorique" <?= (isset($filters['nature']) && $filters['nature'] == 'theorique') ? 'selected' : '' ?>><?= $this->lang->line("formation_seance_nature_theorique") ?></option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="filter_categorie" class="form-label form-label-sm"><?= $this->lang->line("formation_seance_categorie") ?></label>
+            <select class="form-select form-select-sm" id="filter_categorie" name="categorie_seance">
+                <option value=""><?= $this->lang->line("formation_seance_categorie_toutes") ?></option>
+                <?php foreach ($categories as $cat_value => $cat_label): ?>
+                    <?php if ($cat_value): ?>
+                        <option value="<?= htmlspecialchars($cat_value) ?>"
+                            <?= (isset($filters['categorie_seance']) && $filters['categorie_seance'] == $cat_value) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($cat_label) ?>
+                        </option>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="filter_date_debut" class="form-label form-label-sm"><?= $this->lang->line("gvv_filtre_du") ?></label>
+            <input type="date" class="form-control form-control-sm" id="filter_date_debut" name="date_debut"
+                   value="<?= html_escape($filters['date_debut'] ?? '') ?>">
+        </div>
+
+        <div class="col-md-2">
+            <label for="filter_date_fin" class="form-label form-label-sm"><?= $this->lang->line("gvv_filtre_au") ?></label>
+            <input type="date" class="form-control form-control-sm" id="filter_date_fin" name="date_fin"
+                   value="<?= html_escape($filters['date_fin'] ?? '') ?>">
+        </div>
+
+    <?= filtre_carte_fin() ?>
 
     <!-- Seances table -->
     <div class="card">
