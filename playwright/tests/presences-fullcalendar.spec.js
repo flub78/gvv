@@ -380,7 +380,7 @@ test.describe.serial('Presences FullCalendar v6', () => {
    * Scénario: Un membre ne modifie pas la présence d'un autre
    *   Étant donné une présence saisie pour un autre membre
    *   Quand un simple membre l'ouvre et tente de la modifier
-   *   Alors un message lui signale l'échec
+   *   Alors un message lui signale le refus
    *   Et la présence est inchangée
    */
   test('should show authorization error for regular user editing another user presence', async ({ page }) => {
@@ -404,6 +404,8 @@ test.describe.serial('Presences FullCalendar v6', () => {
     await page.click('#saveEventBtn');
 
     await expect.poll(() => messages.length).toBe(1);
+    expect(messages[0]).toMatch(
+      /Non autorisé|Not authorized|Niet geautoriseerd/);
     expect(await presences()).toEqual(avant);
     await capture(page, 'unauthorized');
   });
@@ -430,19 +432,27 @@ test.describe.serial('Presences FullCalendar v6', () => {
   });
 
   /**
-   * Scénario: Un membre peut avoir deux présences le même jour
+   * Scénario: Deux présences du même membre le même jour sont signalées
    *   Étant donné un membre déjà présent un jour donné
    *   Quand un responsable lui ajoute une autre présence ce jour-là
-   *   Alors les deux présences sont enregistrées
+   *   Alors un avertissement signale le conflit
+   *   Et les deux présences sont enregistrées
    */
-  test('should accept overlapping presences of the same pilot', async ({ page }) => {
+  test('should handle conflict warning when creating overlapping presence', async ({ page }) => {
     await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
       debut: 14, commentaire: `${MARQUE} premiere` });
 
-    page.on('dialog', dialog => dialog.accept());
+    const messages = [];
+    page.on('dialog', dialog => {
+      messages.push(dialog.message());
+      dialog.accept();
+    });
     await creerPresence(page, { pilot: 'Testuser Test', role: 'remorqueur',
       debut: 14, commentaire: `${MARQUE} seconde` });
 
+    await expect.poll(() => messages.length).toBe(1);
+    expect(messages[0]).toMatch(
+      /déjà une présence|already has a presence|al een aanwezigheid/);
     expect(await presences()).toHaveLength(2);
     await capture(page, 'conflict');
   });
