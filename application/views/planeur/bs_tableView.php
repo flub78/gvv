@@ -43,7 +43,6 @@ echo render_flash($this->session);
 
 	<input type="hidden" name="controller_url" value="<?= controller_url($controller) ?>" />
 
-	<input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 
 	<!-- Filtre -->
 	<div class="accordion accordion-flush collapsed mb-3" id="accordionFilter">

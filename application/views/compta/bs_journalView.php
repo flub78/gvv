@@ -50,7 +50,6 @@ $this->lang->load('compta');
     <div class="mb-3">
         <?= year_selector($controller, $year, $year_selector) ?>
     </div>
-    <input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 
     <div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
         <div class="accordion-item">

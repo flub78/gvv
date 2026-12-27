@@ -65,9 +65,15 @@ if (! function_exists('filtre_effacer')) {
 if (! function_exists('filtre_actif')) {
     /**
      * Un critère au moins restreint-il la liste de cette page ?
+     *
+     * @param string $page
+     * @param array $sans_effet critères qui n'agissent pas sur la vue affichée
      */
-    function filtre_actif($page) {
+    function filtre_actif($page, $sans_effet = array()) {
         foreach (filtre_criteres($page) as $critere => $valeur) {
+            if (in_array($critere, $sans_effet, TRUE)) {
+                continue;
+            }
             // Les comptes masqués ne sont jamais listés sans le demander
             if ($page == 'comptes' && $critere == 'filter_masked' && $valeur == 1) {
                 continue;

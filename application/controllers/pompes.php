@@ -203,6 +203,7 @@ class Pompes extends Gvv_Controller {
         $num = $this->input->post('pnum');
         if (filtre_demande()) {
             // Enable filtering
+            $criteres = array();
             $criteres['filter_date'] = $this->input->post('filter_date');
             $criteres['date_end'] = $this->input->post('date_end');
             $criteres['filter_pilote'] = $this->input->post('filter_pilote');

@@ -1278,6 +1278,7 @@ class Vols_avion extends Gvv_Controller {
 
         if (filtre_demande()) {
             // Enable filtering
+            $criteres = array();
             $criteres['filter_date'] = $this->input->post('filter_date');
             $criteres['date_end'] = $this->input->post('date_end');
             $criteres['filter_pilote'] = $this->input->post('filter_pilote');
@@ -1302,6 +1303,7 @@ class Vols_avion extends Gvv_Controller {
      */
     public function vols_de_la_machine($machine) {
         // Enable filtering
+        $criteres = array();
         $criteres['filter_date'] = '';
         $criteres['date_end'] = '';
         $criteres['filter_pilote'] = '';
@@ -1316,6 +1318,7 @@ class Vols_avion extends Gvv_Controller {
      */
     public function vols_du_pilote($pilote) {
         // Enable filtering
+        $criteres = array();
         $criteres['filter_date'] = '';
         $criteres['date_end'] = '';
         $criteres['filter_pilote'] = $pilote;

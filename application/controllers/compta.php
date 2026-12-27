@@ -1950,9 +1950,22 @@ class Compta extends Gvv_Controller {
 
     /**
      * Rempli les données à transmettre au formulaire avec la selection du filtrage
+     *
+     * Le grand journal et le relevé d'un compte partagent leurs critères, mais
+     * les codes n'agissent que sur le premier et le sens que sur le second. Un
+     * code de fin ne fait que compléter un code de début.
+     *
+     * @param bool $releve TRUE pour le relevé d'un compte
      */
-    private function selection_filter() {
-        $this->data['filter_active'] = filtre_actif('compta');
+    private function selection_filter($releve = FALSE) {
+        $sans_effet = array('code1_end', 'code2_end');
+        if ($releve) {
+            $sans_effet[] = 'filter_code1';
+            $sans_effet[] = 'filter_code2';
+        } else {
+            $sans_effet[] = 'filter_debit';
+        }
+        $this->data['filter_active'] = filtre_actif('compta', $sans_effet);
         $this->data['filter_date'] = filtre_critere('compta', 'filter_date');
         $this->data['date_end'] = filtre_critere('compta', 'date_end');
         $this->data['filter_code1'] = filtre_critere('compta', 'filter_code1');
@@ -2044,7 +2057,7 @@ class Compta extends Gvv_Controller {
         $this->data['year_selector'] = $this->gvv_model->getYearSelector("date_op");
         $this->data['year'] = $year;
 
-        $this->selection_filter();
+        $this->selection_filter(TRUE);
 
         // par défaut on utilise le début et la fin de l'année
         $date_deb = "01/01/$year";
@@ -2053,7 +2066,7 @@ class Compta extends Gvv_Controller {
         } else {
             $date_fin = date("d/m/Y");
         }
-        if (filtre_actif('compta')) {
+        if ($this->data['filter_active']) {
             // sauf en cas de selection explicit
             if ($this->data['filter_date']) {
                 $date_deb = $this->data['filter_date'];

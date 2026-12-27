@@ -37,11 +37,6 @@ class Event extends Gvv_Controller {
     protected $kid = 'id';
     protected $modification_level = 'ca'; // no edit delete buttons on list
     protected $rules = array ();
-    protected $filter_variables = array (
-            'filter_active',
-            'filter_membre_actif',
-            'filter_25'
-    );
 
     /**
      * Constructeur
@@ -210,67 +205,6 @@ class Event extends Gvv_Controller {
     }
 
     /**
-     * Active ou désactive le filtrage
-     */
-    public function filterValidation() {
-        $this->active_filter($this->filter_variables);
-
-        // Le filtrage modifie le nombre de pages, on ne peut donc pas revenir
-        // à la page précédente (pop_return_url) qui peut ne plus exister.
-        redirect($this->controller . '/page');
-    }
-
-    /**
-     * Retourne la selection format ActiveData utilisable par les requêtes
-     * SQL pour filtrer les données en fonction des choix faits par l'utilisateur
-     * dans la section de filtrage.
-     */
-    function selection() {
-        $this->data ['filter_active'] = filtre_actif('event');
-
-        $selection = "";
-        $year = $this->session->userdata('year');
-        $date25 = date_m25ans($year);
-
-        if (filtre_actif('event')) {
-
-            $filter_membre_actif = filtre_critere('event', 'filter_membre_actif');
-            if ($filter_membre_actif) {
-                $filter_membre_actif --;
-                $selection .= "(actif = \"$filter_membre_actif\" )";
-            }
-
-            $filter_25 = filtre_critere('event', 'filter_25');
-
-            if ($filter_25 == 1) {
-                if ($selection) {
-                    $selection .= " and ";
-                }
-                $selection .= "(mdaten >= \"$date25\" )";
-            } else if ($filter_25 == 2) {
-                if ($selection) {
-                    $selection .= " and ";
-                }
-                $selection .= "(mdaten < \"$date25\" )";
-            }
-
-            $filter_categorie = filtre_critere('event', 'filter_categorie');
-            if ($filter_categorie) {
-                $categorie = $filter_categorie - 1;
-                if ($selection) {
-                    $selection .= " and ";
-                }
-                $selection .= "(categorie = \"$categorie\" )";
-            }
-        }
-
-        if ($selection == "")
-            $selection = array ();
-
-        return $selection;
-    }
-
-    /**
      * Affiche les statistiques annuelles
      */
     public function stats() {
@@ -315,9 +249,7 @@ class Event extends Gvv_Controller {
             $title_key = "gvv_events_title_FAI";
         }
 
-        $this->load_filter($this->filter_variables);
         $this->push_return_url(current_url());
-        $selection = $this->selection();
 
         $this->data ['controller'] = $this->controller;
         $this->data ['title_key'] = $title_key;
@@ -332,9 +264,7 @@ class Event extends Gvv_Controller {
      * Affiche les niveau FAI par pilotes
      */
     public function fai() {
-        $this->load_filter($this->filter_variables);
         $this->push_return_url(current_url());
-        $selection = $this->selection();
 
         $format = $this->user_has_role('ca') ? "html" : "text";
         $this->data ['controller'] = $this->controller;
@@ -381,9 +311,6 @@ class Event extends Gvv_Controller {
         $this->lang->load('events');
         $this->load->helper('csv');
 
-        $this->load_filter($this->filter_variables);
-        $selection = $this->selection();
-
         if ($type == "fai") {
             $title = $this->lang->line("gvv_events_title_FAI");
             $table = $this->gvv_model->formation(array (
@@ -404,9 +331,6 @@ class Event extends Gvv_Controller {
      */
     public function pdf($type) {
         $this->lang->load('events');
-
-        $this->load_filter($this->filter_variables);
-        $selection = $this->selection();
 
         if ($type == "fai") {
             $title = $this->lang->line("gvv_events_title_FAI");

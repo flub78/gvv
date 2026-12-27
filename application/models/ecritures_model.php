@@ -39,42 +39,32 @@ class Ecritures_model extends Common_Model {
 
             $filter_date = filtre_critere('compta', 'filter_date');
             $date_end = filtre_critere('compta', 'date_end');
-            $filter_code1 = filtre_critere('compta', 'filter_code1');
-            $code1_end = filtre_critere('compta', 'code1_end');
-            $filter_code2 = filtre_critere('compta', 'filter_code2');
-            $code2_end = filtre_critere('compta', 'code2_end');
-            $montant_min = filtre_critere('compta', 'montant_min');
-            $montant_max = filtre_critere('compta', 'montant_max');
+            $filter_code1 = $this->db->escape_str(filtre_critere('compta', 'filter_code1'));
+            $code1_end = $this->db->escape_str(filtre_critere('compta', 'code1_end'));
+            $filter_code2 = $this->db->escape_str(filtre_critere('compta', 'filter_code2'));
+            $code2_end = $this->db->escape_str(filtre_critere('compta', 'code2_end'));
+            $montant_min = $this->db->escape_str(filtre_critere('compta', 'montant_min'));
+            $montant_max = $this->db->escape_str(filtre_critere('compta', 'montant_max'));
             $filter_checked = filtre_critere('compta', 'filter_checked');
 
-            if ($filter_date) {
-                // When a start date is selected
+            if ($filter_date || $date_end) {
+                $debut = $this->db->escape_str(date_ht2db($filter_date));
+                $fin = $this->db->escape_str(date_ht2db($date_end));
 
                 if ($when == 'before') {
-                    $selection = "date_op <\"" . date_ht2db($filter_date) . "\"";
+                    if ($filter_date) {
+                        $selection = "date_op < \"$debut\"";
+                    }
                 } else if ($when == 'after') {
-                    $selection = "date_op >\"" . date_ht2db($filter_date) . "\"";
-                    if ($date_end) {
-                        $selection = "date_op >\"" . date_ht2db($date_end) . "\"";
-                    }
+                    $selection = "date_op > \"" . ($date_end ? $fin : $debut) . "\"";
+                } else if (!$filter_date) {
+                    // Sans date de début, on part du début de l'année affichée
+                    $selection .= " and date_op <= \"$fin\"";
+                } else if ($date_end) {
+                    $selection = "date_op >= \"$debut\" and date_op <= \"$fin\"";
                 } else {
-                    if ($date_end) {
-                        $selection = "date_op >=\"" . date_ht2db($filter_date) . "\"";
-                    } else {
-                        $selection = "date_op =\"" . date_ht2db($filter_date) . "\"";
-                    }
-
-                    // If only the start date is specified, the end_date is set to the
-                    // start date by default
-
-                    if ($date_end) {
-                        // When a end date is selected
-                        if ($selection) {
-                            $selection .= " and date_op <= \"" . date_ht2db($date_end) . "\"";
-                        } else {
-                            $selection = " date_op <= \"" . date_ht2db($date_end) . "\"";
-                        }
-                    }
+                    // Une date de début seule désigne ce seul jour
+                    $selection = "date_op = \"$debut\"";
                 }
             }
 
@@ -411,7 +401,7 @@ class Ecritures_model extends Common_Model {
         if ($date == '') {
             $date = date("d/m/Y");
         }
-        $where = "date_op $operation \"" . date_ht2db($date) . "\"";
+        $where = "date_op $operation \"" . $this->db->escape_str(date_ht2db($date)) . "\"";
 
         $this->db->select_sum('montant')->from($this->table)->where($where)->where(array('compte1' => $compte));
         if ($section_id !== null) {
@@ -457,7 +447,7 @@ class Ecritures_model extends Common_Model {
         if ($date == '') {
             $date = date("d/m/Y");
         }
-        $where = "date_op $operation \"" . date_ht2db($date) . "\"";
+        $where = "date_op $operation \"" . $this->db->escape_str(date_ht2db($date)) . "\"";
 
         $this->db->select('sum(montant) as montant, codec, ecritures.club')
             ->from('ecritures, comptes')
@@ -2482,45 +2472,6 @@ array (size=2)
             'data' => $result,
             'filtered_count' => $filtered_count
         ];
-    }
-
-    /**
-     * Apply session-based filters to current query
-     * For use with the ecritures table (not vue_journal)
-     */
-    private function _apply_session_filters() {
-        $filter_date = filtre_critere('compta', 'filter_date');
-        $date_end = filtre_critere('compta', 'date_end');
-        $montant_min = filtre_critere('compta', 'montant_min');
-        $montant_max = filtre_critere('compta', 'montant_max');
-        $filter_checked = filtre_critere('compta', 'filter_checked');
-        $filter_debit = filtre_critere('compta', 'filter_debit');
-
-        if ($filter_date) {
-            $this->db->where("ecritures.date_op >= STR_TO_DATE('$filter_date', '%d/%m/%Y')");
-        }
-
-        if ($date_end) {
-            $this->db->where("ecritures.date_op <= STR_TO_DATE('$date_end', '%d/%m/%Y')");
-        }
-
-        if (is_numeric($montant_min) && $montant_min > 0) {
-            $this->db->where("ecritures.montant >= $montant_min");
-        }
-
-        if (is_numeric($montant_max) && $montant_max > 0) {
-            $this->db->where("ecritures.montant <= $montant_max");
-        }
-
-        if ($filter_checked === '1') { // Verified only
-            $this->db->where('ecritures.verifie', 1);
-        } else if ($filter_checked === '2') { // Unverified only
-            $this->db->where('ecritures.verifie', 0);
-        }
-
-        // Filter by debit/credit is more complex since it depends on which account we're viewing
-        // For now, we'll skip this filter in the DataTable implementation
-        // TODO: Implement debit/credit filter properly
     }
 
     // ========================================================================

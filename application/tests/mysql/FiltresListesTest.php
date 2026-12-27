@@ -254,4 +254,141 @@ class FiltresListesTest extends TestCase
         $this->assertStringNotContainsString(self::ACTIF, $html);
         $this->assertSame('', $this->champ($html, 'filter_tarif_date'));
     }
+
+    /** Un compte ayant des écritures dans l'année en cours */
+    private function compte_mouvemente()
+    {
+        $ligne = get_instance()->db
+            ->query('SELECT compte1 FROM ecritures'
+                . ' WHERE YEAR(date_op) = YEAR(CURDATE())'
+                . ' GROUP BY compte1 HAVING MIN(date_op) < MAX(date_op)'
+                . ' LIMIT 1')->row_array();
+        if (!$ligne) {
+            $this->markTestSkipped("Pas d'écritures à filtrer cette année");
+        }
+        return $ligne['compte1'];
+    }
+
+    /** Nombre d'écritures annoncé par le chargement d'un tableau */
+    private function nombre_de_lignes($page)
+    {
+        $json = json_decode($this->page($page), TRUE);
+        $this->assertIsArray($json, "Réponse illisible : $page");
+        $this->assertArrayHasKey('iTotalDisplayRecords', $json, $page);
+        return (int) $json['iTotalDisplayRecords'];
+    }
+
+    /**
+     * Scénario: Un choix propre au journal n'annonce pas de filtre sur un relevé
+     *   Étant donné un trésorier qui ne montre que les dépenses du journal
+     *   Quand il ouvre le relevé d'un compte
+     *   Alors le relevé n'annonce pas de filtre actif
+     *   Et le journal l'annonce toujours
+     */
+    public function testChoixDuJournalSansEffetSurLeReleve()
+    {
+        $releve = 'compta/journal_compte/' . $this->compte_mouvemente();
+
+        GvvTestHttp::get(GvvTestHttp::base_url() . 'compta/query/1',
+            $this->cookie);
+
+        $this->assertStringNotContainsString(self::ACTIF, $this->page($releve));
+        $this->assertStringContainsString(self::ACTIF,
+            $this->page('compta/page'));
+    }
+
+    /**
+     * Scénario: Un choix propre au relevé n'annonce pas de filtre sur le journal
+     *   Étant donné un trésorier qui ne montre que les débits d'un compte
+     *   Quand il ouvre le grand journal
+     *   Alors le journal n'annonce pas de filtre actif
+     *   Et le relevé du compte l'annonce toujours
+     */
+    public function testChoixDuReleveSansEffetSurLeJournal()
+    {
+        $compte = $this->compte_mouvemente();
+
+        $this->filtrer("compta/filterValidation/$compte",
+            array('filter_debit' => 1));
+
+        $this->assertStringNotContainsString(self::ACTIF,
+            $this->page('compta/page'));
+        $this->assertStringContainsString(self::ACTIF,
+            $this->page("compta/journal_compte/$compte"));
+    }
+
+    /**
+     * Scénario: Filtrer les écritures avec une date de fin seule
+     *   Étant donné des écritures réparties sur l'année en cours
+     *   Quand le trésorier ne donne qu'une date de fin
+     *   Alors il voit les écritures du début de l'année jusqu'à cette date
+     *   Et il en voit moins que sans filtre
+     *   Et cela vaut pour le grand journal comme pour le relevé d'un compte
+     */
+    public function testDateDeFinSeule()
+    {
+        $compte = $this->compte_mouvemente();
+        $debut = get_instance()->db
+            ->query('SELECT MIN(date_op) AS d FROM ecritures'
+                . ' WHERE YEAR(date_op) = YEAR(CURDATE())'
+                . ' AND (compte1 = ? OR compte2 = ?)',
+                array($compte, $compte))->row()->d;
+        $fin = date('d/m/Y', strtotime($debut));
+        $tableaux = array(
+            'compta/ajax_page?iDisplayStart=0&iDisplayLength=10&sEcho=1',
+            "compta/datatable_journal_compte/$compte?all=1",
+        );
+        $filtre = 'compta/JournalFilterValidation';
+
+        foreach ($tableaux as $tableau) {
+            $this->ne_pas_filtrer($filtre, array());
+            $tout = $this->nombre_de_lignes($tableau);
+
+            $this->filtrer($filtre, array(
+                'filter_date' => date('01/01/Y'), 'date_end' => $fin));
+            $attendu = $this->nombre_de_lignes($tableau);
+
+            $this->filtrer($filtre, array(
+                'filter_date' => '', 'date_end' => $fin));
+            $this->assertSame($attendu, $this->nombre_de_lignes($tableau));
+            $this->assertGreaterThan(0, $attendu);
+            $this->assertLessThan($tout, $attendu);
+        }
+    }
+
+    public static function criteres_libres()
+    {
+        return array(
+            'date de début' => array('filter_date', array()),
+            'date de fin' => array('date_end', array()),
+            'premier code' => array('filter_code1', array()),
+            'fin du premier code' => array('code1_end', array('filter_code1' => 6)),
+            'second code' => array('filter_code2', array()),
+            'fin du second code' => array('code2_end', array('filter_code2' => 7)),
+            'montant minimum' => array('montant_min', array()),
+            'montant maximum' => array('montant_max', array()),
+        );
+    }
+
+    /**
+     * Scénario: Une saisie contenant des guillemets reste une simple valeur
+     *   Étant donné un trésorier sur le grand journal ou le relevé d'un compte
+     *   Quand il saisit des guillemets ou une apostrophe dans un critère
+     *   Alors les écritures se chargent sans erreur
+     *
+     * @dataProvider criteres_libres
+     */
+    public function testGuillemetsDansUnCritere($critere, array $autres)
+    {
+        $compte = $this->compte_mouvemente();
+
+        $this->filtrer('compta/JournalFilterValidation',
+            array($critere => '6"0\'1') + $autres);
+
+        $this->nombre_de_lignes(
+            'compta/ajax_page?iDisplayStart=0&iDisplayLength=10&sEcho=1');
+        $this->nombre_de_lignes("compta/datatable_journal_compte/$compte?all=1");
+        $this->assertStringContainsString('</html>',
+            $this->page("compta/journal_compte/$compte"));
+    }
 }

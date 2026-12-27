@@ -55,7 +55,6 @@ $this->lang->load('comptes');
 	// --------------------------------------------------------------------------------------------------
 	// Filtre
 	?>
-	<input type="hidden" name="filter_active" value="<?= $filter_active ?>" />
 	<div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
 		<div class="accordion-item">
 			<h2 class="accordion-header" id="panelsStayOpen-headingOne">
