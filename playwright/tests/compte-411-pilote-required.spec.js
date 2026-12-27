@@ -1,4 +1,9 @@
 const { test, expect } = require('@playwright/test');
+const mysql = require('mysql2/promise');
+const { DB_CONFIG } = require('./helpers/gvv-config');
+const { csrfPost } = require('./helpers/csrf');
+
+const MEMBER = 'testuser';
 
 /**
  * Test to verify that 411 (client) accounts require a pilote association
@@ -6,42 +11,65 @@ const { test, expect } = require('@playwright/test');
  */
 test.describe('Compte 411 validation rules', () => {
 
-    /**
-     * Helper function to switch section via the section selector
-     */
+    let db;
+    // Noms des comptes saisis par le test en cours, supprimés à la fin
+    let accountNames = [];
+
+    /** Nom de compte propre à ce passage, enregistré pour le nettoyage */
+    function newAccountName(label) {
+        const name = `${label} ${Date.now()}`;
+        accountNames.push(name);
+        return name;
+    }
+
+    /** Section où le membre a déjà (ou n'a pas encore) un compte client */
+    async function findSection(withAccount) {
+        const [rows] = await db.query(
+            `SELECT s.id FROM sections s
+             WHERE ${withAccount ? '' : 'NOT'} EXISTS (
+                SELECT 1 FROM comptes c
+                WHERE c.club = s.id AND c.codec = '411' AND c.pilote = ?)
+             ORDER BY s.id LIMIT 1`, [MEMBER]);
+        expect(rows.length, 'No suitable section for the test member').toBe(1);
+        return rows[0].id;
+    }
+
+    async function findAccounts(name) {
+        const [rows] = await db.query(
+            'SELECT club, codec, pilote FROM comptes WHERE nom = ?', [name]);
+        return rows;
+    }
+
+    /** Change de section ; la réponse reçue, la session est à jour */
     async function switchSection(page, sectionId) {
-        // The section selector is in the menu, uses POST via form or AJAX
-        // We'll use evaluate to submit a form with the section change
-        await page.evaluate(async (sectionId) => {
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = '/index.php/user_roles_per_section/set_section';
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'section';
-            input.value = sectionId;
-            form.appendChild(input);
-            document.body.appendChild(form);
-            form.submit();
-        }, sectionId);
-        await page.waitForLoadState('networkidle');
+        const response = await csrfPost(page,
+            '/index.php/user_roles_per_section/set_section',
+            { form: { section: String(sectionId) } });
+        expect(response.ok()).toBeTruthy();
     }
 
-    /**
-     * Helper function to find a pilote without a 411 account in current section
-     */
-    async function findPiloteWithout411(page) {
-        const piloteSelect = page.locator('select[name="pilote"]');
-        const options = await piloteSelect.locator('option').all();
+    /** Envoie le formulaire et attend le chargement de la page suivante */
+    async function submitForm(page) {
+        await Promise.all([
+            page.waitForEvent('load'),
+            page.click('input[type="submit"], button[type="submit"]')
+        ]);
+    }
 
-        for (const option of options) {
-            const value = await option.getAttribute('value');
-            if (value && value !== '') {
-                return value;
-            }
+    test.beforeAll(async () => {
+        db = await mysql.createConnection(DB_CONFIG);
+    });
+
+    test.afterEach(async () => {
+        for (const name of accountNames) {
+            await db.query('DELETE FROM comptes WHERE nom = ?', [name]);
         }
-        return null;
-    }
+        accountNames = [];
+    });
+
+    test.afterAll(async () => {
+        if (db) await db.end();
+    });
 
     test.beforeEach(async ({ page }) => {
         // Login as admin
@@ -52,13 +80,22 @@ test.describe('Compte 411 validation rules', () => {
         await page.waitForLoadState('networkidle');
     });
 
+    /**
+     * @feature Comptabilité
+     * Scénario: Un compte client doit être rattaché à un membre
+     *   Étant donné un administrateur qui crée un compte client
+     *   Quand il l'enregistre sans choisir de membre
+     *   Alors le compte est refusé
+     *   Et un message demande de l'associer à un membre
+     */
     test('should reject creation of 411 account without pilote', async ({ page }) => {
         // Navigate to account creation page
         await page.goto('/index.php/comptes/create');
         await page.waitForLoadState('networkidle');
 
         // Fill in account name
-        await page.fill('input[name="nom"]', 'Test Client Sans Pilote');
+        await page.fill('input[name="nom"]',
+            newAccountName('Test Client Sans Pilote'));
 
         // Select codec 411 (Clients)
         const codecSelect = page.locator('select[name="codec"]');
@@ -83,8 +120,7 @@ test.describe('Compte 411 validation rules', () => {
         }
 
         // Submit the form
-        await page.click('input[type="submit"], button[type="submit"]');
-        await page.waitForLoadState('networkidle');
+        await submitForm(page);
 
         // Check we're still on the form page (validation failed)
         const isStillOnForm = await page.locator('input[name="nom"]').isVisible();
@@ -99,17 +135,24 @@ test.describe('Compte 411 validation rules', () => {
             'Expected error message mentioning pilote or membre requirement').toMatch(/pilote|membre|client|associé/i);
     });
 
+    /**
+     * @feature Comptabilité
+     * Scénario: Un membre n'a qu'un compte client par section
+     *   Étant donné un membre qui a déjà un compte client dans une section
+     *   Quand un administrateur lui en crée un second dans cette section
+     *   Alors le compte est refusé
+     *   Et un message indique que ce membre en possède déjà un
+     */
     test('should reject duplicate 411 account for same member in same section', async ({ page }) => {
-        // testuser already has a 411 account in section Planeur (id=1)
-        // Make sure we're in section Planeur
-        await switchSection(page, '1');
+        await switchSection(page, await findSection(true));
 
         // Navigate to account creation page
         await page.goto('/index.php/comptes/create');
         await page.waitForLoadState('networkidle');
 
         // Fill in account name
-        await page.fill('input[name="nom"]', 'Duplicate Test Account');
+        const name = newAccountName('Duplicate Test Account');
+        await page.fill('input[name="nom"]', name);
 
         // Select codec 411 (Clients)
         const codecSelect = page.locator('select[name="codec"]');
@@ -118,14 +161,13 @@ test.describe('Compte 411 validation rules', () => {
         // Wait for pilote field to become visible
         await page.waitForTimeout(500);
 
-        // Select testuser who already has a 411 account in section Planeur
+        // Select the member who already has a 411 account in this section
         const piloteSelect = page.locator('select[name="pilote"]');
         await expect(piloteSelect).toBeVisible();
-        await piloteSelect.selectOption('testuser');
+        await piloteSelect.selectOption(MEMBER);
 
         // Submit the form
-        await page.click('input[type="submit"], button[type="submit"]');
-        await page.waitForLoadState('networkidle');
+        await submitForm(page);
 
         // Check we're still on the form page (validation failed)
         const isStillOnForm = await page.locator('input[name="nom"]').isVisible();
@@ -137,22 +179,29 @@ test.describe('Compte 411 validation rules', () => {
         const errorText = errorMessages.join(' ').toLowerCase();
 
         expect(errorText,
-            'Expected error message mentioning duplicate or existing account').toMatch(/existe|déjà|duplicate|already|section/i);
+            'Expected error message mentioning duplicate or existing account').toMatch(/possède déjà un compte client/i);
+        expect(await findAccounts(name)).toHaveLength(0);
     });
 
+    /**
+     * @feature Comptabilité
+     * Scénario: Un membre peut avoir un compte client dans une autre section
+     *   Étant donné un membre sans compte client dans une section
+     *   Et qui en possède un dans une autre section
+     *   Quand un administrateur lui en crée un dans la première
+     *   Alors le compte est créé dans cette section, au nom du membre
+     */
     test('should allow 411 account for same member in different section', async ({ page }) => {
-        // testuser has a 411 account in section Planeur (id=1)
-        // Creating one in section ULM (id=2) should succeed
-
-        // First, switch to section ULM
-        await switchSection(page, '2');
+        await findSection(true); // the member has an account elsewhere
+        const sectionId = await findSection(false);
+        await switchSection(page, sectionId);
 
         // Navigate to account creation page
         await page.goto('/index.php/comptes/create');
         await page.waitForLoadState('networkidle');
 
         // Generate unique account name
-        const uniqueName = `Test ULM Account ${Date.now()}`;
+        const uniqueName = newAccountName('Test Other Section Account');
 
         // Fill in account name
         await page.fill('input[name="nom"]', uniqueName);
@@ -164,29 +213,17 @@ test.describe('Compte 411 validation rules', () => {
         // Wait for pilote field to become visible
         await page.waitForTimeout(500);
 
-        // Select testuser - should be allowed because we're in a different section
+        // Select the member - should be allowed because we're in a different section
         const piloteSelect = page.locator('select[name="pilote"]');
         await expect(piloteSelect).toBeVisible();
-        await piloteSelect.selectOption('testuser');
+        await piloteSelect.selectOption(MEMBER);
 
         // Submit the form
-        await page.click('input[type="submit"], button[type="submit"]');
-        await page.waitForLoadState('networkidle');
+        await submitForm(page);
 
-        // Should be redirected to balance page (successful creation)
-        const currentUrl = page.url();
-
-        // Check if we're NOT on the form anymore (success) or no duplicate error
-        const isOnFormPage = currentUrl.includes('/create') || currentUrl.includes('/formValidation');
-
-        if (isOnFormPage) {
-            // If still on form, check that there's no error about duplicate
-            const errorMessages = await page.locator('.text-danger, .alert-danger, .error').allTextContents();
-            const errorText = errorMessages.join(' ').toLowerCase();
-            // Should not have duplicate error - other errors are OK
-            expect(errorText, 'Should not have duplicate error in different section').not.toMatch(/existe.*déjà.*section|already.*exists.*section/i);
-        } else {
-            console.log('Account creation in different section succeeded');
-        }
+        // The account exists, in the chosen section
+        expect(await findAccounts(uniqueName)).toEqual([
+            { club: sectionId, codec: '411', pilote: MEMBER }
+        ]);
     });
 });
