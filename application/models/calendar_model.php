@@ -122,7 +122,7 @@ class Calendar_model extends Common_Model {
      */
     public function create_event($data) {
         // Normalize data for full_day events
-        $normalized = $this->normalize_event_data($data);
+        $normalized = $this->normalize_event_data($data + array('commentaire' => ''));
 
         // Add timestamps
         $normalized['created_at'] = date('Y-m-d H:i:s');
@@ -324,8 +324,10 @@ class Calendar_model extends Common_Model {
             $normalized['full_day'] = 1;
         }
 
-        // Ensure commentaire has a value (never null for NOT NULL column)
-        if (!isset($normalized['commentaire']) || $normalized['commentaire'] === null || $normalized['commentaire'] === '') {
+        // Ensure commentaire has a value (never null for NOT NULL column).
+        // Absent d'une modification (déplacement), il reste inchangé.
+        if (array_key_exists('commentaire', $normalized)
+            && ($normalized['commentaire'] === null || $normalized['commentaire'] === '')) {
             $normalized['commentaire'] = ' '; // Use space instead of empty string to avoid CI Active Record issues
         }
 

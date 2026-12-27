@@ -168,6 +168,23 @@ async function ouvrirPresence(page, commentaire) {
   await expect(page.locator('#eventComment')).toHaveValue(commentaire);
 }
 
+/** Un mardi du mois : les jours suivants sont sur la même ligne */
+function deuxiemeMardi() {
+  const premier = new Date(jour(1) + 'T12:00:00').getDay();
+  return 1 + ((2 - premier + 7) % 7) + 7;
+}
+
+/** Glisse à la souris depuis un point de la présence jusqu'à un jour */
+async function glisser(page, cadre, decalage, numero) {
+  const cible = await page.locator(
+    `.fc-daygrid-day[data-date="${jour(numero)}"]`).boundingBox();
+  const y = cadre.y + cadre.height / 2;
+  await page.mouse.move(cadre.x + decalage, y);
+  await page.mouse.down();
+  await page.mouse.move(cible.x + cible.width / 2, y, { steps: 10 });
+  await page.mouse.up();
+}
+
 /** Une confirmation est affichée à l'utilisateur */
 async function verifierConfirmation(page, texte) {
   await expect(page.locator('.alert-success')).toContainText(texte);
@@ -349,6 +366,52 @@ test.describe.serial('Presences FullCalendar v6', () => {
     expect(await presences()).toMatchObject([
       { debut: jour(8), fin: jour(8) }]);
     await capture(page, 'moved');
+  });
+
+  /**
+   * Scénario: Une présence est déplacée à la souris
+   *   Étant donné une présence d'une journée sur le calendrier
+   *   Quand un responsable la fait glisser sur le lendemain
+   *   Alors une confirmation s'affiche
+   *   Et la présence est enregistrée à la nouvelle date
+   *   Et son commentaire est conservé
+   */
+  test('should move presence by drag and drop', async ({ page }) => {
+    const commentaire = `${MARQUE} a glisser`;
+    const mardi = deuxiemeMardi();
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: mardi, commentaire });
+
+    const presence = await presenceAffichee(page, commentaire).boundingBox();
+    await glisser(page, presence, presence.width / 2, mardi + 1);
+
+    await verifierConfirmation(page, MODIFIEE);
+    expect(await presences()).toMatchObject([
+      { commentaire, debut: jour(mardi + 1), fin: jour(mardi + 1) }]);
+  });
+
+  /**
+   * Scénario: Une présence est prolongée à la souris
+   *   Étant donné une présence d'une journée sur le calendrier
+   *   Quand un responsable étire sa fin jusqu'au surlendemain
+   *   Alors une confirmation s'affiche
+   *   Et la présence dure trois jours
+   *   Et son commentaire est conservé
+   */
+  test('should extend presence by resizing with the mouse', async ({ page }) => {
+    const commentaire = `${MARQUE} a etirer`;
+    const mardi = deuxiemeMardi();
+    await creerPresence(page, { pilot: 'Testuser Test', role: 'instructeur',
+      debut: mardi, commentaire });
+
+    const presence = presenceAffichee(page, commentaire);
+    await presence.hover();
+    const cadre = await presence.boundingBox();
+    await glisser(page, cadre, cadre.width - 2, mardi + 2);
+
+    await verifierConfirmation(page, MODIFIEE);
+    expect(await presences()).toMatchObject([
+      { commentaire, debut: jour(mardi), fin: jour(mardi + 2) }]);
   });
 
   /**
