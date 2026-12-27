@@ -3,12 +3,16 @@
 use PHPUnit\Framework\TestCase;
 
 /**
+ * @feature Socle technique
+ *
  * Integration test for log_helper functions
  * Tests GVV-specific logging functionality
  */
 class LogHelperIntegrationTest extends TestCase {
     private $CI;
     private $test_log_file;
+    /** Taille du journal au début du test */
+    private $debut = 0;
 
     public function setUp(): void {
         // Get CodeIgniter instance
@@ -30,6 +34,21 @@ class LogHelperIntegrationTest extends TestCase {
 
         // Store current log file for cleanup - use APPPATH directly since current_logfile() uses getcwd()
         $this->test_log_file = gvv_log_path() . 'log-' . date('Y-m-d') . '.php';
+        clearstatcache();
+        $this->debut = file_exists($this->test_log_file)
+            ? filesize($this->test_log_file) : 0;
+    }
+
+    /**
+     * Ce qui a été journalisé depuis le début du test. Le journal du jour
+     * peut peser plusieurs Go et contient les messages des passages
+     * précédents : il n'est jamais relu en entier.
+     */
+    private function journal() {
+        $contenu = file_get_contents($this->test_log_file, false, null,
+            $this->debut);
+        $this->assertNotFalse($contenu, 'Journal illisible');
+        return $contenu;
     }
 
     /**
@@ -42,14 +61,16 @@ class LogHelperIntegrationTest extends TestCase {
     // ========== Tests for gvv_log() function ==========
 
     /**
-     * Test gvv_log() with info level
+     * Scénario: Un message d'information est journalisé
+     *   Quand l'application signale une information
+     *   Alors le journal contient ce message, marqué comme venant de GVV
      */
     public function testGvvLogInfo() {
         gvv_log('info', 'Test info message');
 
         // Verify the message was logged
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Test info message',
                 $log_content,
@@ -61,7 +82,9 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_log() with error level
+     * Scénario: Une erreur est journalisée
+     *   Quand l'application signale une erreur
+     *   Alors le journal contient ce message, au niveau erreur
      */
     public function testGvvLogError() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
@@ -69,7 +92,7 @@ class LogHelperIntegrationTest extends TestCase {
 
         // Verify the message was logged
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Test error message',
                 $log_content,
@@ -84,14 +107,16 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_log() with debug level
+     * Scénario: Un message de mise au point est journalisé
+     *   Quand l'application émet un message de mise au point
+     *   Alors le journal contient ce message
      */
     public function testGvvLogDebug() {
         gvv_log('debug', 'Test debug message');
 
         // Verify the message was logged
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Test debug message',
                 $log_content,
@@ -103,13 +128,15 @@ class LogHelperIntegrationTest extends TestCase {
     // ========== Tests for gvv_info() function ==========
 
     /**
-     * Test gvv_info() wrapper function
+     * Scénario: Une information est marquée comme venant de GVV
+     *   Quand l'application signale une information
+     *   Alors le journal contient ce message, marqué comme venant de GVV
      */
     public function testGvvInfo() {
         gvv_info('Info message from gvv_info');
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Info message from gvv_info',
                 $log_content,
@@ -119,13 +146,15 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_info() with special characters
+     * Scénario: Un message accentué est journalisé
+     *   Quand l'application signale une information avec accents et symboles
+     *   Alors le journal contient ce message
      */
     public function testGvvInfoSpecialCharacters() {
         gvv_info('Message with special chars: é à ù $ & #');
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Message with special chars',
                 $log_content,
@@ -137,14 +166,16 @@ class LogHelperIntegrationTest extends TestCase {
     // ========== Tests for gvv_error() function ==========
 
     /**
-     * Test gvv_error() wrapper function
+     * Scénario: Une erreur est marquée comme venant de GVV
+     *   Quand l'application signale une erreur
+     *   Alors le journal contient ce message, au niveau erreur et marqué comme venant de GVV
      */
     public function testGvvError() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
         gvv_error('Error message from gvv_error');
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Error message from gvv_error',
                 $log_content,
@@ -159,7 +190,9 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_error() with long message
+     * Scénario: Une erreur au texte long est journalisée
+     *   Quand l'application signale une erreur au texte très long
+     *   Alors le journal contient ce message
      */
     public function testGvvErrorLongMessage() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
@@ -167,7 +200,7 @@ class LogHelperIntegrationTest extends TestCase {
         gvv_error($long_message);
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: This is a long error message',
                 $log_content,
@@ -179,13 +212,15 @@ class LogHelperIntegrationTest extends TestCase {
     // ========== Tests for gvv_debug() function ==========
 
     /**
-     * Test gvv_debug() wrapper function
+     * Scénario: Un message de mise au point est marqué comme venant de GVV
+     *   Quand l'application émet un message de mise au point
+     *   Alors le journal contient ce message, marqué comme venant de GVV
      */
     public function testGvvDebug() {
         gvv_debug('Debug message from gvv_debug');
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Debug message from gvv_debug',
                 $log_content,
@@ -195,14 +230,16 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_debug() with array data
+     * Scénario: Un ensemble de données est journalisé
+     *   Quand l'application émet un message de mise au point avec des données
+     *   Alors le journal contient ce message
      */
     public function testGvvDebugWithArray() {
         $data = array('key1' => 'value1', 'key2' => 'value2');
         gvv_debug('Debug with array: ' . print_r($data, true));
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Debug with array',
                 $log_content,
@@ -251,7 +288,10 @@ class LogHelperIntegrationTest extends TestCase {
     // ========== Tests for occurences() function ==========
 
     /**
-     * Test occurences() counts pattern in log file
+     * Scénario: Compter les répétitions d'un message
+     *   Étant donné un message signalé trois fois
+     *   Quand on le cherche dans le journal
+     *   Alors il y est au moins trois fois
      */
     public function testOccurences() {
         // Write a unique test pattern
@@ -262,7 +302,7 @@ class LogHelperIntegrationTest extends TestCase {
 
         // Count occurrences using file directly since current_logfile() has path issues
         if (file_exists($this->getLogFilePath())) {
-            $log_content = file_get_contents($this->getLogFilePath());
+            $log_content = $this->journal();
             $count = substr_count($log_content, $unique_pattern);
 
             $this->assertIsInt($count, 'occurences should return an integer');
@@ -277,11 +317,14 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test occurences() with non-existent pattern
+     * Scénario: Un message jamais émis est absent du journal
+     *   Étant donné un message qui n'a jamais été signalé
+     *   Quand on le cherche dans le journal
+     *   Alors il n'y est pas
      */
     public function testOccurencesNonExistent() {
         if (file_exists($this->getLogFilePath())) {
-            $log_content = file_get_contents($this->getLogFilePath());
+            $log_content = $this->journal();
             $count = substr_count($log_content, 'NONEXISTENT_PATTERN_' . uniqid());
 
             $this->assertIsInt($count, 'occurences should return an integer');
@@ -296,11 +339,16 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test occurences() with GVV prefix
+     * Scénario: Retrouver les messages de GVV dans le journal
+     *   Étant donné un message signalé par l'application
+     *   Quand on cherche dans le journal les messages marqués GVV
+     *   Alors on en trouve au moins un
      */
     public function testOccurencesGvvPrefix() {
+        gvv_info('Message with prefix');
+
         if (file_exists($this->getLogFilePath())) {
-            $log_content = file_get_contents($this->getLogFilePath());
+            $log_content = $this->journal();
             $count = substr_count($log_content, 'GVV:');
 
             $this->assertIsInt($count, 'occurences should return an integer');
@@ -315,7 +363,10 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test occurences() with ERROR pattern
+     * Scénario: Compter les erreurs du journal
+     *   Étant donné deux erreurs signalées
+     *   Quand on cherche les erreurs dans le journal
+     *   Alors on en trouve au moins deux
      */
     public function testOccurencesErrorPattern() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
@@ -324,7 +375,7 @@ class LogHelperIntegrationTest extends TestCase {
         gvv_error('Test error 2 for counting');
 
         if (file_exists($this->getLogFilePath())) {
-            $log_content = file_get_contents($this->getLogFilePath());
+            $log_content = $this->journal();
             $count = substr_count($log_content, 'ERROR');
 
             $this->assertIsInt($count, 'occurences should return an integer');
@@ -419,16 +470,18 @@ class LogHelperIntegrationTest extends TestCase {
     // ========== Tests for gvv_assert() function ==========
 
     /**
-     * Test gvv_assert() with true assertion (should not log or exit)
+     * Scénario: Une vérification réussie ne laisse pas de trace
+     *   Quand l'application vérifie une condition respectée
+     *   Alors aucune erreur n'est ajoutée au journal
      */
     public function testGvvAssertTrue() {
         if (file_exists($this->getLogFilePath())) {
-            $log_content_before = file_get_contents($this->getLogFilePath());
+            $log_content_before = $this->journal();
             $initial_count = substr_count($log_content_before, 'Assertion failed');
 
             gvv_assert(true, 'This should not trigger', false);
 
-            $log_content_after = file_get_contents($this->getLogFilePath());
+            $log_content_after = $this->journal();
             $new_count = substr_count($log_content_after, 'Assertion failed');
 
             $this->assertEquals(
@@ -442,17 +495,19 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_assert() with false assertion (should log without dying)
+     * Scénario: Une vérification échouée est journalisée
+     *   Quand l'application vérifie une condition non respectée
+     *   Alors une erreur est ajoutée au journal
      */
     public function testGvvAssertFalse() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
         if (file_exists($this->getLogFilePath())) {
-            $log_content_before = file_get_contents($this->getLogFilePath());
+            $log_content_before = $this->journal();
             $initial_count = substr_count($log_content_before, 'Assertion failed');
 
             gvv_assert(false, 'Test assertion failure', false);
 
-            $log_content_after = file_get_contents($this->getLogFilePath());
+            $log_content_after = $this->journal();
             $new_count = substr_count($log_content_after, 'Assertion failed');
 
             $this->assertGreaterThan(
@@ -466,7 +521,9 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_assert() error message format
+     * Scénario: Une vérification échouée indique où elle a eu lieu
+     *   Quand l'application vérifie une condition non respectée
+     *   Alors le journal donne le message et l'endroit de l'échec
      */
     public function testGvvAssertErrorFormat() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
@@ -474,7 +531,7 @@ class LogHelperIntegrationTest extends TestCase {
         gvv_assert(false, $unique_msg, false);
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'Assertion failed',
                 $log_content,
@@ -499,7 +556,9 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test multiple log levels in sequence
+     * Scénario: Des messages de niveaux différents sont journalisés
+     *   Quand l'application émet un message de mise au point puis une information
+     *   Alors le journal contient les deux
      */
     public function testMultipleLogLevels() {
         $unique_id = uniqid();
@@ -509,7 +568,7 @@ class LogHelperIntegrationTest extends TestCase {
         // gvv_error("Error $unique_id");
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
 
             $this->assertStringContainsString(
                 "Debug $unique_id",
@@ -527,7 +586,9 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test that GVV prefix is consistently applied
+     * Scénario: Le marquage GVV précède le message
+     *   Quand l'application signale une information
+     *   Alors le marquage GVV figure juste avant le message
      */
     public function testGvvPrefixConsistency() {
         $test_id = uniqid();
@@ -535,7 +596,7 @@ class LogHelperIntegrationTest extends TestCase {
         gvv_info("Test $test_id");
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
 
             // Check for GVV prefix before the message
             $this->assertStringContainsString(
@@ -547,13 +608,15 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_log() with all parameters
+     * Scénario: Un message signalé comme venant de PHP est journalisé
+     *   Quand l'application transmet un message de PHP
+     *   Alors le journal contient ce message
      */
     public function testGvvLogWithPhpError() {
         gvv_log('info', 'Test with php_error param', TRUE);
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Test with php_error param',
                 $log_content,
@@ -563,13 +626,15 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_info() with php_error parameter
+     * Scénario: Une information venant de PHP est journalisée
+     *   Quand l'application transmet une information de PHP
+     *   Alors le journal contient ce message
      */
     public function testGvvInfoWithPhpError() {
         gvv_info('Info with php_error', TRUE);
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Info with php_error',
                 $log_content,
@@ -579,14 +644,16 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_error() with php_error parameter
+     * Scénario: Une erreur venant de PHP est journalisée
+     *   Quand l'application transmet une erreur de PHP
+     *   Alors le journal contient ce message
      */
     public function testGvvErrorWithPhpError() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
         gvv_error('Error with php_error', TRUE);
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Error with php_error',
                 $log_content,
@@ -596,13 +663,15 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_debug() with php_error parameter
+     * Scénario: Un message de mise au point venant de PHP est journalisé
+     *   Quand l'application transmet un message de mise au point de PHP
+     *   Alors le journal contient ce message
      */
     public function testGvvDebugWithPhpError() {
         gvv_debug('Debug with php_error', TRUE);
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV: Debug with php_error',
                 $log_content,
@@ -685,7 +754,9 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test gvv_assert() with different message formats
+     * Scénario: Le texte d'une vérification échouée est conservé tel quel
+     *   Quand une vérification échoue avec un message contenant des symboles
+     *   Alors le journal contient ce message à l'identique
      */
     public function testGvvAssertWithComplexMessage() {
         $this->markTestSkipped('Temporarily skipped: clutters logs with long error messages.');
@@ -694,7 +765,7 @@ class LogHelperIntegrationTest extends TestCase {
             $complex_msg = "Complex assertion: value=123, status='failed'";
             gvv_assert(false, $complex_msg, false);
 
-            $log_content = file_get_contents($this->getLogFilePath());
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 $complex_msg,
                 $log_content,
@@ -720,13 +791,15 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test logging with empty message
+     * Scénario: Un message vide est journalisé
+     *   Quand l'application signale une information sans texte
+     *   Alors le journal contient une ligne marquée GVV
      */
     public function testGvvInfoEmptyMessage() {
         gvv_info('');
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'GVV:',
                 $log_content,
@@ -736,13 +809,15 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test logging with newline characters
+     * Scénario: Un message sur plusieurs lignes est journalisé
+     *   Quand l'application signale une information sur plusieurs lignes
+     *   Alors le journal contient ce message
      */
     public function testGvvInfoWithNewlines() {
         gvv_info("Line 1\nLine 2\nLine 3");
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
             $this->assertStringContainsString(
                 'Line 1',
                 $log_content,
@@ -752,7 +827,9 @@ class LogHelperIntegrationTest extends TestCase {
     }
 
     /**
-     * Test sequential logging maintains order
+     * Scénario: Les messages restent dans l'ordre
+     *   Quand l'application signale trois informations à la suite
+     *   Alors le journal les contient dans cet ordre
      */
     public function testSequentialLogging() {
         $id = uniqid();
@@ -761,7 +838,7 @@ class LogHelperIntegrationTest extends TestCase {
         gvv_info("Third $id");
 
         if (file_exists($this->test_log_file)) {
-            $log_content = file_get_contents($this->test_log_file);
+            $log_content = $this->journal();
 
             $pos_first = strpos($log_content, "First $id");
             $pos_second = strpos($log_content, "Second $id");
