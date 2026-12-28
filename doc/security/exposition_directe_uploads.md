@@ -184,7 +184,12 @@ statiques :
 location ^~ /uploads/documents/ { return 403; }
 location ^~ /uploads/restore/   { return 403; }
 location ^~ /backups/           { return 403; }
+location ^~ /tmp/               { return 403; }
 ```
+
+`tmp/`, à la racine du code, ne sert pas à l'application, mais des fichiers de travail
+(exports, scripts, notes) peuvent y avoir été déposés. Regardez ce qu'il contient et
+déplacez hors de la racine web ce qui est sensible.
 
 Le préfixe `^~` est indispensable : il fait primer ces règles sur la `location` en
 expression régulière qui sert les extensions statiques (`\.(pdf|jpg|png|…)$`), quelle que
@@ -206,7 +211,7 @@ Require all denied
 ```
 
 dans **chacun** des répertoires à protéger : `uploads/documents/`, `uploads/restore/`,
-`backups/` (Apache 2.2 : `Deny from all`).
+`backups/`, `tmp/` (Apache 2.2 : `Deny from all`).
 
 Les accès légitimes aux fichiers (via `preview()` / `download()`) passent par PHP qui lit
 le fichier **sur le disque** : ils ne sont pas affectés par ces directives.
@@ -225,6 +230,7 @@ Pour qu'un redéploiement ne réintroduise pas la faille, versionnez dans le dé
 - `uploads/documents/.htaccess` → `Require all denied`
 - `uploads/restore/.htaccess` → `Require all denied`
 - `backups/.htaccess` → `Require all denied`
+- `tmp/.htaccess` → `Require all denied` (versionné depuis le 2026-12-28)
 
 Ces fichiers étant doublement ignorés par `.gitignore` (`uploads/*`, `backups/*` et
 `.htaccess`), ajoutez les règles de négation correspondantes.
@@ -286,6 +292,7 @@ curl -sI "$HOST/uploads/documents/pilots/.../....pdf" | head -1     # un chemin 
 curl -sI "$HOST/uploads/restore/" | head -1
 curl -sI "$HOST/backups/" | head -1
 curl -sI "$HOST/backups/UN_FICHIER_REEL.zip" | head -1
+curl -sI "$HOST/tmp/temoin.txt" | head -1     # témoin créé pour le test, puis supprimé
 
 # doit NE PAS renvoyer 403 (redirection login ou 200) — l'application fonctionne toujours
 curl -sI "$HOST/index.php/archived_documents/preview/<id_document_existant>" | head -1
