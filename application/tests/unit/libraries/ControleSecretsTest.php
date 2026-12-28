@@ -74,7 +74,7 @@ class ControleSecretsTest extends TestCase
             "const DB = { password: \"$secret\" };",
             '-----BEGIN RSA ' . 'PRIVATE KEY-----',
             'cle = AIza' . str_repeat('aB3', 11) . 'xy',
-            'mysql://gvv:' . $secret . '@exemple.org/base',
+            'mysql' . '://' . "gvv:$secret" . '@' . 'exemple.org/base',
         ) as $ligne) {
             $this->deposer('reglage.php', "<?php\n\n$ligne\n");
             list($code, $sortie) = $this->controler();
