@@ -179,6 +179,28 @@ class MembreAdminAuthorizationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Seuls les responsables exportent la liste des membres
+     *   Étant donné la liste des membres, avec leurs coordonnées
+     *   Quand un simple membre demande un de ses exports par son adresse
+     *   Alors l'export lui est refusé
+     *   Mais un membre du conseil et l'administrateur du club l'obtiennent
+     */
+    public function testExportReserveAuxResponsables()
+    {
+        $membre = $this->connecter_role();
+        foreach (array('csv', 'xlsx', 'pdf', 'csv/licences') as $format) {
+            $this->assertRefuse($this->ouvrir("membre/export/$format",
+                $membre), $format);
+        }
+        foreach (array('ca', 'club-admin') as $role) {
+            $r = $this->ouvrir('membre/export/csv',
+                $this->connecter_role($role));
+            $this->assertSame(200, $r['status'], $role);
+            $this->assertStringContainsString('Prenomavant', $r['body'], $role);
+        }
+    }
+
     /** Type du champ de saisie de ce nom dans une page, NULL s'il est absent */
     private function type_champ($html, $nom)
     {

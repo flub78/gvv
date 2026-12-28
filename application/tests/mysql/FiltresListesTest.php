@@ -53,14 +53,16 @@ class FiltresListesTest extends TestCase
         return preg_match('/value="([^"]*)"/', $m[0], $v) ? $v[1] : '';
     }
 
-    /** Choix coché parmi les boutons radio d'un critère */
+    /** Choix retenu dans la liste déroulante d'un critère */
     private function choix($html, $nom)
     {
-        preg_match_all('/<input[^>]*name="' . $nom . '"[^>]*>/', $html, $m);
-        foreach ($m[0] as $radio) {
-            if (strpos($radio, 'checked') !== FALSE
-                && preg_match('/value="([^"]*)"/', $radio, $v)) {
-                return $v[1];
+        $dom = new DOMDocument();
+        @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        $liste = $dom->getElementById($nom);
+        $this->assertNotNull($liste, $nom);
+        foreach ($liste->getElementsByTagName('option') as $option) {
+            if ($option->hasAttribute('selected')) {
+                return $option->getAttribute('value');
             }
         }
         return NULL;
@@ -76,8 +78,6 @@ class FiltresListesTest extends TestCase
         return array(
             'vols planeur' => array('vols_planeur/filterValidation', 'vols_planeur/page'),
             'vols avion' => array('vols_avion/filterValidation/page', 'vols_avion/page'),
-            'tickets' => array('tickets/filterValidation/page', 'tickets/page'),
-            'pompes' => array('pompes/filterValidation', 'pompes/page/0'),
             'journal' => array('compta/JournalFilterValidation', 'compta/page'),
         );
     }
@@ -107,13 +107,13 @@ class FiltresListesTest extends TestCase
      */
     public function testFiltrerPuisNePasFiltrer($action, $page)
     {
-        $this->filtrer($action, self::dates() + array('pnum' => 0));
+        $this->filtrer($action, self::dates());
         $html = $this->page($page);
         $this->assertStringContainsString(self::ACTIF, $html);
         $this->assertSame('01/06/2024', $this->champ($html, 'filter_date'));
         $this->assertSame('30/06/2024', $this->champ($html, 'date_end'));
 
-        $this->ne_pas_filtrer($action, self::dates() + array('pnum' => 0));
+        $this->ne_pas_filtrer($action, self::dates());
         $html = $this->page($page);
         $this->assertStringNotContainsString(self::ACTIF, $html);
         $this->assertSame('', $this->champ($html, 'filter_date'));
@@ -135,8 +135,8 @@ class FiltresListesTest extends TestCase
             $lang = array();
             include APPPATH . "language/$langue/gvv_lang.php";
 
-            $this->ne_pas_filtrer($action, array('pnum' => 0));
-            $this->filtrer($action, self::dates() + array('pnum' => 0),
+            $this->ne_pas_filtrer($action, array());
+            $this->filtrer($action, self::dates(),
                 $lang['gvv_str_select']);
             $this->assertSame('01/06/2024',
                 $this->champ($this->page($page), 'filter_date'), $langue);
@@ -153,7 +153,7 @@ class FiltresListesTest extends TestCase
      */
     public function testFiltrePropreAChaquePage($action, $page)
     {
-        $this->filtrer($action, self::dates() + array('pnum' => 0));
+        $this->filtrer($action, self::dates());
 
         foreach (self::pages_avec_dates() as $nom => $autre) {
             if ($autre[1] == $page) {
@@ -189,15 +189,15 @@ class FiltresListesTest extends TestCase
     {
         $html = $this->page("$liste/page");
         $this->assertSame('2', $this->choix($html, $critere));
-        $this->assertStringContainsString(self::ACTIF, $html);
+        $this->assertStringContainsString('1 critère actif', $html);
 
         $this->ne_pas_filtrer('tickets/filterValidation/page', array());
         $this->assertSame('2', $this->choix($this->page("$liste/page"), $critere));
 
         $this->ne_pas_filtrer("$liste/filterValidation", array($critere => 2));
         $html = $this->page("$liste/page");
-        $this->assertNotSame('2', $this->choix($html, $critere));
-        $this->assertStringNotContainsString(self::ACTIF, $html);
+        $this->assertSame('', $this->choix($html, $critere));
+        $this->assertStringNotContainsString('critère actif', $html);
     }
 
     /**
@@ -223,7 +223,7 @@ class FiltresListesTest extends TestCase
             'filter_sections' => array_keys($toutes)));
 
         $html = $this->page('membre/page');
-        $this->assertStringNotContainsString(self::ACTIF, $html);
+        $this->assertStringNotContainsString('critère actif', $html);
         $this->assertNotContains(FALSE, $sections($html));
     }
 

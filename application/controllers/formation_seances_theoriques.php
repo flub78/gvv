@@ -16,7 +16,6 @@ if (!defined('BASEPATH'))
  *   update/id – traitement de la modification
  *   delete/id – suppression
  *   detail/id – vue détaillée
- *   ajax_search_membres – recherche AJAX de membres (JSON)
  *
  * @package controllers
  */
@@ -314,61 +313,6 @@ class Formation_seances_theoriques extends MY_Controller {
         );
 
         $this->load->view('formation_seances_theoriques/detail', $data);
-    }
-
-    // -----------------------------------------------------------------------
-    // AJAX
-    // -----------------------------------------------------------------------
-
-    /**
-     * Recherche de membres pour le sélecteur multi-participants.
-     * GET ?q=<terme>
-     * Retourne JSON [{id, label}, ...]
-     * 
-     * Quand la section "Toutes" (id=0) est active, retourne les membres de toutes les sections.
-     * Sinon, retourne seulement les membres de la section active.
-     */
-    public function ajax_search_membres() {
-        $q = trim($this->input->get('q'));
-        $result = array();
-
-        if (strlen($q) >= 2) {
-            $section_id = $this->membres_model->section_id();
-            $like = $this->db->escape_like_str($q);
-
-            $this->db
-                ->select('membres.mlogin, membres.mnom, membres.mprenom')
-                ->from('membres')
-                ->join('comptes', 'comptes.pilote = membres.mlogin', 'inner')
-                ->where('comptes.codec', '411')
-                ->where('comptes.actif', 1)
-                ->where('comptes.masked', 0)
-                ->where('membres.actif', 1)
-                ->group_start()
-                    ->like('membres.mnom',    $q, 'both')
-                    ->or_like('membres.mprenom', $q, 'both')
-                ->group_end();
-            
-            // Only filter by section if not cross-section (id != 0)
-            if ($section_id != 0) {
-                $this->db->where('comptes.club', $section_id);
-            }
-            
-            $rows = $this->db
-                ->order_by('membres.mnom, membres.mprenom')
-                ->limit(20)
-                ->get()->result_array();
-
-            foreach ($rows as $row) {
-                $result[] = array(
-                    'id'    => $row['mlogin'],
-                    'label' => $row['mnom'] . ' ' . $row['mprenom'],
-                );
-            }
-        }
-
-        header('Content-Type: application/json');
-        echo json_encode($result);
     }
 
     // -----------------------------------------------------------------------

@@ -63,21 +63,13 @@ class Vols_decouverte_model extends Common_Model {
             . '  AND fs.subject_id = vols_decouverte.id AND fs.status = \'submitted\''
             . '  ORDER BY fs.created_at DESC LIMIT 1) AS briefing_form_id';
 
-        // Prepare filter data for the view
-        $year = $this->session->userdata('vd_year') ?: date('Y');
-        $filter_active = $this->session->userdata('vd_filter_active') ?: false;
-
-        $startDate  = '';
-        $endDate    = '';
-        
-        if ($year) {
-            $startDate  = $year . '-01-01';
-            $endDate    = $year . '-12-31';
-        }
-
-        if ($filter_active) {
-            $startDate = $this->session->userdata('vd_startDate') ?: $startDate;
-            $endDate = $this->session->userdata('vd_endDate') ?: $endDate;
+        // Une période saisie dans le filtre remplace l'année consultée
+        $startDate = filtre_critere('vols_decouverte', 'startDate');
+        $endDate = filtre_critere('vols_decouverte', 'endDate');
+        if (!$startDate && !$endDate) {
+            $year = $this->session->userdata('vd_year') ?: date('Y');
+            $startDate = $year . '-01-01';
+            $endDate = $year . '-12-31';
         }
 
         // Build the where clause based on active filters
@@ -98,38 +90,32 @@ class Vols_decouverte_model extends Common_Model {
             $this->db->where('date_vente <=', $endDate);
         }
 
-        // Apply session filters
-        if ($filter_active) {
-
-            // Filter type conditions
-            $filter_type = $this->session->userdata('vd_filter_type');
-            if ($filter_type && $filter_type != 'all') {
-                switch ($filter_type) {
-                    case 'done':
-                        $this->db->where('date_vol IS NOT NULL', null, false);
-                        $this->db->where('cancelled', 0);
-                        break;
-                    case 'todo':
-                        $this->db->where('date_vol IS NULL', null);
-                        $this->db->where('cancelled', 0);
-                        // Not expired: use date_validite if set, otherwise date_vente + 1 year
-                        $today = date('Y-m-d');
-                        $one_year_ago = date('Y-m-d', strtotime('-1 year'));
-                        $this->db->where("((date_validite IS NOT NULL AND date_validite >= '$today') OR (date_validite IS NULL AND date_vente >= '$one_year_ago'))", null, false);
-                        break;
-                    case 'cancelled':
-                        $this->db->where('cancelled', 1);
-                        break;
-                    case 'expired':
-                        $this->db->where('date_vol IS NULL', null);
-                        $this->db->where('cancelled', 0);
-                        // Expired: use date_validite if set, otherwise date_vente + 1 year
-                        $today = date('Y-m-d');
-                        $one_year_ago = date('Y-m-d', strtotime('-1 year'));
-                        $this->db->where("((date_validite IS NOT NULL AND date_validite < '$today') OR (date_validite IS NULL AND date_vente < '$one_year_ago'))", null, false);
-                        break;
-                }
-            }
+        // Critère sur l'état du vol
+        $filter_type = filtre_critere('vols_decouverte', 'filter_type');
+        switch ($filter_type) {
+            case 'done':
+                $this->db->where('date_vol IS NOT NULL', null, false);
+                $this->db->where('cancelled', 0);
+                break;
+            case 'todo':
+                $this->db->where('date_vol IS NULL', null);
+                $this->db->where('cancelled', 0);
+                // Not expired: use date_validite if set, otherwise date_vente + 1 year
+                $today = date('Y-m-d');
+                $one_year_ago = date('Y-m-d', strtotime('-1 year'));
+                $this->db->where("((date_validite IS NOT NULL AND date_validite >= '$today') OR (date_validite IS NULL AND date_vente >= '$one_year_ago'))", null, false);
+                break;
+            case 'cancelled':
+                $this->db->where('cancelled', 1);
+                break;
+            case 'expired':
+                $this->db->where('date_vol IS NULL', null);
+                $this->db->where('cancelled', 0);
+                // Expired: use date_validite if set, otherwise date_vente + 1 year
+                $today = date('Y-m-d');
+                $one_year_ago = date('Y-m-d', strtotime('-1 year'));
+                $this->db->where("((date_validite IS NOT NULL AND date_validite < '$today') OR (date_validite IS NULL AND date_vente < '$one_year_ago'))", null, false);
+                break;
         }
 
         // Build query

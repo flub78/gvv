@@ -15,3 +15,17 @@ $lang['gvv_vsc_col_ulm']        = "ULM-vluchten";
 $lang['gvv_vsc_col_last_flight'] = "Laatste vlucht";
 $lang['gvv_vsc_unknown_member'] = "Onbekend lid";
 $lang['gvv_vsc_manage']         = "Contributies beheren";
+
+/*
+ * Filtre des licences et cotisations
+ */
+$lang['licences_filtre_membres'] = "Leden";
+$lang['licences_filtre_actifs'] = "Actief";
+$lang['licences_filtre_inactifs'] = "Inactief";
+$lang['licences_filtre_cotisation'] = "Bijdrage (jaaroverzicht)";
+$lang['licences_filtre_toutes'] = "Alle";
+$lang['licences_filtre_payee'] = "Betaald";
+$lang['licences_filtre_non_payee'] = "Niet betaald";
+$lang['licences_filtre_section'] = "Sectie (totaaloverzicht)";
+$lang['licences_filtre_annee_min'] = "Van (totaaloverzicht)";
+$lang['licences_filtre_annee_max'] = "Tot (totaaloverzicht)";

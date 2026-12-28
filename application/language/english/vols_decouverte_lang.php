@@ -57,11 +57,12 @@ $lang['gvv_vols_decouverte_filtre_todo'] = "To do";
 $lang['gvv_vols_decouverte_filtre_cancelled'] = "Cancelled";
 $lang['gvv_vols_decouverte_filtre_obsolete'] = "Expired";
 
-$lang['gvv_vols_decouverte_filter_all'] = "All";
 $lang['gvv_vols_decouverte_filter_done'] = "Completed";
 $lang['gvv_vols_decouverte_filter_todo'] = "To do";
 $lang['gvv_vols_decouverte_filter_cancelled'] = "Cancelled";
 $lang['gvv_vols_decouverte_filter_expired'] = "Expired";
+$lang['gvv_vd_filter_vendu_du'] = "Sold from";
+$lang['gvv_vd_filter_etat'] = "Status";
 
 $lang['gvv_vols_decouverte_action_print'] = "Print";
 $lang['gvv_vols_decouverte_action_email'] = "Send by email";

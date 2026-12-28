@@ -179,7 +179,7 @@ $this->lang->load('comptes');
 		array('label' => "Xlsx", 'url' => $xlsx_url, 'role' => 'ca'),
 		array('label' => "Pdf", 'url' => $pdf_url, 'role' => 'ca'),
 	);
-	echo button_bar4($bar);
+	echo filtre_exports($filter_active, button_bar4($bar));
 
 	echo br(2);
 	echo p($this->lang->line("comptes_warning"));

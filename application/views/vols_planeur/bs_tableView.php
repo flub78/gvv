@@ -341,17 +341,17 @@ $attrs = array(
 
 // Create button above the table (planchiste and auto_planchiste can create flights)
 if ($has_modification_rights || $auto_planchiste) {
-    echo '<div class="mb-3">'
+    echo '<div class="d-flex gap-1 mb-3">'
         . '<a href="' . site_url('vols_planeur/create') . '" class="btn btn-sm btn-success">'
         . '<i class="fas fa-plus" aria-hidden="true"></i> '
         . $this->lang->line('gvv_button_create')
         . '</a>';
     if ($has_modification_rights) {
-        echo ' '
-            . '<a href="' . site_url('vols_planeur/gesasso') . '" class="btn btn-sm btn-primary">'
+        echo filtre_exports($filter_active,
+            '<a href="' . site_url('vols_planeur/gesasso') . '" class="btn btn-sm btn-primary">'
             . '<i class="fas fa-sync" aria-hidden="true"></i> '
             . 'Export GESASSO'
-            . '</a>';
+            . '</a>');
     }
     echo '</div>';
 }
@@ -370,7 +370,7 @@ $bar = array(
     array('label' => "Xlsx", 'url' => "$controller/xlsx/$year"),
     array('label' => "Pdf", 'url' => "$controller/pdf/$year"),
 );
-echo br() . button_bar4($bar);
+echo br() . filtre_exports($filter_active, button_bar4($bar));
 
 echo '</div>';
 

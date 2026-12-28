@@ -39,12 +39,6 @@ class Avion extends Gvv_Controller {
         'club' => "callback_section_selected",
         'autonomie_en_heures' => "callback_valid_autonomie"
     );
-    protected $filter_variables = array(
-        'filter_active',
-        'filter_machine_actif',
-        'filter_proprio'
-    );
-
     /**
      * Constructeur
      */
@@ -100,7 +94,8 @@ class Avion extends Gvv_Controller {
      */
     function page($premier = 0, $message = '', $selection = array()) {
         $this->data['action'] = VISUALISATION;
-        $this->load_filter($this->filter_variables);
+        $this->data = array_merge($this->data,
+            filtre_lire('avion', $this->criteres()));
         $this->data['section'] = $this->gvv_model->section();
 
         $selection = $this->selection();
@@ -110,10 +105,23 @@ class Avion extends Gvv_Controller {
     }
 
     /**
+     * Critères du filtre et leurs valeurs possibles
+     */
+    private function criteres() {
+        $this->lang->load('avion');
+        return array(
+            'filter_machine_actif' => filtre_proposes(filtre_sans_zero(
+                $this->lang->line('avion_filter_active_select'))),
+            'filter_proprio' => filtre_proposes(filtre_sans_zero(
+                $this->lang->line('avion_filter_owner_select')))
+        );
+    }
+
+    /**
      * Active ou désactive le filtrage
      */
     public function filterValidation() {
-        $this->active_filter($this->filter_variables);
+        filtre_saisir('avion', $this->criteres());
 
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte
@@ -126,8 +134,6 @@ class Avion extends Gvv_Controller {
      * dans la section de filtrage.
      */
     function selection() {
-        $this->data['filter_active'] = filtre_actif('avion');
-
         $selection = "";
         if (filtre_actif('avion')) {
 

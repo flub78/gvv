@@ -31,6 +31,13 @@ class Pompes extends Gvv_Controller {
     // régles de validation
     protected $rules = array();
 
+    /** Critères du filtre, voir filtre_trier() */
+    private $criteres = array(
+        'filter_date' => 'date',
+        'date_end' => 'date',
+        'filter_pilote' => 'texte'
+    );
+
     /**
      * Constructor
      */
@@ -55,41 +62,37 @@ class Pompes extends Gvv_Controller {
         $this->data['pnum'] = $pompe;
 
         $this->data['action'] = VISUALISATION;
-        $this->data['filter_active'] = filtre_actif('pompes');
-        $this->data['filter_date'] = '';
-        $this->data['date_end'] = '';
-        $this->data['filter_pilote'] = '';
-        $this->data['filter_machine'] = '';
+        $this->data = array_merge($this->data,
+            filtre_lire('pompes', $this->criteres));
         // $this->data['planchiste'] = $this->dx_auth->is_role('planchiste', true, true);
 
         $pilote_selector = $this->membres_model->selector_with_null(array());
-        $this->data['pilote_selector'] = $pilote_selector;
+        $this->data['pilote_selector'] = filtre_garder_choix(
+            $pilote_selector, 'pompes', 'filter_pilote',
+            array($this->membres_model, 'image'));
 
         if (filtre_actif('pompes')) {
             $order = "asc";
 
-            $filter_pilote = filtre_critere('pompes', 'filter_pilote');
+            $filter_pilote = $this->data['filter_pilote'];
             if ($filter_pilote) {
-                $this->data['filter_pilote'] = $filter_pilote;
                 $selection .= " and (ppilid = \"" . $this->db->escape_str($filter_pilote) . "\" )";
             }
 
-            $filter_date = filtre_critere('pompes', 'filter_date');
-            $date_end = filtre_critere('pompes', 'date_end');
+            $filter_date = $this->data['filter_date'];
+            $date_end = $this->data['date_end'];
             if ($filter_date) {
                 $selection .= " and ";
-                $this->data['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "pdatemvt >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
+                    $selection .= "pdatemvt >= \"" . $this->db->escape_str($filter_date) . "\" ";
                 } else {
-                    $selection .= "pdatemvt = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
+                    $selection .= "pdatemvt = \"" . $this->db->escape_str($filter_date) . "\" ";
                 }
             }
 
             if ($date_end) {
                 $selection .= " and ";
-                $this->data['date_end'] = $date_end;
-                $selection .= "pdatemvt <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
+                $selection .= "pdatemvt <= \"" . $this->db->escape_str($date_end) . "\" ";
             }
         }
 
@@ -201,18 +204,9 @@ class Pompes extends Gvv_Controller {
      * Active ou désactive le filtrage
      */
     public function filterValidation() {
-        $num = $this->input->post('pnum');
-        if (filtre_demande()) {
-            // Enable filtering
-            $criteres = array();
-            $criteres['filter_date'] = $this->input->post('filter_date');
-            $criteres['date_end'] = $this->input->post('date_end');
-            $criteres['filter_pilote'] = $this->input->post('filter_pilote');
-            filtre_enregistrer('pompes', $criteres);
-        } else {
-            // Disable filtering
-            filtre_effacer('pompes');
-        }
+        $num = (int) $this->input->post('pnum');
+        filtre_saisir('pompes', $this->criteres);
+        filtre_ordonner_periode('pompes', 'filter_date', 'date_end');
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte
         redirect($this->controller . '/page/' . $num);

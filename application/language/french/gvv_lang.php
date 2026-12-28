@@ -373,6 +373,8 @@ $lang['gvv_filtre_un_actif'] = "1 critère actif";
 $lang['gvv_filtre_actifs'] = "%d critères actifs";
 $lang['gvv_filtre_du'] = "Du";
 $lang['gvv_filtre_au'] = "Au";
+$lang['gvv_filtre_periode_inversee'] = "La date de début doit être antérieure à la date de fin.";
+$lang['gvv_filtre_export_confirmer'] = "Un filtre est actif : seules les données filtrées seront exportées. Continuer ?";
 $lang['gvv_str_actions'] = "Actions";
 
 $lang['gvv_owner_type'] = array(
@@ -436,7 +438,7 @@ $lang['gvv_generated'] = "Page générée en {elapsed_time} secondes";
 $lang['gvv_year'] = "Année";
 $lang['gvv_month'] = "Mois";
 $lang['gvv_date'] = "Date";
-$lang['gvv_until'] = "Jusqu'a";
+$lang['gvv_until'] = "Jusqu'à";
 $lang['gvv_pilot'] = "Pilote";
 $lang['gvv_site'] = "Lieu";
 $lang['gvv_age'] = "Age";

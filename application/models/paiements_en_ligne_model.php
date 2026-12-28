@@ -278,7 +278,10 @@ class Paiements_en_ligne_model extends CI_Model {
             $this->db->where('p.plateforme', $filters['plateforme']);
         }
         if (!empty($filters['type'])) {
-            $this->db->where("JSON_UNQUOTE(JSON_EXTRACT(p.metadata, '$.type'))", $filters['type']);
+            // Condition complète : CodeIgniter n'ajoute pas l'opérateur quand
+            // l'expression contient un espace
+            $this->db->where("JSON_UNQUOTE(JSON_EXTRACT(p.metadata, '$.type')) = "
+                . $this->db->escape($filters['type']), NULL, FALSE);
         }
         if (!empty($filters['date_from'])) {
             $this->db->where('p.date_demande >=', $filters['date_from']);

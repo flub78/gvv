@@ -31,49 +31,16 @@ $this->load->view('bs_menu');
 <div id="body" class="body container-fluid">
     <h3>Utilisation de la pompe </h3>
     <?php
-    // -----------------------------------------------------------------------------------------
-    // Filtre
-    ?>
-    <div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-        <div class="accordion-item">
-            <h2 class="accordion-header" id="panelsStayOpen-headingOne">
-                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-                    <?= $this->lang->line("gvv_str_filter") ?>
-                </button>
-            </h2>
-            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-                <div class="accordion-body">
-                    <div>
-                        <form action="<?= controller_url($controller) . "/filterValidation/" . $action ?>" method="post" accept-charset="utf-8" name="saisie">
+    echo render_flash($this->session);
 
-                            <div class="d-md-flex flex-row mb-2">
-                                <!-- date, jusqua, compte-->
-                                <div class="me-3 mb-2">
-                                    <?= "Date: " . input_field('filter_date', $filter_date, array('type'  => 'text', 'size' => '15', 'title' => 'JJ/MM/AAAA', 'class' => 'datepicker')) ?>
-                                </div>
-
-                                <div class="me-3 mb-2">
-                                    <?= "Jusqu'a: " . input_field('date_end', $date_end, array('type'  => 'text', 'size' => '15', 'title' => 'JJ/MM/AAAA', 'class' => 'datepicker')) ?>
-                                </div>
-
-                                <div class="me-3 mb-2">
-                                    <?= "Utilisateur: " . dropdown_field('filter_pilote', $filter_pilote, $pilote_selector, "") ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row">
-                                <?= filter_buttons($filter_active) ?>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-    <?php
-
-    // ------------------------------------- fin filtre
+    // Une date seule désigne ce jour ; avec la seconde, une période
+    echo filtre_carte_debut('pompes', 'pompes/filterValidation',
+        array('caches' => array('pnum' => $pnum)));
+    echo filtre_date('filter_date', $this->lang->line('gvv_date'), $filter_date);
+    echo filtre_date('date_end', $this->lang->line('gvv_until'), $date_end);
+    echo filtre_choix('filter_pilote', $this->lang->line('authorization_user_filter'),
+        $pilote_selector, $filter_pilote, TRUE);
+    echo filtre_carte_fin();
 
     $totaux = $totaux['totaux'][0];
 

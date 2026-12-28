@@ -38,42 +38,13 @@ $this->lang->load('avion');
 
 
 	<!-- Filtre -->
-	<div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-		<div class="accordion-item">
-			<h2 class="accordion-header" id="panelsStayOpen-headingOne">
-				<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-					<?= $this->lang->line("gvv_str_filter") ?>
-				</button>
-			</h2>
-			<div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse  <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-				<div class="accordion-body">
-					<div>
-						<form action="<?= controller_url($controller) . "/filterValidation/" . $action ?>" method="post" accept-charset="utf-8" name="saisie">
-							<div>
+	<?= filtre_carte_debut('avion', 'avion/filterValidation') ?>
+	<?= filtre_choix('filter_machine_actif', $this->lang->line('avion_filter_active'),
+		filtre_sans_zero($this->lang->line('avion_filter_active_select')), $filter_machine_actif) ?>
+	<?= filtre_choix('filter_proprio', $this->lang->line('avion_filter_owner'),
+		filtre_sans_zero($this->lang->line('avion_filter_owner_select')), $filter_proprio) ?>
+	<?= filtre_carte_fin() ?>
 
-								<?= $this->lang->line("avion_filter_active") . ": "
-									. enumerate_radio_fields($this->lang->line("avion_filter_active_select"), 'filter_machine_actif', $filter_machine_actif); ?>
-
-							</div>
-							<div>
-								<?=
-								$this->lang->line("avion_filter_owner") . ": " .  enumerate_radio_fields($this->lang->line("avion_filter_owner_select"), 'filter_proprio', $filter_proprio)
-								?>
-
-								<div class="mb-2 mt-2">
-									<?= filter_buttons($filter_active) ?>
-
-								</div>
-							</div>
-						</form>
-					</div>
-				</div>
-			</div>
-		</div>
-
-	</div>
-
-</div>
 <?php
 // --------------------------------------------------------------------------------------------------
 // Data
@@ -115,6 +86,6 @@ $bar = array(
 	array('label' => "Xlsx", 'url' => "$controller/export/xlsx", 'role' => 'ca'),
 	array('label' => "Pdf", 'url' => "$controller/export/pdf", 'role' => 'ca'),
 );
-echo button_bar4($bar);
+echo filtre_exports(filtre_actif('avion'), button_bar4($bar));
 
 echo '</div>';

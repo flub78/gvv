@@ -40,9 +40,6 @@ class VolsDecouverteDateValiditeTest extends TestCase
         // Initialize session for testing with proper date range
         $current_year = date('Y');
         $this->CI->session->set_userdata('vd_year', $current_year);
-        $this->CI->session->set_userdata('vd_filter_active', false);
-        $this->CI->session->set_userdata('vd_startDate', $current_year . '-01-01');
-        $this->CI->session->set_userdata('vd_endDate', $current_year . '-12-31');
 
         // Clean up any test data
         $this->cleanupTestData();
@@ -53,7 +50,7 @@ class VolsDecouverteDateValiditeTest extends TestCase
         $this->cleanupTestData();
         
         // Clean up session state to avoid polluting other tests
-        $this->CI->session->unset_userdata(['vd_year', 'vd_filter_active', 'vd_startDate', 'vd_endDate', 'vd_filter_type']);
+        $this->CI->session->unset_userdata(['vd_year', 'filtre_vols_decouverte']);
     }
 
     private function cleanupTestData()
@@ -192,8 +189,8 @@ class VolsDecouverteDateValiditeTest extends TestCase
         $this->test_ids[] = $insert_id;
 
         // Set filter to 'todo'
-        $this->CI->session->set_userdata('vd_filter_active', true);
-        $this->CI->session->set_userdata('vd_filter_type', 'todo');
+        filtre_enregistrer('vols_decouverte',
+            array('filter_type' => 'todo'));
         $this->CI->session->set_userdata('vd_year', date('Y'));
 
         // Retrieve filtered results
@@ -211,8 +208,7 @@ class VolsDecouverteDateValiditeTest extends TestCase
         $this->assertTrue($found, 'Flight with future date_validite should appear in todo filter');
 
         // Clear session
-        $this->CI->session->unset_userdata('vd_filter_active');
-        $this->CI->session->unset_userdata('vd_filter_type');
+        filtre_effacer('vols_decouverte');
     }
 
     /**
@@ -241,8 +237,8 @@ class VolsDecouverteDateValiditeTest extends TestCase
         $this->test_ids[] = $insert_id;
 
         // Set filter to 'expired'
-        $this->CI->session->set_userdata('vd_filter_active', true);
-        $this->CI->session->set_userdata('vd_filter_type', 'expired');
+        filtre_enregistrer('vols_decouverte',
+            array('filter_type' => 'expired'));
         $this->CI->session->set_userdata('vd_year', date('Y'));
 
         // Retrieve filtered results
@@ -260,8 +256,7 @@ class VolsDecouverteDateValiditeTest extends TestCase
         $this->assertTrue($found, 'Flight with past date_validite should appear in expired filter');
 
         // Clear session
-        $this->CI->session->unset_userdata('vd_filter_active');
-        $this->CI->session->unset_userdata('vd_filter_type');
+        filtre_effacer('vols_decouverte');
     }
 
     /**

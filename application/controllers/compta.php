@@ -2748,6 +2748,21 @@ class Compta extends Gvv_Controller {
     }
 
     /**
+     * Période du filtre à écrire en tête d'un extrait de compte, après
+     * select_data() : array(début, fin), ou null si aucune date n'est filtrée.
+     * Une date de début seule désigne ce seul jour, une date de fin seule part
+     * du début de l'année affichée (Ecritures_model::filtrage).
+     */
+    private function periode_filtree() {
+        $debut = $this->data['filter_date'];
+        $fin = $this->data['date_end'];
+        if (!$this->data['filter_active'] || (!$debut && !$fin)) {
+            return null;
+        }
+        return array($debut ?: $this->data['date_deb'], $fin ?: $debut);
+    }
+
+    /**
      * Génère un extrait de compte en pdf
      *
      * @param unknown_type $compte
@@ -2806,8 +2821,10 @@ class Compta extends Gvv_Controller {
         $pdf->title($title, 1);
 
         // Dates de filtrage
-        if ($this->data['filter_date'] != '') {
-            $pdf->printl($this->lang->line("gvv_compta_date") . ": " . $this->data['filter_date'] . ", " . $this->lang->line("gvv_compta_jusqua") . ": " . $this->data['date_end']);
+        if ($periode = $this->periode_filtree()) {
+            $pdf->printl($this->lang->line("gvv_compta_date") . ": "
+                . $periode[0] . ", " . $this->lang->line("gvv_compta_jusqua")
+                . ": " . $periode[1]);
         }
         $pdf->Ln();
 
@@ -3058,8 +3075,10 @@ class Compta extends Gvv_Controller {
         $str = $this->lang->line("gvv_compta_title_entries") . "\n";
 
         // Dates de filtrage
-        if ($this->data['filter_date'] != '') {
-            $str .= $this->lang->line("gvv_compta_date") . ":; " . $this->data['filter_date'] . "; " . $this->lang->line("gvv_compta_jusqua") . ":; " . $this->data['filter_date'] . "\n";
+        if ($periode = $this->periode_filtree()) {
+            $str .= $this->lang->line("gvv_compta_date") . ":; "
+                . $periode[0] . "; " . $this->lang->line("gvv_compta_jusqua")
+                . ":; " . $periode[1] . "\n";
         }
 
         // Information pilote si c'est un compte pilote
@@ -3197,9 +3216,9 @@ class Compta extends Gvv_Controller {
         $rows = array();
         $rows[] = array('<b>' . $this->lang->line("gvv_compta_title_entries") . '</b>');
 
-        if ($this->data['filter_date'] != '') {
-            $rows[] = array($this->lang->line("gvv_compta_date"), $this->data['filter_date'],
-                $this->lang->line("gvv_compta_jusqua"), $this->data['filter_date']);
+        if ($periode = $this->periode_filtree()) {
+            $rows[] = array($this->lang->line("gvv_compta_date"), $periode[0],
+                $this->lang->line("gvv_compta_jusqua"), $periode[1]);
         }
 
         if (isset($this->data['pilote_name'])) {

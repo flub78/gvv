@@ -23,13 +23,18 @@ if (! function_exists('filtre_criteres')) {
         $defauts = array(
             'membre' => array('filter_membre_actif' => 2),
             'avion' => array('filter_machine_actif' => 2),
-            'planeur' => array('filter_machine_actif' => 2)
+            'planeur' => array('filter_machine_actif' => 2),
+            'licences' => array('membres' => 'active')
         );
-        // et les documents de la section active
-        if ($page == 'archived_documents') {
-            $section = get_instance()->gvv_model->section();
+        // et les documents et les alarmes de la section active
+        $sections = array('archived_documents' => 'section_id',
+            'mes_alarmes' => 'section');
+        if (isset($sections[$page])) {
+            $CI = &get_instance();
+            $CI->load->model('sections_model');
+            $section = $CI->sections_model->section();
             if (! empty($section)) {
-                $defauts[$page] = array('section_id' => $section['id']);
+                $defauts[$page] = array($sections[$page] => $section['id']);
             }
         }
 
@@ -151,6 +156,18 @@ if (! function_exists('filtre_proposes')) {
     }
 }
 
+if (! function_exists('filtre_sans_zero')) {
+    /**
+     * Choix dont le premier, « Tous », est numéroté 0 : lui donne la valeur
+     * vide des listes de la carte de filtre
+     *
+     * @param array $choix valeur => libellé
+     */
+    function filtre_sans_zero($choix) {
+        return array('' => $choix[0]) + array_diff_key($choix, array(0));
+    }
+}
+
 if (! function_exists('filtre_trier')) {
     /**
      * Critères à enregistrer parmi les valeurs reçues. Sont écartées celles
@@ -188,6 +205,28 @@ if (! function_exists('filtre_saisir')) {
         $lire = array(get_instance()->input, 'post');
         filtre_enregistrer($page, filtre_demande()
             ? filtre_trier($lire, $attendus, $implicites) : array());
+    }
+}
+
+if (! function_exists('filtre_ordonner_periode')) {
+    /**
+     * Retire des critères enregistrés une période dont la fin précède le
+     * début, et prépare le message qui l'explique (voir render_flash())
+     *
+     * @param string $page
+     * @param string $debut critère de la date de début
+     * @param string $fin critère de la date de fin
+     */
+    function filtre_ordonner_periode($page, $debut, $fin) {
+        $criteres = filtre_criteres($page);
+        if (! empty($criteres[$debut]) && ! empty($criteres[$fin])
+                && $criteres[$debut] > $criteres[$fin]) {
+            unset($criteres[$debut], $criteres[$fin]);
+            filtre_enregistrer($page, $criteres);
+            $CI = &get_instance();
+            $CI->session->set_flashdata('error',
+                $CI->lang->line('gvv_filtre_periode_inversee'));
+        }
     }
 }
 
@@ -346,6 +385,26 @@ if (! function_exists('filtre_date')) {
             . '<input type="date" class="form-control form-control-sm" id="'
             . $nom . '" name="' . $nom . '" value="' . html_escape($valeur)
             . '"></div>';
+    }
+}
+
+if (! function_exists('filtre_exports')) {
+    /**
+     * Boutons d'export d'une liste. Un export ne contient que les données
+     * filtrées : quand le filtre est actif, une confirmation le rappelle
+     * (voir bs_footer.php).
+     *
+     * @param boolean $actif le filtre de la liste est-il actif ?
+     * @param string $boutons HTML des boutons
+     */
+    function filtre_exports($actif, $boutons) {
+        if (! $actif) {
+            return $boutons;
+        }
+        // L'enveloppe ne change rien à la disposition des boutons
+        return '<div style="display: contents" data-export-filtre="' . html_escape(
+            get_instance()->lang->line('gvv_filtre_export_confirmer'))
+            . '">' . $boutons . '</div>';
     }
 }
 

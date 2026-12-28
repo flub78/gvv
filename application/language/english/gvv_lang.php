@@ -313,6 +313,8 @@ $lang['gvv_filtre_un_actif'] = "1 active criterion";
 $lang['gvv_filtre_actifs'] = "%d active criteria";
 $lang['gvv_filtre_du'] = "From";
 $lang['gvv_filtre_au'] = "To";
+$lang['gvv_filtre_periode_inversee'] = "The start date must be before the end date.";
+$lang['gvv_filtre_export_confirmer'] = "A filter is active: only the filtered data will be exported. Continue?";
 $lang['gvv_str_actions'] = "Actions";
 
 $lang['gvv_owner_type'] = array(

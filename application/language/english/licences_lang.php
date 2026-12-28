@@ -15,3 +15,17 @@ $lang['gvv_vsc_col_ulm']        = "ULM flights";
 $lang['gvv_vsc_col_last_flight'] = "Last flight";
 $lang['gvv_vsc_unknown_member'] = "Unknown member";
 $lang['gvv_vsc_manage']         = "Manage membership fees";
+
+/*
+ * Filtre des licences et cotisations
+ */
+$lang['licences_filtre_membres'] = "Members";
+$lang['licences_filtre_actifs'] = "Active";
+$lang['licences_filtre_inactifs'] = "Inactive";
+$lang['licences_filtre_cotisation'] = "Fee (year view)";
+$lang['licences_filtre_toutes'] = "All";
+$lang['licences_filtre_payee'] = "Paid";
+$lang['licences_filtre_non_payee'] = "Unpaid";
+$lang['licences_filtre_section'] = "Section (global view)";
+$lang['licences_filtre_annee_min'] = "From (global view)";
+$lang['licences_filtre_annee_max'] = "To (global view)";

@@ -93,22 +93,6 @@ test.describe('Formation – Séances théoriques', () => {
         expect(options.some(o => o.toLowerCase().includes('vol'))).toBeTruthy();
         expect(options.some(o => o.toLowerCase().includes('cours') || o.toLowerCase().includes('sol') || o.toLowerCase().includes('théorique'))).toBeTruthy();
     });
-
-    test('La recherche AJAX de membres retourne du JSON', async ({ page }) => {
-        await login(page, INSTRUCTOR_USER);
-
-        const response = await page.request.get(
-            '/index.php/formation_seances_theoriques/ajax_search_membres?q=a'
-        );
-        expect(response.status()).toBe(200);
-
-        const contentType = response.headers()['content-type'] || '';
-        expect(contentType).toContain('application/json');
-
-        const body = await response.json();
-        expect(Array.isArray(body)).toBe(true);
-    });
-
 });
 
 test.describe('Formation – Pièces jointes aux séances théoriques', () => {

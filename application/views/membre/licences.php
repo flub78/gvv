@@ -41,9 +41,9 @@ $attrs = array(
 echo $this->gvvmetadata->table("membres", $attrs);
 
 $bar = array(
-	array('label' => "CSV", 'url' =>"$controller/export/csv", 'role' => 'ca'),
-	array('label' => "Xlsx", 'url' =>"$controller/export/xlsx", 'role' => 'ca'),
-	array('label' => "Pdf", 'url' => "$controller/export/pdf", 'role' => 'ca'),
+	array('label' => "CSV", 'url' =>"$controller/export/csv/licences", 'role' => 'ca'),
+	array('label' => "Xlsx", 'url' =>"$controller/export/xlsx/licences", 'role' => 'ca'),
+	array('label' => "Pdf", 'url' => "$controller/export/pdf/licences", 'role' => 'ca'),
 	);
 echo button_bar4($bar);
 

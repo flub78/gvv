@@ -32,44 +32,19 @@ $this->lang->load('tickets');
     <h3><?= $this->lang->line("gvv_tickets_title_list") ?></h3>
     <input type="hidden" name="controller_url" id="controller_url" value="<?= controller_url($controller) ?>" />
 
-    <div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-        <div class="accordion-item">
-            <h2 class="accordion-header" id="panelsStayOpen-headingOne">
-                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-                    <?= $this->lang->line("gvv_str_filter") ?>
-                </button>
-            </h2>
-            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-                <div class="accordion-body">
-                    <div>
-                        <form action="<?= controller_url($controller) . "/filterValidation/" . $action ?>" method="post" accept-charset="utf-8" name="saisie">
-
-                            <div class="d-md-flex flex-row mb-2">
-                                <!-- date, jusqua, compte-->
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line("gvv_date") . ": " . input_field('filter_date', $filter_date, array('type'  => 'text', 'size' => '15', 'title' => 'JJ/MM/AAA', 'class' => 'datepicker')) ?>
-                                </div>
-
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line("gvv_until") . ": " . input_field('date_end', $date_end, array('type'  => 'text', 'size' => '15', 'title' => 'JJ/MM/AAA', 'class' => 'datepicker')) ?>
-                                </div>
-
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line("gvv_pilot") . ": " . dropdown_field('filter_pilote', $filter_pilote, $pilote_selector, "") ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row">
-                                <?= filter_buttons($filter_active) ?>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <?php
+    echo render_flash($this->session);
+
+    // Une date seule désigne ce jour ; avec la seconde, une période
+    echo filtre_carte_debut('tickets', 'tickets/filterValidation',
+        array('sans_effet' => $is_ca ? array() : array('filter_pilote')));
+    echo filtre_date('filter_date', $this->lang->line('gvv_date'), $filter_date);
+    echo filtre_date('date_end', $this->lang->line('gvv_until'), $date_end);
+    if ($is_ca) {
+        echo filtre_choix('filter_pilote', $this->lang->line('gvv_pilot'),
+            $pilote_selector, $filter_pilote, TRUE);
+    }
+    echo filtre_carte_fin();
 
     if ($nom)
         echo $this->lang->line("gvv_tickets_label_account") . " =" . nbs() . $nom . br();
@@ -99,11 +74,11 @@ $this->lang->load('tickets');
     echo $this->gvvmetadata->table("vue_tickets", $attrs, "");
 
     $bar = array(
-        array('label' => "CSV", 'url' => "$controller/export/csv/$filter_pilote", 'role' => 'ca'),
-        array('label' => "Xlsx", 'url' => "$controller/export/xlsx/$filter_pilote", 'role' => 'ca'),
-        array('label' => "Pdf", 'url' => "$controller/export/pdf/$filter_pilote", 'role' => 'ca'),
+        array('label' => "CSV", 'url' => "$controller/export/csv", 'role' => 'ca'),
+        array('label' => "Xlsx", 'url' => "$controller/export/xlsx", 'role' => 'ca'),
+        array('label' => "Pdf", 'url' => "$controller/export/pdf", 'role' => 'ca'),
     );
-    echo button_bar4($bar);
+    echo filtre_exports(filtre_actif('tickets'), button_bar4($bar));
 
     if ($has_modification_rights) {
         echo br();

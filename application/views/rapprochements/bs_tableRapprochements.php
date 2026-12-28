@@ -302,7 +302,7 @@ echo '<h4>' . $this->lang->line("gvv_rapprochements_title_operations") . '</h4>'
             array('label' => "CSV", 'url' => "rapprochements/export_ecritures/csv"),
             array('label' => "Pdf", 'url' => "rapprochements/export_ecritures/pdf"),
         );
-        echo button_bar4($bar);
+        echo filtre_exports($filter_active, button_bar4($bar));
         ?>
 
         <div class="actions mb-3 mt-3">

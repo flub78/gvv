@@ -266,6 +266,18 @@ L'ancienneté est calculée à partir de la plus ancienne des deux dates : date 
 - **Interactivité** avec liens
 - **Mise à jour** dynamique
 
+### Exporter une liste filtrée
+
+Un export contient **les données que le filtre retient**, et elles seules,
+quel que soit le format.
+
+- Si un filtre est actif, GVV demande une confirmation avant l'export :
+  seules les données filtrées seront exportées.
+- Les membres et les machines sont filtrés par défaut sur les actifs. Pour
+  tout exporter, cliquez d'abord sur « Réinitialiser » dans le filtre.
+- Le champ de recherche placé au-dessus d'un tableau n'est pas un filtre :
+  il ne change pas le contenu de l'export.
+
 ### Options d'export
 
 #### Paramètres de sortie
