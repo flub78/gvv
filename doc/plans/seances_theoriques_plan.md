@@ -48,7 +48,7 @@ Extension du module de suivi de formation (migration 063) pour :
 - [x] 2.3 – Étendre `Formation_seance_model` : `create_theorique()`, `update_theorique()`, `get_participants()`, `get_theoriques_by_instructeur()`, `is_theorique()`
 - [x] 2.4 – Contrôleur `formation_seances_theoriques` (create, store, edit, update, delete, detail)
 - [x] 2.5 – Vue : formulaire de création/édition d'une séance théorique (type, date, programme, lieu, durée, participants multi-sélection, commentaires)
-- [x] 2.6 – Composant JS : sélecteur multi-participants avec recherche par nom (`assets/js/formation_participants.js`)
+- [x] 2.6 – Composant JS : sélecteur multi-participants avec recherche par nom (dans le formulaire)
 - [x] 2.7 – Vue : détail d'une séance théorique (liste des participants, programme associé, commentaires)
 - [x] 2.8 – Étendre l'historique des séances (`formation_seances/index`) : colonne Nature (badge Vol/Sol), colonne Participants, filtre par nature
 - [x] 2.9 – Fichiers de langue (français, anglais, néerlandais) – 24 clés ajoutées
@@ -182,13 +182,10 @@ La méthode `store` :
 
 #### 2.6 Sélecteur Multi-Participants
 
-Composant JS dans `assets/js/formation_participants.js` :
-- Champ de recherche incrémentale (AJAX sur `membres`)
-- Suggestions en liste déroulante
-- Badges supprimables pour chaque participant sélectionné
+Dans le formulaire de la séance :
+- Liste déroulante des membres avec recherche, et bouton d'ajout
+- Liste des participants sélectionnés, chacun pouvant être retiré
 - Champs hidden `participants[]` soumis avec le formulaire
-
-L'endpoint AJAX de recherche de membres, resté sans usage, a été supprimé.
 
 #### 2.8 Extension de l'Historique des Séances
 
@@ -285,7 +282,6 @@ Boutons d'export CSV et PDF en en-tête de chaque rapport.
 | `application/views/formation_seances_theoriques/detail.php` | Nouveau |
 | `application/views/formation_rapports/annuel.php` | Nouveau |
 | `application/views/formation_rapports/conformite.php` | Nouveau |
-| `assets/js/formation_participants.js` | Nouveau |
 | `application/language/french/formation_lang.php` | Modifié |
 | `application/language/english/formation_lang.php` | Modifié |
 | `application/language/dutch/formation_lang.php` | Modifié |
