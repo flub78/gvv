@@ -46,7 +46,7 @@ Extension du module de suivi de formation (migration 063) pour :
 - [x] 2.1 – Migration 079 : créer `formation_seances_participants`, rendre nullable `pilote_id`, `machine_id`, `duree`, `nb_atterrissages`, ajouter `lieu`
 - [x] 2.2 – Modèle `formation_seance_participants_model`
 - [x] 2.3 – Étendre `Formation_seance_model` : `create_theorique()`, `update_theorique()`, `get_participants()`, `get_theoriques_by_instructeur()`, `is_theorique()`
-- [x] 2.4 – Contrôleur `formation_seances_theoriques` (create, store, edit, update, delete, detail, ajax_search_membres)
+- [x] 2.4 – Contrôleur `formation_seances_theoriques` (create, store, edit, update, delete, detail)
 - [x] 2.5 – Vue : formulaire de création/édition d'une séance théorique (type, date, programme, lieu, durée, participants multi-sélection, commentaires)
 - [x] 2.6 – Composant JS : sélecteur multi-participants avec recherche par nom (`assets/js/formation_participants.js`)
 - [x] 2.7 – Vue : détail d'une séance théorique (liste des participants, programme associé, commentaires)
@@ -188,7 +188,7 @@ Composant JS dans `assets/js/formation_participants.js` :
 - Badges supprimables pour chaque participant sélectionné
 - Champs hidden `participants[]` soumis avec le formulaire
 
-Endpoint AJAX : `formation_seances_theoriques/ajax_search_membres` (retourne JSON).
+L'endpoint AJAX de recherche de membres, resté sans usage, a été supprimé.
 
 #### 2.8 Extension de l'Historique des Séances
 
