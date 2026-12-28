@@ -152,6 +152,14 @@ class Rapprochements extends MY_Controller {
     }
 
     /**
+     * Revient au choix du relevé, avec un message d'erreur
+     */
+    private function retour_au_choix($erreur) {
+        $this->session->set_userdata('errors', [$erreur]);
+        redirect('rapprochements/select_releve');
+    }
+
+    /**
      * Delete rapprochements selected from the select_releve page
      */
     public function delete_selected_rapprochements() {
@@ -244,12 +252,8 @@ class Rapprochements extends MY_Controller {
         $this->load->library('upload', $config);
 
         if (! $this->upload->do_upload()) {
-            // On a pas réussi à recharger le fichier
-            // On affiche le message d'erreur
-            $error = array(
-                'error' => $this->upload->display_errors()
-            );
-            load_last_view('rapprochements/select_releve', $error);
+            // Le relevé n'a pas été reçu : retour au choix, avec l'explication
+            $this->retour_au_choix($this->upload->display_errors('', ''));
         } else {
             // on a chargé le fichier
             $data = $this->upload->data();
@@ -375,9 +379,7 @@ class Rapprochements extends MY_Controller {
             load_last_view('rapprochements/tableRapprochements', $data);
         } catch (Exception $e) {
             gvv_error("Erreur: " . $e->getMessage() . "\n");
-            $data = [];
-            $data['error'] = $e->getMessage();
-            load_last_view('rapprochements/select_releve', $data);
+            $this->retour_au_choix($e->getMessage());
         }
     }
 

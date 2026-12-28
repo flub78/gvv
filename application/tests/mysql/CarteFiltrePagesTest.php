@@ -1263,4 +1263,84 @@ class CarteFiltrePagesTest extends TestCase
             $this->valeur($dom, 'filter_aero'));
         $this->assertSame('Filtres2 critères actifs', $this->titre($dom));
     }
+
+    /**
+     * @feature Saisie des vols
+     * Scénario: Un membre consulte les vols d'un autre pilote
+     *   Étant donné un membre sans responsabilité
+     *   Quand il ouvre un lien vers les vols planeur d'un autre pilote
+     *   Alors la liste est filtrée sur ce pilote
+     */
+    public function testVolsPlaneurDUnAutrePilote()
+    {
+        $this->cookie = GvvTestHttp::login('asterix');
+        $r = GvvTestHttp::get(GvvTestHttp::base_url()
+            . 'vols_planeur/vols_du_pilote/panoramix', $this->cookie);
+        $this->assertStringEndsWith('vols_planeur/page',
+            $this->destination($r));
+        $this->assertSame('panoramix', $this->valeur(
+            $this->page('vols_planeur/page'), 'filter_pilote'));
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Filtrer son compte d'une autre section y ramène
+     *   Étant donné un membre qui a un compte dans deux sections
+     *   Et qui consulte celui de la section où il ne travaille pas
+     *   Quand il filtre ce relevé
+     *   Alors le relevé du même compte est affiché, avec son critère
+     */
+    public function testFiltreDuCompteDUneAutreSection()
+    {
+        $this->cookie = GvvTestHttp::login('asterix');
+        $sections = $this->db->query('SELECT DISTINCT section_id AS id'
+            . ' FROM user_roles_per_section r JOIN users u ON u.id = r.user_id'
+            . " WHERE u.username = 'asterix' AND r.revoked_at IS NULL"
+            . ' AND section_id > 0 ORDER BY section_id LIMIT 2')
+            ->result_array();
+        if (count($sections) < 2) {
+            $this->markTestSkipped('Le membre de test a une seule section');
+        }
+        foreach ($sections as $section) {
+            $compte = array('codec' => '411', 'pilote' => 'asterix',
+                'club' => $section['id']);
+            if (!$this->db->where($compte)->get('comptes')->row_array()) {
+                $this->db->insert('comptes', $compte + array(
+                    'nom' => $this->prefixe, 'actif' => 1,
+                    'saisie_par' => 'testadmin'));
+                $this->noter('comptes');
+            }
+        }
+        $this->changer_section($sections[0]['id']);
+
+        $page = 'compta/mon_compte/' . $sections[1]['id'];
+        $r = $this->filtrer($page, array('montant_min' => '10'));
+        $this->assertStringEndsWith($page, $this->destination($r));
+        $this->assertSame('10',
+            $this->valeur($this->page($page), 'montant_min'));
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Sans relevé bancaire, on revient au choix du relevé
+     *   Étant donné un trésorier qui a limité les rapprochements à une période
+     *   Quand il ouvre le rapprochement sans avoir envoyé de relevé
+     *   Alors il revient au choix du relevé avec un message d'erreur
+     *   Et sa période est toujours affichée
+     */
+    public function testReleveNonRecu()
+    {
+        $page = 'rapprochements/select_releve';
+        $this->filtrer($page, array('startDate' => '2024-06-01'));
+        $url = GvvTestHttp::base_url() . 'rapprochements/';
+        $r = GvvTestHttp::get($url . 'import_releve_from_file', $this->cookie);
+        $this->assertStringEndsWith($page, $this->destination($r));
+
+        $dom = $this->page($page);
+        $this->assertStringContainsString('Aucun fichier relevé',
+            $dom->textContent);
+        $this->assertSame('2024-06-01', $this->valeur($dom, 'startDate'));
+        $this->assertStringNotContainsString('Aucun fichier relevé',
+            $this->page($page)->textContent);
+    }
 }

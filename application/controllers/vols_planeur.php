@@ -61,6 +61,7 @@ class Vols_planeur extends Gvv_Controller {
         $this->load->model('terrains_model');
         $this->load->helper('csv');
         $this->load->helper('statistic');
+        $this->load->helper('filtre_vols');
         $this->load->model('events_types_model');
         $this->lang->load('vols_planeur');
 
@@ -851,17 +852,8 @@ class Vols_planeur extends Gvv_Controller {
 
     /** Critères du filtre, voir filtre_trier() */
     private function criteres() {
-        return array(
-            'filter_date' => 'date',
-            'date_end' => 'date',
-            'filter_pilote' => 'texte',
-            'filter_machine' => 'texte',
-            'filter_aero' => 'texte',
-            'filter_25' => array('1', '2'),
-            'filter_dc' => array('1'),
-            'filter_vi' => filtre_proposes($this->categories()),
-            'filter_lanc' => array('1', '2', '3', '4')
-        );
+        return filtre_vols_criteres($this->categories())
+            + array('filter_lanc' => array('1', '2', '3', '4'));
     }
 
     /**
@@ -877,16 +869,10 @@ class Vols_planeur extends Gvv_Controller {
     }
 
     /**
-     * Affiche les vols du pilote
+     * Affiche les vols du pilote. Ouvert à tous les membres, comme la liste
+     * et son filtre
      */
     public function vols_du_pilote($pilote) {
-        // Regular users can view their own flights, planchiste can view any pilot's flights
-        $mlogin = $this->dx_auth->get_username();
-        if ($pilote != $mlogin && !$this->user_has_role('planchiste')) {
-            $this->_deny_access();
-            return;
-        }
-        
         filtre_enregistrer('vols_planeur', array('filter_pilote' => $pilote));
         redirect($this->controller . '/page');
     }

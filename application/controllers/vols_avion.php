@@ -71,6 +71,7 @@ class Vols_avion extends Gvv_Controller {
         $this->lang->load('vols_avion');
 
         $this->load->helper('statistic');
+        $this->load->helper('filtre_vols');
 
         // prépare les entêtes pour les stats
         $this->title_row = array_merge(array(
@@ -1260,17 +1261,8 @@ class Vols_avion extends Gvv_Controller {
 
     /** Critères du filtre, voir filtre_trier() */
     private function criteres() {
-        return array(
-            'filter_date' => 'date',
-            'date_end' => 'date',
-            'filter_pilote' => 'texte',
-            'filter_machine' => 'texte',
-            'filter_aero' => 'texte',
-            'filter_25' => array('1', '2'),
-            'filter_dc' => array('1'),
-            'filter_vi' => filtre_proposes($this->categories()),
-            'filter_prive' => array('1', '2', '3')
-        );
+        return filtre_vols_criteres($this->categories())
+            + array('filter_prive' => array('1', '2', '3'));
     }
 
     /**
