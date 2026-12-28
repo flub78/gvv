@@ -23,17 +23,30 @@ class Dbchecks extends Gvv_Controller {
 
     protected $model = 'dbchecks_model';
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'delete_ecritures',
+        'delete_associations');
+
+    /** Motifs de refus de Ecritures_model::delete_ecriture() */
+    const MOTIFS = array(
+        'linked_to_online_payment' => 'liée à un paiement en ligne',
+        'before_freeze_date' => 'antérieure ou égale à la date de gel',
+        'entry_frozen' => 'écriture gelée',
+    );
+
     function __construct() {
         date_default_timezone_set('Europe/Paris');
         parent::__construct();
 
-        // La connexion est contrôlée par Gvv_Controller
+        // La connexion est contrôlée par Gvv_Controller. Ces pages montrent et
+        // suppriment des écritures : trésorier et administrateur du club.
+        if (!$this->user_has_role('tresorier')) {
+            $this->_deny_access();
+        }
     }
 
     function index() {
-        // Only tresorier/admin may edit or delete accounting entries.
-        $can_modify = has_role('tresorier') || has_role('club-admin');
-        $dt = $this->gvv_model->unreferenced_accounts($can_modify);
+        $dt = $this->gvv_model->unreferenced_accounts(true);
         $data['wrong_lines'] = $dt['lines'];
         $data['wrong_accounts'] = $dt['accounts'];
         $data['wrong_purchases'] = $dt['bad_purchase_lines'];
@@ -83,23 +96,39 @@ class Dbchecks extends Gvv_Controller {
         load_last_view('checks/associations_orphelines', $dt);
     }
 
-    function delete_ecritures($from) {
-        $posts = $this->input->post();
+    /**
+     * Supprime les écritures cochées. Comme pour toute suppression
+     * d'écriture, un trésorier n'agit que sur celles de sa section.
+     *
+     * @param string $from page de contrôle à réafficher
+     */
+    function delete_ecritures($from = 'index') {
+        $this->lang->load('compta');
+        $supprimees = array();
+        $refus = array();
 
-        // gvv_dump($post);
-        foreach ($posts['selection'] as $value) {
-            // echo "$key => $value<br>";
-            if (strpos($value, 'cbdel_') === 0) {
-                // Key starts with "cbdel_" ce sont les checkboxes actives
-                $id = str_replace("cbdel_", "", $value);
-                $image = $this->ecritures_model->image($id);
-                $cnt++;
-                $this->ecritures_model->delete_ecriture($id);
-                $status .= "$image supprimée<br>";
+        foreach ($this->_selection() as $id) {
+            $ecriture = $this->ecritures_model->get_by_id('id', $id);
+            if (!$ecriture) {
+                $refus[] = "$id : écriture introuvable.";
+                continue;
+            }
+            $image = $this->ecritures_model->image($id);
+            if (!$this->dx_auth->is_admin()
+                && !$this->allow_roles('tresorier', (int) $ecriture['club'])) {
+                $refus[] = $image . ' : ' . $this->lang->line(
+                    'gvv_compta_other_section_cannot_modify');
+            } elseif ($this->ecritures_model->delete_ecriture($id, $raison)) {
+                $supprimees[] = "$image supprimée";
+            } else {
+                $refus[] = "$image non supprimée"
+                    . (isset(self::MOTIFS[$raison])
+                        ? ' : ' . self::MOTIFS[$raison] : '') . '.';
             }
         }
-        $this->session->set_userdata('status', $status);
-        redirect("dbchecks/$from");
+
+        $this->_bilan($supprimees, $refus, 'Aucune écriture sélectionnée.');
+        redirect('dbchecks/' . ($from === 'sections' ? 'sections' : 'index'));
     }
 
     /**
@@ -112,34 +141,51 @@ class Dbchecks extends Gvv_Controller {
      * @return void Redirects to associations_orphelines with status message
      */
     function delete_associations() {
-        $posts = $this->input->post();
-        $status = "";
-        $cnt = 0;
+        $this->load->model('associations_ecriture_model');
+        $supprimees = array();
+        $refus = array();
 
-        if (isset($posts['selection'])) {
-            foreach ($posts['selection'] as $value) {
-                if (strpos($value, 'cbdel_') === 0) {
-                    // Key starts with "cbdel_" - these are the active checkboxes
-                    $id = str_replace("cbdel_", "", $value);
-                    $this->load->model('associations_ecriture_model');
-                    
-                    // Get association details before deletion for status message
-                    $association = $this->associations_ecriture_model->get_by_id('id', $id);
-                    if ($association) {
-                        $this->associations_ecriture_model->delete(['id' => $id]);
-                        $cnt++;
-                        $status .= "Association #{$id} (écriture GVV: {$association['id_ecriture_gvv']}) supprimée<br>";
-                    }
-                }
+        foreach ($this->_selection() as $id) {
+            $association = $this->associations_ecriture_model->get_by_id('id', $id);
+            if (!$association) {
+                $refus[] = "Association #$id introuvable.";
+                continue;
+            }
+            $this->associations_ecriture_model->delete(['id' => $id]);
+            $supprimees[] = "Association #$id (écriture GVV: "
+                . "{$association['id_ecriture_gvv']}) supprimée";
+        }
+
+        $this->_bilan($supprimees, $refus,
+            'Aucune association sélectionnée pour suppression.');
+        redirect("dbchecks/associations_orphelines");
+    }
+
+    /** Identifiants des lignes cochées (valeurs « cbdel_<id> ») */
+    private function _selection() {
+        $ids = array();
+        foreach ((array) $this->input->post('selection') as $value) {
+            if (is_string($value)
+                && preg_match('/^cbdel_(\d+)$/', $value, $matches)) {
+                $ids[] = (int) $matches[1];
             }
         }
+        return $ids;
+    }
 
-        if ($cnt == 0) {
-            $status = "Aucune association sélectionnée pour suppression.";
+    /** Annonce le résultat d'une suppression sur la page suivante */
+    private function _bilan($supprimees, $refus, $aucune) {
+        if (!$supprimees && !$refus) {
+            $refus[] = $aucune;
         }
-
-        $this->session->set_userdata('status', $status);
-        redirect("dbchecks/associations_orphelines");
+        // Le motif figure dans le bilan, pas dans une alerte séparée
+        $this->session->set_flashdata('popup', '');
+        if ($supprimees) {
+            $this->session->set_flashdata('success', implode("\n", $supprimees));
+        }
+        if ($refus) {
+            $this->session->set_flashdata('error', implode("\n", $refus));
+        }
     }
 }
 

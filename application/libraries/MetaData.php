@@ -1568,7 +1568,7 @@ abstract class Metadata {
             }
             return $btn;
         } elseif ($action == 'clone_elt') {
-            $btn = '<a href="' . site_url(trim($url, '/') . '/' . $elt_id) . '" class="btn btn-sm btn-secondary" title="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">'
+            $btn = '<a href="' . site_url(trim($url, '/') . '/' . $elt_id) . '" class="btn btn-sm btn-secondary" data-gvv-post="1" title="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">'
                  . '<i class="fas fa-copy" aria-hidden="true"></i>'
                  . '</a>';
             if ($attrs) {

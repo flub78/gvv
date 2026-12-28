@@ -30,6 +30,9 @@ class Reports extends Gvv_Controller {
         'sql' => 'callback_safe_sql'  // SQL injection protection
     );
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'clone_elt');
+
     function __construct() {
         parent::__construct();
         $this->load->library('Database');
@@ -41,6 +44,10 @@ class Reports extends Gvv_Controller {
      * @param string|int $id Report identifier
      */
     function clone_elt($id) {
+        if (!$this->has_modification_rights()) {
+            $this->_deny_access();
+            return;
+        }
         $data = $this->gvv_model->get_by_id('nom', $id);
         $data['nom'] .= "_clone";
         $this->gvv_model->create($data);
