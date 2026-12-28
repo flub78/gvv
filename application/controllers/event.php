@@ -277,31 +277,6 @@ class Event extends Gvv_Controller {
     }
 
     /*
-     * Affiche les licences par an
-     */
-    public function licences($type = "") {
-        $data = array ();
-
-        $data ['controller'] = $this->controller;
-        $data ['event_type_selector'] = $this->events_types_model->selector(array (
-                'annual' => "1"
-        ));
-
-        if ($type == "") {
-            foreach ( $data ['event_type_selector'] as $key => $value ) {
-                $type = $key;
-                break;
-            }
-        }
-        $data ['type'] = $type;
-        $format = $this->user_has_role('ca') ? "html" : "text";
-        $data ['table'] = $this->gvv_model->licences_per_year($type, $format);
-
-        // var_dump($data['event_type_selector']); exit;
-        load_last_view('event/licences', $data);
-    }
-
-    /*
      * Export formation or FAI tables into CSV
      */
     public function csv($type) {

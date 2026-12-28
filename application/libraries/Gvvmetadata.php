@@ -750,6 +750,7 @@ class GVVMetadata extends Metadata {
          */
 
                 $this->keys['vue_pompes'] = 'pid';
+                $this->keys['vue_reports'] = 'nom';
 
                 $this->field['vue_pompes']['pdatemvt']['Name'] = 'Date';
                 $this->field['vue_pompes']['ppilid']['Name'] = 'Utilisateur';

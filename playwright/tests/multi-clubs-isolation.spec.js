@@ -319,8 +319,13 @@ test.describe('Isolation entre deux clubs hébergés', () => {
     test.setTimeout(180000);
     const sauve = marker + 's';
     const sentinelle = marker + 't';
-    const listerB = () => (fs.existsSync(P.b.backupsDir) ? fs.readdirSync(P.b.backupsDir) : []);
-    const listerA = () => (fs.existsSync(P.a.backupsDir) ? fs.readdirSync(P.a.backupsDir) : []);
+    // Sans la fausse sauvegarde que admin-restore-mobile.spec.js crée et
+    // supprime en parallèle : elle ne vient d'aucun club
+    const lister = (club) => (fs.existsSync(club.backupsDir)
+      ? fs.readdirSync(club.backupsDir) : [])
+      .filter((f) => !f.endsWith('_migration_999.zip'));
+    const listerB = () => lister(P.b);
+    const listerA = () => lister(P.a);
     const avantB = listerB();
     const avantA = listerA();
     let sauvegarde = null;
