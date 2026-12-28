@@ -17,7 +17,7 @@ $current_user    = isset($current_user) ? $current_user : (isset($pilot_login) ?
 
 <div id="body" class="body container-fluid">
 
-<h3><?= isset($title) ? $title : $this->lang->line('archived_documents_my_documents') ?></h3>
+<h3><?= isset($title) ? texte_html($title) : $this->lang->line('archived_documents_my_documents') ?></h3>
 
 <?php if ($this->session->flashdata('message')): ?>
     <?= $this->session->flashdata('message') ?>

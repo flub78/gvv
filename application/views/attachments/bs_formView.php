@@ -44,7 +44,7 @@ $this->lang->load('attachments');
 
 			<p><?= isset($image) ? $image : '' ?></p>
 			<form action="<?= controller_url($controller) . '/formValidation/' . $action ?>" method="post" accept-charset="utf-8" name="saisie" enctype="multipart/form-data">
-				<input type="hidden" name="referenced_table" value="<?= $referenced_table ?>" />
+				<input type="hidden" name="referenced_table" value="<?= texte_html($referenced_table) ?>" />
 				<input type="hidden" name="referenced_id" value="<?= $referenced_id ?>" />
 				<input type="hidden" name="user_id" value="<?= $user_id ?>" />
 				<input type="hidden" name="club" value="<?= isset($club) ? $club : 0 ?>" />

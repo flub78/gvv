@@ -65,14 +65,14 @@ $status_labels = array(
                   $date_str = $log['sent_at'] ? date('d/m/Y H:i', strtotime($log['sent_at'])) : '-';
                 ?>
                 <tr>
-                  <td class="text-nowrap small"><?= $date_str ?></td>
+                  <td class="text-nowrap small"><?= texte_html($date_str) ?></td>
                   <td class="text-nowrap">
                     #<?= (int) $log['reservation_id'] ?>
                     <?php if (!empty($log['start_datetime'])): ?>
                       <span class="text-muted small ms-1"><?= date('d/m H:i', strtotime($log['start_datetime'])) ?></span>
                     <?php endif; ?>
                   </td>
-                  <td class="small"><?= $pilot_name ?></td>
+                  <td class="small"><?= texte_html($pilot_name) ?></td>
                   <td class="small"><?= htmlspecialchars($log['notification_type'] ?? $log['action_type'], ENT_QUOTES, 'UTF-8') ?></td>
                   <td class="small"><?= htmlspecialchars($log['trigger_source'], ENT_QUOTES, 'UTF-8') ?></td>
                   <td class="text-nowrap small"><?= htmlspecialchars($log['channel'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>

@@ -248,7 +248,7 @@ class Licences extends Gvv_Controller {
      * @param unknown_type $type
      */
     public function switch_to($type) {
-        $this->session->set_userdata('licence_type', $type);
+        $this->session->set_userdata('licence_type', (int) $type);
         redirect(controller_url("licences/per_year"));
     }
 

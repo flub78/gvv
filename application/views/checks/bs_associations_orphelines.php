@@ -51,7 +51,7 @@ if (empty($associations)) {
     echo '<h4 class="text-center">Rapprochements orphelins</h4>';
     echo form_open_multipart('dbchecks/delete_associations');
 
-    echo table_from_array($associations, array(
+    echo table_from_array(lignes_texte($associations, array(0)), array(
         'fields' => array('', 'ID', 'Identifiant relevé', 'ID écriture GVV (supprimée)'),
         'align' => array('left', 'left', 'left', 'left'),
         'class' => 'datatable table'

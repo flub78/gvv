@@ -282,7 +282,7 @@ function render_two_line_header_table($data, $table_class = 'resultat-table', $s
                 $html .= "<td class=\"col-label\">{$cell_value}</td>\n";
             } else if ($col_idx < 2 && !$skip_label_cols) {
                 // Colonnes Code et Comptes (tableaux normaux)
-                $html .= "<td class=\"col-label\">{$cell_value}</td>\n";
+                $html .= "<td class=\"col-label\">" . ($col_idx == 1 ? texte_html($cell_value) : $cell_value) . "</td>\n";
             } else if ($col_idx >= 2) {
                 // Colonnes numériques
                 $data_col = $skip_label_cols ? ($col_idx - 2) : ($col_idx - 2);

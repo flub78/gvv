@@ -850,7 +850,7 @@ class OpenFlyers extends MY_Controller {
             $elt[] = $status;
             $elt[] = date_db2ht($line['date_op']);
             $elt[] = euro($line['montant']);
-            $elt[] = $line['description'];
+            $elt[] = texte_html($line['description']);
             if ($line['of_synchronized']) {
                 $elt[] = '<span class="bg-success badge text-white rounded-pill">' . $line['num_cheque'] . '</span>';
             } else {

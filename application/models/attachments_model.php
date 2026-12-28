@@ -49,6 +49,9 @@ class Attachments_model extends Common_Model {
                 $referenced_table = 'compta';
             }
 
+            $referenced_table = texte_html($referenced_table);
+            $referenced_id = texte_html($referenced_id);
+
             // Create the link
             $select[$key]['referenced_id'] = '<a href="'
                 . base_url()

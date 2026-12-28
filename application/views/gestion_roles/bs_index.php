@@ -139,7 +139,7 @@ function select_user(uid) {
 
 function showFeedback(msg, success) {
     var $fb = $('#feedback');
-    $fb.html('<div class="alert alert-' + (success ? 'success' : 'danger') + ' py-1 px-3 d-inline-block">' + msg + '</div>');
+    $fb.html('<div class="alert alert-' + (success ? 'success' : 'danger') + ' py-1 px-3 d-inline-block">' + texteHtml(msg) + '</div>');
     setTimeout(function() { $fb.html(''); }, 3000);
 }
 

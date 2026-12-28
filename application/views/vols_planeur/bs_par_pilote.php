@@ -64,7 +64,7 @@ echo heading("gvv_vols_planeur_title_per_pilot", 3);
         echo '<div id="tabs-1" class="tab-pane show active" role="tabpanel">' . heading("gvv_vols_planeur_title_yearly_machine", 4);
         $table = new DataTable(array(
                 'title' => "",
-                'values' => $total,
+                'values' => lignes_texte($total),
                 'controller' => '',
                 'class' => "datatable table",
                 'create' => "",
@@ -88,7 +88,7 @@ echo heading("gvv_vols_planeur_title_per_pilot", 3);
         echo '<div id="tabs-2" class="tab-pane" role="tabpanel">' . heading("gvv_vols_planeur_title_solo_machine", 4);
         $table = new DataTable(array(
                 'title' => "",
-                'values' => $total_solo,
+                'values' => lignes_texte($total_solo),
                 'controller' => '',
                 'class' => "datatable table",
                 'create' => "",
@@ -112,7 +112,7 @@ echo heading("gvv_vols_planeur_title_per_pilot", 3);
         echo '<div id="tabs-3" class="tab-pane" role="tabpanel">' . heading("gvv_vols_planeur_title_yearly_hours", 4);
         $table = new DataTable(array(
                 'title' => "",
-                'values' => $hours_per_year,
+                'values' => lignes_texte($hours_per_year),
                 'controller' => '',
                 'class' => "datatable table",
                 'create' => "",
@@ -136,7 +136,7 @@ echo heading("gvv_vols_planeur_title_per_pilot", 3);
         echo '<div id="tabs-4" class="tab-pane" role="tabpanel">' . heading("gvv_vols_planeur_title_yearly_flights", 4);
         $table = new DataTable(array(
                 'title' => "",
-                'values' => $flights_per_year,
+                'values' => lignes_texte($flights_per_year),
                 'controller' => '',
                 'class' => "datatable table",
                 'create' => "",
@@ -160,7 +160,7 @@ echo heading("gvv_vols_planeur_title_per_pilot", 3);
         echo '<div id="tabs-5" class="tab-pane" role="tabpanel">' . heading("gvv_vols_planeur_title_yearly_dual", 4);
         $table = new DataTable(array(
                 'title' => "",
-                'values' => $double_per_year,
+                'values' => lignes_texte($double_per_year),
                 'controller' => '',
                 'class' => "datatable table",
                 'create' => "",
@@ -184,7 +184,7 @@ echo heading("gvv_vols_planeur_title_per_pilot", 3);
         echo '<div id="tabs-6" class="tab-pane" role="tabpanel">' . heading("gvv_vols_planeur_title_yearly_solo", 4);
         $table = new DataTable(array(
                 'title' => "",
-                'values' => $solo_per_year,
+                'values' => lignes_texte($solo_per_year),
                 'controller' => '',
                 'class' => "datatable table",
                 'create' => "",

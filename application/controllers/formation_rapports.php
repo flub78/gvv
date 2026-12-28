@@ -188,7 +188,7 @@ class Formation_rapports extends MY_Controller
      */
     public function new_year($year)
     {
-        $this->session->set_userdata('year', $year);
+        $this->session->set_userdata('year', annee_valide($year));
         redirect('formation_rapports');
     }
 
@@ -234,7 +234,7 @@ class Formation_rapports extends MY_Controller
      */
     public function new_year_annuel($year)
     {
-        $this->session->set_userdata('year', $year);
+        $this->session->set_userdata('year', annee_valide($year));
         redirect('formation_rapports/annuel');
     }
 

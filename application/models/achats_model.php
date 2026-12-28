@@ -435,7 +435,7 @@ class Achats_model extends Common_Model {
 
         $this->db->select($select)
             ->from("achats")
-            ->where("YEAR(achats.date) = $year");
+            ->where("YEAR(achats.date) = " . (int) $year);
 
         if ($this->section) {
             $this->db->where('club', $this->section_id);

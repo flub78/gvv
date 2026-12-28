@@ -994,6 +994,7 @@ class Gvv_Controller extends MY_Controller {
      */
     function new_year($year) {
         if ($year != "all") {
+            $year = annee_valide($year);
             $this->session->set_userdata('year', $year);
             $this->session->set_userdata('balance_date', "31/12/$year");
             $this->session->set_userdata('all_year', $year);
@@ -1010,7 +1011,7 @@ class Gvv_Controller extends MY_Controller {
      */
     function set_per_page($per_page) {
         // echo "set_per_page $per_page" . br();
-        $session['per_page'] = $per_page;
+        $session['per_page'] = (int) $per_page;
         $this->session->set_userdata($session);
         $this->pop_return_url();
     }

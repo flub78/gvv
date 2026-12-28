@@ -119,7 +119,7 @@ $fullcalendar_locale = isset($locale_map[$ci_language]) ? $locale_map[$ci_langua
 
     const TRANSLATIONS = <?php echo json_encode($translations); ?>;
     const BASE_URL = '<?php echo base_url(); ?>';
-    const CURRENT_USER = '<?php echo $current_user; ?>';
+    const CURRENT_USER = <?= js_str($current_user) ?>;
     const IS_CA = <?php echo $is_ca ? 'true' : 'false'; ?>;
 
     // Default colors per role key (covers French and English role keys)

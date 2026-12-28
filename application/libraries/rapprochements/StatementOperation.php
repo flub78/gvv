@@ -386,7 +386,7 @@ class StatementOperation {
                 $tooltip = ' title="Indice de confiance: ' . $confidence_percent . '%"';
             }
 
-            $html .= '<td><a href="' . $ecriture_url . '" class="text-decoration-none"' . $tooltip . '><span class="text-success">' . $first_proposal->image . '</span></a></td>';
+            $html .= '<td><a href="' . $ecriture_url . '" class="text-decoration-none"' . $tooltip . '><span class="text-success">' . texte_html($first_proposal->image) . '</span></a></td>';
         } else {
             $html .= '<td></td>';
         }
@@ -472,7 +472,7 @@ class StatementOperation {
                 }
 
                 $html .= '<a href="' . $ecriture_url . '" class="text-decoration-none"' . $tooltip . '>';
-                $html .= $option_label;
+                $html .= texte_html($option_label);
                 $html .= '</a>';
 
                 $html .= '</label>';

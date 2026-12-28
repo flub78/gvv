@@ -22,6 +22,16 @@
  */
 
 /**
+ * Texte à insérer dans du HTML construit en JavaScript, contenu ou attribut
+ * entre guillemets.
+ */
+function texteHtml(texte) {
+	return String(texte === null || texte === undefined ? '' : texte)
+		.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/**
  * 
  */
 function Autotab(id, longueur, texte) {

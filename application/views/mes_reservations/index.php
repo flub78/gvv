@@ -82,7 +82,7 @@ $confirm_msg = $this->lang->line('mes_reservations_confirm_delete');
                       <?= $start->format('H:i') ?>–<?= $end->format('H:i') ?>
                     </span>
                   </td>
-                  <td><?= $aircraft_label ?></td>
+                  <td><?= texte_html($aircraft_label) ?></td>
                   <td><?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8') ?></td>
                   <td><?= htmlspecialchars($r['status'], ENT_QUOTES, 'UTF-8') ?></td>
                 </tr>

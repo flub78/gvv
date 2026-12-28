@@ -1382,12 +1382,15 @@ abstract class Metadata {
         } elseif ('enumerate' == $subtype) {
             if (isset($this->field[$table][$field]['Enumerate'])) {
                 $values = $this->field[$table][$field]['Enumerate'];
-                return (isset($values[$value])) ? $values[$value] : $value;
+                return (isset($values[$value])) ? $values[$value] : $this->texte_cellule($value, $mode);
             } else {
                 log_message('error', "MetaData: Missing 'Enumerate' definition for field '$field' in table '$table'");
-                return $value;
+                return $this->texte_cellule($value, $mode);
             }
         } elseif ('selector' == $subtype) {
+            return $this->texte_cellule($value, $mode);
+        } elseif ('html' == $subtype) {
+            // HTML construit par l'application, jamais une saisie
             return $value;
         } elseif ('checkbox' == $subtype) {
 
@@ -1417,6 +1420,7 @@ abstract class Metadata {
             }
             if ($mode == 'csv' || $mode == 'pdf')
                 return $label;
+            $label = $this->texte_cellule($label, $mode);
             // If a RequiredRole is set, only render the link when the user has that role,
             // or, with OwnerField, when that field of the row holds the user's login
             if (isset($this->field[$table][$field]['RequiredRole'])) {
@@ -1434,11 +1438,10 @@ abstract class Metadata {
                     return $label;
                 }
             }
-            $url = controller_url($action . "/$value");
+            $url = controller_url($action . '/' . texte_html($value));
             return anchor($url, $label);
         } elseif ('email' == $subtype) {
-            return $value;
-            // return auto_link($value);
+            return $this->texte_cellule($value, $mode);
 
         } elseif ($subtype == 'image' || $subtype == 'upload_image') {
             if (!$value) return "";
@@ -1450,7 +1453,7 @@ abstract class Metadata {
             return attachment($id, $file !== null ? $file : $value, $url, $thumb_url);
         } elseif ($subtype == 'color') {
             if ($value) {
-                return '<div style="width: 20px; height: 20px; background-color: ' . $value . '; border-radius: 50%; border: 1px solid black;"></div>';
+                return '<div style="width: 20px; height: 20px; background-color: ' . texte_html($value) . '; border-radius: 50%; border: 1px solid black;"></div>';
             }
             return '';
         }
@@ -1464,7 +1467,16 @@ abstract class Metadata {
             if ($mode == 'csv')
                 return number_format((float) $value, 2, ",", "");
         }
-        return $value;
+        return $this->texte_cellule($value, $mode);
+    }
+
+    /**
+     * Texte d'une cellule : échappé pour une page, tel quel pour un export.
+     * Un champ dont la valeur est du HTML construit par l'application est
+     * déclaré avec le sous-type « html ».
+     */
+    private function texte_cellule($value, $mode) {
+        return ($mode == 'csv' || $mode == 'pdf') ? $value : texte_html($value);
     }
 
     /**
@@ -1480,15 +1492,16 @@ abstract class Metadata {
     function action($action = '', $url = '', $elt_id = '', $elt_image = '', $confirm = 0, $is_frozen = 0) {
         $label = $this->action_name($action);
         $attrs = '';
+        $elt_id = texte_html($elt_id);
 
         if ($confirm) {
             // For delete action on frozen lines, show information popup instead of confirmation
             if ($action == 'delete' && $is_frozen) {
                 $txt = $this->CI->lang->line("gvv_compta_frozen_line_cannot_delete");
-                $attrs = "onclick=\"alert('" . addslashes($txt) . "'); return false;\" ";
+                $attrs = 'onclick="alert(' . js_str($txt) . '); return false;" ';
             } else {
                 $txt = $this->CI->lang->line("gvv_button_delete_confirm") . " $elt_image?";
-                $attrs = "onclick=\"return confirm('" . addslashes($txt) . "')\" ";
+                $attrs = 'onclick="return confirm(' . js_str($txt) . ')" ';
             }
         }
 
@@ -2195,7 +2208,7 @@ abstract class Metadata {
                 $input = form_input($attrs);
                 if ('email' == $subtype) {
                     $image = theme() . "/images/email.png";
-                    $input .= nbs(2) . mailto($value, img($image));
+                    $input .= nbs(2) . mailto(texte_html($value), img($image));
                 }
             }
             return $input;
@@ -2370,6 +2383,16 @@ abstract class Metadata {
             $this->field[$table][$field]['Attrs'] = array();
         }
         $this->field[$table][$field]['Attrs'][$attr_name] = $attr_value;
+    }
+
+    /**
+     * Fixe le sous-type d'un champ, quand il dépend de la page
+     * @param string $table
+     * @param string $field
+     * @param string $subtype
+     */
+    function set_field_subtype($table, $field, $subtype) {
+        $this->field[$table][$field]['Subtype'] = $subtype;
     }
 
     /**

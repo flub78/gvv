@@ -133,7 +133,7 @@ $niveau_labels = array(
                     <?php foreach ($meteo as $condition): ?>
                         <?php $label = $this->lang->line("formation_seance_meteo_" . $condition); ?>
                         <?php if ($label): ?>
-                            <span class="badge bg-info"><?= $label ?></span>
+                            <span class="badge bg-info"><?= texte_html($label) ?></span>
                         <?php endif; ?>
                     <?php endforeach; ?>
                 </div>

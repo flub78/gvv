@@ -208,7 +208,7 @@ $this->lang->load('email_lists');
         function showAlert(type, message) {
             const alertHtml = '<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
                 '<strong><i class="fas fa-' + (type === 'success' ? 'check-circle' : 'exclamation-triangle') + '" aria-hidden="true"></i></strong> ' +
-                message +
+                texteHtml(message) +
                 '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
                 '</div>';
 

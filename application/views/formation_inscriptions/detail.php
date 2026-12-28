@@ -355,7 +355,7 @@ function get_statut_badge($statut) {
                                         data-bs-target="#collapse<?= $lecon['id'] ?>">
                                     <span class="d-flex align-items-center flex-wrap gap-2 w-100">
                                         <span>
-                                            <strong>Leçon <?= $lecon['numero'] ?> :</strong>
+                                            <strong>Leçon <?= texte_html($lecon['numero']) ?> :</strong>
                                             <?= htmlspecialchars($lecon['titre']) ?>
                                         </span>
                                         <span class="badge bg-secondary">
@@ -394,7 +394,7 @@ function get_statut_badge($statut) {
                                                 <tbody>
                                                     <?php foreach ($lecon['sujets'] as $sujet): ?>
                                                         <tr>
-                                                            <td><?= $sujet['numero'] ?></td>
+                                                            <td><?= texte_html($sujet['numero']) ?></td>
                                                             <td>
                                                                 <strong><?= htmlspecialchars($sujet['titre']) ?></strong>
                                                                 <?php if (!empty($sujet['description'])): ?>
@@ -626,7 +626,7 @@ function showNiveauModal(niveau, label) {
         for (var i = 0; i < sujets.length; i++) {
             var s = sujets[i];
             html += '<li class="list-group-item">'
-                  + '<small class="text-muted">' + s.lecon + '</small><br>'
+                  + '<small class="text-muted">' + texteHtml(s.lecon) + '</small><br>'
                   + esc(s.numero + '. ' + s.titre)
                   + '</li>';
         }

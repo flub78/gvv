@@ -2,6 +2,14 @@
 
 Ce fichier pour documenter les étapes de développement, typiquement la création d'une nouvelle resource avec son contrôleur, son modèle et ses vues.
 
+## Préparation du clone
+
+Le dépôt est public et son historique garde tout. Un contrôle refuse les commits qui contiennent un secret, une base de données ou un document privé en clair. À activer une fois par clone :
+
+    git config core.hooksPath bin/hooks
+
+La même vérification tourne sur GitHub à chaque pull request (`.github/workflows/secrets.yml`). Une valeur d'exemple sans danger s'accepte en ajoutant `secret-autorise` en commentaire sur sa ligne.
+
 ## Génération de la migration
 
 Définir la nouvelle table dan phpmyadmin puis d'exporter le schema pour générere la migration.

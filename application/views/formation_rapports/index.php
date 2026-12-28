@@ -394,7 +394,7 @@ $this->load->view('bs_banner');
                             <tr>
                                 <td>
                                     <?php if ($cat === 'Non catégorisé'): ?>
-                                        <em class="text-muted"><?= $cat ?></em>
+                                        <em class="text-muted"><?= texte_html($cat) ?></em>
                                     <?php elseif ($cat === $this->lang->line('formation_rapports_categorie_dc_sans_seance')): ?>
                                         <span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i><?= htmlspecialchars($cat) ?></span>
                                     <?php else: ?>
@@ -447,7 +447,7 @@ $this->load->view('bs_banner');
                                 data-bs-toggle="collapse" data-bs-target="#collapseInst<?= $idx ?>"
                                 aria-expanded="false" aria-controls="collapseInst<?= $idx ?>">
                             <i class="fas fa-user text-secondary me-2"></i>
-                            <?= $inst_name ?>
+                            <?= texte_html($inst_name) ?>
                             <span class="badge bg-secondary ms-2"><?= $total_seances ?> <?= $this->lang->line("formation_rapports_nb_seances") ?></span>
                         </button>
                     </h2>

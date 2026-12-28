@@ -184,7 +184,8 @@ class Reservations_model extends Common_Model {
         $this->db->select('COUNT(*) as conflict_count')
             ->from('reservations')
             ->where('aircraft_id', $aircraft_id)
-            ->where('(start_datetime < "' . $end_datetime . '" AND end_datetime > "' . $start_datetime . '")');
+            ->where('(start_datetime < ' . $this->db->escape($end_datetime)
+                . ' AND end_datetime > ' . $this->db->escape($start_datetime) . ')');
 
         if ($exclude_reservation_id) {
             $this->db->where('id !=', $exclude_reservation_id);
@@ -215,7 +216,8 @@ class Reservations_model extends Common_Model {
         $this->db->select('COUNT(*) as conflict_count')
             ->from('reservations')
             ->where('pilot_member_id', $pilot_member_id)
-            ->where('(start_datetime < "' . $end_datetime . '" AND end_datetime > "' . $start_datetime . '")');
+            ->where('(start_datetime < ' . $this->db->escape($end_datetime)
+                . ' AND end_datetime > ' . $this->db->escape($start_datetime) . ')');
 
         if ($exclude_reservation_id) {
             $this->db->where('id !=', $exclude_reservation_id);
@@ -246,7 +248,8 @@ class Reservations_model extends Common_Model {
         $this->db->select('COUNT(*) as conflict_count')
             ->from('reservations')
             ->where('instructor_member_id', $instructor_member_id)
-            ->where('(start_datetime < "' . $end_datetime . '" AND end_datetime > "' . $start_datetime . '")');
+            ->where('(start_datetime < ' . $this->db->escape($end_datetime)
+                . ' AND end_datetime > ' . $this->db->escape($start_datetime) . ')');
 
         if ($exclude_reservation_id) {
             $this->db->where('id !=', $exclude_reservation_id);
@@ -636,7 +639,8 @@ class Reservations_model extends Common_Model {
             ->join('membres ma', 'r.pilot_member_id = ma.mlogin', 'left')
             ->join('membres mi', 'r.instructor_member_id = mi.mlogin', 'left')
             ->where('r.status !=', 'cancelled')
-            ->where('r.start_datetime < "' . $end_datetime . '" AND r.end_datetime > "' . $start_datetime . '"', null, false)
+            ->where('r.start_datetime < ' . $this->db->escape($end_datetime)
+                . ' AND r.end_datetime > ' . $this->db->escape($start_datetime), null, false)
             ->order_by('r.aircraft_id, r.start_datetime', 'asc');
 
         // Filter by section if user has section restriction

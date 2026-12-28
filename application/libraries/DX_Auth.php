@@ -316,6 +316,7 @@ class DX_Auth {
                 // User verified, log them in
                 $this->_set_session($compte);
                 // Renew users cookie to prevent it from expiring
+                $this->ci->user_autologin->renew_key($auto ['key_id'], $auto ['user_id']);
                 $this->_auto_cookie($auto);
 
                 // Set last ip and last login
@@ -380,6 +381,7 @@ class DX_Auth {
                 'DX_logged_in' => TRUE
         );
 
+        $this->_renouveler_identifiant_session();
         $this->ci->session->set_userdata($user);
         $this->_noter_date_mot_de_passe($data->id);
     }
@@ -678,13 +680,49 @@ class DX_Auth {
     }
 
     /**
+     * Nouvel identifiant de session à la connexion : celui d'avant, qu'un
+     * tiers a pu connaître, ne donne pas accès à la session authentifiée.
+     */
+    private function _renouveler_identifiant_session() {
+        $session = $this->ci->session;
+        if (! isset($session->sess_time_to_update)) {
+            return;
+        }
+        $delai = $session->sess_time_to_update;
+        // sess_update() ne fait rien avant ce délai
+        $session->sess_time_to_update = -1;
+        $session->sess_update();
+        $session->sess_time_to_update = $delai;
+    }
+
+    /**
+     * Le compte de la session existe-t-il encore, sans être exclu ? Une base
+     * qui ne répond pas ne ferme pas les sessions.
+     */
+    private function _compte_ouvert($user_id) {
+        $query = $this->ci->db->query('SELECT banned FROM '
+            . $this->ci->config->item('DX_table_prefix')
+            . $this->ci->config->item('DX_users_table') . ' WHERE id = ?',
+            array((int) $user_id));
+        return ! $query
+            || ($query->num_rows() > 0 && ! $query->row()->banned);
+    }
+
+    /**
      * Contrôle d'une session ouverte, avant tout contrôleur : elle est fermée
-     * si le mot de passe a été changé ailleurs, et limitée au changement de
-     * mot de passe si celui-ci est exigé.
+     * si le compte a été supprimé ou exclu, ou si le mot de passe a été changé
+     * ailleurs, et limitée au changement de mot de passe si celui-ci est exigé.
      */
     private function _controler_session() {
-        if ($this->ci->input->is_cli_request() || ! $this->is_logged_in()
-            || ! $this->mots_de_passe_migres()) {
+        if ($this->ci->input->is_cli_request() || ! $this->is_logged_in()) {
+            return;
+        }
+        if (! $this->_compte_ouvert($this->get_user_id())) {
+            gvv_info('Session fermée, compte supprimé ou exclu : ' . $this->get_username());
+            $this->ci->session->sess_destroy();
+            $this->_interrompre('auth/login?error=account_closed', 401, 'mdp_compte_ferme');
+        }
+        if (! $this->mots_de_passe_migres()) {
             return;
         }
         $etat = $this->_renouvellement()->etat($this->get_user_id());

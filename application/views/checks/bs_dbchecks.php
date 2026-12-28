@@ -32,7 +32,7 @@ echo '<h4 class="text-center">Ecritures sur comptes non existants</h4>';
 
 echo form_open_multipart('dbchecks/delete_ecritures/index');
 
-echo table_from_array ($wrong_lines, array(
+echo table_from_array(lignes_texte($wrong_lines, array(0)), array(
     'fields' => array('', 'Id', 'Date', 'Description', 'Référence', 'Montant', 'Compte1', 'Compte2'),
     'align' => array('', 'right', 'left', 'left', 'left', 'right', 'right', 'right'),
     'class' => 'datatable table'
@@ -57,7 +57,7 @@ echo br();
 echo '<h4 class="text-center">Comptes référencés mais non existants</h4>';
 
 
-echo table_from_array ($wrong_accounts, array(
+echo table_from_array(lignes_texte($wrong_accounts), array(
     'fields' => array('Id'),
     'align' => array('left'),
     'class' => 'datatable table'
@@ -66,7 +66,7 @@ echo br();
 
 echo heading("Ecritures référencant des achats non existants", 4);
 
-echo table_from_array ($wrong_purchases, array(
+echo table_from_array(lignes_texte($wrong_purchases), array(
     'fields' => array('Ecriture', 'Date', 'Description', 'Montant', 'achat'),
     'align' => array('left'),
     'class' => 'datatable'

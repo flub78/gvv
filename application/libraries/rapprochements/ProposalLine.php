@@ -107,7 +107,7 @@ class ProposalLine {
             } else {
                 $description = $this->image;
             }
-            $html .= '<td><span class="text-success">' . $description . '</span></td>';
+            $html .= '<td><span class="text-success">' . texte_html($description) . '</span></td>';
             
             // Colonnes 3-7: vides
             $html .= '<td></td>';

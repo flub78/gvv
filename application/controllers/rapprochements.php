@@ -733,7 +733,7 @@ class Rapprochements extends MY_Controller {
             $sort_date = str_replace('-', '', substr($line['date_op'], 0, 10));
             $elt[] = '<span class="d-none">' . $sort_date . '</span>' . date_db2ht($line['date_op']);
             $elt[] = euro($line['montant']);
-            $elt[] = $line['description'];
+            $elt[] = texte_html($line['description']);
             $elt[] = $line['num_cheque'];
             $elt[] = anchor_compte($line['compte1']);
             $elt[] = anchor_compte($line['compte2']);

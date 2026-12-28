@@ -80,7 +80,7 @@ class Avions_model extends Common_Model {
 
         foreach ($select as $key => $row) {
             $machine = $row['macimmat'];
-            $select[$key]['vols'] = anchor(controller_url("vols_avion/vols_de_la_machine/$machine"), "vols");
+            $select[$key]['vols'] = anchor(controller_url("vols_avion/vols_de_la_machine/" . rawurlencode($machine)), "vols");
         }
         $this->gvvmetadata->store_table("vue_avions", $select);
 

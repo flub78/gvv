@@ -149,7 +149,7 @@ $portee_connue = $is_global || $has_section;
     function showAlert(message, type) {
         var box = document.getElementById('alertBox');
         box.innerHTML = '<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">'
-            + message
+            + texteHtml(message)
             + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>'
             + '</div>';
     }

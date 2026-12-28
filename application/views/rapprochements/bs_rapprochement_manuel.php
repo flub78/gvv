@@ -86,7 +86,7 @@ $this->load->view('rapprochements/bs_filtre', array(
 <script>
     // Configuration variables for the JavaScript module
     window.APP_BASE_URL = '<?php echo base_url(); ?>';
-    window.STRING_RELEVE = '<?php echo $string_releve; ?>';
+    window.STRING_RELEVE = <?= js_str($string_releve) ?>;
     window.OPERATION_AMOUNT = <?php echo $amount ?? 0; ?>;
     window.CONFIRM_DELETE_RAPPROCHEMENT_ECRITURE = '<?php echo addslashes($this->lang->line('rapprochements_confirm_delete_ecriture')); ?>';
 </script>

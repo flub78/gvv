@@ -38,7 +38,7 @@ $entite_label = ($entite_type === 'aeronef')
 
         <div class="mb-3 row">
             <label for="entite_id" class="col-sm-3 col-form-label">
-                <?= $entite_label ?> <span class="text-danger">*</span>
+                <?= texte_html($entite_label) ?> <span class="text-danger">*</span>
             </label>
             <div class="col-sm-6">
                 <?= form_dropdown('entite_id', $entite_selector, '', 'class="form-select" id="entite_id" required') ?>

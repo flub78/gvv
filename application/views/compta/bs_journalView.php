@@ -46,7 +46,7 @@ $this->lang->load('compta');
     }
     ?>
 
-    <h3><?= $title ?></h3>
+    <h3><?= texte_html($title) ?></h3>
     <?= render_flash($this->session) ?>
     <div class="mb-3">
         <?= year_selector($controller, $year, $year_selector) ?>

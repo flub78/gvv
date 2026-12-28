@@ -216,6 +216,44 @@ if (!function_exists('accept_pieces_jointes')) {
     }
 }
 
+if (!function_exists('texte_html')) {
+    /**
+     * Texte à afficher dans une page, contenu ou attribut entre guillemets.
+     *
+     * Les entités déjà présentes (&nbsp;, texte filtré à la saisie) ne sont
+     * pas échappées une seconde fois.
+     *
+     * @param mixed $texte
+     * @return string
+     */
+    function texte_html($texte) {
+        return htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE,
+            'UTF-8', FALSE);
+    }
+}
+
+if (!function_exists('lignes_texte')) {
+    /**
+     * Lignes d'un tableau dont les cellules sont échappées pour une page.
+     *
+     * @param array $lignes
+     * @param array $colonnes_html rangs des colonnes contenant du HTML
+     *        construit par l'application, laissées telles quelles
+     * @return array
+     */
+    function lignes_texte($lignes, $colonnes_html = array()) {
+        foreach ($lignes as $n => $ligne) {
+            $rang = 0;
+            foreach ($ligne as $cle => $cellule) {
+                if (!in_array($rang++, $colonnes_html, TRUE)) {
+                    $lignes[$n][$cle] = texte_html($cellule);
+                }
+            }
+        }
+        return $lignes;
+    }
+}
+
 if (!function_exists('js_str')) {
     /**
      * Littéral de chaîne JavaScript, délimiteurs compris, pour insérer un texte

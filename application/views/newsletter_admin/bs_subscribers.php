@@ -48,7 +48,7 @@
         <tr>
             <td><?= htmlspecialchars($sub['last_name'] . ' ' . $sub['first_name']) ?></td>
             <td><?= htmlspecialchars($sub['email']) ?></td>
-            <td><span class="badge bg-<?= $badge ?>"><?= $status ?></span></td>
+            <td><span class="badge bg-<?= $badge ?>"><?= texte_html($status) ?></span></td>
             <td><?= htmlspecialchars(substr($sub['created_at'], 0, 10)) ?></td>
             <td>
                 <form method="post" action="<?= site_url('newsletter_admin/delete/' . $sub['id']) ?>"

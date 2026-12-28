@@ -72,17 +72,17 @@ $attrs = array(
 		);
 
 echo br();
-echo table_from_array(array_slice($a_integrer, 1), $attrs);
+echo table_from_array(lignes_texte(array_slice($a_integrer, 1)), $attrs);
 
 echo br();
 echo heading($this->lang->line("comptes_cloture_title_charges_a_integrer"), 4, "");
 $attrs['fields'] = isset($charges[0]) ? $charges[0] : array();
-echo table_from_array(array_slice($charges, 1), $attrs);
+echo table_from_array(lignes_texte(array_slice($charges, 1)), $attrs);
 
 echo br();
 echo heading($this->lang->line("comptes_cloture_title_produits_a_integrer"), 4, "");
 $attrs['fields'] = isset($produits[0]) ? $produits[0] : array();
-echo table_from_array(array_slice($produits, 1), $attrs);
+echo table_from_array(lignes_texte(array_slice($produits, 1)), $attrs);
 
 echo br();
 if ($action == MODIFICATION && !$error && $section) {
