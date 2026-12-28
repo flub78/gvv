@@ -1538,6 +1538,26 @@ class Paiements_en_ligne extends MY_Controller {
     // =========================================================================
 
     /**
+     * Critères de la liste des paiements, communs à la page et à son export
+     *
+     * @param array $sections id => nom
+     */
+    private function filtres_liste($sections) {
+        return filtre_recevoir('paiements_en_ligne', array(
+            'date_from'  => 'date',
+            'date_to'    => 'date',
+            'statut'     => array('pending', 'completed', 'failed', 'cancelled'),
+            'plateforme' => array('helloasso'),
+            'type'       => array('paiement_generique'),
+            'club'       => filtre_proposes($sections),
+        ), array(
+            // Sans choix, le mois en cours
+            'date_from'  => date('Y-m-01'),
+            'date_to'    => date('Y-m-d'),
+        ));
+    }
+
+    /**
      * Liste des paiements en ligne — vue trésorier (EF4).
      *
      * Filtres : période, statut, plateforme, section
@@ -1553,18 +1573,7 @@ class Paiements_en_ligne extends MY_Controller {
 
         // Filtres
         $sections = array_column($this->sections_model->section_list(), 'nom', 'id');
-        $filters = filtre_recevoir('paiements_en_ligne', array(
-            'date_from'  => 'date',
-            'date_to'    => 'date',
-            'statut'     => array('pending', 'completed', 'failed', 'cancelled'),
-            'plateforme' => array('helloasso'),
-            'type'       => array('paiement_generique'),
-            'club'       => filtre_proposes($sections),
-        ), array(
-            // Sans choix, le mois en cours
-            'date_from'  => date('Y-m-01'),
-            'date_to'    => date('Y-m-d'),
-        ));
+        $filters = $this->filtres_liste($sections);
 
         $transactions = $this->paiements_en_ligne_model->get_transactions_with_user($filters);
 
@@ -1604,25 +1613,12 @@ class Paiements_en_ligne extends MY_Controller {
             return;
         }
 
-        $date_from  = $this->input->get('date_from')  ?: date('Y-m-01');
-        $date_to    = $this->input->get('date_to')    ?: date('Y-m-d');
-        $statut     = $this->input->get('statut')     ?: '';
-        $plateforme = $this->input->get('plateforme') ?: '';
-        $club_filter= (int) $this->input->get('club');
-
-        $filters = array('date_from' => $date_from, 'date_to' => $date_to);
-        if ($statut)      $filters['statut']     = $statut;
-        if ($plateforme)  $filters['plateforme'] = $plateforme;
-        if ($club_filter) $filters['club']       = $club_filter;
-
+        $sections_map = array_column($this->sections_model->section_list(), 'nom', 'id');
+        $filters = $this->filtres_liste($sections_map);
         $transactions = $this->paiements_en_ligne_model->get_transactions_with_user($filters);
-        $sections = $this->sections_model->section_list();
-        $sections_map = array();
-        foreach ($sections as $section) {
-            $sections_map[(int) $section['id']] = $section['nom'];
-        }
 
-        $filename = 'paiements_en_ligne_' . $date_from . '_' . $date_to . '.csv';
+        $filename = 'paiements_en_ligne_' . $filters['date_from'] . '_'
+            . $filters['date_to'] . '.csv';
 
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');

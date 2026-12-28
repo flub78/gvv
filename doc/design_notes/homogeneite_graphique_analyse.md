@@ -113,6 +113,25 @@ Une page à plusieurs vues (cotisations) n'a qu'une carte, au-dessus des
 onglets ; le libellé d'un critère précise la vue à laquelle il s'applique
 quand il n'agit pas sur toutes.
 
+#### Exports d'une liste filtrée
+
+Règle pour toutes les listes et tous les formats (CSV, Xlsx, Pdf, GESASSO) :
+**un export ne contient que les données que le filtre retient**, tous critères
+compris. Il n'existe pas d'export qui ignore le filtre ; pour tout exporter,
+on réinitialise d'abord le filtre.
+
+- Quand un filtre est actif, y compris un critère par défaut (membres et
+  machines actifs), une confirmation avertit que seules les données filtrées
+  seront exportées. Sans filtre actif, l'export part sans question.
+- « Actif » a le même sens que dans le titre de la carte : une période
+  appliquée d'office limite l'export comme la liste, sans confirmation.
+- La recherche rapide d'un tableau, faite dans le navigateur, n'est pas un
+  filtre : elle ne change pas l'export.
+
+Pour une nouvelle liste : la page et ses exports partagent la même sélection,
+et la vue entoure ses boutons d'export avec `filtre_exports()`.
+`CarteFiltrePagesTest` vérifie l'avertissement ; y ajouter la liste.
+
 ---
 
 ## 3. Messages de validation / flash

@@ -63,7 +63,6 @@ $lang['gvv_vols_decouverte_filter_cancelled'] = "Cancelled";
 $lang['gvv_vols_decouverte_filter_expired'] = "Expired";
 $lang['gvv_vd_filter_vendu_du'] = "Sold from";
 $lang['gvv_vd_filter_etat'] = "Status";
-$lang['gvv_vd_filter_dates_inversees'] = "The start date must be before the end date.";
 
 $lang['gvv_vols_decouverte_action_print'] = "Print";
 $lang['gvv_vols_decouverte_action_email'] = "Send by email";

@@ -94,6 +94,6 @@ echo render_flash($this->session);
 		array('label' => "Xlsx", 'url' => "$controller/export/xlsx", 'role' => 'ca'),
 		array('label' => "Pdf", 'url' => "$controller/export/pdf", 'role' => 'ca'),
 	);
-	echo button_bar4($bar);
+	echo filtre_exports(filtre_actif('planeur'), button_bar4($bar));
 
 	echo '</div>';

@@ -136,6 +136,7 @@ if ($has_anomaly):
 </table>
 
 <!-- Boutons d'export sous le tableau -->
+<?php ob_start(); ?>
 <div class="mt-2">
     <a href="<?= controller_url('carnets_route/csv') ?>" class="btn btn-outline-secondary me-1">
         <i class="fas fa-file-csv"></i> CSV
@@ -147,6 +148,7 @@ if ($has_anomaly):
         <i class="fas fa-file-pdf"></i> PDF
     </a>
 </div>
+<?= filtre_exports(filtre_actif('carnets_route'), ob_get_clean()) ?>
 
 <?php endif; ?>
 

@@ -307,6 +307,8 @@ $lang['gvv_filtre_un_actif'] = "1 actief criterium";
 $lang['gvv_filtre_actifs'] = "%d actieve criteria";
 $lang['gvv_filtre_du'] = "Van";
 $lang['gvv_filtre_au'] = "Tot";
+$lang['gvv_filtre_periode_inversee'] = "De begindatum moet vóór de einddatum liggen.";
+$lang['gvv_filtre_export_confirmer'] = "Er is een filter actief: alleen de gefilterde gegevens worden geëxporteerd. Doorgaan?";
 $lang['gvv_str_actions'] = "Acties";
 $lang['gvv_succesful_creation'] = "Aangemaakt";
 

@@ -602,16 +602,7 @@ class Vols_decouverte extends Gvv_Controller {
      */
     public function filter() {
         filtre_saisir('vols_decouverte', $this->criteres);
-
-        $criteres = filtre_criteres('vols_decouverte');
-        if (!empty($criteres['startDate']) && !empty($criteres['endDate'])
-                && $criteres['startDate'] > $criteres['endDate']) {
-            unset($criteres['startDate'], $criteres['endDate']);
-            filtre_enregistrer('vols_decouverte', $criteres);
-            $this->lang->load('vols_decouverte');
-            $this->session->set_flashdata('filter_error',
-                $this->lang->line('gvv_vd_filter_dates_inversees'));
-        }
+        filtre_ordonner_periode('vols_decouverte', 'startDate', 'endDate');
         redirect('vols_decouverte/page');
     }
 
@@ -681,12 +672,6 @@ class Vols_decouverte extends Gvv_Controller {
 
         // Statistiques par section (toutes sections)
         $this->data['vd_stats_per_section'] = $this->gvv_model->stats_per_section($current_year);
-
-        // Handle filter error messages
-        $filter_error = $this->session->flashdata('filter_error');
-        if ($filter_error) {
-            $this->data['filter_error'] = $filter_error;
-        }
 
         // Replicate parent::page() data setup (without rendering) then render once
         $this->push_return_url("GVV controller page");

@@ -66,9 +66,19 @@ test.describe('List pages xlsx exports', () => {
     const loginPage = new LoginPage(page);
     await loginPage.open();
     await loginPage.login(TEST_USER.username, TEST_USER.password);
+    // An active filter (e.g. "active only" by default) asks for confirmation
+    page.on('dialog', dialog => dialog.accept());
   });
 
   for (const list of LIST_PAGES) {
+    /**
+     * @feature Exports
+     * Scénario: Une liste s'exporte vers un tableur
+     *   Étant donné un administrateur sur une liste qui peut être exportée
+     *   Quand il demande l'export pour tableur, et le confirme si un filtre
+     *   est actif
+     *   Alors il reçoit un classeur lisible dont l'en-tête reste visible
+     */
     test(`${list.name}: Xlsx button downloads a valid workbook`, async ({ page }) => {
       await page.goto(list.page);
       await page.waitForLoadState('networkidle');
@@ -76,6 +86,13 @@ test.describe('List pages xlsx exports', () => {
     });
   }
 
+  /**
+   * @feature Exports
+   * Scénario: Le contrôle d'un carnet de route s'exporte vers un tableur
+   *   Étant donné un administrateur qui a choisi une machine
+   *   Quand il demande l'export pour tableur et le confirme
+   *   Alors il reçoit un classeur lisible
+   */
   test('carnets de route: Xlsx export of the continuity check', async ({ page }) => {
     await page.goto('/index.php/carnets_route/page');
     await page.waitForLoadState('networkidle');

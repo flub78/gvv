@@ -31,6 +31,8 @@ $this->load->view('bs_menu');
 <div id="body" class="body container-fluid">
     <h3>Utilisation de la pompe </h3>
     <?php
+    echo render_flash($this->session);
+
     // Une date seule désigne ce jour ; avec la seconde, une période
     echo filtre_carte_debut('pompes', 'pompes/filterValidation',
         array('caches' => array('pnum' => $pnum)));

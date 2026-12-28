@@ -75,7 +75,15 @@ $csrf_value = $this->security->get_csrf_hash();
   <?php endif; ?>
 
   <?php if (empty($rows)): ?>
-    <?php if ($hidden_count == 0): ?>
+    <?php if ($other_defs_count > 0): ?>
+    <div class="alert alert-info py-2" id="alarm-other-notice">
+      <i class="fas fa-filter me-1" aria-hidden="true"></i>
+      <?= sprintf($this->lang->line('alarm_filter_other_types'), $other_defs_count) ?>
+      <a href="<?= site_url('mes_alarmes') . '?section=&alarme='
+          . (!$is_self ? '&membre=' . rawurlencode($member['mlogin']) : '') ?>#alarm-list"
+        class="alert-link ms-1" id="alarm-show-all-types"><?= $this->lang->line('alarm_filter_show_all_types') ?></a>
+    </div>
+    <?php elseif ($hidden_count == 0): ?>
     <div class="alert alert-success">
       <i class="fas fa-check-circle me-1" aria-hidden="true"></i><?= $this->lang->line(empty($effective) ? 'alarm_my_alarms_none' : 'alarm_my_alarms_none_followed') ?>
     </div>

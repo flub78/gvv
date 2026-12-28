@@ -407,11 +407,12 @@ if ($codec == 411 && $navigation_allowed && $section) {
 <?php
 }
 
+$boutons = array('CSV' => "button", 'Xlsx' => "button", 'Pdf' => "button");
 if ($this->dx_auth->is_role('tresorier')) {
-    echo button_bar2("$controller/export/$compte" . ($section ? "/$section[id]" : ''), array('CSV' => "button", 'Xlsx' => "button", 'Pdf' => "button", $this->lang->line("gvv_compta_button_freeze") => 'button'));
-} else {
-    echo button_bar2("$controller/export/$compte" . ($section ? "/$section[id]" : ''), array('CSV' => "button", 'Xlsx' => "button", 'Pdf' => "button"));
+    $boutons[$this->lang->line("gvv_compta_button_freeze")] = 'button';
 }
+echo filtre_exports($filter_active, button_bar2("$controller/export/$compte"
+    . ($section ? "/$section[id]" : ''), $boutons));
 
 echo '</div>';
 ?>

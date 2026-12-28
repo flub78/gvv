@@ -182,6 +182,7 @@ class Tickets extends Gvv_Controller {
      */
     public function filterValidation() {
         filtre_saisir('tickets', $this->criteres);
+        filtre_ordonner_periode('tickets', 'filter_date', 'date_end');
         redirect($this->controller . '/page');
     }
 

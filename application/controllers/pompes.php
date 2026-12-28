@@ -206,6 +206,7 @@ class Pompes extends Gvv_Controller {
     public function filterValidation() {
         $num = (int) $this->input->post('pnum');
         filtre_saisir('pompes', $this->criteres);
+        filtre_ordonner_periode('pompes', 'filter_date', 'date_end');
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte
         redirect($this->controller . '/page/' . $num);

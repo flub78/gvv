@@ -31,6 +31,19 @@ $footer_css = 'background-color: ' . $CI->banniere_club->couleur()
             }, 0);
         });
 
+        // Export d'une liste filtrée (voir filtre_exports()). Les autres
+        // boutons du même formulaire, comme le gel, ne sont pas concernés.
+        $(document).on('click', '[data-export-filtre] a, '
+                + '[data-export-filtre] :submit', function (e) {
+            var exporte = $(this).is('a')
+                || /^(csv|xlsx|pdf)$/i.test(this.value);
+            var message = $(this).closest('[data-export-filtre]')
+                .attr('data-export-filtre');
+            if (exporte && !confirm(message)) {
+                e.preventDefault();
+            }
+        });
+
         // notre code ici
         $(".jbutton").button();
         // Tableaux DataTables d'un onglet caché : recalculer les colonnes quand l'onglet s'affiche.

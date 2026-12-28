@@ -1092,7 +1092,10 @@ class Comptes extends Gvv_Controller {
      * @return array [titre, lignes, champs]
      */
     private function balance_export_data($codec = '', $codec2 = "") {
-        $general = $this->session->userdata('general');
+        // Même liste que page()
+        $general = $this->session->userdata('general') && $codec == '';
+        $filter_solde = $this->filter_solde();
+        $filter_masked = $this->filter_masked();
 
         // selection des codec
         // Titre
@@ -1123,7 +1126,8 @@ class Comptes extends Gvv_Controller {
         }
 
         if ($general) {
-            $result = $this->gvv_model->select_page_general($selection, $balance_date);
+            $result = $this->gvv_model->select_page_general($selection,
+                $balance_date, $filter_solde, $filter_masked);
             $fields = array(
                 'codec',
                 'nom',
@@ -1132,7 +1136,8 @@ class Comptes extends Gvv_Controller {
                 'solde_credit'
             );
         } else {
-            $result = $this->gvv_model->select_page($selection, $balance_date);
+            $result = $this->gvv_model->select_page($selection,
+                $balance_date, $filter_solde, $filter_masked);
             $fields = array(
                 'codec',
                 'id',
@@ -1359,7 +1364,10 @@ class Comptes extends Gvv_Controller {
      * Soldes pilotes
      */
     function balance_pdf($codec = '', $codec2 = "") {
-        $general = $this->session->userdata('general');
+        // Même liste que page()
+        $general = $this->session->userdata('general') && $codec == '';
+        $filter_solde = $this->filter_solde();
+        $filter_masked = $this->filter_masked();
         // selection des codec
         // Titre
         $titre = $this->lang->line("gvv_comptes_title_balance");
@@ -1388,7 +1396,8 @@ class Comptes extends Gvv_Controller {
         $titre .= ", " . $this->lang->line("comptes_label_date") . "=$balance_date";
 
         if ($general) {
-            $result = $this->gvv_model->select_page_general($selection, $balance_date);
+            $result = $this->gvv_model->select_page_general($selection,
+                $balance_date, $filter_solde, $filter_masked);
             $fields = array(
                 'codec',
                 'nom',
@@ -1396,7 +1405,8 @@ class Comptes extends Gvv_Controller {
                 'solde_credit'
             );
         } else {
-            $result = $this->gvv_model->select_page($selection, $balance_date);
+            $result = $this->gvv_model->select_page($selection,
+                $balance_date, $filter_solde, $filter_masked);
             $fields = array(
                 'codec',
                 'id',

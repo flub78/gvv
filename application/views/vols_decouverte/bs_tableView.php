@@ -40,10 +40,7 @@ if ($this->session->flashdata('message')) {
     echo $this->session->flashdata('message');
 }
 
-// Display filter error if exists
-if (isset($filter_error)) {
-    echo '<div class="alert alert-danger">' . $filter_error . '</div>';
-}
+echo render_flash($this->session);
 
 // Statistiques par section
 if (!empty($vd_stats_per_section)) {
@@ -150,7 +147,7 @@ if ($has_modification_rights) {
         array('label' => "Xlsx", 'url' => "$controller/export/xlsx"),
         array('label' => "Pdf",   'url' => "$controller/export/pdf", 'target' => '_blank'),
     );
-    echo button_bar4($bar);
+    echo filtre_exports(filtre_actif('vols_decouverte'), button_bar4($bar));
 }
 
 echo '</div>';

@@ -346,7 +346,7 @@ $bar = array(
     array('label' => "Xlsx", 'url' => "$controller/xlsx/$year"),
     array('label' => "Pdf", 'url' => "$controller/pdf/$year"),
 );
-echo br() . button_bar4($bar);
+echo br() . filtre_exports($filter_active, button_bar4($bar));
 
 echo '</div>';
 ?>

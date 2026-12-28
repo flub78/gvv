@@ -108,10 +108,12 @@ class Mes_alarmes extends MY_Controller
         $lists = array('rows' => array(), 'dismissed_rows' => array());
         $listed_defs = array();
         $hidden_count = 0;
+        $other_defs_count = 0;
         foreach (array('rows' => $occurrences, 'dismissed_rows' => $dismissed) as $list => $items) {
             foreach ($items as $item) {
                 $listed_defs[$item['definition_id']] = $definitions[$item['definition_id']]['display_label'];
                 if ($filter_def && $item['definition_id'] !== $filter_def) {
+                    $other_defs_count += ($list === 'rows') ? 1 : 0;
                     continue;
                 }
                 if (!Notification_manager::item_in_section($item, $filter_section)) {
@@ -150,6 +152,7 @@ class Mes_alarmes extends MY_Controller
             'filter_def' => $filter_def,
             'filter_section' => $filter_section,
             'hidden_count' => $hidden_count,
+            'other_defs_count' => $other_defs_count,
             'dismissed_rows' => $dismissed_rows,
             'authors' => $this->_member_names(array_map(function ($row) {
                 return $row['dismissal']['created_by'];

@@ -163,80 +163,12 @@ class Membre extends Gvv_Controller {
         $this->data['sections'] = $this->sections_model->section_list();
         $this->data['categories'] = $this->categories();
 
-        // Get section filter before calling parent
-        $filter_sections = filtre_critere('membre', 'filter_sections');
+        // Sans choix de l'utilisateur, toutes les sections sont cochées
+        $this->data['filter_sections'] = filtre_critere('membre', 'filter_sections')
+            ?: array_column($this->data['sections'], 'id');
 
-        // If no filter is set, initialize with all sections checked by default
-        if ($filter_sections === FALSE || $filter_sections === NULL) {
-            $all_section_ids = array();
-            foreach ($this->data['sections'] as $section) {
-                $all_section_ids[] = $section['id'];
-            }
-            $filter_sections = $all_section_ids;
-        }
-        $this->data['filter_sections'] = $filter_sections;
-
-        // Apply section filter BEFORE calling parent (parent renders the view immediately)
-        // Check if section filtering is active and needed
-        $filter_active = filtre_actif('membre');
-
-        if ($filter_active && !empty($filter_sections) && is_array($filter_sections)) {
-            // Check if all sections are selected (no filtering needed)
-            $all_section_ids = array();
-            foreach ($this->data['sections'] as $section) {
-                $all_section_ids[] = intval($section['id']);
-            }
-            $filter_section_ids = array_map('intval', $filter_sections);
-
-            // Only filter if not all sections are selected
-            $all_selected = (count($filter_section_ids) === count($all_section_ids));
-
-            if (!$all_selected) {
-                // Mark that we need to apply section filtering after fetching data
-                $this->data['filter_sections_to_apply'] = $filter_section_ids;
-            }
-        }
-
-        // Fetch data manually so we can filter it before rendering
-        $this->data['select_result'] = $this->gvv_model->select_page(PER_PAGE, $premier, $selection);
-
-        // Apply section filtering to the fetched data
-        if (isset($this->data['filter_sections_to_apply'])) {
-            $filter_section_ids = $this->data['filter_sections_to_apply'];
-            $filtered_data = array();
-
-            foreach ($this->data['select_result'] as $row) {
-                if (isset($row['mlogin'])) {
-                    $member_section_ids = $this->gvv_model->registered_in_sections($row['mlogin']);
-
-                    // Include member if:
-                    // 1. They have no 411 accounts (not registered in any section), OR
-                    // 2. They are registered in ANY of the selected sections
-                    if (empty($member_section_ids)) {
-                        // Member has no 411 accounts - always show them
-                        $filtered_data[] = $row;
-                    } else {
-                        // Member has section registrations - check if any match selected sections
-                        $has_match = false;
-                        foreach ($member_section_ids as $member_section_id) {
-                            if (in_array($member_section_id, $filter_section_ids)) {
-                                $has_match = true;
-                                break;
-                            }
-                        }
-                        if ($has_match) {
-                            $filtered_data[] = $row;
-                        }
-                    }
-                }
-            }
-
-            // Replace with filtered data
-            $this->data['select_result'] = $filtered_data;
-
-            // Update metadata db with filtered data so table() renders correctly
-            $this->gvvmetadata->store_table($this->gvv_model->table, $filtered_data);
-        }
+        $this->data['select_result'] = $this->garder_sections(
+            $this->gvv_model->select_page(PER_PAGE, $premier, $selection));
 
         // Now call parent with filtered data already in place
         $this->data['kid'] = $this->kid;
@@ -247,6 +179,27 @@ class Membre extends Gvv_Controller {
         $this->data['has_modification_rights'] = $this->has_modification_rights();
 
         return load_last_view($this->table_view, $this->data, $this->unit_test);
+    }
+
+    /**
+     * Applique le choix des sections du filtre à une liste de membres, et
+     * à la table que les vues et les exports affichent. Les membres sans
+     * compte dans aucune section sont toujours gardés.
+     *
+     * @param array $membres
+     * @return array membres gardés
+     */
+    private function garder_sections($membres) {
+        $choisies = filtre_critere('membre', 'filter_sections');
+        if ($choisies) {
+            $membres = array_values(array_filter($membres,
+                function ($membre) use ($choisies) {
+                    $sections = $this->gvv_model->registered_in_sections($membre['mlogin']);
+                    return !$sections || array_intersect($sections, $choisies);
+                }));
+            $this->gvvmetadata->store_table($this->gvv_model->table, $membres);
+        }
+        return $membres;
     }
 
     /**
@@ -810,17 +763,20 @@ class Membre extends Gvv_Controller {
     }
 
     /**
-     * Export au format CSV
+     * Export de la liste des membres : ceux que le filtre retient, et eux
+     * seuls.
      *
-     * @param
-     *            $premier
+     * @param string $mode 'csv', 'xlsx' ou 'pdf'
+     * @param string $liste 'licences' pour les membres de licences()
      */
-    function export($mode = "pdf") {
-        if ($mode == 'pdf') {
-            redirect(controller_url("rapports/licences"));
+    function export($mode = "pdf", $liste = '') {
+        // Les exports lisent la table que ces fonctions ont préparée
+        if ($liste == 'licences') {
+            $this->gvv_model->select_licences();
+        } else {
+            $this->garder_sections($this->gvv_model->select_page(
+                PER_PAGE, 0, $this->selection()));
         }
-
-        $results = $this->gvv_model->select_licences();
         $attrs = array(
             'numbered' => 1,
             'fields' => array(
@@ -836,7 +792,22 @@ class Membre extends Gvv_Controller {
             $this->gvvmetadata->xlsx("membres", $attrs);
             return;
         }
-        $this->gvvmetadata->csv("membres", $attrs);
+        if ($mode == 'csv') {
+            $this->gvvmetadata->csv("membres", $attrs);
+            return;
+        }
+
+        $this->lang->load('membre');
+        $titre = $this->lang->line('membre_title_list');
+        $this->load->library('Pdf');
+        $pdf = new Pdf();
+        $pdf->set_title($titre);
+        $pdf->AddPage('P');
+        $this->gvvmetadata->pdf("membres", $pdf, $attrs + array(
+            'title' => $titre,
+            'width' => array(9, 36, 30, 52, 14, 32, 18)
+        ));
+        $pdf->Output('I', pdf_filename($titre));
     }
 
     /**

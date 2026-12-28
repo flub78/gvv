@@ -55,10 +55,12 @@
         </div>
     </div>
     <div class="col-6 col-md-3 d-flex">
+        <?php ob_start(); ?>
         <a href="<?= controller_url('paiements_en_ligne/liste_csv') ?>?<?= http_build_query(array_filter($filters)) ?>"
            class="btn btn-outline-success w-100 h-100 d-flex align-items-center justify-content-center">
             <i class="fas fa-file-csv"></i> <?= $this->lang->line('gvv_liste_export_csv') ?>
         </a>
+        <?= filtre_exports(filtre_actif('paiements_en_ligne'), ob_get_clean()) ?>
     </div>
 </div>
 

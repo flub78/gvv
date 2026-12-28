@@ -63,19 +63,14 @@ class Vols_decouverte_model extends Common_Model {
             . '  AND fs.subject_id = vols_decouverte.id AND fs.status = \'submitted\''
             . '  ORDER BY fs.created_at DESC LIMIT 1) AS briefing_form_id';
 
-        // Prepare filter data for the view
-        $year = $this->session->userdata('vd_year') ?: date('Y');
-
-        $startDate  = '';
-        $endDate    = '';
-        
-        if ($year) {
-            $startDate  = $year . '-01-01';
-            $endDate    = $year . '-12-31';
+        // Une période saisie dans le filtre remplace l'année consultée
+        $startDate = filtre_critere('vols_decouverte', 'startDate');
+        $endDate = filtre_critere('vols_decouverte', 'endDate');
+        if (!$startDate && !$endDate) {
+            $year = $this->session->userdata('vd_year') ?: date('Y');
+            $startDate = $year . '-01-01';
+            $endDate = $year . '-12-31';
         }
-
-        $startDate = filtre_critere('vols_decouverte', 'startDate') ?: $startDate;
-        $endDate = filtre_critere('vols_decouverte', 'endDate') ?: $endDate;
 
         // Build the where clause based on active filters
         $where_conditions = [];

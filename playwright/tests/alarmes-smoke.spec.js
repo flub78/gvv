@@ -191,6 +191,18 @@ test.describe('Alarmes – Lot 1', () => {
         expect(await page.textContent('body')).not.toMatch(/PHP Error|Fatal error|A Database Error/);
     });
 
+    /**
+     * @feature Alarmes et notifications
+     * Scénario: Un superviseur suit les alarmes des pilotes d'une section
+     *   Étant donné un superviseur abonné à une alarme pour la section Avion
+     *   Quand une autre section est active
+     *   Alors les alarmes de la section Avion sont masquées et signalées
+     *   Quand il demande toutes les sections
+     *   Alors il voit les alarmes des seuls pilotes de la section Avion
+     *   Quand il choisit un type d'alarme absent, puis revient plus tard
+     *   Alors les alarmes des autres types sont signalées
+     *   Et il peut les afficher de nouveau
+     */
     test('un superviseur s\'abonne par section et ne voit que les pilotes de cette section', async ({ page }) => {
         await login(page, SUPERVISOR);
         await page.goto('/index.php/mes_alarmes');
@@ -222,6 +234,15 @@ test.describe('Alarmes – Lot 1', () => {
         await expect(page.locator('#alarms-table')).toContainText(`zz-smoke-${AVION_PILOT}`);
         await expect(page.locator('#alarms-table')).not.toContainText(`zz-smoke-${MEMBER.username}`);
         const activeRows = await page.locator('#alarms-table tbody tr.table-danger').count();
+
+        // Un type sans alarme : les autres sont signalées, même au retour
+        await page.goto(`/index.php/mes_alarmes?section=&alarme=${licenceDefId}`);
+        await page.goto('/index.php/mes_alarmes');
+        await expect(page.locator('#alarms-table')).toHaveCount(0);
+        await expect(page.locator('#alarm-other-notice')).toBeVisible();
+        await expect(page.getByText('Aucune alarme active')).toHaveCount(0);
+        await page.click('#alarm-show-all-types');
+        await expect(page.locator('#alarms-table')).toContainText(`zz-smoke-${AVION_PILOT}`);
 
         // Carte du tableau de bord : alarmes de la section active, total dans l'infobulle
         await page.goto('/index.php/welcome/section/user');

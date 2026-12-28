@@ -14,7 +14,7 @@ class CarteFiltrePagesTest extends TestCase
     private $db;
     private $cookie;
     private $prefixe;
-    /** Enregistrements créés, seuls supprimés à la fin : (table, id) */
+    /** Enregistrements créés, seuls supprimés à la fin : (table, id[, clé]) */
     private $crees = array();
 
     protected function setUp(): void
@@ -26,8 +26,9 @@ class CarteFiltrePagesTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach ($this->crees as list($table, $id)) {
-            $this->db->where('id', $id)->delete($table);
+        foreach ($this->crees as $cree) {
+            $this->db->where(isset($cree[2]) ? $cree[2] : 'id', $cree[1])
+                ->delete($cree[0]);
         }
     }
 
@@ -453,25 +454,345 @@ class CarteFiltrePagesTest extends TestCase
             $this->page('vols_decouverte/page')->textContent);
     }
 
-    /**
-     * @feature Vols de découverte
-     * Scénario: Une période à l'envers est refusée avec une explication
-     *   Étant donné un gestionnaire sur la liste des vols de découverte
-     *   Quand il demande une période dont la fin précède le début
-     *   Alors un message lui explique l'erreur et la période est vide
-     *   Et l'état demandé en même temps est appliqué
-     */
-    public function testPeriodeALEnvers()
+    public static function periodes()
     {
-        $page = 'vols_decouverte/page';
-        $this->filtrer($page, array('startDate' => '2024-06-30',
-            'endDate' => '2024-06-01', 'filter_type' => 'todo'));
+        return array(
+            'vols de découverte' => array('vols_decouverte/page',
+                'startDate', 'endDate', array('filter_type' => 'todo')),
+            'tickets' => array('tickets/page', 'filter_date', 'date_end',
+                array('filter_pilote' => 'asterix')),
+            'pompe' => array('pompes/page/1', 'filter_date', 'date_end',
+                array('filter_pilote' => 'asterix')),
+        );
+    }
+
+    /**
+     * Scénario: Une période à l'envers est refusée avec une explication
+     *   Étant donné une liste que l'on peut filtrer sur une période
+     *   Quand l'utilisateur demande une période dont la fin précède le début
+     *   Alors un message lui explique l'erreur et la période est vide
+     *   Et l'autre critère demandé en même temps est appliqué
+     *
+     * @dataProvider periodes
+     */
+    public function testPeriodeALEnvers($page, $debut, $fin, array $autre)
+    {
+        $this->filtrer($page, array($debut => '2024-06-30',
+            $fin => '2024-06-01') + $autre);
         $dom = $this->page($page);
         $this->assertStringContainsString('doit être antérieure',
             $dom->textContent);
-        $this->assertSame('', $this->valeur($dom, 'startDate'));
-        $this->assertSame('', $this->valeur($dom, 'endDate'));
+        $this->assertSame('', $this->valeur($dom, $debut));
+        $this->assertSame('', $this->valeur($dom, $fin));
         $this->assertSame('Filtres1 critère actif', $this->titre($dom));
+    }
+
+    /**
+     * @feature Vols de découverte
+     * Scénario: Une date saisie l'emporte sur l'année consultée
+     *   Étant donné un vol de découverte vendu cette année
+     *   Et un gestionnaire qui consulte une année passée
+     *   Quand il demande les vols vendus à partir du début de cette année
+     *   Alors le vol est dans la liste
+     */
+    public function testDateHorsDeLAnneeConsultee()
+    {
+        $section = $this->db->select('id')->where('id !=', 0)->limit(1)
+            ->get('sections')->row_array();
+        $this->changer_section($section['id']);
+        $this->db->insert('vols_decouverte', array(
+            'date_vente' => date('Y-m-d'), 'club' => $section['id'],
+            'product' => 'TEST', 'beneficiaire' => $this->prefixe,
+            'saisie_par' => 'testadmin'));
+        $this->noter('vols_decouverte');
+
+        $dom = $this->page('vols_decouverte/page/' . (date('Y') - 1));
+        $this->assertStringNotContainsString($this->prefixe, $dom->textContent);
+        $this->filtrer('vols_decouverte/page',
+            array('startDate' => date('Y-01-01')));
+        $this->assertStringContainsString($this->prefixe,
+            $this->page('vols_decouverte/page')->textContent);
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Une saisie malveillante n'introduit rien dans les tickets
+     *   Étant donné un administrateur sur la liste des tickets
+     *   Quand le pilote demandé contient des guillemets et une balise
+     *   Alors la liste s'affiche et la balise n'est pas interprétée
+     */
+    public function testSaisieMalveillanteDesTickets()
+    {
+        $this->filtrer('tickets/page',
+            array('filter_pilote' => 'x"\'><i id="intrus">'));
+        $dom = $this->page('tickets/page');
+        $this->assertNotNull($dom->getElementById('filtre'));
+        $this->assertNull($dom->getElementById('intrus'));
+    }
+
+    /**
+     * @feature Membres
+     * Scénario: L'export des membres suit le choix des sections
+     *   Étant donné un administrateur qui exporte la liste des membres
+     *   Quand il ne garde qu'une section où un membre n'a pas de compte
+     *   Alors ce membre, inscrit ailleurs, n'est plus dans l'export
+     *   Quand il réinitialise le filtre
+     *   Alors l'export est de nouveau complet
+     */
+    public function testExportDesMembresParSection()
+    {
+        $export = function () {
+            return substr_count(GvvTestHttp::get(GvvTestHttp::base_url()
+                . 'membre/export/csv', $this->cookie)['body'], "\n");
+        };
+        $this->envoyer('membre/page', array('ne_pas_filtrer' => 1));
+        $complet = $export();
+        $sections = array();
+        foreach ($this->page('membre/page')->getElementsByTagName('input') as $c) {
+            if ($c->getAttribute('name') === 'filter_sections[]') {
+                $sections[] = $c->getAttribute('value');
+            }
+        }
+        $reduits = array();
+        foreach ($sections as $section) {
+            $this->filtrer('membre/page',
+                array('filter_sections' => array($section)));
+            $reduits[] = $export();
+        }
+        $this->assertLessThan($complet, min($reduits));
+        $this->assertGreaterThan(1, min($reduits));
+
+        $this->envoyer('membre/page', array('ne_pas_filtrer' => 1));
+        $this->assertSame($complet, $export());
+    }
+
+    private function exporter($adresse)
+    {
+        $r = GvvTestHttp::get(GvvTestHttp::base_url() . $adresse,
+            $this->cookie);
+        $this->assertSame(200, $r['status'], $adresse);
+        return $r['body'];
+    }
+
+    /** Nombre de lignes de données de la table d'une page */
+    private function lignes(DOMDocument $dom, $classe)
+    {
+        $xpath = new DOMXPath($dom);
+        return $xpath->query("//table[contains(@class, '$classe')]"
+            . "//tr[td][not(ancestor::tfoot)]")
+            ->length;
+    }
+
+    /** Textes d'un PDF, dont les pages sont compressées */
+    private function textes($pdf)
+    {
+        $this->assertStringStartsWith('%PDF', $pdf);
+        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $flux);
+        $textes = '';
+        foreach ($flux[1] as $f) {
+            $textes .= (string) @gzuncompress($f);
+        }
+        // Les textes y sont en UTF-16
+        return str_replace("\0", '', $textes);
+    }
+
+    public static function criteres_des_membres()
+    {
+        return array(
+            'actifs' => array(array('filter_membre_actif' => '2')),
+            'inactifs' => array(array('filter_membre_actif' => '1')),
+            'moins de 25 ans' => array(array('filter_25' => '1')),
+            'validés' => array(array('filter_validation' => '2')),
+            'inactifs de plus de 25 ans' => array(array(
+                'filter_membre_actif' => '1', 'filter_25' => '2')),
+        );
+    }
+
+    /**
+     * @feature Membres
+     * Scénario: L'export des membres ne contient que les membres filtrés
+     *   Étant donné un administrateur sur la liste des membres
+     *   Quand il la filtre, sur un ou plusieurs critères
+     *   Alors l'export contient autant de membres que la liste affichée
+     *
+     * @dataProvider criteres_des_membres
+     */
+    public function testExportDesMembresFiltres($criteres)
+    {
+        $this->filtrer('membre/page', $criteres);
+        $affiches = $this->lignes($this->page('membre/page'), 'datatable_style');
+        // Une ligne d'en-tête
+        $this->assertSame($affiches,
+            substr_count($this->exporter('membre/export/csv'), "\n") - 1);
+    }
+
+    /**
+     * @feature Membres
+     * Scénario: Tous les formats d'export suivent le filtre des membres
+     *   Étant donné un membre actif et un membre inactif
+     *   Quand l'administrateur ne garde que les membres inactifs
+     *   Alors chaque export contient le membre inactif
+     *   Et aucun ne contient le membre actif
+     */
+    public function testFormatsDExportDesMembres()
+    {
+        // Lettres seules : retrouvées telles quelles dans chaque format
+        $suffixe = strtr((string) mt_rand(1000, 9999), '0123456789',
+            'ABCDEFGHIJ');
+        $noms = array('INACTIF' . $suffixe, 'PRESENT' . $suffixe);
+        foreach ($noms as $actif => $nom) {
+            $this->db->insert('membres', array('mlogin' => strtolower($nom),
+                'mnom' => $nom, 'mprenom' => 'Test', 'actif' => $actif));
+            $this->crees[] = array('membres', strtolower($nom), 'mlogin');
+        }
+        $this->filtrer('membre/page', array('filter_membre_actif' => '1'));
+
+        $csv = $this->exporter('membre/export/csv');
+        $pdf = $this->textes($this->exporter('membre/export/pdf'));
+        $classeur = tempnam(sys_get_temp_dir(), 'filtre');
+        file_put_contents($classeur, $this->exporter('membre/export/xlsx'));
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($classeur));
+        $xlsx = $zip->getFromName('xl/sharedStrings.xml')
+            . $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        unlink($classeur);
+
+        foreach (compact('csv', 'pdf', 'xlsx') as $format => $contenu) {
+            $this->assertTrue(strpos($contenu, $noms[0]) !== FALSE,
+                "$format : inactif");
+            $this->assertTrue(strpos($contenu, $noms[1]) === FALSE,
+                "$format : actif");
+        }
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: L'export de la balance suit le filtre des soldes
+     *   Étant donné un trésorier sur la balance des comptes
+     *   Quand il ne garde que les comptes débiteurs, créditeurs ou soldés
+     *   Alors l'export contient autant de comptes que la liste affichée
+     *   Et la même chose vaut quand il ne demande que les comptes masqués
+     */
+    public function testExportDeLaBalanceFiltree()
+    {
+        $page = 'comptes/detail';
+        $affiches = array();
+        foreach (array(array(), array('filter_solde' => '1'),
+            array('filter_solde' => '3'), array('filter_solde' => '4'),
+            array('filter_masked' => '2')) as $criteres) {
+            GvvTestHttp::post(GvvTestHttp::base_url()
+                . 'comptes/filterValidation',
+                $criteres + array('filtrer' => 1), $this->cookie);
+            $n = $this->lignes($this->page($page), 'searchable_nosort');
+            // L'export a un titre et un en-tête, la page une ligne de solde
+            $this->assertSame($n - 1, substr_count(
+                $this->exporter('comptes/balance_csv'), "\n") - 2,
+                json_encode($criteres));
+            $affiches[] = $n;
+        }
+        $this->assertLessThan($affiches[0], $affiches[1]);
+        $this->assertGreaterThan(0, $affiches[1]);
+    }
+
+    /**
+     * @feature Paiements en ligne
+     * Scénario: L'export des paiements suit le type choisi
+     *   Étant donné un paiement générique et un paiement d'un autre type
+     *   Quand le trésorier ne garde que les paiements génériques
+     *   Alors l'export contient le premier et pas le second
+     */
+    public function testExportDesPaiementsParType()
+    {
+        $section = $this->db->select('id')->where('id !=', 0)->limit(1)
+            ->get('sections')->row_array();
+        $payeur = $this->db->select('id')->where('username', 'testadmin')
+            ->get('users')->row_array();
+        foreach (array('paiement_generique', 'autre') as $type) {
+            $this->db->insert('paiements_en_ligne', array(
+                'user_id' => $payeur['id'], 'montant' => 1, 'plateforme' => 'helloasso',
+                'club' => $section['id'], 'statut' => 'pending',
+                'transaction_id' => $this->prefixe . $type,
+                'date_demande' => date('Y-m-d H:i:s'),
+                'metadata' => json_encode(array('type' => $type)),
+                'created_by' => 'testadmin'));
+            $this->noter('paiements_en_ligne');
+        }
+        $page = 'paiements_en_ligne/liste';
+        $exporter = function () use ($page) {
+            foreach ($this->page($page)->getElementsByTagName('a') as $lien) {
+                if (strpos($lien->getAttribute('href'), 'liste_csv')) {
+                    return GvvTestHttp::get($lien->getAttribute('href'),
+                        $this->cookie)['body'];
+                }
+            }
+            $this->fail("lien d'export");
+        };
+        $csv = $exporter();
+        $this->assertStringContainsString($this->prefixe . 'autre', $csv);
+
+        $this->filtrer($page, array('type' => 'paiement_generique'));
+        $csv = $exporter();
+        $this->assertStringContainsString(
+            $this->prefixe . 'paiement_generique', $csv);
+        $this->assertStringNotContainsString($this->prefixe . 'autre', $csv);
+    }
+
+    public static function listes_exportables()
+    {
+        $dates = array('filter_date' => '2020-01-01');
+        return array(
+            'avions' => array('avion', array('filter_machine_actif' => '2')),
+            'planeurs' => array('planeur', array('filter_machine_actif' => '2')),
+            'membres' => array('membre', array('filter_25' => '2')),
+            'tickets' => array('tickets', $dates),
+            'vols de découverte' => array('vols_decouverte',
+                array('startDate' => '2020-01-01'), 'filter'),
+            'vols avion' => array('vols_avion', array('filter_dc' => '1'),
+                'filterValidation/1'),
+            'vols planeur' => array('vols_planeur', array('filter_dc' => '1')),
+            'comptes' => array('comptes', array('filter_solde' => '1')),
+            'journal' => array('compta', array('montant_min' => '1'),
+                'JournalFilterValidation'),
+            'cotisations' => array('licences', array('cotisation' => 'paid'),
+                'per_year', 'per_year'),
+        );
+    }
+
+    /**
+     * @feature Exports
+     * Scénario: Exporter une liste filtrée demande une confirmation
+     *   Étant donné une liste qui peut être exportée
+     *   Quand un filtre est actif
+     *   Alors tous ses exports avertissent que seules les données filtrées
+     *   seront exportées
+     *   Quand le filtre est réinitialisé
+     *   Alors les exports ne demandent plus rien
+     *
+     * @dataProvider listes_exportables
+     */
+    public function testAvertissementDExport($controleur, $criteres,
+        $envoi = 'filterValidation', $page = 'page')
+    {
+        $compter = function () use ($controleur, $page) {
+            $xpath = new DOMXPath($this->page("$controleur/$page"));
+            $boutons = "//*[self::a or self::input][normalize-space(.)='%1\$s'"
+                . " or @value='%1\$s']";
+            $n = array();
+            foreach (array('CSV', 'Xlsx', 'Pdf') as $format) {
+                $n[] = $xpath->query(sprintf($boutons, $format))->length;
+                $n[] = $xpath->query("//*[@data-export-filtre]"
+                    . sprintf($boutons, $format))->length;
+            }
+            return $n;
+        };
+        $adresse = GvvTestHttp::base_url() . "$controleur/$envoi";
+        GvvTestHttp::post($adresse, $criteres + array('filtrer' => 1),
+            $this->cookie);
+        $this->assertSame(array(1, 1, 1, 1, 1, 1), $compter());
+        GvvTestHttp::post($adresse, array('ne_pas_filtrer' => 1),
+            $this->cookie);
+        $this->assertSame(array(1, 0, 1, 0, 1, 0), $compter());
     }
 
     /**

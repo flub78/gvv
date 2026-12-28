@@ -208,6 +208,28 @@ if (! function_exists('filtre_saisir')) {
     }
 }
 
+if (! function_exists('filtre_ordonner_periode')) {
+    /**
+     * Retire des critères enregistrés une période dont la fin précède le
+     * début, et prépare le message qui l'explique (voir render_flash())
+     *
+     * @param string $page
+     * @param string $debut critère de la date de début
+     * @param string $fin critère de la date de fin
+     */
+    function filtre_ordonner_periode($page, $debut, $fin) {
+        $criteres = filtre_criteres($page);
+        if (! empty($criteres[$debut]) && ! empty($criteres[$fin])
+                && $criteres[$debut] > $criteres[$fin]) {
+            unset($criteres[$debut], $criteres[$fin]);
+            filtre_enregistrer($page, $criteres);
+            $CI = &get_instance();
+            $CI->session->set_flashdata('error',
+                $CI->lang->line('gvv_filtre_periode_inversee'));
+        }
+    }
+}
+
 if (! function_exists('filtre_lire')) {
     /**
      * Valeur de chaque critère : celle enregistrée, sinon celle appliquée
@@ -363,6 +385,26 @@ if (! function_exists('filtre_date')) {
             . '<input type="date" class="form-control form-control-sm" id="'
             . $nom . '" name="' . $nom . '" value="' . html_escape($valeur)
             . '"></div>';
+    }
+}
+
+if (! function_exists('filtre_exports')) {
+    /**
+     * Boutons d'export d'une liste. Un export ne contient que les données
+     * filtrées : quand le filtre est actif, une confirmation le rappelle
+     * (voir bs_footer.php).
+     *
+     * @param boolean $actif le filtre de la liste est-il actif ?
+     * @param string $boutons HTML des boutons
+     */
+    function filtre_exports($actif, $boutons) {
+        if (! $actif) {
+            return $boutons;
+        }
+        // L'enveloppe ne change rien à la disposition des boutons
+        return '<div style="display: contents" data-export-filtre="' . html_escape(
+            get_instance()->lang->line('gvv_filtre_export_confirmer'))
+            . '">' . $boutons . '</div>';
     }
 }
 

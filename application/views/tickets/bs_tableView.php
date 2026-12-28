@@ -33,6 +33,8 @@ $this->lang->load('tickets');
     <input type="hidden" name="controller_url" id="controller_url" value="<?= controller_url($controller) ?>" />
 
     <?php
+    echo render_flash($this->session);
+
     // Une date seule désigne ce jour ; avec la seconde, une période
     echo filtre_carte_debut('tickets', 'tickets/filterValidation',
         array('sans_effet' => $is_ca ? array() : array('filter_pilote')));
@@ -72,11 +74,11 @@ $this->lang->load('tickets');
     echo $this->gvvmetadata->table("vue_tickets", $attrs, "");
 
     $bar = array(
-        array('label' => "CSV", 'url' => "$controller/export/csv/$filter_pilote", 'role' => 'ca'),
-        array('label' => "Xlsx", 'url' => "$controller/export/xlsx/$filter_pilote", 'role' => 'ca'),
-        array('label' => "Pdf", 'url' => "$controller/export/pdf/$filter_pilote", 'role' => 'ca'),
+        array('label' => "CSV", 'url' => "$controller/export/csv", 'role' => 'ca'),
+        array('label' => "Xlsx", 'url' => "$controller/export/xlsx", 'role' => 'ca'),
+        array('label' => "Pdf", 'url' => "$controller/export/pdf", 'role' => 'ca'),
     );
-    echo button_bar4($bar);
+    echo filtre_exports(filtre_actif('tickets'), button_bar4($bar));
 
     if ($has_modification_rights) {
         echo br();

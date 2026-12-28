@@ -179,7 +179,9 @@ $bar = array(
     array('label' => "Xlsx", 'url' => "licences/per_year_detail_xlsx"),
     array('label' => "Pdf",   'url' => "licences/per_year_detail_pdf"),
 );
-echo button_bar4($bar);
+// La section et les années n'agissent que sur la vue globale
+echo filtre_exports(filtre_actif('licences',
+    array('section_id', 'annee_min', 'annee_max')), button_bar4($bar));
 ?>
     </div><!-- /#pane-detail -->
 
