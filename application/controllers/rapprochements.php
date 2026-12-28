@@ -134,23 +134,7 @@ class Rapprochements extends MY_Controller {
         $data['bank_selector'] = $bank_selector;
         $data['bank_account'] = ''; // Default value for the dropdown
 
-        $filter_active = filtre_actif('rapprochements');
-        $startDate = filtre_critere('rapprochements', 'startDate');
-        if (!$startDate) {
-            $startDate = date('Y') . '-01-01';
-        }
-        $endDate = filtre_critere('rapprochements', 'endDate');
-        if (!$endDate) {
-            $endDate = date('Y') . '-12-31';
-        }
-        $filter_type = filtre_critere('rapprochements', 'filter_type');
-        $type_selector = filtre_critere('rapprochements', 'type_selector');
-
-        $data['filter_active'] = $filter_active;
-        $data['startDate'] = $startDate;
-        $data['endDate'] = $endDate;
-        $data['filter_type'] = $filter_type;
-        $data['type_selector'] = $type_selector;
+        $data += $this->donnees_filtre();
 
         // Rapprochements existants
         $errors = $this->session->userdata('errors');
@@ -161,7 +145,8 @@ class Rapprochements extends MY_Controller {
 
         $section = $this->sections_model->section();
         $section_id = $section ? $section['id'] : null;
-        $data['rapprochements'] = $this->associations_ecriture_model->select_rapprochements($startDate, $endDate, 9999, 0, $section_id);
+        $data['rapprochements'] = $this->associations_ecriture_model->select_rapprochements(
+            $data['startDate'], $data['endDate'], 9999, 0, $section_id);
 
         load_last_view('rapprochements/select_releve', $data);
     }
@@ -300,51 +285,50 @@ class Rapprochements extends MY_Controller {
         return $gvv_lines;
     }
 
-    private function get_filtered_gvv_lines($startDate, $endDate, $gvv_bank) {
-        $gvv_lines = $this->get_gvv_lines($startDate, $endDate, $gvv_bank);
-
-        $filter_active = filtre_actif('rapprochements');
-        $startDate = filtre_critere('rapprochements', 'startDate');
-        if (!$startDate) {
-            $startDate = date('Y') . '-01-01';
+    /**
+     * Écritures GVV de la période, selon leur rapprochement. Les écritures non
+     * rapprochées ne se distinguent pas par leurs suggestions : celles-ci
+     * n'existent que pour les opérations du relevé.
+     */
+    private function get_filtered_gvv_lines($gvv_bank) {
+        $filtre = filtre_lire('rapprochements', $this->criteres(),
+            $this->annee_en_cours());
+        $lignes = $this->get_gvv_lines($filtre['startDate'],
+            $filtre['endDate'], $gvv_bank);
+        if (!$filtre['filter_type']) {
+            return $lignes;
         }
-        $endDate = filtre_critere('rapprochements', 'endDate');
-        if (!$endDate) {
-            $endDate = date('Y') . '-12-31';
-        }
-        $filter_type = filtre_critere('rapprochements', 'filter_type');
-        $type_selector = filtre_critere('rapprochements', 'type_selector');
+        $rapprochees = $filtre['filter_type'] == 'filter_matched';
+        return array_values(array_filter($lignes,
+            function ($ligne) use ($rapprochees) {
+                return (bool) $ligne['rapproched'] === $rapprochees;
+            }));
+    }
 
-        $cnt = 0;
-        $filtered_lines = [];
-        foreach ($gvv_lines as &$gvv_line) {
+    /** Critères du filtre, voir filtre_trier() */
+    private function criteres() {
+        return array(
+            'startDate' => 'date',
+            'endDate' => 'date',
+            'filter_type' => filtre_proposes(
+                $this->lang->line('gvv_rapprochements_filtre_etats')),
+            'type_selector' => filtre_proposes(
+                $this->reconciliator->recognized_types())
+        );
+    }
 
-            $rapproched = $gvv_line['rapproched'];
+    /** Période appliquée aux écritures tant que l'utilisateur n'en choisit pas */
+    private function annee_en_cours() {
+        return array('startDate' => date('Y') . '-01-01',
+            'endDate' => date('Y') . '-12-31');
+    }
 
-            if ($filter_active && $filter_type != 'display_all') {
-                if ($filter_type == '') {
-                    $filtered_lines[] = $gvv_line;
-                }
-                if ($filter_type == 'filter_matched' && $rapproched) {
-                    $filtered_lines[] = $gvv_line;
-                }
-
-                $unmatched_list = [
-                    'filter_unmatched',
-                    'filter_unmatched_0',
-                    'filter_unmatched_1',
-                    'filter_unmatched_choices',
-                    'filter_unmatched_multi'
-                ];
-                if (in_array($filter_type, $unmatched_list) && !$rapproched) {
-                    $filtered_lines[] = $gvv_line;
-                }
-            } else {
-                $filtered_lines[] = $gvv_line;
-            }
-            $cnt++;
-        }
-        return $filtered_lines;
+    /** Données de la carte de filtre (rapprochements/bs_filtre.php) */
+    private function donnees_filtre() {
+        return filtre_lire('rapprochements', $this->criteres(),
+            $this->annee_en_cours()) + array(
+            'filter_active' => filtre_actif('rapprochements'),
+            'types_operation' => $this->reconciliator->recognized_types());
     }
 
     /**
@@ -359,18 +343,6 @@ class Rapprochements extends MY_Controller {
      */
     public function import_releve_from_file() {
 
-        $filter_active = filtre_actif('rapprochements');
-        $startDate = filtre_critere('rapprochements', 'startDate');
-        if (!$startDate) {
-            $startDate = date('Y') . '-01-01';
-        }
-        $endDate = filtre_critere('rapprochements', 'endDate');
-        if (!$endDate) {
-            $endDate = date('Y') . '-12-31';
-        }
-        $filter_type = filtre_critere('rapprochements', 'filter_type');
-        $type_selector = filtre_critere('rapprochements', 'type_selector');
-
         try {
             // Réinitialiser le reconciliator en cache quand on recharge la page principale
             $this->shared_reconciliator = null;
@@ -381,21 +353,7 @@ class Rapprochements extends MY_Controller {
             $data['count_selected'] = $reconciliator->filtered_operations_count();
             $data['html_tables'] = $reconciliator->to_HTML();
 
-            $type_hash = ["all" => "Tous les types"];
-            $recognized_types = $reconciliator->recognized_types();
-            $type_hash = array_merge($type_hash, $recognized_types);
-            $data['type_dropdown'] = dropdown_field(
-                'type_selector',
-                $type_selector,
-                $type_hash,
-                'class="form-control big_select"'
-            );
-
-            $data['filter_active'] = $filter_active;
-            $data['startDate'] = $startDate;
-            $data['endDate'] = $endDate;
-            $data['filter_type'] = $filter_type;
-            $data['type_selector'] = $type_selector;
+            $data += $this->donnees_filtre();
             $data['maxDays'] = $this->session->userdata('rapprochement_delta') ?? 5;
             if (!$data['maxDays']) {
                 $data['maxDays'] = 5; // Default delta value
@@ -411,7 +369,7 @@ class Rapprochements extends MY_Controller {
             // récupérer le gvv_bank depuis le reconciliator
             $gvv_bank = $reconciliator->gvv_bank_account();
 
-            $filtered_lines = $this->get_filtered_gvv_lines($data['startDate'], $data['endDate'], $gvv_bank);
+            $filtered_lines = $this->get_filtered_gvv_lines($gvv_bank);
             $data['gvv_lines'] = $this->to_ecritures_table($filtered_lines);
 
             load_last_view('rapprochements/tableRapprochements', $data);
@@ -607,53 +565,25 @@ class Rapprochements extends MY_Controller {
     }
 
     /**
-     * Filter bank reconciliation operations based on user criteria
-     * 
-     * Processes filter form submissions to store filter criteria in session.
-     * Validates date formats, filter types, and return URLs for security.
-     * Supports filtering by date range, reconciliation status, and operation type.
-     * 
-     * @return void Redirects to the appropriate return URL or import page
-     * @throws Exception If validation fails or session operations encounter errors
+     * Enregistre ou efface les critères du filtre, puis revient à la page qui
+     * l'a envoyé : relevé, rapprochement manuel d'une opération, ou choix du
+     * relevé avec la liste des rapprochements existants
      */
     public function filter() {
-        // Redirection vers la page de sélection du relevé
-        $post = $this->input->post();
-        // gvv_dump($post);
+        filtre_saisir('rapprochements', $this->criteres(),
+            $this->annee_en_cours());
+        filtre_ordonner_periode('rapprochements', 'startDate', 'endDate');
 
-        if (filtre_demande()) {
-            // Validate and sanitize input data
-            $start_date = $this->_validate_date($post['startDate'] ?? '');
-            $end_date = $this->_validate_date($post['endDate'] ?? '');
-            $filter_type = $this->_validate_filter_type($post['filter_type'] ?? '');
-            $type_selector = $this->_validate_type_selector($post['type_selector'] ?? '');
-
-            // Additional date logic validation
-            if ($start_date && $end_date && $start_date > $end_date) {
-                gvv_error("Filter validation: Start date ($start_date) is after end date ($end_date)");
-                $this->session->set_userdata('status', 'Erreur: La date de début doit être antérieure à la date de fin.');
-                // Reset to safe defaults
-                $start_date = '';
-                $end_date = '';
-            }
-
-            filtre_enregistrer('rapprochements', array(
-                'startDate' => $start_date,
-                'endDate' => $end_date,
-                'filter_type' => $filter_type,
-                'type_selector' => $type_selector
-            ));
-        } else {
-            filtre_effacer('rapprochements');
+        $retour = $this->input->post('retour');
+        if ($retour === 'manuel') {
+            redirect('rapprochements/rapprochement_manuel?'
+                . http_build_query(array(
+                    'line' => (int) $this->input->post('line'),
+                    'gvv_bank_account' =>
+                        (int) $this->input->post('gvv_bank_account'))));
         }
-
-        // Validate return_url parameter
-        $return_url = $this->_validate_return_url($post['return_url'] ?? '');
-        if (!empty($return_url)) {
-            redirect($return_url);
-        } else {
-            redirect('rapprochements/import_releve_from_file');
-        }
+        redirect($retour === 'select_releve' ? 'rapprochements/select_releve'
+            : 'rapprochements/import_releve_from_file');
     }
 
     /**
@@ -830,22 +760,12 @@ class Rapprochements extends MY_Controller {
      * @return void Outputs file for download
      */
     public function export_ecritures($mode = 'csv') {
-        // Get current filter settings
-        $startDate = filtre_critere('rapprochements', 'startDate');
-        if (!$startDate) {
-            $startDate = date('Y') . '-01-01';
-        }
-        $endDate = filtre_critere('rapprochements', 'endDate');
-        if (!$endDate) {
-            $endDate = date('Y') . '-12-31';
-        }
-
         // Get reconciliator to retrieve GVV bank account
         $reconciliator = $this->get_reconciliator();
         $gvv_bank = $reconciliator->gvv_bank_account();
 
         // Get filtered GVV lines (respects current filters)
-        $filtered_lines = $this->get_filtered_gvv_lines($startDate, $endDate, $gvv_bank);
+        $filtered_lines = $this->get_filtered_gvv_lines($gvv_bank);
 
         // Replace account IDs with account names for export
         foreach ($filtered_lines as &$line) {
@@ -1187,30 +1107,6 @@ class Rapprochements extends MY_Controller {
                 return;
             }
 
-            // Récupérer les paramètres de session pour le filtrage (same as import_releve_from_file)
-            $filter_active = filtre_actif('rapprochements');
-            $startDate = filtre_critere('rapprochements', 'startDate');
-            if (!$startDate) {
-                $startDate = date('Y') . '-01-01';
-            }
-            $endDate = filtre_critere('rapprochements', 'endDate');
-            if (!$endDate) {
-                $endDate = date('Y') . '-12-31';
-            }
-            $filter_type = filtre_critere('rapprochements', 'filter_type');
-            $type_selector = filtre_critere('rapprochements', 'type_selector');
-
-            // Create the type dropdown (similar to import_releve_from_file)
-            $type_hash = ["all" => "Tous les types"];
-            $recognized_types = $reconciliator->recognized_types();
-            $type_hash = array_merge($type_hash, $recognized_types);
-            $type_dropdown = dropdown_field(
-                'type_selector',
-                $type_selector,
-                $type_hash,
-                'class="form-control big_select"'
-            );
-
             // Extraire les informations depuis l'objet StatementOperation
             $string_releve = $statement_operation->str_releve();
             $amount = $statement_operation->amount();
@@ -1227,14 +1123,8 @@ class Rapprochements extends MY_Controller {
             $data['date'] = $date;
             $data['nature'] = $nature;
             $data['gvv_bank_account'] = $gvv_bank_account;
-            $data['type_dropdown'] = $type_dropdown;
             
-            // Add filter variables needed by the view
-            $data['filter_active'] = $filter_active;
-            $data['startDate'] = $startDate;
-            $data['endDate'] = $endDate;
-            $data['filter_type'] = $filter_type;
-            $data['type_selector'] = $type_selector;
+            $data += $this->donnees_filtre();
 
             // Récupérer les paramètres de session pour la cohérence
             $data['maxDays'] = $this->session->userdata('rapprochement_delta') ?? 5;
@@ -1243,7 +1133,7 @@ class Rapprochements extends MY_Controller {
             // Récupérer toutes les écritures disponibles pour la sélection manuelle
             $gvv_bank = $reconciliator->gvv_bank_account();
 
-            $filtered_lines = $this->get_filtered_gvv_lines($startDate, $endDate, $gvv_bank);
+            $filtered_lines = $this->get_filtered_gvv_lines($gvv_bank);
             $data['gvv_lines'] = $this->to_ecritures_table($filtered_lines);
 
             // $gvv_lines = $this->ecritures_model->select_ecritures_rapprochements($startDate, $endDate, $gvv_bank);
@@ -1267,100 +1157,6 @@ class Rapprochements extends MY_Controller {
             gvv_error($msg);
             show_error($msg, 500);
         }
-    }
-
-    /**
-     * Validate date input (YYYY-MM-DD format)
-     * @param string $date Input date string
-     * @return string Validated date or empty string if invalid
-     */
-    private function _validate_date($date) {
-        if (empty($date)) {
-            return '';
-        }
-
-        // Check format and validate date
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            $date_parts = explode('-', $date);
-            if (checkdate($date_parts[1], $date_parts[2], $date_parts[0])) {
-                return $date;
-            }
-        }
-
-        gvv_error("Invalid date format: $date");
-        return '';
-    }
-
-    /**
-     * Validate filter type selection
-     * @param string $filter_type Input filter type
-     * @return string Validated filter type or default
-     */
-    private function _validate_filter_type($filter_type) {
-        $valid_types = [
-            'display_all',
-            'filter_matched',
-            'filter_unmatched',
-            'filter_unmatched_1',
-            'filter_unmatched_choices',
-            'filter_unmatched_multi',
-            'filter_unmatched_0'
-        ];
-
-        if (in_array($filter_type, $valid_types)) {
-            return $filter_type;
-        }
-
-        if (!empty($filter_type)) {
-            gvv_error("Invalid filter type: $filter_type");
-        }
-        return 'display_all'; // Default
-    }
-
-    /**
-     * Validate type selector input
-     * @param string $type_selector Input type selector
-     * @return string Validated type selector
-     */
-    private function _validate_type_selector($type_selector) {
-        if (empty($type_selector)) {
-            return '';
-        }
-
-        // Sanitize and validate - should be numeric ID or empty
-        $type_selector = trim($type_selector);
-        if ($type_selector === '' || ctype_digit($type_selector)) {
-            return $type_selector;
-        }
-
-        gvv_error("Invalid type selector: $type_selector");
-        return '';
-    }
-
-    /**
-     * Validate return URL to prevent open redirect vulnerability
-     * @param string $return_url Input return URL
-     * @return string Validated return URL or empty string
-     */
-    private function _validate_return_url($return_url) {
-        if (empty($return_url)) {
-            return '';
-        }
-
-        // Only allow internal URLs (relative paths or same domain)
-        $parsed_url = parse_url($return_url);
-
-        // Allow relative URLs
-        if (!isset($parsed_url['scheme']) && !isset($parsed_url['host'])) {
-            // Remove any potential dangerous characters
-            $return_url = filter_var($return_url, FILTER_SANITIZE_URL);
-            if ($return_url) {
-                return $return_url;
-            }
-        }
-
-        gvv_error("Invalid or potentially dangerous return URL: $return_url");
-        return '';
     }
 }
 /* End of file rapprochements.php */

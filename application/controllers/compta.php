@@ -1618,8 +1618,6 @@ class Compta extends Gvv_Controller {
         // warning_count
         $this->data['count'] = $this->gvv_model->count_account();
 
-        $this->data['query'] = 0;
-
         $this->data['kid'] = 'id';
         $this->data['controller'] = $this->controller;
         $this->data['premier'] = $premier;
@@ -1948,34 +1946,31 @@ class Compta extends Gvv_Controller {
         }
     }
 
+    /** Critères du filtre des écritures, voir filtre_trier() */
+    private $criteres = array(
+        'filter_date' => 'date',
+        'date_end' => 'date',
+        'montant_min' => 'nombre',
+        'montant_max' => 'nombre',
+        'filter_checked' => array('1', '2'),
+        'filter_debit' => array('1', '2'),
+        'query' => array('1', '2', '3', '4')
+    );
+
     /**
-     * Rempli les données à transmettre au formulaire avec la selection du filtrage
-     *
-     * Le grand journal et le relevé d'un compte partagent leurs critères, mais
-     * les codes n'agissent que sur le premier et le sens que sur le second. Un
-     * code de fin ne fait que compléter un code de début.
+     * Transmet à la vue les critères du filtre. Le journal et le relevé d'un
+     * compte ont le même, mais le type d'écritures n'agit que sur le premier
+     * et le sens que sur le second.
      *
      * @param bool $releve TRUE pour le relevé d'un compte
      */
     private function selection_filter($releve = FALSE) {
-        $sans_effet = array('code1_end', 'code2_end');
-        if ($releve) {
-            $sans_effet[] = 'filter_code1';
-            $sans_effet[] = 'filter_code2';
-        } else {
-            $sans_effet[] = 'filter_debit';
-        }
-        $this->data['filter_active'] = filtre_actif('compta', $sans_effet);
-        $this->data['filter_date'] = filtre_critere('compta', 'filter_date');
-        $this->data['date_end'] = filtre_critere('compta', 'date_end');
-        $this->data['filter_code1'] = filtre_critere('compta', 'filter_code1');
-        $this->data['code1_end'] = filtre_critere('compta', 'code1_end');
-        $this->data['filter_code2'] = filtre_critere('compta', 'filter_code2');
-        $this->data['code2_end'] = filtre_critere('compta', 'code2_end');
-        $this->data['montant_min'] = filtre_critere('compta', 'montant_min');
-        $this->data['montant_max'] = filtre_critere('compta', 'montant_max');
-        $this->data['filter_checked'] = filtre_critere('compta', 'filter_checked');
-        $this->data['filter_debit'] = filtre_critere('compta', 'filter_debit');
+        $this->data['filtre_sans_effet'] =
+            array($releve ? 'query' : 'filter_debit');
+        $this->data['filter_active'] =
+            filtre_actif('compta', $this->data['filtre_sans_effet']);
+        $this->data = array_merge($this->data,
+            filtre_lire('compta', $this->criteres));
     }
 
     /**
@@ -2069,10 +2064,10 @@ class Compta extends Gvv_Controller {
         if ($this->data['filter_active']) {
             // sauf en cas de selection explicit
             if ($this->data['filter_date']) {
-                $date_deb = $this->data['filter_date'];
+                $date_deb = date_db2ht($this->data['filter_date']);
             }
             if ($this->data['date_end']) {
-                $date_fin = $this->data['date_end'];
+                $date_fin = date_db2ht($this->data['date_end']);
             }
         }
 
@@ -2674,73 +2669,36 @@ class Compta extends Gvv_Controller {
     }
 
     /**
-     * Validation du filtre d'affichage de compte.
+     * Enregistre ou efface les critères du filtre. Un critère propre à l'autre
+     * page (voir selection_filter) est transmis par un champ caché.
      */
     private function _filterValidation() {
-        if (!filtre_demande()) {
-            filtre_effacer('compta');
-            return;
-        }
-        $criteres = array();
-        foreach (array(
-            'filter_date', 'date_end', 'filter_code1', 'code1_end',
-            'filter_code2', 'code2_end', 'montant_min', 'montant_max',
-            'filter_checked', 'filter_debit'
-        ) as $champ) {
-            $criteres[$champ] = $this->input->post($champ);
-        }
-        filtre_enregistrer('compta', $criteres);
+        filtre_saisir('compta', $this->criteres);
+        filtre_ordonner_periode('compta', 'filter_date', 'date_end');
     }
 
     /**
-     * Validation du filtre d'affichage de compte.
+     * Validation du filtre du relevé d'un compte
+     *
+     * @param int $compte
+     * @param int $section_id section dont le relevé est affiché
      */
     public function filterValidation($compte, $section_id = null) {
         $this->_filterValidation();
-        // Le filtrage modifie la pagination, donc après filtrage on ne peut pas retourner
-        // à la page initiale
-        
-        // Resolve section if section_id is provided
-        $section = null;
-        if ($section_id) {
-            $section = $this->sections_model->get_by_id('id', $section_id);
+
+        // Le titulaire peut consulter son compte d'une autre section que la
+        // section active : il revient à la page de cette section
+        $data = $this->comptes_model->get_by_id('id', $compte);
+        if ($section_id && isset($data['codec']) && $data['codec'] == 411
+                && $data['club'] == $section_id
+                && $data['pilote'] == $this->dx_auth->get_username()) {
+            redirect('compta/mon_compte/' . (int) $section_id);
         }
-        
-        $this->journal_compte($compte, 0, '', $section);
+        redirect('compta/journal_compte/' . (int) $compte);
     }
 
     /**
-     * Validation du filtre d'affichage de compte.
-     * 1 => "Les dépenses", // Emploi 600 - 700
-     * 2 => "Les recettes", // ressources 700 - 800
-     * 3 => "Les paiements pilotes", // Ressources 411
-     * 4 => "Les immobilisations" // Emploi 200-300
-     */
-    public function query($selection) {
-        // echo "query = $selection" . br();
-        $criteres = filtre_criteres('compta');
-        foreach (array('filter_code1', 'code1_end', 'filter_code2', 'code2_end') as $champ) {
-            unset($criteres[$champ]);
-        }
-        if ($selection == 1) {
-            $criteres['filter_code1'] = 600;
-            $criteres['code1_end'] = 700;
-        } else if ($selection == 2) {
-            $criteres['filter_code2'] = 700;
-            $criteres['code2_end'] = 800;
-        } else if ($selection == 3) {
-            $criteres['filter_code2'] = 411;
-            $criteres['code2_end'] = 411;
-        } else if ($selection == 4) {
-            $criteres['filter_code1'] = 200;
-            $criteres['code1_end'] = 300;
-        }
-        filtre_enregistrer('compta', $criteres);
-        $this->pop_return_url();
-    }
-
-    /**
-     * Validation du filtre d'affichage de compte.
+     * Validation du filtre du grand journal
      */
     public function JournalFilterValidation() {
         $this->_filterValidation();
@@ -2759,7 +2717,8 @@ class Compta extends Gvv_Controller {
         if (!$this->data['filter_active'] || (!$debut && !$fin)) {
             return null;
         }
-        return array($debut ?: $this->data['date_deb'], $fin ?: $debut);
+        return array($debut ? date_db2ht($debut) : $this->data['date_deb'],
+            date_db2ht($fin ?: $debut));
     }
 
     /**

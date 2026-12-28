@@ -64,7 +64,10 @@ $lang['gvv_compta_type_ecriture'] = array(0 => 'Alles', 1 => 'Gecontroleerd', 2 
 $lang['gvv_compta_emploi'] = "Debet";
 $lang['gvv_compta_resource'] = "Credit";
 $lang['gvv_compta_montant_min'] = "Minimum bedrag";
-$lang['gvv_compta_montant_max'] = "Maximum";
+$lang['gvv_compta_montant_max'] = "Maximum bedrag";
+$lang['gvv_compta_filtre_type'] = "Soort boekingen";
+$lang['gvv_compta_filtre_verification'] = "Controle";
+$lang['gvv_compta_filtre_sens'] = "Zijde";
 $lang['gvv_compta_selector_debit_credit'] = array(0 => 'Debet en credit', 1 => 'Debet', 2 => 'Credit');
 
 $lang['gvv_compta_button_freeze'] = "Lock";

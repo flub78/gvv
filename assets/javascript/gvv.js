@@ -347,24 +347,6 @@ function compte_selection() {
 }
 
 /**
- * Selection d'un nouveau compte sur la page journal
- */
-function query_selection() {
-
-	var selector = document.getElementById('query_selector');
-	var selected = selector.options[selector.selectedIndex].value;
-
-	var controllers = document.getElementsByName('controller_url');
-	if (controllers.length < 1) {
-		alert('controller_url not found');
-	} else {
-		var url = controllers[0].value + "/query/" + selected;
-		// alert('controller_url found: ' + url);
-		window.location.href = url;
-	}
-}
-
-/**
  * On a changé la valeur de la checkbox d'une ligne d'écriture
  */
 function line_checked(id, state, compte, premier) {

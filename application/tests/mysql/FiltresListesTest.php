@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  */
 class FiltresListesTest extends TestCase
 {
-    const ACTIF = 'Filtre actif';
+    const ACTIF = '/critères? actifs?</u';
 
     private $cookie;
 
@@ -70,7 +70,7 @@ class FiltresListesTest extends TestCase
 
     private static function dates()
     {
-        return array('filter_date' => '01/06/2024', 'date_end' => '30/06/2024');
+        return array('filter_date' => '2024-06-01', 'date_end' => '2024-06-30');
     }
 
     public static function pages_avec_dates()
@@ -92,7 +92,7 @@ class FiltresListesTest extends TestCase
      */
     public function testPasDeFiltreApresConnexion($action, $page)
     {
-        $this->assertStringNotContainsString(self::ACTIF, $this->page($page));
+        $this->assertNotRegExp(self::ACTIF, $this->page($page));
     }
 
     /**
@@ -109,13 +109,13 @@ class FiltresListesTest extends TestCase
     {
         $this->filtrer($action, self::dates());
         $html = $this->page($page);
-        $this->assertStringContainsString(self::ACTIF, $html);
-        $this->assertSame('01/06/2024', $this->champ($html, 'filter_date'));
-        $this->assertSame('30/06/2024', $this->champ($html, 'date_end'));
+        $this->assertRegExp(self::ACTIF, $html);
+        $this->assertSame('2024-06-01', $this->champ($html, 'filter_date'));
+        $this->assertSame('2024-06-30', $this->champ($html, 'date_end'));
 
         $this->ne_pas_filtrer($action, self::dates());
         $html = $this->page($page);
-        $this->assertStringNotContainsString(self::ACTIF, $html);
+        $this->assertNotRegExp(self::ACTIF, $html);
         $this->assertSame('', $this->champ($html, 'filter_date'));
         $this->assertSame('', $this->champ($html, 'date_end'));
     }
@@ -138,7 +138,7 @@ class FiltresListesTest extends TestCase
             $this->ne_pas_filtrer($action, array());
             $this->filtrer($action, self::dates(),
                 $lang['gvv_str_select']);
-            $this->assertSame('01/06/2024',
+            $this->assertSame('2024-06-01',
                 $this->champ($this->page($page), 'filter_date'), $langue);
         }
     }
@@ -161,7 +161,7 @@ class FiltresListesTest extends TestCase
             }
             $html = $this->page($autre[1]);
             $this->assertSame('', $this->champ($html, 'filter_date'), $nom);
-            $this->assertStringNotContainsString(self::ACTIF, $html, $nom);
+            $this->assertNotRegExp(self::ACTIF, $html, $nom);
         }
     }
 
@@ -289,11 +289,10 @@ class FiltresListesTest extends TestCase
     {
         $releve = 'compta/journal_compte/' . $this->compte_mouvemente();
 
-        GvvTestHttp::get(GvvTestHttp::base_url() . 'compta/query/1',
-            $this->cookie);
+        $this->filtrer('compta/JournalFilterValidation', array('query' => 1));
 
-        $this->assertStringNotContainsString(self::ACTIF, $this->page($releve));
-        $this->assertStringContainsString(self::ACTIF,
+        $this->assertNotRegExp(self::ACTIF, $this->page($releve));
+        $this->assertRegExp(self::ACTIF,
             $this->page('compta/page'));
     }
 
@@ -311,9 +310,9 @@ class FiltresListesTest extends TestCase
         $this->filtrer("compta/filterValidation/$compte",
             array('filter_debit' => 1));
 
-        $this->assertStringNotContainsString(self::ACTIF,
+        $this->assertNotRegExp(self::ACTIF,
             $this->page('compta/page'));
-        $this->assertStringContainsString(self::ACTIF,
+        $this->assertRegExp(self::ACTIF,
             $this->page("compta/journal_compte/$compte"));
     }
 
@@ -333,7 +332,7 @@ class FiltresListesTest extends TestCase
                 . ' WHERE YEAR(date_op) = YEAR(CURDATE())'
                 . ' AND (compte1 = ? OR compte2 = ?)',
                 array($compte, $compte))->row()->d;
-        $fin = date('d/m/Y', strtotime($debut));
+        $fin = date('Y-m-d', strtotime($debut));
         $tableaux = array(
             'compta/ajax_page?iDisplayStart=0&iDisplayLength=10&sEcho=1',
             "compta/datatable_journal_compte/$compte?all=1",
@@ -345,7 +344,7 @@ class FiltresListesTest extends TestCase
             $tout = $this->nombre_de_lignes($tableau);
 
             $this->filtrer($filtre, array(
-                'filter_date' => date('01/01/Y'), 'date_end' => $fin));
+                'filter_date' => date('Y-01-01'), 'date_end' => $fin));
             $attendu = $this->nombre_de_lignes($tableau);
 
             $this->filtrer($filtre, array(
@@ -361,10 +360,7 @@ class FiltresListesTest extends TestCase
         return array(
             'date de début' => array('filter_date', array()),
             'date de fin' => array('date_end', array()),
-            'premier code' => array('filter_code1', array()),
-            'fin du premier code' => array('code1_end', array('filter_code1' => 6)),
-            'second code' => array('filter_code2', array()),
-            'fin du second code' => array('code2_end', array('filter_code2' => 7)),
+            'type d\'écritures' => array('query', array()),
             'montant minimum' => array('montant_min', array()),
             'montant maximum' => array('montant_max', array()),
         );

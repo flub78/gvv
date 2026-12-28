@@ -33,10 +33,10 @@ $this->lang->load('vols_planeur');
 echo '<div id="body" class="body container-fluid">';
 
 echo checkalert($this->session);
+echo render_flash($this->session);
 
 echo heading("gvv_vols_planeur_title", 3);
 
-$categories = array_merge(array('-1' => $this->lang->line("gvv_toutes")), $this->config->item('categories_vol_planeur'));
 $launch = $this->lang->line("gvv_launch_type");
 $towing = $launch[3];
 $winch = $launch[1];
@@ -48,85 +48,29 @@ $ext = $launch[4];
     <?= year_selector($controller, $year, $year_selector) ?>
 </div>
 
+<?php
+// Une date seule désigne ce jour ; avec la seconde, une période
+echo filtre_carte_debut('vols_planeur', 'vols_planeur/filterValidation');
+echo filtre_date('filter_date', $this->lang->line('gvv_date'), $filter_date);
+echo filtre_date('date_end', $this->lang->line('gvv_until'), $date_end);
+echo filtre_choix('filter_pilote', $this->lang->line('gvv_pilot'),
+    $pilote_selector, $filter_pilote, TRUE);
+echo filtre_choix('filter_machine', $this->lang->line('gvv_machine'),
+    $machine_selector, $filter_machine, TRUE);
+echo filtre_choix('filter_aero', $this->lang->line('gvv_site'),
+    $aero_selector, $filter_aero, TRUE);
+echo filtre_choix('filter_dc', $this->lang->line('gvv_dual'),
+    array('1' => $this->lang->line('authorization_yes')), $filter_dc);
+echo filtre_choix('filter_25', $this->lang->line('gvv_age'),
+    filtre_sans_zero($this->lang->line('gvv_age_select')), $filter_25);
+echo filtre_choix('filter_vi', $this->lang->line('gvv_categories'),
+    $categories, $filter_vi);
+echo filtre_choix('filter_lanc', $this->lang->line('gvv_launch'),
+    filtre_sans_zero($this->lang->line('gvv_launch_select')), $filter_lanc);
+echo filtre_carte_fin(array('filter_date', 'date_end'));
+?>
+
 <div class="accordion accordion-flush collapsed mb-4" id="accordionPanelsStayOpenExample">
-    <div class="accordion-item">
-        <h2 class="accordion-header" id="panelsStayOpen-headingOne">
-            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-                <?= $this->lang->line("gvv_str_filter") ?>
-            </button>
-        </h2>
-        <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-            <div class="accordion-body">
-                <div>
-                    <form action="<?= controller_url($controller) . "/filterValidation/" . $action ?>" method="post" accept-charset="utf-8" name="saisie">
-
-                        <div class="d-md-flex flex-row mb-2">
-                            <!-- date, jusqua, compte-->
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_date") . ": " ?>
-                                <input type="text" name="filter_date" value="<?= $filter_date ?>" size="15" title="JJ/MM/AAA" class="datepicker" />
-                            </div>
-
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_until") . ": " ?>
-                                <input type="text" name="date_end" value="<?= $date_end ?>" size="15" title="JJ/MM/AAA" class="datepicker" />
-                            </div>
-
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_pilot") . ": " ?>
-                                <?= dropdown_field('filter_pilote', $filter_pilote, $pilote_selector, "") ?>
-                            </div>
-
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_machine") . ": " ?>
-                                <?= dropdown_field('filter_machine', $filter_machine, $machine_selector, "") ?>
-                            </div>
-
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_site") . ": " ?>
-                                <?= dropdown_field('filter_aero', $filter_aero, $aero_selector, "") ?>
-                            </div>
-                        </div>
-
-                        <div class="d-md-flex flex-row  mb-2">
-
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_dual") . ": " ?>
-                                <?= form_checkbox(array('name' => 'filter_dc', 'value' => 1, 'checked' => (0 != $filter_dc))) ?>
-                            </div>
-
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_age") . ": " ?>
-                                <?= enumerate_radio_fields($this->lang->line("gvv_age_select"), 'filter_25', $filter_25) ?>
-                            </div>
-
-                        </div>
-
-                        <div class="d-md-flex flex-row  mb-2">
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_categories") . ": " ?>
-                                <?= enumerate_radio_fields($categories, 'filter_vi', $filter_vi) ?>
-                            </div>
-
-                        </div>
-
-                        <div class="d-md-flex flex-row  mb-2">
-                            <div class="me-3 mb-2">
-                                <?= $this->lang->line("gvv_launch") . ": " ?>
-                                <?= enumerate_radio_fields($this->lang->line("gvv_launch_select"), 'filter_lanc', $filter_lanc) ?>
-                            </div>
-
-                        </div>
-
-                        <div class="d-md-flex flex-row">
-                            <?= filter_buttons($filter_active, true) ?>
-                        </div>
-
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
     <div class="accordion-item">
         <h2 class="accordion-header" id="panelsStayOpen-headingTwo">
             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseTwo" aria-expanded="false" aria-controls="panelsStayOpen-collapseTwo">

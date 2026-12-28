@@ -42,10 +42,10 @@ async function login(page) {
 
 async function openFilterAccordion(page) {
     // S'assurer que l'accordéon filtre est ouvert
-    const accordion = page.locator('#panelsStayOpen-collapseOne, #panel_filter_id');
+    const accordion = page.locator('#filtre_criteres');
     const isVisible = await accordion.first().isVisible().catch(() => false);
     if (!isVisible) {
-        const btn = page.locator('.accordion-button').first();
+        const btn = page.locator('#filtre_titre');
         await btn.click();
         await page.waitForTimeout(300);
     }
@@ -146,14 +146,14 @@ test.describe('Grand journal — sélecteur de compte', () => {
         // Remplir le filtre de date
         const filterDate = page.locator('input[name="filter_date"]');
         await expect(filterDate).toBeVisible();
-        await filterDate.fill('01/01/2024');
+        await filterDate.fill('2024-01-01');
 
         const dateEnd = page.locator('input[name="date_end"]');
         await expect(dateEnd).toBeVisible();
-        await dateEnd.fill('31/12/2024');
+        await dateEnd.fill('2024-12-31');
 
         // Soumettre le filtre
-        const filterBtn = page.locator('button:has-text("Filtrer"), input[value="Filtrer"]');
+        const filterBtn = page.getByRole('button', { name: 'Filtrer', exact: true });
         await filterBtn.click();
         await page.waitForLoadState('networkidle');
 
@@ -178,7 +178,7 @@ test.describe('Grand journal — sélecteur de compte', () => {
         await montantMax.fill('1000');
 
         // Soumettre le filtre
-        const filterBtn = page.locator('button:has-text("Filtrer"), input[value="Filtrer"]');
+        const filterBtn = page.getByRole('button', { name: 'Filtrer', exact: true });
         await filterBtn.click();
         await page.waitForLoadState('networkidle');
 
@@ -194,7 +194,7 @@ test.describe('Grand journal — sélecteur de compte', () => {
         await page.waitForLoadState('networkidle');
 
         // Ouvrir l'accordéon filtre sur la page journal_compte
-        const filterBtn = page.locator('#panel-filtre button.accordion-button');
+        const filterBtn = page.locator('#filtre_titre');
         const isExpanded = await filterBtn.getAttribute('aria-expanded');
         if (isExpanded === 'false') {
             await filterBtn.click();
@@ -204,10 +204,10 @@ test.describe('Grand journal — sélecteur de compte', () => {
         // Remplir la date de début
         const filterDate = page.locator('input[name="filter_date"]');
         await expect(filterDate).toBeVisible();
-        await filterDate.fill('01/01/2024');
+        await filterDate.fill('2024-01-01');
 
         // Soumettre
-        const submitBtn = page.locator('button:has-text("Filtrer"), input[value="Filtrer"]');
+        const submitBtn = page.getByRole('button', { name: 'Filtrer', exact: true });
         await submitBtn.click();
         await page.waitForLoadState('networkidle');
 

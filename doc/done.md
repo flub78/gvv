@@ -309,3 +309,7 @@
 * [x] Déplacer les cartes Correction des données club vers Administration système.
 
 * [x] Blocage des réservations. Si le pilote n'a pas volé depuis 120 jours, il doit indiquer un instructeur (qui recevra un rappel de réservation). Prévoir de pouvoir dispenser certain membres qui volent ailleurs de ce contrôle.
+
+* [x] Nettoyage des erreurs et des warning dans les logs
+
+* [x] Unifier le style des filtres (OpenFlyers, inutilisé, laissé de côté).

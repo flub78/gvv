@@ -84,9 +84,9 @@ test.describe('Export d\'une liste filtrée', () => {
    */
   test('journal des écritures', async ({ page }) => {
     await page.goto('/index.php/compta/page');
-    await page.click('#panel_filter_id, .accordion-button');
+    await page.click('#filtre_titre');
     await page.fill('input[name="montant_min"]', '1');
-    await page.click('input[name="filtrer"]');
+    await page.click('#filtre button[name="filtrer"]');
     const csv = page.locator('input[type="submit"][value="CSV"]');
 
     const refus = await exporter(page, csv, false);

@@ -88,3 +88,30 @@ test('filtrer les cotisations garde l\'onglet ouvert', async ({ page }) => {
     await expect(page.locator('#pane-detail')).toBeVisible();
     await expect(page.locator('#pane-global')).toBeHidden();
 });
+
+/**
+ * @feature Saisie des vols
+ * Scénario: Montrer les vols de toutes les années
+ *   Étant donné un utilisateur sur les vols de l'année en cours
+ *   Quand il demande toutes les dates dans le filtre
+ *   Alors le filtre couvre toutes les années
+ *   Quand il réinitialise le filtre
+ *   Alors la liste revient à l'année en cours
+ */
+for (const liste of ['vols_avion', 'vols_planeur']) {
+    test(`toutes les dates : ${liste}`, async ({ page }) => {
+        await login(page);
+        await page.goto(`/index.php/${liste}/page`);
+        const debut = page.locator('#filter_date');
+        await page.click('#filtre_titre');
+        await page.getByRole('button', { name: 'Toutes les dates' }).click();
+        await expect(page.locator('#filtre_titre'))
+            .toContainText('2 critères actifs');
+        await expect(debut).toHaveValue('2000-01-01');
+        await expect(page.locator('#date_end')).toHaveValue('2099-12-31');
+
+        await page.getByRole('button', { name: 'Réinitialiser' }).click();
+        await expect(page.locator('#filtre_titre')).not.toContainText('critère');
+        await expect(debut).toHaveValue('');
+    });
+}

@@ -26,10 +26,19 @@ $lang['gvv_rapprochements_col_description'] = "Description";
 $lang['gvv_rapprochements_col_montant'] = "Montant";
 $lang['gvv_rapprochements_col_operation'] = "Opération bancaire";
 $lang['gvv_rapprochements_no_results'] = "Aucun rapprochement trouvé pour cette période.";
-$lang['gvv_filter_start_date'] = "Du";
-$lang['gvv_filter_end_date'] = "Au";
 $lang['gvv_rapprochements_drop_file'] = "Glissez-déposez votre relevé bancaire ici";
 $lang['gvv_rapprochements_or_click'] = "ou cliquez pour sélectionner un fichier";
 
 $lang['gvv_of_select'] = "Choisissez le relevé à rapprocher.";
 $lang['gvv_rapprochements_title_operations'] = "Opérations";
+
+$lang['gvv_rapprochements_filtre_etat'] = "Rapprochement";
+$lang['gvv_rapprochements_filtre_type'] = "Type d'opération";
+$lang['gvv_rapprochements_filtre_etats'] = array(
+    'filter_matched' => "Rapprochées",
+    'filter_unmatched' => "Non rapprochées",
+    'filter_unmatched_1' => "Non rapprochées, suggestion unique",
+    'filter_unmatched_choices' => "Non rapprochées, plusieurs choix",
+    'filter_unmatched_multi' => "Non rapprochées, combinaisons suggérées",
+    'filter_unmatched_0' => "Non rapprochées, sans suggestion"
+);

@@ -27,7 +27,6 @@
 ## Dette technique
 
 * [~] IA revues de code et refactoring
-* [] Unifier le style des filtres
 * [] Import OpenFlyers, inutilisé : le retirer ; s'il est conservé, aligner `associations_of/associate` sur `associations_releve/associate`.
 * [] Justificatifs remplacés avant la PR 156 : leurs anciens fichiers sont restés sur le disque. Lister les fichiers de `attachments/` qu'aucun enregistrement ne référence, puis les supprimer après vérification de la liste.
 

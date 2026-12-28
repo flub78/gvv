@@ -67,85 +67,14 @@ echo '</div>';
 ?>
 
 <!-- Filtre -->
-<div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-    <div class="accordion-item">
-        <h2 class="accordion-header" id="panelsStayOpen-headingOne">
-            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-                <?= $this->lang->line("gvv_str_filter") ?>
-            </button>
-        </h2>
-        <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse  <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-            <div class="accordion-body">
-                <div>
-                    <form action="<?= "filter/" ?>" method="post" accept-charset="utf-8" name="saisie">
-                        <input type="hidden" name="return_url" value="<?= current_url() . (isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] ? '?' . $_SERVER['QUERY_STRING'] : '') ?>">
-                        <div>
-                            <div class="row mb-3">
-                                <div class="col">
-                                    <label for="startDate" class="form-label">Date début affichage</label>
-                                    <input type="date" class="form-control" id="startDate" name="startDate" value="<?= isset($startDate) ? $startDate : '' ?>">
-                                </div>
-                                <div class="col">
-                                    <label for="endDate" class="form-label">Date fin affichage</label>
-                                    <input type="date" class="form-control" id="endDate" name="endDate" value="<?= isset($endDate) ? $endDate : '' ?>">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row mb-3">
-                            <div class="col-6">
-                                <label class="form-label">Afficher</label>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_all" value="display_all" <?= (!isset($filter_type) || $filter_type == 'display_all') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_all">Tout</label>
-                                </div>
-
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_matched" value="filter_matched" <?= (isset($filter_type) && $filter_type == 'filter_matched') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_matched">Les écritures rapprochées</label>
-                                </div>
-
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_unmatched" value="filter_unmatched" <?= (isset($filter_type) && $filter_type == 'filter_unmatched') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_unmatched">Les écritures non rapprochées</label>
-                                </div>
-
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_unmatched_1" value="filter_unmatched_1" <?= (isset($filter_type) && $filter_type == 'filter_unmatched_1') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_unmatched_1">Non rapprochées, suggestion unique</label>
-                                </div>
-
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_unmatched_choices" value="filter_unmatched_choices" <?= (isset($filter_type) && $filter_type == 'filter_unmatched_choices') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_unmatched_choices">Non rapprochées, plusieurs choix de rapprochement</label>
-                                </div>
-
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_unmatched_multi" value="filter_unmatched_multi" <?= (isset($filter_type) && $filter_type == 'filter_unmatched_multi') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_unmatched_multi">Non rapprochées, suggestion de combinaisons</label>
-                                </div>
-
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_unmatched_O" value="filter_unmatched_0" <?= (isset($filter_type) && $filter_type == 'filter_unmatched_0') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_unmatched">Non rapprochées sans suggestions</label>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <label for="type_selector" class="form-label">Type d'opération</label>
-                                <?= $type_dropdown ?>
-                            </div>
-                        </div>
-                        <div>
-
-                            <div class="mb-2 mt-2">
-                                <?= filter_buttons($filter_active) ?>
-
-                            </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<?php
+echo render_flash($this->session);
+$this->load->view('rapprochements/bs_filtre', array(
+    'retour' => 'manuel',
+    'champs' => array('filter_type'),
+    'parametres' => array('line' => $line,
+        'gvv_bank_account' => $gvv_bank_account)));
+?>
 
 <style>
     /* Hide all rows in the selected entries table by default */

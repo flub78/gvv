@@ -208,55 +208,28 @@ $this->lang->load('comptes');
 
 
 	<?php
-	$values = $this->lang->line("comptes_balance_general");
 	echo $this->lang->line("comptes_label_date") . ': <input type="text" name="balance_date" id="balance_date" value="' . $balance_date . '" size="15" title="JJ/MM/AAAA" class="datepicker" onchange=new_balance_date(); />';
 	echo br(2);
 
 	// --------------------------------------------------------------------------------------------------
 	// Filtre
 	?>
-	<div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-		<div class="accordion-item">
-			<h2 class="accordion-header" id="panelsStayOpen-headingOne">
-				<button class="accordion-button" type="button" id="filter_button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-					<?= $this->lang->line("gvv_str_filter") ?>
-				</button>
-			</h2>
-			<div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse  <?= $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-				<div class="accordion-body">
-					<div>
-						<form action="<?= controller_url($controller) . "/filterValidation/" ?>" method="post" accept-charset="utf-8" name="saisie">
-
-							<div class="d-md-flex flex-row  mb-2">
-								<div class="me-3 mb-2">
-									<?= $this->lang->line("comptes_label_soldes") . ": " . enumerate_radio_fields($this->lang->line("comptes_filter_active_select"), 'filter_solde', $filter_solde) ?>
-								</div>
-
-								<div class="me-3 mb-2">
-								</div>
-							</div>
-
-							<div class="d-md-flex flex-row  mb-2">
-								<div class="me-3 mb-2">
-									<?= $this->lang->line("gvv_comptes_field_masked") . ": " . enumerate_radio_fields($this->lang->line("gvv_comptes_filter_masked"), 'filter_masked', $filter_masked) ?>
-								</div>
-							</div>
-
-							<div class="d-md-flex flex-row  mb-2">
-								<div class="me-3 mb-2">
-								</div>
-							</div>
-
-							<div class="d-md-flex flex-row">
-								<?= filter_buttons($filter_active) ?>
-							</div>
-						</form>
-					</div>
-				</div>
-			</div>
-		</div>
-
-	</div>
+	<?php
+	$masques = $this->lang->line('gvv_comptes_filter_masked');
+	// Montrer aussi les comptes masqués ne restreint pas la liste : le choix
+	// n'est pas compté, mais la carte reste ouverte pour le laisser visible
+	echo filtre_carte_debut('comptes', implode('/', array_filter(array(
+		'comptes/filterValidation/balance', $codec, $codec2), 'strlen')),
+		array('ouverte' => $filter_masked === 'all'));
+	echo filtre_choix('filter_solde', $this->lang->line('comptes_label_soldes'),
+		filtre_sans_zero($this->lang->line('comptes_filter_active_select')),
+		$filter_solde);
+	echo filtre_choix('filter_masked',
+		$this->lang->line('gvv_comptes_field_masked'),
+		array('' => $masques[1], '2' => $masques[2], 'all' => $masques[0]),
+		$filter_masked);
+	echo filtre_carte_fin();
+	?>
 
 	<?php
 	// --------------------------------------------------------------------------------------------------

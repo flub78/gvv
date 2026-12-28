@@ -44,10 +44,10 @@ class Comptes extends Gvv_Controller {
         'masked' => "callback_check_masked_with_balance",
         'pilote' => "callback_check_pilote_for_411"
     ];
-    protected $filter_variables = array(
-        'filter_active',
-        'filter_solde',
-        'filter_masked'
+    /** Critères du filtre, voir filtre_trier() */
+    private $criteres = array(
+        'filter_solde' => array('1', '2', '3', '4'),
+        'filter_masked' => array('2', 'all')
     );
 
     /**
@@ -269,50 +269,46 @@ class Comptes extends Gvv_Controller {
     }
 
     /**
-     * Active ou désactive le filtrage
+     * Enregistre ou efface les critères du filtre, puis revient à la page qui
+     * l'a envoyé : la liste des comptes ou la balance, pour les mêmes classes
      */
-    public function filterValidation() {
+    public function filterValidation($vue = 'page', $codec = '', $codec2 = '',
+        $detail = '') {
+        filtre_saisir('comptes', $this->criteres);
 
-        // echo "in filterValidation " . $this->session->userdata('return_url') . br();
-        $this->active_filter($this->filter_variables);
-
-        // Le filtrage modifie le nombre de pages, on ne peut donc pas revenir
-        // à la page précédente (pop_return_url) qui peut ne plus exister.
-        redirect($this->controller . '/page');
+        $retour = array($vue == 'balance' ? 'balance' : 'page');
+        foreach (array($codec, $codec2, $detail) as $element) {
+            if ($element === '') {
+                break;
+            }
+            $retour[] = rawurlencode($element);
+        }
+        redirect($this->controller . '/' . implode('/', $retour));
     }
 
     /**
-     * Retourne la selection format ActiveData utilisable par les requêtes
-     * SQL pour filtrer les données en fonction des choix faits par l'utilisateur
-     * dans la section de filtrage.
+     * Transmet à la vue les critères du filtre
      */
-    function filter_solde() {
+    private function charger_filtre() {
+        $this->data = array_merge($this->data,
+            filtre_lire('comptes', $this->criteres));
         $this->data['filter_active'] = filtre_actif('comptes');
-
-        $filter_solde = 0;
-        if (filtre_critere('comptes', 'filter_solde')) {
-            $filter_solde = filtre_critere('comptes', 'filter_solde');
-        }
-
-        return $filter_solde;
     }
 
     /**
-     * Retourne le filtre pour les comptes masqués
-     * 0 = Tous les comptes
-     * 1 = Comptes non masqués uniquement (défaut)
-     * 2 = Comptes masqués uniquement
+     * Soldes à afficher : 0 = tous, ou le choix du filtre
      */
-    function filter_masked() {
-        $filter_masked = filtre_critere('comptes', 'filter_masked');
-        
-        // Défaut: afficher uniquement les comptes non masqués
-        if ($filter_masked === false || $filter_masked === null) {
-            $filter_masked = 1;
-        }
-        
-        $this->data['filter_masked'] = $filter_masked;
-        return $filter_masked;
+    private function filter_solde() {
+        return (int) filtre_critere('comptes', 'filter_solde');
+    }
+
+    /**
+     * Comptes masqués : 0 = affichés avec les autres, 1 = non affichés (sans
+     * choix de l'utilisateur), 2 = affichés seuls
+     */
+    private function filter_masked() {
+        $choix = filtre_critere('comptes', 'filter_masked');
+        return $choix === 'all' ? 0 : ($choix ? (int) $choix : 1);
     }
 
     /**
@@ -328,7 +324,7 @@ class Comptes extends Gvv_Controller {
 
         $general = $this->session->userdata('general') && !$codec;
 
-        $this->load_filter($this->filter_variables);
+        $this->charger_filtre();
         $filter_solde = $this->filter_solde();
         $filter_masked = $this->filter_masked();
 
@@ -433,7 +429,7 @@ class Comptes extends Gvv_Controller {
         $this->require_roles(['tresorier', 'bureau']);
         $this->push_return_url("comptes balance");
 
-        $this->load_filter($this->filter_variables);
+        $this->charger_filtre();
         $filter_solde = $this->filter_solde();
         $filter_masked = $this->filter_masked();
 

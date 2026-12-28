@@ -973,17 +973,6 @@ class Gvv_Controller extends MY_Controller {
     // are inherited from MY_Controller (application/core/MY_Controller.php)
 
     /**
-     * Enregistre ou efface les critères de filtrage de la page, selon le
-     * bouton utilisé
-     *
-     * @param array $filter_variables noms des critères
-     */
-    function active_filter($filter_variables) {
-        filtre_saisir($this->controller, array_fill_keys(
-            array_diff($filter_variables, array('filter_active')), NULL));
-    }
-
-    /**
      * Transmet à la vue les critères de filtrage de la page
      *
      * @param array $filter_variables noms des critères

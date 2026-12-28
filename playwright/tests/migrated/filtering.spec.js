@@ -62,7 +62,7 @@ test.describe('GVV Filtering Tests (Migrated from Dusk)', () => {
     await page.waitForTimeout(500);
 
     // Click filter button to open accordion
-    const filterButton = page.locator('#filter_button');
+    const filterButton = page.locator('#filtre_titre');
     await filterButton.waitFor({ state: 'visible', timeout: 10000 });
     await filterButton.click();
     console.log('✓ Clicked filter button');
@@ -93,7 +93,7 @@ test.describe('GVV Filtering Tests (Migrated from Dusk)', () => {
     await page.waitForLoadState('domcontentloaded');
 
     // Verify filter button exists
-    const filterButton = page.locator('#filter_button');
+    const filterButton = page.locator('#filtre_titre');
     await expect(filterButton).toBeVisible();
     console.log('✓ Filter button is visible');
 
