@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refuse un commit qui contiendrait un secret, une base de données ou un
+# document privé en clair : voir bin/controle_secrets.php.
+# Activation : git config core.hooksPath bin/hooks
+exec php "$(git rev-parse --show-toplevel)/bin/controle_secrets.php" --index
