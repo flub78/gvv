@@ -10,6 +10,10 @@ if (!defined('BASEPATH'))
  */
 class Forms_renderer {
 
+    /** Signature dessinée : 2 Mo en base64, 5000 pixels de côté */
+    const SIGNATURE_MAX_BASE64 = 2097152;
+    const SIGNATURE_MAX_PIXELS = 5000;
+
     private static $signature_assets_emitted  = false;
     private static $subform_assets_emitted    = false;
     private static $validation_script_emitted = false;
@@ -1129,6 +1133,11 @@ SUBJS;
      * upload_submitted_files() above for why this is a library method, not private per-controller).
      */
     public function make_signature_file($base64, $upload_base_dir, $widget_name) {
+        // Une signature pèse quelques dizaines de Ko
+        if (!is_string($base64) || strlen($base64) > self::SIGNATURE_MAX_BASE64) {
+            return null;
+        }
+
         $png_data = @base64_decode($base64, true);
         if ($png_data === false || strlen($png_data) < 67) { // 67 bytes = minimal valid PNG header
             return null;
@@ -1136,6 +1145,14 @@ SUBJS;
 
         // Verify PNG magic bytes
         if (substr($png_data, 0, 8) !== "\x89PNG\r\n\x1a\n") {
+            return null;
+        }
+
+        // Une image immense tient dans un petit fichier et épuise la mémoire
+        // au moment de produire le PDF
+        $taille = @getimagesizefromstring($png_data);
+        if (!$taille || $taille[0] > self::SIGNATURE_MAX_PIXELS
+                || $taille[1] > self::SIGNATURE_MAX_PIXELS) {
             return null;
         }
 
@@ -1162,6 +1179,37 @@ SUBJS;
             'size_bytes'    => strlen($png_data),
             'storage_path'  => $relative_dir . '/' . $stored_name,
         );
+    }
+
+    /**
+     * Enregistre les signatures dessinées d'une page de formulaire.
+     *
+     * @param array $signatures nom du champ => image en base64
+     * @return array 'files' (nom du champ => fichier) et 'refusees' (noms des
+     *         champs dont l'image n'a pas pu être enregistrée)
+     */
+    public function make_signature_files(array $signatures, $upload_base_dir) {
+        $files = array();
+        $refusees = array();
+        foreach ($signatures as $field_name => $base64) {
+            $file = $this->make_signature_file($base64, $upload_base_dir, $field_name);
+            if ($file) {
+                $files[$field_name] = $file;
+            } else {
+                $refusees[] = $field_name;
+            }
+        }
+        return array('files' => $files, 'refusees' => $refusees);
+    }
+
+    /** Supprime des fichiers enregistrés pour une réponse qui n'aboutit pas */
+    public function delete_stored_files(array $files) {
+        foreach ($files as $file) {
+            $path = gvv_file_path('uploads', $file['storage_path']);
+            if ($path) {
+                @unlink($path);
+            }
+        }
     }
 
     /**

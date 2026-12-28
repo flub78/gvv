@@ -110,7 +110,7 @@ class Email_lists extends Gvv_Controller
     {
         // DEBUG: Log that we entered store()
         log_message('debug', 'EMAIL_LISTS: store() method called');
-        log_message('debug', 'EMAIL_LISTS: POST data: ' . print_r($_POST, TRUE));
+        log_message('debug', 'EMAIL_LISTS: POST data: ' . implode(', ', array_keys($_POST)));
 
         // Validate input (metadata only)
         $this->form_validation->set_rules('name', $this->lang->line('email_lists_name'), 'required|max_length[255]|callback_check_name_unique');

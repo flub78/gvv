@@ -31,6 +31,9 @@
  * @see /doc/plans/2025_authorization_refactoring_plan.md
  */
 class Authorization extends MY_Controller {
+
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete_role');
     protected $controller = 'authorization';
 
     /**

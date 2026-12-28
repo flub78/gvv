@@ -150,7 +150,7 @@ echo checkalert($this->session, isset($popup) ? $popup : "");
             <div class="form-group mt-2">
                 <div class="attachment-upload-area" id="attachmentDropZone">
                     <input type="file" name="attachment_files[]" id="fileInput" multiple
-                           accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt"
+                           accept="<?= accept_pieces_jointes() ?>"
                            style="display:none;">
                     <button type="button" class="btn btn-secondary" onclick="document.getElementById('fileInput').click();">
                         <i class="bi bi-paperclip"></i> <?= $this->lang->line("gvv_choose_files") ?>
@@ -616,7 +616,7 @@ function initializeFormAttachmentHandlers(ecritureId) {
                     newRow += '<td class="attachment-cell">';
                     newRow += '<div class="view-mode"><a href="' + response.file_url + '" target="_blank">' + response.file_name + '</a></div>';
                     newRow += '<div class="edit-mode" style="display: none;">';
-                    newRow += '<input type="file" class="form-control form-control-sm file-input" accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx">';
+                    newRow += '<input type="file" class="form-control form-control-sm file-input" accept="<?= accept_pieces_jointes() ?>">';
                     newRow += '<small class="text-muted">Laissez vide pour conserver le fichier actuel</small>';
                     newRow += '<div class="text-danger mt-1 error-message" style="display: none;"></div>';
                     newRow += '</div></td>';

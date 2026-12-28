@@ -69,14 +69,14 @@ $this->load->view('bs_banner');
                                 <i class="fas fa-exchange-alt" aria-hidden="true"></i>
                             </a>
                             <?php if ($equipement['actif']): ?>
-                            <a href="<?= controller_url($controller) ?>/deactivate/<?= $equipement['id'] ?>"
+                            <a href="<?= controller_url($controller) ?>/deactivate/<?= $equipement['id'] ?>" data-gvv-post="1"
                                class="btn btn-sm btn-outline-warning"
                                title="<?= $this->lang->line('maintenance_equipements_deactivate') ?>"
                                onclick="return confirm(<?= js_str($this->lang->line('maintenance_equipement_deactivate_confirm')) ?>)">
                                 <i class="fas fa-ban" aria-hidden="true"></i>
                             </a>
                             <?php else: ?>
-                            <a href="<?= controller_url($controller) ?>/reactivate/<?= $equipement['id'] ?>"
+                            <a href="<?= controller_url($controller) ?>/reactivate/<?= $equipement['id'] ?>" data-gvv-post="1"
                                class="btn btn-sm btn-outline-success" title="<?= $this->lang->line('maintenance_equipements_reactivate') ?>">
                                 <i class="fas fa-undo" aria-hidden="true"></i>
                             </a>

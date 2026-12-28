@@ -25,6 +25,9 @@
 include ('./application/libraries/Gvv_Controller.php');
 class Licences extends Gvv_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'set', 'switch_it');
+
     // Tout le travail est fait par le parent
     protected $controller = 'licences';
     protected $back_dashboard = 'welcome/section/admin_club';

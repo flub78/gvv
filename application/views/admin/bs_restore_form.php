@@ -205,7 +205,7 @@ echo '
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-        <a id="delete-confirm-link" href="#" class="btn btn-danger"><i class="fas fa-trash"></i> Supprimer</a>
+        <a id="delete-confirm-link" href="#" data-gvv-post="1" class="btn btn-danger"><i class="fas fa-trash"></i> Supprimer</a>
       </div>
     </div>
   </div>

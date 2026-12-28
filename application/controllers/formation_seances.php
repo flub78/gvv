@@ -18,6 +18,9 @@ if (!defined('BASEPATH'))
  */
 class Formation_seances extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete');
+
     /**
      * Weather conditions list
      */
@@ -223,7 +226,7 @@ class Formation_seances extends MY_Controller {
      */
     public function store() {
         log_message('debug', 'FORMATION_SEANCES: store() method called');
-        log_message('debug', 'FORMATION_SEANCES: POST data: ' . print_r($_POST, TRUE));
+        log_message('debug', 'FORMATION_SEANCES: POST data: ' . implode(', ', array_keys($_POST)));
 
         // Determine mode
         $is_libre = ($this->input->post('mode_seance') === 'libre');

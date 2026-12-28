@@ -28,6 +28,10 @@
  */
 class Admin extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete_backup', 'restore_from_backup',
+        'restore_media_from_backup', 'ajax_toggle_locked');
+
     /** Empreinte bcrypt de « password », pour les comptes de test */
     const TEST_PASSWORD_HASH = '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py';
 
@@ -633,7 +637,7 @@ class Admin extends MY_Controller {
         $passphrase = $this->input->post('passphrase');
 
         // Debug: Log what we receive
-        gvv_info("Media restore - POST data: " . print_r($_POST, true));
+        gvv_info("Media restore - POST data: " . implode(', ', array_keys($_POST)));
         gvv_info("Media restore - FILES data: " . print_r($_FILES, true));
         
         // Debug: Log server upload limits
@@ -1073,7 +1077,9 @@ class Admin extends MY_Controller {
      * Just display phpinfo
      */
     public function info() {
-        echo phpinfo();
+        // Sans l'environnement ni les variables : ils contiennent les cookies
+        // de session et parfois des secrets du serveur
+        phpinfo(INFO_GENERAL | INFO_CONFIGURATION | INFO_MODULES);
     }
 
 

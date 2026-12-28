@@ -17,6 +17,9 @@ if (!defined('BASEPATH'))
  * @see doc/plans/suivi_formation_plan.md Phase 3
  */
 class Formation_inscriptions extends MY_Controller {
+
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('reactiver');
     
     public function __construct() {
         parent::__construct();
@@ -106,7 +109,7 @@ class Formation_inscriptions extends MY_Controller {
      */
     public function store() {
         log_message('debug', 'FORMATION_INSCRIPTIONS: store() method called');
-        log_message('debug', 'FORMATION_INSCRIPTIONS: POST data: ' . print_r($_POST, TRUE));
+        log_message('debug', 'FORMATION_INSCRIPTIONS: POST data: ' . implode(', ', array_keys($_POST)));
         
         // Validation
         $this->form_validation->set_rules('pilote_id', $this->lang->line('formation_inscription_pilote'), 'required');

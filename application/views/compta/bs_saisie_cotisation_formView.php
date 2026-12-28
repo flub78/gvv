@@ -153,7 +153,7 @@ echo validation_errors();
                     <i class="bi bi-paperclip"></i> <?= $this->lang->line("gvv_choose_files") ?>
                 </label>
                 <input type="file" name="attachment_files[]" id="attachment_files" class="form-control" multiple
-                       accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt">
+                       accept="<?= accept_pieces_jointes() ?>">
                 <small class="form-text text-muted d-block mt-1">
                     <?= $this->lang->line("gvv_supported_formats") ?>: PDF, Images, Office, CSV (Max 20MB par fichier)
                 </small>

@@ -23,6 +23,7 @@ $this->load->view('bs_menu');
 
 echo '<div id="body" class="body container-fluid">';
 echo '<h3 class="text-center">Vérification de la cohérence des rapprochements bancaires</h3>';
+echo render_flash($this->session);
 
 echo '<div class="alert alert-info mb-4">';
 echo '<h5><i class="fas fa-info-circle"></i> Que vérifie cette page ?</h5>';

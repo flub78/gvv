@@ -164,7 +164,7 @@ $niveau_labels = array(
                        class="btn btn-warning">
                         <i class="fas fa-edit" aria-hidden="true"></i> Modifier
                     </a>
-                    <a href="<?= controller_url($controller) ?>/delete/<?= $seance['id'] ?>"
+                    <a href="<?= controller_url($controller) ?>/delete/<?= $seance['id'] ?>" data-gvv-post="1"
                        class="btn btn-danger"
                        onclick="return confirm(<?= js_str($this->lang->line("formation_seance_delete_confirm")) ?>);">    
                         <i class="fas fa-trash" aria-hidden="true"></i> Supprimer

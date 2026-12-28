@@ -21,6 +21,9 @@ if (!defined('BASEPATH'))
  */
 class Formation_seances_theoriques extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'ajax_delete_attachment');
+
     public function __construct() {
         parent::__construct();
 
@@ -352,7 +355,8 @@ class Formation_seances_theoriques extends MY_Controller {
 
         $storage_file        = rand(100000, 999999) . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $_FILES['file']['name']);
         $config['upload_path']   = $dirname;
-        $config['allowed_types'] = '*';
+        $config['allowed_types'] = $this->types_pieces_jointes();
+        $config['ignore_mime'] = TRUE;
         $config['max_size']      = '20000';
         $config['file_name']     = $storage_file;
 

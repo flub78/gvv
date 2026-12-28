@@ -24,6 +24,7 @@
  * @file bs_tableOperations.php
  */
 
+$this->lang->load('associations_of');
 $this->load->view('bs_header');
 $this->load->view('bs_menu');
 $this->load->view('bs_banner');
@@ -165,6 +166,7 @@ document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(function(tab) 
 </script>
 <script>
 window.APP_BASE_URL = "<?php echo base_url(); ?>";
+window.APP_ASSOCIATION_ERREUR = <?= js_str($this->lang->line('gvv_associations_of_echec')) ?>;
 </script>
 
 <div class="tab-content" id="myTabContent">

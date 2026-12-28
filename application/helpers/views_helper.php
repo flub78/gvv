@@ -203,6 +203,19 @@ if (!function_exists('has_role')) {
     }
 }
 
+if (!function_exists('accept_pieces_jointes')) {
+    /**
+     * Attribut accept d'un champ de pièce jointe : les formats que le serveur
+     * accepte (config/attachments.php).
+     */
+    function accept_pieces_jointes() {
+        $CI = &get_instance();
+        $CI->config->load('attachments', TRUE);
+        return '.' . str_replace('|', ',.',
+            $CI->config->item('allowed_file_types', 'attachments'));
+    }
+}
+
 if (!function_exists('js_str')) {
     /**
      * Littéral de chaîne JavaScript, délimiteurs compris, pour insérer un texte

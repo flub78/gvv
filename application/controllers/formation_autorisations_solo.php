@@ -145,7 +145,7 @@ class Formation_autorisations_solo extends MY_Controller {
      */
     public function store() {
         log_message('debug', 'FORMATION_AUTORISATIONS_SOLO: store() method called');
-        log_message('debug', 'FORMATION_AUTORISATIONS_SOLO: POST data: ' . print_r($_POST, TRUE));
+        log_message('debug', 'FORMATION_AUTORISATIONS_SOLO: POST data: ' . implode(', ', array_keys($_POST)));
 
         // Validation
         $this->form_validation->set_rules('inscription_id', $this->lang->line('formation_autorisation_solo_formation'), 'required|integer');

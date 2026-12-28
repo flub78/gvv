@@ -15,7 +15,8 @@ class Forms_admin extends MY_Controller {
     protected $controller = 'forms_admin';
 
     // Actions qui modifient des données : POST exigé (voir MY_Controller)
-    protected $post_only_methods = array('submission_rotate');
+    protected $post_only_methods = array('submission_rotate',
+        'delete', 'config_delete');
 
     /**
      * public_slug values referenced by GVV workflows outside the forms module
@@ -1965,13 +1966,20 @@ class Forms_admin extends MY_Controller {
             return;
         }
 
-        $new_files = array(); // field_name => file descriptor, only for fields actually replaced
-
-        foreach ($signature_canvas_data as $field_name => $base64) {
-            $result = $this->forms_renderer->make_signature_file($base64, $this->upload_base_dir, $field_name);
-            if ($result) {
-                $new_files[$field_name] = $result;
+        // field_name => file descriptor, only for fields actually replaced
+        $signatures = $this->forms_renderer->make_signature_files(
+            $signature_canvas_data, $this->upload_base_dir);
+        $new_files = $signatures['files'];
+        if ($signatures['refusees']) {
+            $this->forms_renderer->delete_stored_files($new_files);
+            foreach ($signatures['refusees'] as $field_name) {
+                $submitted_values[$field_name] = isset($existing_by_name[$field_name])
+                    ? $existing_by_name[$field_name]['original_name'] : '';
             }
+            $this->session->set_flashdata('forms_error', $this->lang->line('forms_error_signature'));
+            $this->session->set_flashdata('forms_edit_old_values', $submitted_values);
+            redirect('forms_admin/submission_edit/' . (int) $form['id'] . '/' . (int) $submission['id'] . '?page=' . (int) $page_number);
+            return;
         }
 
         if (!empty($file_field_keys)) {
@@ -2573,6 +2581,11 @@ class Forms_admin extends MY_Controller {
             $_FILES['image']['name'],
             file_get_contents($_FILES['image']['tmp_name'])
         );
+        if ($stored_name === false) {
+            $this->session->set_flashdata('forms_error', 'Le fichier doit être une image (PNG, JPEG, GIF ou WEBP).');
+            redirect('forms_admin/edit/' . (int) $form['id']);
+            return;
+        }
 
         $url = site_url('forms_public/image/' . $form['code'] . '/' . $stored_name);
         $this->session->set_flashdata(
@@ -2856,8 +2869,9 @@ class Forms_admin extends MY_Controller {
         }
         $count = 0;
         foreach (glob($images_src . '/*') as $file) {
-            if (is_file($file)) {
-                $this->forms_file_storage->write_image($code, basename($file), file_get_contents($file));
+            $info = is_file($file) ? @getimagesize($file) : false;
+            if ($info && in_array($info['mime'], $this->image_allowed_mimes, true)
+                    && $this->forms_file_storage->write_image($code, basename($file), file_get_contents($file)) !== false) {
                 $count++;
             }
         }

@@ -173,7 +173,7 @@ function get_statut_badge($statut) {
                                 <i class="fas fa-check" aria-hidden="true"></i> Clôturer
                             </a>
                         <?php elseif ($inscription['statut'] === 'suspendue'): ?>
-                            <a href="<?= controller_url($controller) ?>/reactiver/<?= $inscription['id'] ?>"
+                            <a href="<?= controller_url($controller) ?>/reactiver/<?= $inscription['id'] ?>" data-gvv-post="1"
                                class="btn btn-success">
                                 <i class="fas fa-play" aria-hidden="true"></i> Réactiver
                             </a>

@@ -31,6 +31,18 @@ class Associations_OF extends Gvv_Controller {
     protected $modification_level = 'ca';
     protected $rules = array();
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'associate');
+
+    function __construct() {
+        parent::__construct();
+        // Page de gestion : la lecture aussi est réservée aux responsables.
+        // associate() contrôle lui-même les droits et explique son refus.
+        if ($this->router->fetch_method() !== 'associate') {
+            $this->require_roles(array('ca', 'bureau', 'tresorier'));
+        }
+    }
+
 
     /**
      * Génération des éléments statiques à passer au formulaire en cas de création,
@@ -80,11 +92,20 @@ class Associations_OF extends Gvv_Controller {
 
     /**
      * Create an association and return a json status
+     *
+     * Réservé au trésorier, qui importe les écritures, et à ceux qui peuvent
+     * modifier les associations.
      */
     public function associate () {
-            $nom_of = $this->input->get('nom_of');
-            $id_of = $this->input->get('id_of');
-            $cptGVV = $this->input->get('cptGVV');
+            if (!$this->user_has_role('tresorier')
+                && !$this->has_modification_rights()) {
+                $this->_deny_access();
+                return;
+            }
+
+            $nom_of = $this->input->post('nom_of');
+            $id_of = $this->input->post('id_of');
+            $cptGVV = $this->input->post('cptGVV');
 
             gvv_debug("associate (id_of=$id_of, nom_of=$nom_of, gvv=$cptGVV)");
 
@@ -97,10 +118,12 @@ class Associations_OF extends Gvv_Controller {
             );
         
             $result = $this->gvv_model->create($data);
+            $this->lang->load('associations_of');
         
             $response = array(
                 'status' => $result ? 'success' : 'error',
-                'message' => $result ? 'Association created successfully' : 'Failed to create association'
+                'message' => $this->lang->line('gvv_associations_of_'
+                    . ($result ? 'associe' : 'echec'))
             );
         
             $this->output

@@ -118,7 +118,7 @@ class Programmes extends Gvv_Controller
     public function store()
     {
         log_message('debug', 'PROGRAMMES: store() method called');
-        log_message('debug', 'PROGRAMMES: POST data: ' . print_r($_POST, TRUE));
+        log_message('debug', 'PROGRAMMES: POST data: ' . implode(', ', array_keys($_POST)));
 
         if (!$this->_can_manage()) {
             $this->session->set_flashdata('error', $this->lang->line('formation_acces_refuse'));
@@ -318,7 +318,7 @@ class Programmes extends Gvv_Controller
     public function update($id)
     {
         log_message('debug', 'PROGRAMMES: update() method called for id=' . $id);
-        log_message('debug', 'PROGRAMMES: POST data: ' . print_r($_POST, TRUE));
+        log_message('debug', 'PROGRAMMES: POST data: ' . implode(', ', array_keys($_POST)));
 
         if (!$this->_can_manage()) {
             $this->session->set_flashdata('error', $this->lang->line('formation_acces_refuse'));

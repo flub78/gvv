@@ -46,6 +46,19 @@ class Briefing_passager extends Gvv_Controller {
         return parent::user_has_role($role);
     }
 
+    /**
+     * Consultation des briefings : mêmes rôles que les vols de découverte
+     * (gestionnaires et pilotes VD, conseil, bureau, trésorier).
+     */
+    private function _peut_consulter() {
+        foreach (array('gestion_vd', 'ca', 'bureau', 'tresorier') as $role) {
+            if ($this->user_has_role($role)) {
+                return TRUE;
+            }
+        }
+        return FALSE;
+    }
+
     // -----------------------------------------------------------------------
     // UC1 — Standalone briefing form (search + upload)
     // -----------------------------------------------------------------------
@@ -56,6 +69,10 @@ class Briefing_passager extends Gvv_Controller {
     function index() {
         if (!$this->dx_auth->is_logged_in()) {
             redirect('welcome/login');
+            return;
+        }
+        if (!$this->_peut_consulter()) {
+            $this->_deny_access();
             return;
         }
         $this->data['title']   = $this->lang->line('briefing_passager_title');
@@ -244,7 +261,7 @@ class Briefing_passager extends Gvv_Controller {
      * Returns JSON array.
      */
     function search_vld() {
-        if (!$this->dx_auth->is_logged_in()) {
+        if (!$this->dx_auth->is_logged_in() || !$this->_peut_consulter()) {
             echo json_encode(array());
             return;
         }
@@ -299,18 +316,20 @@ class Briefing_passager extends Gvv_Controller {
             redirect('welcome/login');
             return;
         }
+        if (!$this->_peut_consulter()) {
+            $this->_deny_access();
+            return;
+        }
 
         $id = (int)$id;
         $doc = $this->archived_documents_model->get_by_id('id', $id);
-        if (!$doc) {
+        // Les autres documents archivés ont leurs propres pages et leurs droits
+        if (!$doc || empty($doc['vld_id'])) {
             show_404();
             return;
         }
 
-        $vld = null;
-        if (!empty($doc['vld_id'])) {
-            $vld = $this->vols_decouverte_model->get_by_id('id', $doc['vld_id']);
-        }
+        $vld = $this->vols_decouverte_model->get_by_id('id', $doc['vld_id']);
 
 
         $this->data['title']        = $this->lang->line('briefing_passager_title');

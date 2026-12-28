@@ -118,6 +118,7 @@ $lang['forms_button_download_pdf_template'] = 'Download current PDF';
 $lang['forms_confirm_delete_pdf_template'] = 'Delete the blank PDF? The download link will disappear from the public page.';
 $lang['forms_success_pdf_template_uploaded'] = 'Blank PDF saved.';
 $lang['forms_success_pdf_template_deleted'] = 'Blank PDF deleted.';
+$lang['forms_error_signature'] = 'The signature could not be saved: the image is too large or unreadable. Your other entries are kept, please sign again.';
 $lang['forms_error_pdf_template_missing'] = 'Please select a PDF file.';
 $lang['forms_error_pdf_template_too_large'] = 'File too large (10 MB maximum).';
 $lang['forms_error_pdf_template_invalid'] = 'The file must be a valid PDF.';

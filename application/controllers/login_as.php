@@ -19,6 +19,8 @@ require_once(APPPATH . 'core/Gvv_Controller.php');
  */
 class Login_as extends Gvv_Controller {
 
+    protected $modification_level = 'club-admin';
+
     public function __construct() {
         parent::__construct();
 

@@ -278,7 +278,8 @@ test.describe('Formation – Pièces jointes aux séances théoriques', () => {
         const match = url.match(/\/detail\/(\d+)/);
         if (match) {
             page.once('dialog', d => d.accept());
-            await page.goto(`/index.php/formation_seances_theoriques/delete/${match[1]}`);
+            await page.click(`a[href$="/delete/${match[1]}"]`);
+            await expect(page.locator('.alert-success')).toBeVisible();
         }
     });
 

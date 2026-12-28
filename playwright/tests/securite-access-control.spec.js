@@ -227,4 +227,20 @@ test.describe('Contrôles d\'accès renforcés', () => {
         const response = await page.request.get('/index.php/FFVV/echo_params', { maxRedirects: 0 });
         expect(response.status()).toBe(404);
     });
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Un simple membre n'accède pas aux contrôles de cohérence de la comptabilité
+     *   Étant donné un membre connecté sans responsabilité au club
+     *   Quand il ouvre les pages qui signalent et suppriment les écritures incohérentes
+     *   Alors l'accès lui est refusé
+     */
+    test('simple member cannot reach the accounting consistency checks', async ({ page }) => {
+        const loginPage = await login(page, ASTERIX);
+        for (const route of ['dbchecks', 'dbchecks/soldes', 'dbchecks/sections',
+            'dbchecks/associations_orphelines']) {
+            await gotoRoute(page, loginPage, route);
+            await expectDenied(page, route);
+        }
+    });
 });

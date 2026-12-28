@@ -35,6 +35,7 @@ include('./application/libraries/Gvv_Controller.php');
 class User_roles_per_section extends Gvv_Controller {
     protected $controller = 'user_roles_per_section';
     protected $model = 'user_roles_per_section_model';
+    protected $modification_level = 'club-admin';
 
     protected $rules = array();
 

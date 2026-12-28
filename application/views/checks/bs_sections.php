@@ -23,6 +23,7 @@ $this->load->view('bs_menu');
 
 echo '<div id="body" class="body container-fluid">';
 echo '<h3 class="text-center">Database checks</h3>';
+echo render_flash($this->session);
 
 
 echo p("Cette page effectue des vérifications sur la cohérence de la base de données. Elle vérifie qu'il n'y a pas d'écritures entre sections différentes.");

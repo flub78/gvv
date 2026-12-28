@@ -175,4 +175,37 @@ class FormsMultiPageSubmitTest extends TestCase
         $this->assertNotNull($r['location']);
         $this->assertStringContainsString('page=1', $r['location'], 'En cas d\'échec, on renvoie vers la page 1 pour compléter.');
     }
+
+    /**
+     * @feature Formulaires
+     * Scénario: Une signature qui ne peut pas être enregistrée est signalée
+     *   Étant donné un formulaire public dont la dernière page se signe
+     *   Quand un visiteur l'envoie avec une signature illisible
+     *   Alors le formulaire lui est présenté à nouveau avec un message
+     *   Et aucune réponse n'est enregistrée
+     */
+    public function testUnreadableSignatureIsReported()
+    {
+        $this->db->where('form_id', $this->form_id)
+            ->where('page_number >', 1)->delete('form_pages');
+        $this->db->where('form_id', $this->form_id)->update('form_pages', array(
+            'content_html' => '<input type="text" name="f1" id="f1">'
+                . '<div data-gvv-type="signature" data-gvv-name="sig">S</div>'));
+        $cookies = array();
+        $base = GvvTestHttp::base_url();
+        $this->http_request('GET', $base . 'forms/' . $this->slug,
+            array(), $cookies);
+        $r = $this->http_request('POST', $base . 'forms/submit/' . $this->slug,
+            array('page_number' => 1, 'nav_action' => 'finalize',
+                'f1' => 'saisie conservée', 'sig_type' => 'canvas',
+                'sig' => base64_encode(str_repeat('x', 200))), $cookies);
+
+        $this->assertNotNull($r['location']);
+        $body = $this->http_request('GET', $r['location'], array(),
+            $cookies)['body'];
+        $this->assertStringContainsString('signez à nouveau', $body);
+        $this->assertStringContainsString('saisie conservée', $body);
+        $this->assertSame(0, (int) $this->db->where('form_id', $this->form_id)
+            ->count_all_results('form_submissions'));
+    }
 }

@@ -35,6 +35,7 @@ include('./application/libraries/Gvv_Controller.php');
  */
 class Achats extends Gvv_Controller {
     protected $controller = 'achats';
+    protected $modification_level = array('ca', 'tresorier', 'bureau');
     protected $back_dashboard = 'welcome/section/treasurer';
     protected $model = 'achats_model';
     protected $rules = array();
@@ -351,28 +352,4 @@ class Achats extends Gvv_Controller {
         $this->gvvmetadata->csv("vue_achats_per_year", $attrs);
     }
 
-    /*
-     * Fonction de migration des données. Usage unique.
-     *
-     */
-    function cleanup() {
-        echo "cleanup" . br();
-        $achats = $this->gvv_model->select_raw();
-        $pattern = '/(.*)(, reste=(\d+))(.*)/';
-        foreach ($achats as $key => $row) {
-            $description = $row['description'];
-            if (preg_match($pattern, $description, $matches)) {
-                $avant = $matches[1];
-                $reste = $matches[2];
-                $apres = $matches[4];
-                echo $avant . '---|' . $reste . '|---' . $apres . br();
-                $replace = $matches[1] . $matches[4];
-                $row['description'] = $replace;
-                // echo "replace=$replace" . br();
-
-                $this->db->where('id', $row['id']);
-                $this->db->update('achats', $row);
-            }
-        }
-    }
 }
