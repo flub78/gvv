@@ -26,10 +26,19 @@ $lang['gvv_rapprochements_col_description'] = "Description";
 $lang['gvv_rapprochements_col_montant'] = "Amount";
 $lang['gvv_rapprochements_col_operation'] = "Bank operation";
 $lang['gvv_rapprochements_no_results'] = "No reconciliation found for this period.";
-$lang['gvv_filter_start_date'] = "From";
-$lang['gvv_filter_end_date'] = "To";
 $lang['gvv_rapprochements_drop_file'] = "Drag and drop your bank statement here";
 $lang['gvv_rapprochements_or_click'] = "or click to select a file";
 
 $lang['gvv_of_select'] = "Choose the statement to reconcile.";
 $lang['gvv_rapprochements_title_operations'] = "Operations";
+
+$lang['gvv_rapprochements_filtre_etat'] = "Reconciliation";
+$lang['gvv_rapprochements_filtre_type'] = "Type of operation";
+$lang['gvv_rapprochements_filtre_etats'] = array(
+    'filter_matched' => "Reconciled",
+    'filter_unmatched' => "Not reconciled",
+    'filter_unmatched_1' => "Not reconciled, single suggestion",
+    'filter_unmatched_choices' => "Not reconciled, several choices",
+    'filter_unmatched_multi' => "Not reconciled, suggested combinations",
+    'filter_unmatched_0' => "Not reconciled, no suggestion"
+);

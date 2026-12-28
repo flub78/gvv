@@ -364,7 +364,7 @@ test.describe('Regression tests for existing functionality', () => {
     await page.waitForTimeout(2000);
     
     // Expand filter accordion if it exists
-    const filterButton = page.locator('button[data-bs-target="#panel_filter_id"]');
+    const filterButton = page.locator('#filtre_titre');
     if (await filterButton.count() > 0) {
       // Check if accordion is already expanded
       const isExpanded = await filterButton.getAttribute('aria-expanded');
@@ -378,10 +378,10 @@ test.describe('Regression tests for existing functionality', () => {
       if (await dateInput.count() > 0) {
         // Wait for input to be visible after accordion expansion
         await dateInput.waitFor({ state: 'visible', timeout: 5000 });
-        await dateInput.fill('01/01/2023');
+        await dateInput.fill('2023-01-01');
         
         // Submit filter
-        const filterSubmit = page.locator('input[value="Filtrer"]');
+        const filterSubmit = page.locator('button[name="filtrer"]').first();
         if (await filterSubmit.count() > 0) {
           await filterSubmit.click();
           await page.waitForLoadState('networkidle');

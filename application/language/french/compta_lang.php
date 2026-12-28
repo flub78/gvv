@@ -64,7 +64,10 @@ $lang['gvv_compta_type_ecriture'] = array(0 => 'Tout', 1 => 'Vérifiés', 2 => '
 $lang['gvv_compta_emploi'] = "Débit";
 $lang['gvv_compta_resource'] = "Crédit";
 $lang['gvv_compta_montant_min'] = "Montant minimum";
-$lang['gvv_compta_montant_max'] = "maximum";
+$lang['gvv_compta_montant_max'] = "Montant maximum";
+$lang['gvv_compta_filtre_type'] = "Type d'écritures";
+$lang['gvv_compta_filtre_verification'] = "Vérification";
+$lang['gvv_compta_filtre_sens'] = "Sens";
 $lang['gvv_compta_selector_debit_credit'] = array(0 => 'Débits et crédits', 1 => 'Débits', 2 => 'Crédits');
 
 $lang['gvv_compta_button_freeze'] = "Gel";

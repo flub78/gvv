@@ -65,7 +65,10 @@ $lang['gvv_compta_type_ecriture'] = array(0 => 'All', 1 => 'Checked', 2 => 'Unch
 $lang['gvv_compta_emploi'] = "Debit";
 $lang['gvv_compta_resource'] = "Credit";
 $lang['gvv_compta_montant_min'] = "Minimum amount";
-$lang['gvv_compta_montant_max'] = "maximum";
+$lang['gvv_compta_montant_max'] = "Maximum amount";
+$lang['gvv_compta_filtre_type'] = "Type of entries";
+$lang['gvv_compta_filtre_verification'] = "Verification";
+$lang['gvv_compta_filtre_sens'] = "Side";
 $lang['gvv_compta_selector_debit_credit'] = array(0 => 'Debits and credits', 1 => 'Debits', 2 => 'Credits');
 
 $lang['gvv_compta_button_freeze'] = "Freeze";

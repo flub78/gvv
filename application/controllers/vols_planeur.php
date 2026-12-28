@@ -61,6 +61,7 @@ class Vols_planeur extends Gvv_Controller {
         $this->load->model('terrains_model');
         $this->load->helper('csv');
         $this->load->helper('statistic');
+        $this->load->helper('filtre_vols');
         $this->load->model('events_types_model');
         $this->lang->load('vols_planeur');
 
@@ -461,16 +462,8 @@ class Vols_planeur extends Gvv_Controller {
      */
     function selection($this_year = TRUE, $gesasso = false) {
         $this->data ['filter_active'] = filtre_actif('vols_planeur');
-        $this->data ['filter_date'] = '';
-        $this->data ['date_end'] = '';
-        $this->data ['filter_pilote'] = '';
-        $this->data ['filter_machine'] = '';
-        $this->data ['filter_aero'] = 'all';
-        $this->data ['filter_25'] = 0;
-        $this->data ['filter_dc'] = 0;
-        $this->data ['filter_vi'] = 0;
-        $this->data ['filter_prive'] = 0;
-        $this->data ['filter_lanc'] = 0;
+        $this->data = array_merge($this->data,
+            filtre_lire('vols_planeur', $this->criteres()));
 
         $selection = "YEAR(`vpdate`) > 0 ";
         $year = $this->session->userdata('year');
@@ -479,62 +472,46 @@ class Vols_planeur extends Gvv_Controller {
         if (filtre_actif('vols_planeur')) {
             $order = "asc";
 
-            $filter_pilote = filtre_critere('vols_planeur', 'filter_pilote');
+            $filter_pilote = $this->data ['filter_pilote'];
             if ($filter_pilote) {
-                $this->data ['filter_pilote'] = $filter_pilote;
                 if ($selection != '') $selection .= " and ";
                 $pilote = $this->db->escape_str($filter_pilote);
                 $selection .= " (vppilid = \"$pilote\" or vpinst = \"$pilote\")";
             }
 
-            $filter_25 = filtre_critere('vols_planeur', 'filter_25');
+            $filter_25 = $this->data ['filter_25'];
 
             if ($filter_25 == 1) {
-                $this->data ['filter_25'] = $filter_25;
                 if ($selection != '') $selection .= " and ";
                 $selection .= " (mdaten >= \"$date25\")";
             } else if ($filter_25 == 2) {
-                $this->data ['filter_25'] = $filter_25;
                 if ($selection != '') $selection .= " and ";
                 $selection .= " (mdaten < \"$date25\")";
             }
 
-            $filter_dc = filtre_critere('vols_planeur', 'filter_dc');
+            $filter_dc = $this->data ['filter_dc'];
             if ($filter_dc) {
-                $this->data ['filter_dc'] = $filter_dc;
                 if ($selection != '') $selection .= " and ";
                 $selection .= " (vpdc = \"" . (int) $filter_dc . "\")";
             }
 
-            $filter_vi = filtre_critere('vols_planeur', 'filter_vi');
+            $filter_vi = $this->data ['filter_vi'];
             if ($filter_vi) {
-                $this->data ['filter_vi'] = $filter_vi;
                 $categorie = (int) $filter_vi - 1;
                 if ($selection != '') $selection .= " and ";
                 
                 $selection .= " (vpcategorie = \"$categorie\")";
             }
 
-            $filter_prive = filtre_critere('vols_planeur', 'filter_prive');
-            if ($filter_prive) {
-                $this->data ['filter_prive'] = $filter_prive;
-                $filter_prive = (int) $filter_prive - 1;
-                if ($selection != '') $selection .= " and ";
-                
-                $selection .= " (machinesp.mpprive = \"$filter_prive\")";
-            }
-
-            $filter_lanc = filtre_critere('vols_planeur', 'filter_lanc');
+            $filter_lanc = $this->data ['filter_lanc'];
             if ($filter_lanc) {
-                $this->data ['filter_lanc'] = $filter_lanc;
                 if ($selection != '') $selection .= " and ";
                 
                 $selection .= " (vpautonome = \"" . (int) $filter_lanc . "\")";
             } 
 
-            $filter_machine = filtre_critere('vols_planeur', 'filter_machine');
+            $filter_machine = $this->data ['filter_machine'];
             if ($filter_machine) {
-                $this->data ['filter_machine'] = $filter_machine;
                 if ($selection != '') $selection .= " and ";
                 $selection .= "vpmacid = \"" . $this->db->escape_str($filter_machine) . "\" ";
             } else {
@@ -544,26 +521,21 @@ class Vols_planeur extends Gvv_Controller {
             	}
             }
 
-            $filter_aero = filtre_critere('vols_planeur', 'filter_aero');
-            if ($filter_aero == "all") {
-                $filter_aero = '';
-            } 
+            $filter_aero = $this->data ['filter_aero'];
             if ($filter_aero) {
-                $this->data ['filter_aero'] = $filter_aero;
                 if ($selection != '')
                     $selection .= " and ";
                 $selection .= "vplieudeco = \"" . $this->db->escape_str($filter_aero) . "\" ";
             }
 
-            $filter_date = filtre_critere('vols_planeur', 'filter_date');
-            $date_end = filtre_critere('vols_planeur', 'date_end');
+            $filter_date = $this->data ['filter_date'];
+            $date_end = $this->data ['date_end'];
             if ($filter_date) {
                 if ($selection != '') $selection .= " and ";
-                $this->data ['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "vpdate >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
+                    $selection .= "vpdate >= \"" . $this->db->escape_str($filter_date) . "\" ";
                 } else {
-                    $selection .= "vpdate = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
+                    $selection .= "vpdate = \"" . $this->db->escape_str($filter_date) . "\" ";
                 }
             } else {
             	if ($selection != '') $selection .= " and ";
@@ -574,8 +546,7 @@ class Vols_planeur extends Gvv_Controller {
             if ($date_end) {
                 if ($selection != '')
                     $selection .= " and ";
-                $this->data ['date_end'] = $date_end;
-                $selection .= "vpdate <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
+                $selection .= "vpdate <= \"" . $this->db->escape_str($date_end) . "\" ";
             } else {
             	$date_fin = $year . "-12-31";
             	if ($selection != '') $selection .= " and ";
@@ -617,14 +588,16 @@ class Vols_planeur extends Gvv_Controller {
         $year = $this->session->userdata('year');
         $date25 = date_m25ans($year);
 
-        $this->data ['pilote_selector'] = $this->membres_model->section_pilots(0, true, false);
-
-        $machine_selector = $this->planeurs_model->selector_with_null(array (
-                'actif' => 1
-        ));
-        $this->data ['machine_selector'] = $machine_selector;
-
-        $this->data ['aero_selector'] = $this->terrains_model->selector_with_all();
+        $this->data ['pilote_selector'] = filtre_garder_choix(
+            $this->membres_model->section_pilots(0, true, false),
+            'vols_planeur', 'filter_pilote', array($this->membres_model, 'image'));
+        $this->data ['machine_selector'] = filtre_garder_choix(
+            $this->planeurs_model->selector_with_null(array('actif' => 1)),
+            'vols_planeur', 'filter_machine', 'strval');
+        $this->data ['aero_selector'] = filtre_garder_choix(
+            $this->terrains_model->selector(),
+            'vols_planeur', 'filter_aero', array($this->terrains_model, 'image'));
+        $this->data ['categories'] = $this->categories();
 
         $this->data ['year_selector'] = $this->gvv_model->getYearSelector("vpdate");
         $this->data ['year'] = $this->session->userdata('year');
@@ -684,8 +657,6 @@ class Vols_planeur extends Gvv_Controller {
                     'vpdc' => 0,
                     'vppilid' => $filter_pilote
             ));
-            $this->data ['filter_aero'] = "all";
-
         } else {
             $this->data ['by_pilote'] = 0;
             $this->data ['dc'] = $this->gvv_model->sum('vpduree', $selection, array (
@@ -874,67 +845,35 @@ class Vols_planeur extends Gvv_Controller {
         $pdf->Output('I', pdf_filename($titre));
     }
 
+    /** Types de vol, tels que les propose le filtre */
+    private function categories() {
+        return filtre_decaler($this->config->item('categories_vol_planeur'));
+    }
+
+    /** Critères du filtre, voir filtre_trier() */
+    private function criteres() {
+        return filtre_vols_criteres($this->categories())
+            + array('filter_lanc' => array('1', '2', '3', '4'));
+    }
+
     /**
-     * Active ou désactive le filtrage
+     * Enregistre ou efface les critères du filtre, pour tous ceux qui voient
+     * la liste
      */
     public function filterValidation() {
-        if (!$this->user_has_role('planchiste')) {
-            $this->_deny_access();
-            return;
-        }
-
-
-        if (filtre_demande()) {
-            // Enable filtering
-            $criteres = array();
-            $criteres ['filter_date'] = $this->input->post('filter_date');
-            $criteres ['date_end'] = $this->input->post('date_end');
-            $criteres ['filter_pilote'] = $this->input->post('filter_pilote');
-            $criteres ['filter_machine'] = $this->input->post('filter_machine');
-            $criteres ['filter_aero'] = $this->input->post('filter_aero');
-
-            $criteres ['filter_25'] = $this->input->post('filter_25');
-            $criteres ['filter_dc'] = $this->input->post('filter_dc');
-            $criteres ['filter_prive'] = $this->input->post('filter_prive');
-            $criteres ['filter_lanc'] = $this->input->post('filter_lanc');
-            $criteres ['filter_vi'] = $this->input->post('filter_vi');
-
-            filtre_enregistrer('vols_planeur', $criteres);
-        } else {
-            // Disable filtering
-            filtre_effacer('vols_planeur');
-        }
+        filtre_saisir('vols_planeur', $this->criteres());
+        filtre_ordonner_periode('vols_planeur', 'filter_date', 'date_end');
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte
         redirect($this->controller . '/page');
     }
 
     /**
-     * Affiche les vols du pilote
+     * Affiche les vols du pilote. Ouvert à tous les membres, comme la liste
+     * et son filtre
      */
     public function vols_du_pilote($pilote) {
-        // Regular users can view their own flights, planchiste can view any pilot's flights
-        $mlogin = $this->dx_auth->get_username();
-        if ($pilote != $mlogin && !$this->user_has_role('planchiste')) {
-            $this->_deny_access();
-            return;
-        }
-        
-        // Enable filtering
-        $criteres = array();
-        $criteres ['filter_date'] = '';
-        $criteres ['date_end'] = '';
-        $criteres ['filter_pilote'] = $pilote;
-        $criteres ['filter_machine'] = '';
-        $criteres ['filter_aero'] = 'all';
-
-        $criteres ['filter_25'] = 0;
-        $criteres ['filter_dc'] = 0;
-        $criteres ['filter_prive'] = 0;
-        $criteres ['filter_lanc'] = 0;
-        $criteres ['filter_vi'] = 0;
-
-        filtre_enregistrer('vols_planeur', $criteres);
+        filtre_enregistrer('vols_planeur', array('filter_pilote' => $pilote));
         redirect($this->controller . '/page');
     }
 
@@ -944,19 +883,7 @@ class Vols_planeur extends Gvv_Controller {
     public function vols_de_la_machine($machine) {
         // Any logged-in user can view flights by machine
         
-        // Enable filtering
-        $criteres = array();
-        $criteres ['filter_date'] = '';
-        $criteres ['date_end'] = '';
-        $criteres ['filter_pilote'] = '';
-        $criteres ['filter_machine'] = $machine;
-        $criteres ['filter_aero'] = 'all';
-        $criteres ['filter_25'] = 0;
-        $criteres ['filter_dc'] = FALSE;
-        $criteres ['filter_prive'] = 0;
-        $criteres ['filter_lanc'] = 0;
-        $criteres ['filter_vi'] = 0;
-        filtre_enregistrer('vols_planeur', $criteres);
+        filtre_enregistrer('vols_planeur', array('filter_machine' => $machine));
         redirect($this->controller . '/page');
     }
 

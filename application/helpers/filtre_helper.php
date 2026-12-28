@@ -87,10 +87,6 @@ if (! function_exists('filtre_nombre')) {
             if (in_array($critere, $sans_effet, TRUE)) {
                 continue;
             }
-            // Les comptes masqués ne sont jamais listés sans le demander
-            if ($page == 'comptes' && $critere == 'filter_masked' && $valeur == 1) {
-                continue;
-            }
             if (! empty($valeur) && $valeur !== 'all' && $valeur !== 'display_all') {
                 $nombre++;
             }
@@ -123,8 +119,8 @@ if (! function_exists('filtre_valeur_admise')) {
      * Une valeur reçue convient-elle au critère ?
      *
      * @param mixed $valeur
-     * @param mixed $attendu 'texte', 'date' (aaaa-mm-jj), liste des valeurs
-     *        possibles, ou NULL si la page accepte tout
+     * @param mixed $attendu 'texte', 'date' (aaaa-mm-jj), 'nombre', liste
+     *        des valeurs possibles, ou NULL si la page accepte tout
      */
     function filtre_valeur_admise($valeur, $attendu) {
         if ($attendu === NULL) {
@@ -139,6 +135,9 @@ if (! function_exists('filtre_valeur_admise')) {
         if ($attendu == 'date') {
             return preg_match('/^(\d{4})-(\d\d)-(\d\d)$/D', $valeur, $m)
                 && checkdate($m[2], $m[3], $m[1]);
+        }
+        if ($attendu == 'nombre') {
+            return is_numeric($valeur);
         }
         return TRUE;
     }
@@ -165,6 +164,23 @@ if (! function_exists('filtre_sans_zero')) {
      */
     function filtre_sans_zero($choix) {
         return array('' => $choix[0]) + array_diff_key($choix, array(0));
+    }
+}
+
+if (! function_exists('filtre_decaler')) {
+    /**
+     * Choix numérotés à partir de 0, décalés de un : 0 ne se distinguerait
+     * pas d'un critère non renseigné
+     *
+     * @param array $choix numéro => libellé
+     * @return array numéro + 1 => libellé
+     */
+    function filtre_decaler($choix) {
+        $res = array();
+        foreach ($choix as $numero => $libelle) {
+            $res[$numero + 1] = $libelle;
+        }
+        return $res;
     }
 }
 
@@ -388,6 +404,21 @@ if (! function_exists('filtre_date')) {
     }
 }
 
+if (! function_exists('filtre_nombre_saisi')) {
+    /**
+     * Champ de la carte de filtre : montant ou autre nombre
+     */
+    function filtre_nombre_saisi($nom, $libelle, $valeur) {
+        return '<div class="col-md-2">'
+            . '<label for="' . $nom . '" class="form-label form-label-sm d-block">'
+            . $libelle . '</label>'
+            . '<input type="number" step="any"'
+            . ' class="form-control form-control-sm" id="' . $nom
+            . '" name="' . $nom . '" value="' . html_escape($valeur)
+            . '"></div>';
+    }
+}
+
 if (! function_exists('filtre_exports')) {
     /**
      * Boutons d'export d'une liste. Un export ne contient que les données
@@ -411,9 +442,22 @@ if (! function_exists('filtre_exports')) {
 if (! function_exists('filtre_carte_fin')) {
     /**
      * Boutons « Filtrer » et « Réinitialiser », puis fin de la carte
+     *
+     * @param array $periode critères du début et de la fin de la période,
+     *        pour ajouter le bouton « Toutes les dates » aux listes limitées
+     *        d'office à une année
      */
-    function filtre_carte_fin() {
+    function filtre_carte_fin($periode = array()) {
         $lang = get_instance()->lang;
+        $toutes = '';
+        if ($periode) {
+            $toutes = '<button type="submit" name="filtrer" value="1"'
+                . ' class="btn btn-sm btn-outline-secondary ms-2" onclick="'
+                . "this.form.elements['" . $periode[0] . "'].value='2000-01-01';"
+                . "this.form.elements['" . $periode[1] . "'].value='2099-12-31';"
+                . '"><i class="fas fa-calendar" aria-hidden="true"></i> '
+                . $lang->line('gvv_str_all_dates') . '</button>';
+        }
         return '<div class="col-12">'
             . '<button type="submit" name="filtrer" value="1"'
             . ' class="btn btn-sm btn-primary me-2">'
@@ -422,7 +466,7 @@ if (! function_exists('filtre_carte_fin')) {
             . '<button type="submit" name="ne_pas_filtrer" value="1"'
             . ' formnovalidate class="btn btn-sm btn-secondary">'
             . '<i class="fas fa-times" aria-hidden="true"></i> '
-            . $lang->line('gvv_filtre_reinitialiser') . '</button>'
+            . $lang->line('gvv_filtre_reinitialiser') . '</button>' . $toutes
             . '</div></form></div></div></div>';
     }
 }

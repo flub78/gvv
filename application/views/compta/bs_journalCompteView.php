@@ -35,6 +35,7 @@ if (isset($message)) {
     echo p($message) . br();
 }
 echo checkalert($this->session);
+echo render_flash($this->session);
 
 $title = $this->lang->line("gvv_compta_title_entries");
 if ($section) {
@@ -51,66 +52,26 @@ if ($section) {
     <?= year_selector($controller, $year, $year_selector) ?>
 </div>
 
+<?php
+// Une date seule désigne ce jour ; avec la seconde, une période
+echo filtre_carte_debut('compta', 'compta/filterValidation/' . $compte
+    . ($section ? '/' . $section['id'] : ''), array(
+    'sans_effet' => $filtre_sans_effet,
+    'caches' => array('query' => $query)));
+echo filtre_date('filter_date', $this->lang->line('gvv_date'), $filter_date);
+echo filtre_date('date_end', $this->lang->line('gvv_until'), $date_end);
+echo filtre_choix('filter_debit', $this->lang->line('gvv_compta_filtre_sens'),
+    filtre_sans_zero($this->lang->line('gvv_compta_selector_debit_credit')), $filter_debit);
+if (has_role('tresorier')) {
+    echo filtre_choix('filter_checked', $this->lang->line('gvv_compta_filtre_verification'),
+        filtre_sans_zero($this->lang->line('gvv_compta_type_ecriture')), $filter_checked);
+}
+echo filtre_nombre_saisi('montant_min', $this->lang->line('gvv_compta_montant_min'), $montant_min);
+echo filtre_nombre_saisi('montant_max', $this->lang->line('gvv_compta_montant_max'), $montant_max);
+echo filtre_carte_fin(array('filter_date', 'date_end'));
+?>
+
 <div class="accordion accordion-flush collapsed" id="panels">
-    <!-- Filtre -->
-    <div class="accordion-item">
-        <h3 class="accordion-header" id="panel-filtre">
-            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#panel_filter_id" aria-expanded="false" aria-controls="panel_filter_id">
-                <?= $this->lang->line("gvv_str_filter") ?>
-            </button>
-        </h3>
-        <div id="panel_filter_id" class="accordion-collapse collapse" aria-labelledby="panel-filtre">
-            <div class="accordion-body">
-                <form action="<?= controller_url($controller) . '/filterValidation/' . $compte . ($section ? '/' . $section['id'] : '') ?>" method="post" accept-charset="utf-8" name="saisie">
-
-                    <div class="d-md-flex flex-row mb-2">
-                        <!-- date -->
-                        <div class="me-3 mb-2">
-                            <?= $this->lang->line("gvv_date") . ": " ?>
-                            <input type="text" name="filter_date" value="<?= $filter_date ?>" size="15" title="JJ/MM/AAA" class="datepicker" />
-                        </div>
-
-                        <!-- jusqua -->
-                        <div class="me-3 mb-2">
-                            <?= $this->lang->line("gvv_until") . ": " ?>
-                            <input type="text" name="date_end" value="<?= $date_end ?>" size="15" title="JJ/MM/AAA" class="datepicker" />
-                        </div>
-
-                    </div>
-
-                    <div class="d-md-flex flex-row  mb-2">
-                        <!-- Tout, Vérifié, non vérifié -->
-                        <?php if (has_role('tresorier')) : ?>
-                            <?= enumerate_radio_fields($this->lang->line("gvv_compta_type_ecriture"), 'filter_checked', $filter_checked) ?>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="d-md-flex flex-row  mb-2">
-                        <!-- Montant min, montant max -->
-                        <div class="me-3 mb-2">
-                            <?= $this->lang->line("gvv_compta_montant_min") . ": " ?>
-                            <input type="text" name="montant_min" value="<?= $montant_min ?>" size="8" title="Montant minimal" />
-                        </div>
-
-                        <div class="me-3 mb-2">
-                            <?= $this->lang->line("gvv_compta_montant_max") .  ": " ?>
-                            <input type="text" name="montant_max" value="<?= $montant_max ?>" size="8" title="Montant maximal" />
-                        </div>
-
-                        <div class="me-3 mb-2">
-                            <?= enumerate_radio_fields($this->lang->line("gvv_compta_selector_debit_credit"), 'filter_debit', $filter_debit) ?>
-                        </div>
-                    </div>
-
-                    <div class="d-md-flex flex-row">
-                        <?= filter_buttons($filter_active, true) ?>
-                    </div>
-
-                </form>
-            </div>
-        </div>
-    </div>
-
     <!-- Nom du club et du pilote pour facturation -->
     <?php if (isset($pilote_name)) : ?>
 

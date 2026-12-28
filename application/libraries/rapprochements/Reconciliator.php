@@ -183,7 +183,7 @@ class Reconciliator {
                         continue; // Skip this operation
                     }
                 }
-                if ($type_selector && ($type_selector != "all")) {
+                if ($type_selector) {
                     if ($type_selector != $op->type) {
                         continue;
                     }
@@ -192,17 +192,13 @@ class Reconciliator {
 
             // Entrée de relevé à traiter, elle sera peut-être éliminé quand même en fonction de ses
             // caractéristiques, mais on commence l'analyse
-            $statement_operation = new StatementOperation([
-                'parser_info' => $op,
-                'gvv_bank_account' => $this->gvv_bank_account(),
-                'recognized_types' => $this->recognized_types()
-            ]);
+            $statement_operation = $this->operation($op);
 
             // gvv_dump($statement_operation->str_releve(), false);
 
             if ($filter_active) {
 
-                if ($filter_type && ($filter_type != "display_all")) {
+                if ($filter_type) {
                     if ($filter_type == 'filter_unmatched') {
                         if ($statement_operation->is_rapproched()) {
                             // On élimine cette opération
@@ -237,13 +233,6 @@ class Reconciliator {
                         } else {    
                             // $statement_operation->dump("Is multiple combination", false);
                         }
-                    }
-                }
-
-                if ($type_selector && ($type_selector != "all")) {
-                    if ($type_selector != $statement_operation->type()) {
-                        // On élimine cette opération
-                        continue;
                     }
                 }
             }
@@ -452,19 +441,35 @@ class Reconciliator {
     }
 
     /**
-     * Find statement operation by line number
-     * 
-     * Searches through the filtered operations to find a StatementOperation
-     * with the specified line number. Used for manual reconciliation interfaces
-     * where operations are identified by their position in the statement.
-     * 
-     * @param int $line_number Line number of the operation to find
-     * @return StatementOperation|null Found operation or null if not found
+     * Opération du relevé à analyser
+     *
+     * @param object $op opération lue dans le relevé
+     * @return StatementOperation
+     */
+    private function operation($op) {
+        return new StatementOperation([
+            'parser_info' => $op,
+            'gvv_bank_account' => $this->gvv_bank_account(),
+            'recognized_types' => $this->recognized_types()
+        ]);
+    }
+
+    /**
+     * Opération du relevé à cette ligne, même si le filtre ne la retient pas :
+     * on peut filtrer les écritures pendant son rapprochement manuel
+     *
+     * @param int $line_number
+     * @return StatementOperation|null
      */
     public function get_operation_by_line($line_number) {
         foreach ($this->operations as $operation) {
             if ($operation->line() == $line_number) {
                 return $operation;
+            }
+        }
+        foreach ($this->parser_result['ops'] as $op) {
+            if ($op->line == $line_number) {
+                return $this->operation($op);
             }
         }
         return null;

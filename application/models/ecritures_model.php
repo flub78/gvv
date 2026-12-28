@@ -39,17 +39,13 @@ class Ecritures_model extends Common_Model {
 
             $filter_date = filtre_critere('compta', 'filter_date');
             $date_end = filtre_critere('compta', 'date_end');
-            $filter_code1 = $this->db->escape_str(filtre_critere('compta', 'filter_code1'));
-            $code1_end = $this->db->escape_str(filtre_critere('compta', 'code1_end'));
-            $filter_code2 = $this->db->escape_str(filtre_critere('compta', 'filter_code2'));
-            $code2_end = $this->db->escape_str(filtre_critere('compta', 'code2_end'));
             $montant_min = $this->db->escape_str(filtre_critere('compta', 'montant_min'));
             $montant_max = $this->db->escape_str(filtre_critere('compta', 'montant_max'));
             $filter_checked = filtre_critere('compta', 'filter_checked');
 
             if ($filter_date || $date_end) {
-                $debut = $this->db->escape_str(date_ht2db($filter_date));
-                $fin = $this->db->escape_str(date_ht2db($date_end));
+                $debut = $this->db->escape_str($filter_date);
+                $fin = $this->db->escape_str($date_end);
 
                 if ($when == 'before') {
                     if ($filter_date) {
@@ -101,48 +97,19 @@ class Ecritures_model extends Common_Model {
             if ($individual)
                 return ($selection == "") ? array() : $selection;
 
-            if ($filter_code1) {
-                if ($selection) {
-                    $selection .= " and compte1.codec >= \"" . $filter_code1 . "\"";
-                } else {
-                    $selection = "compte1.codec >= \"" . $filter_code1 . "\"";
-                }
-
-                if ($code1_end) {
-                    if ($selection) {
-                        $selection .= " and compte1.codec <= \"" . $code1_end . "\"";
-                    } else {
-                        $selection = "compte1.codec <= \"" . $code1_end . "\"";
-                    }
-                } else {
-                    if ($selection) {
-                        $selection .= " and compte1.codec <= \"" . $filter_code1 . "\"";
-                    } else {
-                        $selection = "compte1.codec <= \"" . $filter_code1 . "\"";
-                    }
-                }
-            }
-
-            if ($filter_code2) {
-                if ($selection) {
-                    $selection .= " and compte2.codec >= \"" . $filter_code2 . "\"";
-                } else {
-                    $selection = "compte2.codec >= \"" . $filter_code2 . "\"";
-                }
-
-                if ($code2_end) {
-                    if ($selection) {
-                        $selection .= " and compte2.codec <= \"" . $code2_end . "\"";
-                    } else {
-                        $selection = "compte2.codec <= \"" . $code2_end . "\"";
-                    }
-                } else {
-                    if ($selection) {
-                        $selection .= " and compte2.codec <= \"" . $filter_code2 . "\"";
-                    } else {
-                        $selection = "compte2.codec <= \"" . $filter_code2 . "\"";
-                    }
-                }
+            // Type d'écritures : classes du compte débité (1) ou crédité (2)
+            $types = array(
+                1 => array('compte1', 600, 700),
+                2 => array('compte2', 700, 800),
+                3 => array('compte2', 411, 411),
+                4 => array('compte1', 200, 300)
+            );
+            $query = filtre_critere('compta', 'query');
+            if (isset($types[$query])) {
+                list($compte, $premier, $dernier) = $types[$query];
+                $selection .= ($selection ? ' and ' : '')
+                    . "$compte.codec >= \"$premier\""
+                    . " and $compte.codec <= \"$dernier\"";
             }
         }
 

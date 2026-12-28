@@ -114,9 +114,24 @@ class CarteFiltrePagesTest extends TestCase
         return $this->noter('forms');
     }
 
-    /** Remplace {acceptation} et {formulaire} par un enregistrement créé */
+    /** Compte de charges de la première section, rendue active */
+    private function creer_compte()
+    {
+        $section = $this->db->select('id')->where('id !=', 0)->limit(1)
+            ->get('sections')->row_array();
+        $this->db->insert('comptes', array('nom' => $this->prefixe,
+            'codec' => '606', 'actif' => 1, 'club' => $section['id'],
+            'saisie_par' => 'testadmin'));
+        $this->changer_section($section['id']);
+        return $this->noter('comptes');
+    }
+
+    /** Remplace {acceptation}, {compte}… par un enregistrement créé */
     private function adresse($page)
     {
+        if (strpos($page, '{compte}') !== FALSE) {
+            return str_replace('{compte}', $this->creer_compte(), $page);
+        }
         if (strpos($page, '{acceptation}') !== FALSE) {
             return str_replace('{acceptation}',
                 $this->creer_acceptation('', 1), $page);
@@ -159,6 +174,15 @@ class CarteFiltrePagesTest extends TestCase
             'vols de découverte' => array('vols_decouverte/page',
                 'filter_type', 'done'),
             'cotisations' => array('licences/per_year', 'cotisation', 'unpaid'),
+            'vols avion' => array('vols_avion/page', 'filter_dc', '1'),
+            'vols planeur' => array('vols_planeur/page', 'filter_lanc', '3'),
+            'grand journal' => array('compta/page', 'query', '1'),
+            'relevé d\'un compte' => array('compta/journal_compte/{compte}',
+                'filter_debit', '1'),
+            'comptes' => array('comptes/page', 'filter_solde', '1'),
+            'balance' => array('comptes/balance', 'filter_masked', '2'),
+            'rapprochements existants' => array(
+                'rapprochements/select_releve', 'startDate', '2024-06-01'),
         );
     }
 
@@ -167,7 +191,9 @@ class CarteFiltrePagesTest extends TestCase
     {
         return array_diff_key(self::pages(), array_flip(array(
             'carnets de route', 'avions', 'planeurs', 'membres', 'tickets',
-            'pompe', 'vols de découverte')));
+            'pompe', 'vols de découverte', 'vols avion', 'vols planeur',
+            'grand journal', 'relevé d\'un compte', 'comptes', 'balance',
+            'rapprochements existants')));
     }
 
     /**
@@ -463,6 +489,12 @@ class CarteFiltrePagesTest extends TestCase
                 array('filter_pilote' => 'asterix')),
             'pompe' => array('pompes/page/1', 'filter_date', 'date_end',
                 array('filter_pilote' => 'asterix')),
+            'vols avion' => array('vols_avion/page', 'filter_date',
+                'date_end', array('filter_dc' => '1')),
+            'vols planeur' => array('vols_planeur/page', 'filter_date',
+                'date_end', array('filter_dc' => '1')),
+            'grand journal' => array('compta/page', 'filter_date',
+                'date_end', array('query' => '2')),
         );
     }
 
@@ -485,6 +517,138 @@ class CarteFiltrePagesTest extends TestCase
         $this->assertSame('', $this->valeur($dom, $debut));
         $this->assertSame('', $this->valeur($dom, $fin));
         $this->assertSame('Filtres1 critère actif', $this->titre($dom));
+    }
+
+    public static function pages_des_comptes()
+    {
+        return array(
+            'tous les comptes' => array('comptes/page'),
+            'une classe de comptes' => array('comptes/page/411'),
+            'plusieurs classes, détaillées' => array('comptes/page/4/5/1'),
+            'balance' => array('comptes/balance'),
+            'balance d\'une classe' => array('comptes/balance/512'),
+        );
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Filtrer des comptes ramène à la page d'où l'on vient
+     *   Étant donné un trésorier sur la liste des comptes ou sur la balance,
+     *     pour toutes les classes de comptes ou une partie
+     *   Quand il filtre les soldes, puis réinitialise le filtre
+     *   Alors il revient chaque fois à la même page, pour les mêmes classes
+     *
+     * @dataProvider pages_des_comptes
+     */
+    public function testRetourALaMemePageDesComptes($page)
+    {
+        foreach (array('filtrer', 'ne_pas_filtrer') as $bouton) {
+            $r = $this->envoyer($page,
+                array('filter_solde' => '2', $bouton => 1));
+            $this->assertStringEndsWith($page, $this->destination($r), $bouton);
+        }
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Les comptes masqués n'apparaissent que sur demande
+     *   Étant donné un compte masqué et un compte qui ne l'est pas
+     *   Quand le trésorier ouvre la liste des comptes
+     *   Alors seul le compte non masqué est affiché
+     *   Quand il demande tous les comptes
+     *   Alors les deux sont affichés et son choix reste visible
+     *   Quand il ne demande que les comptes masqués
+     *   Alors seul le compte masqué est affiché
+     */
+    public function testComptesMasques()
+    {
+        $visible = $this->creer_compte();
+        $masque = $this->creer_compte();
+        $this->db->where('id', $masque)->update('comptes',
+            array('masked' => 1));
+        $affiches = function () use ($visible, $masque) {
+            $html = $this->page('comptes/detail')->saveHTML();
+            return array(
+                strpos($html, "journal_compte/$visible\"") !== FALSE,
+                strpos($html, "journal_compte/$masque\"") !== FALSE);
+        };
+        $this->assertSame(array(TRUE, FALSE), $affiches());
+
+        $this->filtrer('comptes/page', array('filter_masked' => 'all'));
+        $this->assertSame(array(TRUE, TRUE), $affiches());
+        $dom = $this->page('comptes/page');
+        $this->assertSame('all', $this->valeur($dom, 'filter_masked'));
+        $this->assertStringContainsString('show', $dom
+            ->getElementById('filtre_criteres')->getAttribute('class'));
+
+        $this->filtrer('comptes/page', array('filter_masked' => '2'));
+        $this->assertSame(array(FALSE, TRUE), $affiches());
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Le journal et les relevés ne perdent pas leurs choix propres
+     *   Étant donné un trésorier qui ne montre que les dépenses du journal
+     *   Quand il filtre par montant le relevé d'un compte
+     *   Alors le journal ne montre toujours que les dépenses, de ce montant
+     */
+    public function testChoixDuJournalConserve()
+    {
+        $releve = $this->adresse('compta/journal_compte/{compte}');
+        $this->filtrer('compta/page', array('query' => '1'));
+        $this->filtrer($releve, array('montant_min' => '10'));
+        $this->assertSame('Filtres1 critère actif',
+            $this->titre($this->page($releve)));
+
+        $dom = $this->page('compta/page');
+        $this->assertSame('1', $this->valeur($dom, 'query'));
+        $this->assertSame('10', $this->valeur($dom, 'montant_min'));
+        $this->assertSame('Filtres2 critères actifs', $this->titre($dom));
+    }
+
+    /**
+     * @feature Saisie des vols
+     * Scénario: Filtrer les vols avion par type donne les vols de ce type
+     *   Étant donné un vol de chacun des types possibles
+     *   Quand l'utilisateur choisit un type dans le filtre
+     *   Alors seul le vol de ce type est dans la liste
+     */
+    public function testVolsAvionParType()
+    {
+        $machine = $this->db->select('macimmat')->limit(1)->get('machinesa')
+            ->row_array();
+        if (!$machine) {
+            $this->markTestSkipped('Aucun avion dans la base');
+        }
+        $section = $this->db->select('id')->where('id !=', 0)->limit(1)
+            ->get('sections')->row_array();
+        $this->changer_section($section['id']);
+        get_instance()->config->load('program');
+        $types = get_instance()->config->item('categories_vol_avion');
+        $this->assertNotEmpty($types);
+        foreach (array_keys($types) as $type) {
+            $this->db->insert('volsa', array('vadate' => date('Y-m-d'),
+                'vapilid' => 'asterix', 'vamacid' => $machine['macimmat'],
+                'vahdeb' => 9, 'vahfin' => 10, 'vacdeb' => 0, 'vacfin' => 1,
+                'vaduree' => 1, 'vaatt' => 1,
+                'vaobs' => $this->prefixe . "T{$type}T", 'vadc' => 0,
+                'vacategorie' => $type, 'club' => $section['id'],
+                'saisie_par' => 'testadmin'));
+            $this->crees[] = array('volsa', (int) $this->db->insert_id(), 'vaid');
+        }
+
+        $liste = $this->page('vols_avion/page')->getElementById('filter_vi');
+        $choix = array();
+        foreach ($liste->getElementsByTagName('option') as $option) {
+            $choix[$option->textContent] = $option->getAttribute('value');
+        }
+        foreach ($types as $type => $nom) {
+            $this->filtrer('vols_avion/page', array(
+                'filter_vi' => $choix[$nom], 'filter_pilote' => 'asterix'));
+            preg_match_all('/' . $this->prefixe . 'T(\d+)T/',
+                $this->exporter('vols_avion/csv'), $m);
+            $this->assertSame(array((string) $type), $m[1], $nom);
+        }
     }
 
     /**
@@ -632,11 +796,11 @@ class CarteFiltrePagesTest extends TestCase
     {
         $an = date('Y');
         return array(
-            'début et fin' => array("03/02/$an", "10/02/$an",
+            'début et fin' => array("$an-02-03", "$an-02-10",
                 "03/02/$an", "10/02/$an"),
-            'un seul jour' => array("03/02/$an", '',
+            'un seul jour' => array("$an-02-03", '',
                 "03/02/$an", "03/02/$an"),
-            'depuis le début de l\'année' => array('', "10/02/$an",
+            'depuis le début de l\'année' => array('', "$an-02-10",
                 "01/01/$an", "10/02/$an"),
         );
     }
@@ -653,13 +817,7 @@ class CarteFiltrePagesTest extends TestCase
      */
     public function testPeriodeDuReleveExporte($debut, $fin, $du, $au)
     {
-        $section = $this->db->select('id')->where('id !=', 0)->limit(1)
-            ->get('sections')->row_array();
-        $this->db->insert('comptes', array('nom' => $this->prefixe,
-            'codec' => '606', 'actif' => 1, 'club' => $section['id'],
-            'saisie_par' => 'testadmin'));
-        $compte = $this->noter('comptes');
-        $this->changer_section($section['id']);
+        $compte = $this->creer_compte();
         $base = GvvTestHttp::base_url();
         GvvTestHttp::post($base . "compta/filterValidation/$compte",
             array('filter_date' => $debut, 'date_end' => $fin,
@@ -1051,5 +1209,138 @@ class CarteFiltrePagesTest extends TestCase
         $r = $this->filtrer('mes_alarmes?membre=asterix', array());
         $this->assertStringContainsString('mes_alarmes?membre=asterix',
             $this->destination($r));
+    }
+
+    public static function listes_des_vols()
+    {
+        return array('vols avion' => array('vols_avion/page'),
+            'vols planeur' => array('vols_planeur/page'));
+    }
+
+    /**
+     * @feature Saisie des vols
+     * Scénario: Un simple membre peut filtrer les vols qu'il voit
+     *   Étant donné un membre sans responsabilité, sur la liste des vols
+     *   Quand il choisit un critère et filtre la liste
+     *   Alors la liste est réaffichée avec son critère
+     *   Quand il réinitialise le filtre
+     *   Alors aucun critère n'est annoncé
+     *
+     * @dataProvider listes_des_vols
+     */
+    public function testMembreFiltreLesVols($page)
+    {
+        $this->cookie = GvvTestHttp::login('asterix');
+        $r = $this->filtrer($page, array('filter_dc' => '1'));
+        $this->assertStringEndsWith($page, $this->destination($r));
+        $dom = $this->page($page);
+        $this->assertSame('1', $this->valeur($dom, 'filter_dc'));
+        $this->assertSame('Filtres1 critère actif', $this->titre($dom));
+
+        $this->envoyer($page, array('ne_pas_filtrer' => 1));
+        $this->assertSame('Filtres', $this->titre($this->page($page)));
+    }
+
+    /**
+     * @feature Saisie des vols
+     * Scénario: Le lieu reste choisi quand on filtre aussi sur un pilote
+     *   Étant donné un utilisateur sur la liste des vols planeur
+     *   Quand il choisit un pilote et un lieu
+     *   Alors les deux choix restent visibles dans le filtre
+     */
+    public function testPiloteEtLieuDesVolsPlaneur()
+    {
+        $terrain = $this->db->select('oaci')->limit(1)->get('terrains')
+            ->row_array();
+        if (!$terrain) {
+            $this->markTestSkipped('Aucun terrain dans la base');
+        }
+        $this->filtrer('vols_planeur/page', array(
+            'filter_pilote' => 'asterix', 'filter_aero' => $terrain['oaci']));
+        $dom = $this->page('vols_planeur/page');
+        $this->assertSame('asterix', $this->valeur($dom, 'filter_pilote'));
+        $this->assertSame($terrain['oaci'],
+            $this->valeur($dom, 'filter_aero'));
+        $this->assertSame('Filtres2 critères actifs', $this->titre($dom));
+    }
+
+    /**
+     * @feature Saisie des vols
+     * Scénario: Un membre consulte les vols d'un autre pilote
+     *   Étant donné un membre sans responsabilité
+     *   Quand il ouvre un lien vers les vols planeur d'un autre pilote
+     *   Alors la liste est filtrée sur ce pilote
+     */
+    public function testVolsPlaneurDUnAutrePilote()
+    {
+        $this->cookie = GvvTestHttp::login('asterix');
+        $r = GvvTestHttp::get(GvvTestHttp::base_url()
+            . 'vols_planeur/vols_du_pilote/panoramix', $this->cookie);
+        $this->assertStringEndsWith('vols_planeur/page',
+            $this->destination($r));
+        $this->assertSame('panoramix', $this->valeur(
+            $this->page('vols_planeur/page'), 'filter_pilote'));
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Filtrer son compte d'une autre section y ramène
+     *   Étant donné un membre qui a un compte dans deux sections
+     *   Et qui consulte celui de la section où il ne travaille pas
+     *   Quand il filtre ce relevé
+     *   Alors le relevé du même compte est affiché, avec son critère
+     */
+    public function testFiltreDuCompteDUneAutreSection()
+    {
+        $this->cookie = GvvTestHttp::login('asterix');
+        $sections = $this->db->query('SELECT DISTINCT section_id AS id'
+            . ' FROM user_roles_per_section r JOIN users u ON u.id = r.user_id'
+            . " WHERE u.username = 'asterix' AND r.revoked_at IS NULL"
+            . ' AND section_id > 0 ORDER BY section_id LIMIT 2')
+            ->result_array();
+        if (count($sections) < 2) {
+            $this->markTestSkipped('Le membre de test a une seule section');
+        }
+        foreach ($sections as $section) {
+            $compte = array('codec' => '411', 'pilote' => 'asterix',
+                'club' => $section['id']);
+            if (!$this->db->where($compte)->get('comptes')->row_array()) {
+                $this->db->insert('comptes', $compte + array(
+                    'nom' => $this->prefixe, 'actif' => 1,
+                    'saisie_par' => 'testadmin'));
+                $this->noter('comptes');
+            }
+        }
+        $this->changer_section($sections[0]['id']);
+
+        $page = 'compta/mon_compte/' . $sections[1]['id'];
+        $r = $this->filtrer($page, array('montant_min' => '10'));
+        $this->assertStringEndsWith($page, $this->destination($r));
+        $this->assertSame('10',
+            $this->valeur($this->page($page), 'montant_min'));
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Sans relevé bancaire, on revient au choix du relevé
+     *   Étant donné un trésorier qui a limité les rapprochements à une période
+     *   Quand il ouvre le rapprochement sans avoir envoyé de relevé
+     *   Alors il revient au choix du relevé avec un message d'erreur
+     *   Et sa période est toujours affichée
+     */
+    public function testReleveNonRecu()
+    {
+        $page = 'rapprochements/select_releve';
+        $this->filtrer($page, array('startDate' => '2024-06-01'));
+        $url = GvvTestHttp::base_url() . 'rapprochements/';
+        $r = GvvTestHttp::get($url . 'import_releve_from_file', $this->cookie);
+        $this->assertStringEndsWith($page, $this->destination($r));
+
+        $dom = $this->page($page);
+        $this->assertStringContainsString('Aucun fichier relevé',
+            $dom->textContent);
+        $this->assertSame('2024-06-01', $this->valeur($dom, 'startDate'));
+        $this->assertStringNotContainsString('Aucun fichier relevé',
+            $this->page($page)->textContent);
     }
 }

@@ -47,91 +47,32 @@ $this->lang->load('compta');
     ?>
 
     <h3><?= $title ?></h3>
+    <?= render_flash($this->session) ?>
     <div class="mb-3">
         <?= year_selector($controller, $year, $year_selector) ?>
     </div>
-
-    <div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-        <div class="accordion-item">
-            <h2 class="accordion-header" id="panelsStayOpen-headingOne">
-                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-                    <?= $this->lang->line("gvv_str_filter") ?>
-                </button>
-            </h2>
-            <!-- Toujours ouvert : il contient le choix du compte -->
-            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse show" aria-labelledby="panelsStayOpen-headingOne">
-                <div class="accordion-body">
-                    <div>
-                        <form action="<?= controller_url($controller) . "/JournalFilterValidation/" . $compte ?>" method="post" accept-charset="utf-8" name="saisie">
-
-                            <div class="d-md-flex flex-row mb-2">
-                                <!-- date, jusqua, compte-->
-                                <div class="me-3 mb-2" style='min-width: 400px'>
-                                    <?= $this->lang->line('gvv_compta_comptes') . ": " . dropdown_field('id', $id, $compte_selector, "id='selector' class='big_select' style='min-width: 300px' onchange='compte_selection();'") ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row  mb-2">
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line('gvv_compta_date') . ": "
-                                        . input_field('filter_date', $filter_date, array('type'  => 'text', 'size' => '15', 'title' => 'JJ/MM/AAA', 'class' => 'datepicker')) ?>
-                                </div>
-
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line('gvv_compta_jusqua') . ": "
-                                        . input_field('date_end', $date_end, array('type'  => 'text', 'size' => '15', 'title' => 'JJ/MM/AAA', 'class' => 'datepicker')) ?>
-                                </div>
-
-                                <div class="me-3 mb-2">
-                                    <?php if ($this->dx_auth->is_role('tresorier')) {
-                                        echo enumerate_radio_fields($this->lang->line('gvv_compta_type_ecriture'), 'filter_checked', $filter_checked);
-                                    } ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row  mb-2">
-                                <div class="me-3 mb-2">
-                                    <?php $query_selector = $this->lang->line('gvv_vue_journal_selector');
-                                    echo dropdown_field('query', $query, $query_selector, "id='query_selector' onchange='query_selection();'") ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row  mb-2">
-                                <div class="me-3 mb-2">
-                                    <?= $compte ?>
-                                </div>
-                                <div class="me-3 mb-2">
-                                    <?= $compte ?>
-                                </div>
-                                <div class="me-3 mb-2">
-                                    <?= $compte ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row  mb-2">
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line('gvv_compta_montant_min') . ": " ?>
-                                </div>
-                                <div class="me-3 mb-2">
-                                    <?= input_field('montant_min', $montant_min, array('type'  => 'text', 'size' => '8', 'title' => 'Montant minimal')) ?>
-                                </div>
-                                <div class="me-3 mb-2">
-                                    <?= $this->lang->line('gvv_compta_montant_max') . ": " ?>
-                                </div>
-                                <div class="me-3 mb-2">
-                                    <?= input_field('montant_max', $montant_max, array('type'  => 'text', 'size' => '8', 'title' => 'Montant maximal')) ?>
-                                </div>
-                            </div>
-
-                            <div class="d-md-flex flex-row">
-                                <?= filter_buttons($filter_active, true) ?>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="mb-3">
+        <?= $this->lang->line('gvv_compta_comptes') . ": " . dropdown_field('id', $id, $compte_selector, "id='selector' class='big_select' style='min-width: 300px' onchange='compte_selection();'") ?>
     </div>
+
+    <?php
+    $types = $this->lang->line('gvv_vue_journal_selector');
+    unset($types[0]);
+    // Une date seule désigne ce jour ; avec la seconde, une période
+    echo filtre_carte_debut('compta', 'compta/JournalFilterValidation', array(
+        'sans_effet' => $filtre_sans_effet,
+        'caches' => array('filter_debit' => $filter_debit)));
+    echo filtre_date('filter_date', $this->lang->line('gvv_compta_date'), $filter_date);
+    echo filtre_date('date_end', $this->lang->line('gvv_compta_jusqua'), $date_end);
+    echo filtre_choix('query', $this->lang->line('gvv_compta_filtre_type'), $types, $query);
+    if (has_role('tresorier')) {
+        echo filtre_choix('filter_checked', $this->lang->line('gvv_compta_filtre_verification'),
+            filtre_sans_zero($this->lang->line('gvv_compta_type_ecriture')), $filter_checked);
+    }
+    echo filtre_nombre_saisi('montant_min', $this->lang->line('gvv_compta_montant_min'), $montant_min);
+    echo filtre_nombre_saisi('montant_max', $this->lang->line('gvv_compta_montant_max'), $montant_max);
+    echo filtre_carte_fin(array('filter_date', 'date_end'));
+    ?>
 
     <?php
 

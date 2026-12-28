@@ -26,10 +26,19 @@ $lang['gvv_rapprochements_col_description'] = "Beschrijving";
 $lang['gvv_rapprochements_col_montant'] = "Bedrag";
 $lang['gvv_rapprochements_col_operation'] = "Bankoperatie";
 $lang['gvv_rapprochements_no_results'] = "Geen afstemming gevonden voor deze periode.";
-$lang['gvv_filter_start_date'] = "Van";
-$lang['gvv_filter_end_date'] = "Tot";
 $lang['gvv_rapprochements_drop_file'] = "Sleep uw bankafschrift hiernaartoe";
 $lang['gvv_rapprochements_or_click'] = "of klik om een bestand te selecteren";
 
 $lang['gvv_of_select'] = "Kies het af te stemmen afschrift.";
 $lang['gvv_rapprochements_title_operations'] = "Verrichtingen";
+
+$lang['gvv_rapprochements_filtre_etat'] = "Afstemming";
+$lang['gvv_rapprochements_filtre_type'] = "Soort verrichting";
+$lang['gvv_rapprochements_filtre_etats'] = array(
+    'filter_matched' => "Afgestemd",
+    'filter_unmatched' => "Niet afgestemd",
+    'filter_unmatched_1' => "Niet afgestemd, één suggestie",
+    'filter_unmatched_choices' => "Niet afgestemd, meerdere keuzes",
+    'filter_unmatched_multi' => "Niet afgestemd, voorgestelde combinaties",
+    'filter_unmatched_0' => "Niet afgestemd, zonder suggestie"
+);
