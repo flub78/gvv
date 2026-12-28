@@ -29,7 +29,7 @@ echo p("Cette page effectue des vérifications sur la cohérence de la base de d
 echo p("Comme les crédits et débits des comptes ne sont pas systématiquement mis à jour, la vérification n'est pas forcément judicieuse. Il faudrait le remplacer par une vérification que le solde de la dernière écriture est bien égal au solde du compte.");
 
 echo heading("Vérification des soldes", 4);
-echo table_from_array ($soldes, array(
+echo table_from_array(lignes_texte($soldes), array(
     'fields' => array('Compte', 'Nom', 'Description', 'Débit', 'Crédit', 'Différence', 'Solde'),
     'align' => array('left', 'left', 'left', 'left', 'left', 'left', 'left'),
     'class' => 'datatable table'

@@ -181,22 +181,22 @@ function render_simple_detail_table($data, $table_class = 'resultat-table') {
         foreach ($row as $col_idx => $cell_value) {
             if ($col_idx == 0) {
                 // Colonne Code
-                $html .= "<td class=\"col-label\" style=\"text-align: center;\">{$cell_value}</td>\n";
+                $html .= "<td class=\"col-label\" style=\"text-align: center;\">" . texte_html($cell_value) . "</td>\n";
             } else if ($col_idx == 1) {
                 // Colonne Libellé avec lien vers journal_compte
                 $compte_id = isset($row[2]) ? $row[2] : null;
                 if ($compte_id) {
                     $url = site_url("compta/journal_compte/{$compte_id}");
-                    $html .= "<td class=\"col-label\"><a href=\"{$url}\">{$cell_value}</a></td>\n";
+                    $html .= "<td class=\"col-label\"><a href=\"{$url}\">" . texte_html($cell_value) . "</a></td>\n";
                 } else {
-                    $html .= "<td class=\"col-label\">{$cell_value}</td>\n";
+                    $html .= "<td class=\"col-label\">" . texte_html($cell_value) . "</td>\n";
                 }
             } else if ($col_idx == 2) {
                 // Colonne compte_id (cachée)
                 continue;
             } else if ($col_idx == 3) {
                 // Colonne Section
-                $html .= "<td class=\"col-label\">{$cell_value}</td>\n";
+                $html .= "<td class=\"col-label\">" . texte_html($cell_value) . "</td>\n";
             } else if ($col_idx == 4) {
                 // Colonne Année N (courante)
                 $html .= "<td class=\"col-numeric year-current\">{$cell_value}</td>\n";
@@ -302,18 +302,18 @@ function render_two_line_header_table($data, $table_class = 'resultat-table', $s
                 continue;
             } else if ($col_idx == 1 && $skip_label_cols) {
                 // Colonne de titre pour le tableau Total (Charges, Produits, Total)
-                $html .= "<td class=\"col-label\">{$cell_value}</td>\n";
+                $html .= "<td class=\"col-label\">" . texte_html($cell_value) . "</td>\n";
             } else if ($col_idx == 0 && !$skip_label_cols) {
                 // Colonne Code (tableaux normaux)
-                $html .= "<td class=\"col-label\">{$cell_value}</td>\n";
+                $html .= "<td class=\"col-label\">" . texte_html($cell_value) . "</td>\n";
             } else if ($col_idx == 1 && !$skip_label_cols) {
                 // Colonne Libellé avec lien vers journal_compte (tableaux normaux)
                 $compte_id = isset($row[2]) ? $row[2] : null;
                 if ($compte_id) {
                     $url = site_url("compta/journal_compte/{$compte_id}");
-                    $html .= "<td class=\"col-label\"><a href=\"{$url}\">{$cell_value}</a></td>\n";
+                    $html .= "<td class=\"col-label\"><a href=\"{$url}\">" . texte_html($cell_value) . "</a></td>\n";
                 } else {
-                    $html .= "<td class=\"col-label\">{$cell_value}</td>\n";
+                    $html .= "<td class=\"col-label\">" . texte_html($cell_value) . "</td>\n";
                 }
             } else if ($col_idx == 2 && !$skip_label_cols) {
                 // Colonne ID (cachée)
@@ -348,7 +348,7 @@ function render_two_line_header_table($data, $table_class = 'resultat-table', $s
 ?>
 
 <div id="body" class="body container-fluid">
-    <h2><?= $title ?></h2>
+    <h2><?= texte_html($title) ?></h2>
 
     <input type="hidden" name="controller_url" value="<?= $url ?>" />
 
@@ -369,7 +369,7 @@ function render_two_line_header_table($data, $table_class = 'resultat-table', $s
     <!-- Tableau de détail -->
     <h3 class="mt-4">
         <?= $is_charge ? $this->lang->line("comptes_label_charges") : $this->lang->line("comptes_label_produits") ?>
-        - <?= $codec ?> <?= $codec_nom ?>
+        - <?= texte_html($codec) ?> <?= texte_html($codec_nom) ?>
     </h3>
     <?= render_simple_detail_table($detail) ?>
 

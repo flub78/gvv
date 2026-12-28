@@ -136,11 +136,11 @@ class Membres_model extends Common_Model {
                     $badge_class = 'badge rounded-pill me-1';
                     $badge_style = '';
                     if (!empty($section['couleur'])) {
-                        $badge_style = ' style="background-color: ' . $section['couleur'] . '; color: black; border: 1px solid black;"';
+                        $badge_style = ' style="background-color: ' . texte_html($section['couleur']) . '; color: black; border: 1px solid black;"';
                     } else {
                         $badge_class .= ' bg-primary';
                     }
-                    $badges .= '<span class="' . $badge_class . '" title="' . $section['nom'] . '"' . $badge_style . '>' . $section['acronyme'] . '</span>';
+                    $badges .= '<span class="' . $badge_class . '" title="' . texte_html($section['nom']) . '"' . $badge_style . '>' . texte_html($section['acronyme']) . '</span>';
                 }
                 $badges .= '</div>';
             }
@@ -165,7 +165,7 @@ class Membres_model extends Common_Model {
 
             $select [$key] ['vols_avion'] = ul($list);
 
-            $msexe = $select [$key] ['msexe'];
+            $msexe = texte_html($select [$key] ['msexe']);
             $select [$key] ['msexe'] = "<div class=\"gendre_$msexe\">" . $msexe . "</div>";
 
             // désactivé, pertube le tri par date

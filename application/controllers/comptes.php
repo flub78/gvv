@@ -2082,7 +2082,8 @@ class Comptes extends Gvv_Controller {
             return;
         }
 
-        $date = "$jour/$mois/$annee";
+        $annee = annee_valide($annee);
+        $date = (int) $jour . '/' . (int) $mois . "/$annee";
         gvv_debug("Balance date = $date");
 
         $this->session->set_userdata('balance_date', $date);

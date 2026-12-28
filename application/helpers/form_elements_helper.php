@@ -281,7 +281,7 @@ if (! function_exists('result_rows')) {
                     } else if ($actif[$i]['nom'] == "Comptes financiers") {
                         $table[$i][] = anchor(controller_url("comptes/balance/5/6"), "Comptes de banque et financiers");
                     } else {
-                        $table[$i][] = anchor(controller_url("compta/journal_compte/$compte"), $actif[$i]['nom']);
+                        $table[$i][] = anchor(controller_url("compta/journal_compte/$compte"), texte_html($actif[$i]['nom']));
                     }
                 } else {
                     $table[$i][] = $actif[$i]['nom'];
@@ -318,7 +318,7 @@ if (! function_exists('result_rows')) {
                 // On affiche plus les codes
                 // $table[$i][] = $passif[$i]['code'];
                 if ($with_links) {
-                    $table[$i][] = anchor(controller_url("compta/journal_compte/$compte"), $passif[$i]['nom']);
+                    $table[$i][] = anchor(controller_url("compta/journal_compte/$compte"), texte_html($passif[$i]['nom']));
                 } else {
                     $table[$i][] = $passif[$i]['nom'];
                 }
@@ -715,7 +715,7 @@ if (! function_exists('validation_button')) {
                 $res .= "</div>\n";
             } else {
                 $txt = $CI->lang->line("gvv_button_confirm");
-                $attrs = "onclick=\"return confirm('$txt')\" ";
+                $attrs = 'onclick="return confirm(' . js_str($txt) . ')" ';
                 $res .= '<div class="d-flex gap-2">' . "\n";
                 $res .= form_input(array(
                     'type' => 'submit',
@@ -731,7 +731,7 @@ if (! function_exists('validation_button')) {
                         'name' => 'button',
                         'id' => 'delete',
                         'value' => $CI->lang->line("gvv_button_delete"),
-                        'onclick' => "return confirm('$txt')",
+                        'onclick' => "return confirm(" . js_str($txt) . ")",
                         'class' => 'btn btn-danger mt-3'
                     ));
                 }
@@ -836,7 +836,7 @@ if (! function_exists('checkalert')) {
         if ($popup) {
             $res .= '<script language="JavaScript">';
             $res .= '<!--' . "\n";
-            $res .= "alert(\"$popup\");" . "\n";
+            $res .= "alert(" . js_str($popup) . ");" . "\n";
             $res .= '//-->' . "\n";
             $res .= '</script>';
         }

@@ -70,7 +70,7 @@ class Button extends Widget {
         $res = "";
         if ($confirm) {
             $txt = $txt . "?";
-            $attrs = "onclick=\"return confirm('$txt')\" ";
+            $attrs = 'onclick="return confirm(' . js_str($txt) . ')" ';
         } else {
             $attrs = "";
         }

@@ -173,7 +173,7 @@ class Presences extends MY_Controller {
             }
 
             // Validate dates
-            if (empty($start_date) || empty($end_date)) {
+            if (!$this->is_date($start_date) || !$this->is_date($end_date)) {
                 echo json_encode(array(
                     'success' => false,
                     'error' => $this->lang->line('presences_error_invalid_dates')
@@ -286,7 +286,7 @@ class Presences extends MY_Controller {
             }
 
             // Validate dates
-            if (empty($start_date) || empty($end_date)) {
+            if (!$this->is_date($start_date) || !$this->is_date($end_date)) {
                 echo json_encode(array(
                     'success' => false,
                     'error' => $this->lang->line('presences_error_invalid_dates')
@@ -430,7 +430,7 @@ class Presences extends MY_Controller {
             }
 
             // Validate dates
-            if (empty($new_start) || empty($new_end)) {
+            if (!$this->is_date($new_start) || !$this->is_date($new_end)) {
                 echo json_encode(array(
                     'success' => false,
                     'error' => $this->lang->line('presences_error_invalid_dates')
@@ -497,7 +497,7 @@ class Presences extends MY_Controller {
             }
 
             // Validate date
-            if (empty($new_end)) {
+            if (!$this->is_date($new_end)) {
                 echo json_encode(array(
                     'success' => false,
                     'error' => $this->lang->line('presences_error_invalid_dates')
@@ -591,6 +591,16 @@ class Presences extends MY_Controller {
         gvv_debug("presences can_create: mlogin=$mlogin, current_user=$current_user, is_self=" . ($is_self ? 'yes' : 'no'));
 
         return $is_self;
+    }
+
+    /**
+     * Une date réelle au format AAAA-MM-JJ, et rien d'autre : elle entre
+     * dans des requêtes.
+     */
+    private function is_date($date) {
+        return is_string($date)
+            && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $date, $m)
+            && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 }
 

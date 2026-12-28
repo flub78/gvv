@@ -500,8 +500,8 @@ function refreshListPreview() {
                     const name = typeof item === 'object' && item.name ? item.name : '';
 
                     html += '<tr>';
-                    html += '<td class="text-break"><small><code>' + email + '</code></small></td>';
-                    html += '<td class="text-muted small">' + (name ? name : '') + '</td>';
+                    html += '<td class="text-break"><small><code>' + texteHtml(email) + '</code></small></td>';
+                    html += '<td class="text-muted small">' + texteHtml(name) + '</td>';
                     html += '</tr>';
                 });
 
@@ -513,7 +513,7 @@ function refreshListPreview() {
                 previewDiv.innerHTML = '<p class="text-muted fst-italic"><?= $this->lang->line("email_lists_select_criteria_to_preview") ?></p>';
             }
         } else {
-            previewDiv.innerHTML = '<p class="text-danger"><i class="bi bi-exclamation-triangle"></i> ' + (data.message || '<?= $this->lang->line("email_lists_preview_error") ?>') + '</p>';
+            previewDiv.innerHTML = '<p class="text-danger"><i class="bi bi-exclamation-triangle"></i> ' + texteHtml(data.message || '<?= $this->lang->line("email_lists_preview_error") ?>') + '</p>';
         }
     })
     .catch(error => {

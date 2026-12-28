@@ -3787,6 +3787,7 @@ class Compta extends Gvv_Controller {
         if ($year === null) {
             $year = $this->session->userdata('year') ?: date('Y');
         } else {
+            $year = annee_valide($year);
             $this->session->set_userdata('year', $year);
         }
 

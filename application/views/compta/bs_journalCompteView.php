@@ -43,7 +43,7 @@ if ($section) {
 }
 ?>
 
-<h3><?= $title ?></h3>
+<h3><?= texte_html($title) ?></h3>
 
 
 <input type="hidden" name="controller_url" value="<?= controller_url($controller) ?>" />
@@ -78,7 +78,7 @@ echo filtre_carte_fin(array('filter_date', 'date_end'));
         <div class="accordion-item">
             <h3 class="accordion-header" id="panel-address">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseTwo" aria-expanded="false" aria-controls="panelsStayOpen-collapseTwo">
-                    <?= $this->lang->line("gvv_compta_fieldset_addresses") . nbs() . $pilote_name ?>
+                    <?= $this->lang->line("gvv_compta_fieldset_addresses") . nbs() . texte_html($pilote_name) ?>
                 </button>
             </h3>
             <div id="panelsStayOpen-collapseTwo" class="accordion-collapse collapse" aria-labelledby="panel-address">
@@ -89,7 +89,7 @@ echo filtre_carte_fin(array('filter_date', 'date_end'));
                             <h4 class="fw-bold"><?= $this->lang->line("gvv_compta_fieldset_association") ?></h4>
                             <div class="ms-3"><?= $this->config->item('nom_club') ?></div>
                             <?php if ($section_name): ?>
-                                <div class="ms-3"><strong><?= $this->lang->line("gvv_compta_label_section") ?>:</strong> <?= $section_name ?></div>
+                                <div class="ms-3"><strong><?= $this->lang->line("gvv_compta_label_section") ?>:</strong> <?= texte_html($section_name) ?></div>
                             <?php endif; ?>
                             <div class="ms-3"><?= $this->config->item('adresse_club') ?></div>
                             <div class="ms-3"><?= $this->config->item('cp_club') . nbs(2) . $this->config->item('ville_club') ?></div>
@@ -100,10 +100,10 @@ echo filtre_carte_fin(array('filter_date', 'date_end'));
                         <?php if (array_key_exists('madresse', $pilote_info)) : ?>
                             <div>
                                 <h4 class="fw-bold"><?= $this->lang->line("gvv_compta_fieldset_pilote") ?></h4>
-                                <div class="ms-3"><?= $pilote_name ?></div>
-                                <div class="ms-3"><?= $pilote_info['madresse'] ?></div>
-                                <div class="ms-3"><?= sprintf("%05d", $pilote_info['cp']) . nbs() . $pilote_info['ville'] ?></div>
-                                <div class="ms-3"><?= $pilote_info['memail'] ?></div>
+                                <div class="ms-3"><?= texte_html($pilote_name) ?></div>
+                                <div class="ms-3"><?= texte_html($pilote_info['madresse']) ?></div>
+                                <div class="ms-3"><?= sprintf("%05d", $pilote_info['cp']) . nbs() . texte_html($pilote_info['ville']) ?></div>
+                                <div class="ms-3"><?= texte_html($pilote_info['memail']) ?></div>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -117,7 +117,7 @@ echo filtre_carte_fin(array('filter_date', 'date_end'));
         <div class="accordion-item">
             <h3 class="accordion-header" id="panel-compte">
                 <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseThree" aria-expanded="true" aria-controls="panelsStayOpen-collapseThree">
-                    <?= $this->lang->line("gvv_compta_fieldset_compte") . nbs() . $nom ?>
+                    <?= $this->lang->line("gvv_compta_fieldset_compte") . nbs() . texte_html($nom) ?>
                 </button>
             </h3>
             <div id="panelsStayOpen-collapseThree" class="accordion-collapse collapse show" aria-labelledby="panel-compte">
@@ -139,21 +139,21 @@ echo filtre_carte_fin(array('filter_date', 'date_end'));
                             <?php if ($navigation_allowed) : ?>
                                 <?= dropdown_field('id', $id, $compte_selector, "id='selector' class='big_select' style='width:400px' onchange='compte_selection();'") ?>
                             <?php else : ?>
-                                <input type="text" name="id" ivalue="<?= $nom ?>" size="30" readonly="readonly" />
+                                <input type="text" name="id" ivalue="<?= texte_html($nom) ?>" size="30" readonly="readonly" />
                             <?php endif; ?>
 
                         </div>
                         <div class="me-3 mb-2">
                             <?= $this->lang->line("gvv_compta_label_accounting_code") . ": " ?>
-                            <input type="text" name="codec" value="<?= $codec ?>" size="10" readonly="readonly" />
+                            <input type="text" name="codec" value="<?= texte_html($codec) ?>" size="10" readonly="readonly" />
                         </div>
                         <div class="me-3 mb-2">
                             <?= $this->lang->line("gvv_compta_label_section") . ": " ?>
-                            <input type="text" name="section" value="<?= $section_name ?>" size="10" readonly="readonly" />
+                            <input type="text" name="section" value="<?= texte_html($section_name) ?>" size="10" readonly="readonly" />
                         </div>
                         <div class="me-3 mb-2">
                             <?= $this->lang->line("gvv_compta_label_description") . ": " ?>
-                            <input type="text" name="desc" value="<?= $desc ?>" size="80" readonly="readonly" />
+                            <input type="text" name="desc" value="<?= texte_html($desc) ?>" size="80" readonly="readonly" />
                         </div>
                         <div class="d-flex flex-column gap-2">
                             <div class="d-flex flex-wrap align-items-center gap-2">

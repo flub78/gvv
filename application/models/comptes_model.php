@@ -502,7 +502,7 @@ class Comptes_model extends Common_Model {
         $this->db
             ->select('id, nom, codec, desc, actif, debit, credit, club')
             ->from('comptes')
-            ->where("pilote = '$user'");
+            ->where('pilote', (string) $user);
 
         // On ne retourne rien s'il n'y a pas de section active
         if ($target_section) {
@@ -749,7 +749,7 @@ class Comptes_model extends Common_Model {
                 $url = site_url('comptes/resultat_par_sections_detail/' . $codec['codec']);
                 $anchor = anchor($url, $codec['codec']);
 
-                $row = [$anchor, $codec['nom']];
+                $row = [$anchor, texte_html($codec['nom'])];
             } else {
                 $row = [$codec['codec'], $codec['nom']];
             }

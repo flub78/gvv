@@ -931,7 +931,7 @@ class Formation_seances extends MY_Controller {
      * @param string $year Année sélectionnée
      */
     public function new_year($year) {
-        $this->session->set_userdata('year', $year);
+        $this->session->set_userdata('year', annee_valide($year));
         redirect('formation_seances/libres');
     }
 }

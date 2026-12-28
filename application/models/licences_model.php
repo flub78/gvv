@@ -116,7 +116,7 @@ class Licences_model extends Common_Model {
             $mlogin = $pilote['mlogin'];
             $pilote_line[$mlogin] = $line;
             $results[$line][$col++] = ($format == "html")
-                ? anchor(controller_url("event/page/$mlogin"), $pilote['mnom'] . ' ' . $pilote['mprenom'])
+                ? anchor(controller_url("event/page/$mlogin"), texte_html($pilote['mnom'] . ' ' . $pilote['mprenom']))
                 : $pilote['mnom'] . ' ' . $pilote['mprenom'];
             for ($year = $min; $year <= $max; $year++) {
                 // Checkbox non cochée par défaut

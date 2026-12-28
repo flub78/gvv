@@ -38,7 +38,9 @@ $(document).on('click', '.attachment-icon', function() {
 
     var amount = debit || credit || montant || '';
     var modalTitle = 'Justificatifs ' + formattedDate + ' : ' + description + (amount ? ' (' + amount + ' €)' : '');
-    $('#attachmentsModalLabel').html('<i class="fas fa-paperclip"></i> ' + modalTitle);
+    $('#attachmentsModalLabel')
+        .html('<i class="fas fa-paperclip"></i> ')
+        .append(document.createTextNode(modalTitle));
 
     // Open modal
     var modal = new bootstrap.Modal(document.getElementById('attachmentsModal'));
@@ -285,13 +287,13 @@ $(document).on('click', '#saveNewAttachment', function() {
             if (response.success) {
                 var newRow = '<tr id="attachment-row-' + response.attachment_id + '" data-attachment-id="' + response.attachment_id + '">';
                 newRow += '<td class="attachment-cell">';
-                newRow += '<div class="view-mode"><span class="description-text">' + response.description + '</span></div>';
+                newRow += '<div class="view-mode"><span class="description-text">' + texteHtml(response.description) + '</span></div>';
                 newRow += '<div class="edit-mode" style="display: none;">';
-                newRow += '<input type="text" class="form-control form-control-sm description-input" value="' + response.description + '">';
+                newRow += '<input type="text" class="form-control form-control-sm description-input" value="' + texteHtml(response.description) + '">';
                 newRow += '<div class="text-danger mt-1 error-message" style="display: none;"></div>';
                 newRow += '</div></td>';
                 newRow += '<td class="attachment-cell">';
-                newRow += '<div class="view-mode"><a href="' + response.file_url + '" target="_blank">' + response.file_name + '</a></div>';
+                newRow += '<div class="view-mode"><a href="' + texteHtml(response.file_url) + '" target="_blank">' + texteHtml(response.file_name) + '</a></div>';
                 newRow += '<div class="edit-mode" style="display: none;">';
                 newRow += '<input type="file" class="form-control form-control-sm file-input" accept="<?= accept_pieces_jointes() ?>">';
                 newRow += '<small class="text-muted">Laissez vide pour conserver le fichier actuel</small>';

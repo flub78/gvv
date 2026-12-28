@@ -173,12 +173,12 @@ if ($modification_type == 'edit') {
 			<div class="m-2 ">
 				<div class="mb-2 ">Numéro: <?= $id ?> </div>
 				<div class="mb-2 ">Date de vente: <?= date_db2ht($date_vente) ?> </div>
-				<div class="mb-2 ">Description: <?= $description ?></div>
-				<div class="mb-2 ">Bénéficiaire: <?= $beneficiaire ?></div>
+				<div class="mb-2 ">Description: <?= texte_html($description) ?></div>
+				<div class="mb-2 ">Bénéficiaire: <?= texte_html($beneficiaire) ?></div>
 			</div>
 			<div class="m-2 ">
-				<div class="mb-2 ">De la part de: <?= $de_la_part ?></div>
-				<div class="mb-2 ">Email bénéficiaire: <?= $beneficiaire_email ?></div>
+				<div class="mb-2 ">De la part de: <?= texte_html($de_la_part) ?></div>
+				<div class="mb-2 ">Email bénéficiaire: <?= texte_html($beneficiaire_email) ?></div>
 			</div>
 
 		</div>
@@ -201,13 +201,13 @@ if (isset($kid) && isset($$kid)) {
 			<div class="m-2 ">
 				<div class="mb-2 ">Numéro: <?= $id ?> </div>
 				<div class="mb-2 ">Date de vente: <?= date_db2ht($date_vente) ?> </div>
-				<div class="mb-2 ">Description: <?= $description ?></div>
-				<div class="mb-2 ">Bénéficiaire: <?= $beneficiaire ?></div>
+				<div class="mb-2 ">Description: <?= texte_html($description) ?></div>
+				<div class="mb-2 ">Bénéficiaire: <?= texte_html($beneficiaire) ?></div>
 			</div>
 			<div class="m-2 ">
-				<div class="mb-2 ">De la part de: <?= $de_la_part ?></div>
-				<div class="mb-2 ">Email bénéficiaire: <?= $beneficiaire_email ?></div>
-				<div class="mb-2 ">Contact en cas d'urgence: <?= $urgence ?></div>
+				<div class="mb-2 ">De la part de: <?= texte_html($de_la_part) ?></div>
+				<div class="mb-2 ">Email bénéficiaire: <?= texte_html($beneficiaire_email) ?></div>
+				<div class="mb-2 ">Contact en cas d'urgence: <?= texte_html($urgence) ?></div>
 			</div>
 
 		</div>

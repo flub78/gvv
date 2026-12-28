@@ -515,7 +515,7 @@ $this->load->view('bs_banner');
         // Configuration
         const CONFIG = {
             baseUrl: '<?php echo site_url(); ?>',
-            currentDate: '<?php echo $current_date; ?>',
+            currentDate: <?= js_str($current_date) ?>,
             pixelsPerHour: 60,
             slotWidthPx: 60,
             startHour: 6,  // Timeline starts at 6:00

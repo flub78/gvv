@@ -97,7 +97,7 @@ echo form_fieldset($this->lang->line("membre_fieldset_perso"));
                 <?php else: ?>
                     <p class="mb-2 text-muted small"><?= $this->lang->line('membre_signature_absent') ?></p>
                 <?php endif; ?>
-                <a href="<?= controller_url('membre') ?>/signature/<?= $mlogin ?>" class="btn btn-outline-secondary btn-sm w-100">
+                <a href="<?= controller_url('membre') ?>/signature/<?= texte_html($mlogin) ?>" class="btn btn-outline-secondary btn-sm w-100">
                     <?= $has_signature ? $this->lang->line('membre_signature_replace') : $this->lang->line('membre_signature_submit') ?>
                 </a>
             </div>
@@ -134,7 +134,7 @@ echo form_fieldset($this->lang->line("membre_fieldset_perso"));
                                             $badge_class .= ' bg-primary';
                                         }
                                         ?>
-                                        <span class="<?= $badge_class ?>" title="<?= $section['nom'] ?>" <?= $badge_style ?>><?= $section['acronyme'] ?></span>
+                                        <span class="<?= $badge_class ?>" title="<?= texte_html($section['nom']) ?>" <?= $badge_style ?>><?= texte_html($section['acronyme']) ?></span>
                                     <?php endforeach; ?>
                                 </div>
                             <?php endif; ?>

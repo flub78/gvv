@@ -43,7 +43,7 @@ $this->lang->load('comptes');
 		$title .= " section " . $section['nom'];
 	}
 	?>
-	<h3><?= $title ?></h3>
+	<h3><?= texte_html($title) ?></h3>
 	<input type="hidden" name="controller_url" id="controller_url" value="<?= controller_url($controller) ?>" />
 
 
@@ -99,10 +99,11 @@ $this->lang->load('comptes');
 		$footer[] = ['', $this->lang->line("comptes_label_balance"), $solde_deb, $solde_cred, '', '', ''];
 
 		$fields = array('codec', 'nom', 'solde_debit', 'solde_credit');
+		$this->gvvmetadata->set_field_subtype('vue_comptes', 'nom', 'html');
 		$res = array();
 		foreach ($select_result as $row) {
 			//var_dump($row);
-			$row['nom'] = anchor(site_url('comptes/balance/' . $row['codec']), $row['nom']);
+			$row['nom'] = anchor(site_url('comptes/balance/' . $row['codec']), texte_html($row['nom']));
 			$res[] = $row;
 		}
 		$select_result = $res;

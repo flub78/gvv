@@ -469,7 +469,7 @@ class Welcome extends Gvv_Controller {
      * @param unknown_type $year
      */
     public function new_year($year) {
-        $this->session->set_userdata('year', $year);
+        $this->session->set_userdata('year', annee_valide($year));
         redirect("welcome/ca");
     }
 

@@ -74,7 +74,7 @@ $data = array(
 
 <div class="d-md-flex flex-row">
     <div class="me-3 mb-3">
-        <h4><?= $this->lang->line("gvv_events_field_emlogin") . " "  . $mimage ?><h4>
+        <h4><?= $this->lang->line("gvv_events_field_emlogin") . " "  . texte_html($mimage) ?><h4>
     </div>
 </div>
 <div class="d-md-flex flex-row">

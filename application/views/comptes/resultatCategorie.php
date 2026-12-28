@@ -52,7 +52,7 @@ foreach ($results as $row) {
         $table = array_merge($table, $subtable);
         $current = $categorie;
         $full_total = $total;
-        $subtable = array(array($categorie, '', '', '', euro($full_total), ''));
+        $subtable = array(array(texte_html($categorie), '', '', '', euro($full_total), ''));
     } else {
         $full_total += $total;
     }
@@ -62,7 +62,7 @@ foreach ($results as $row) {
 				'action' => 'balance',
 				'controller' => 'comptes',
 			    'param' => $code1));
-    $subtable[] = array('', $code1, $nom_compte1,  euro($total), '',$button->image());
+    $subtable[] = array('', $code1, texte_html($nom_compte1),  euro($total), '',$button->image());
     $subtable[0][4] = euro($full_total);
     
 }

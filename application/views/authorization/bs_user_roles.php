@@ -328,8 +328,8 @@ $(document).ready(function() {
                 } else if (role.section_color) {
                     color = role.section_color;
                 }
-                badgesHtml += '<span class="badge me-1" style="background-color: ' + color + '; color: black;" data-role-id="' + role.types_roles_id + '">';
-                badgesHtml += role.role_name;
+                badgesHtml += '<span class="badge me-1" style="background-color: ' + texteHtml(color) + '; color: black;" data-role-id="' + role.types_roles_id + '">';
+                badgesHtml += texteHtml(role.role_name);
                 if (role.scope === 'global') {
                     badgesHtml += ' <i class="fas fa-globe" title="Global"></i>';
                 }

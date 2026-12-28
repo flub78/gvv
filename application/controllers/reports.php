@@ -90,13 +90,13 @@ class Reports extends Gvv_Controller {
         $this->lang->load('reports');
 
         $data['title'] = $this->lang->line("gvv_reports_title");
-        $data['text'] = $sql;
+        $data['text'] = texte_html($sql);
         $data['request'] = $id;
-        $data['table'] = $select[0];
+        $data['table'] = lignes_texte($select[0]);
         $data['attrs'] = array(
-            'fields' => explode(",", $elt['fields_list']),
-            'align' => explode(",", $elt['align']),
-            'title' => $elt['titre'],
+            'fields' => explode(",", texte_html($elt['fields_list'])),
+            'align' => explode(",", texte_html($elt['align'])),
+            'title' => texte_html($elt['titre']),
             'class' => "table"
         );
 

@@ -206,7 +206,8 @@ class Calendar_model extends Common_Model {
             ->from('calendar')
             ->where('mlogin', $mlogin)
             ->where('status !=', 'cancelled')
-            ->where('(start_datetime < "' . $end_datetime . '" AND end_datetime > "' . $start_datetime . '")');
+            ->where('(start_datetime < ' . $this->db->escape($end_datetime)
+                . ' AND end_datetime > ' . $this->db->escape($start_datetime) . ')');
 
         if ($exclude_event_id) {
             $this->db->where('id !=', $exclude_event_id);

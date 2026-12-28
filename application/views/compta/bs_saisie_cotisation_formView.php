@@ -32,7 +32,7 @@ echo '<div id="body" class="body container-fluid">';
 echo checkalert($this->session, isset($popup) ? $popup : "");
 
 ?>
-<h3><?= $title ?></h3>
+<h3><?= texte_html($title) ?></h3>
 
 <?php
 // Show error message (from direct call or from redirect)
@@ -72,7 +72,7 @@ echo validation_errors();
 
             <div class="mb-3">
                 <label for="annee_cotisation" class="form-label"><?= $this->lang->line('gvv_compta_label_annee_cotisation') ?> <span class="text-danger">*</span></label>
-                <input type="number" class="form-control" id="annee_cotisation" name="annee_cotisation" value="<?= $annee_cotisation ?>" min="2000" max="2100">
+                <input type="number" class="form-control" id="annee_cotisation" name="annee_cotisation" value="<?= texte_html($annee_cotisation) ?>" min="2000" max="2100">
             </div>
         </fieldset>
     </div>
@@ -86,8 +86,8 @@ echo validation_errors();
                 <label for="compte_banque" class="form-label"><?= $this->lang->line('gvv_compta_label_compte_banque') ?> <span class="text-danger">*</span></label>
                 <?php if ($single_compte_banque): ?>
                     <!-- Un seul compte 512 disponible : affichage en lecture seule -->
-                    <input type="text" class="form-control" value="<?= $compte_banque_label ?>" readonly>
-                    <input type="hidden" name="compte_banque" value="<?= $compte_banque ?>">
+                    <input type="text" class="form-control" value="<?= texte_html($compte_banque_label) ?>" readonly>
+                    <input type="hidden" name="compte_banque" value="<?= texte_html($compte_banque) ?>">
                 <?php else: ?>
                     <!-- Plusieurs comptes 512 : affichage du sélecteur -->
                     <?= form_dropdown('compte_banque', $compte_banque_selector, $compte_banque, 'class="form-select big_select" id="compte_banque"') ?>
@@ -106,8 +106,8 @@ echo validation_errors();
                 <label for="compte_recette" class="form-label"><?= $this->lang->line('gvv_compta_label_compte_recette') ?> <span class="text-danger">*</span></label>
                 <?php if ($single_compte_recette): ?>
                     <!-- Compte de recette configuré : affichage en lecture seule -->
-                    <input type="text" class="form-control" value="<?= $compte_recette_label ?>" readonly>
-                    <input type="hidden" name="compte_recette" value="<?= $compte_recette ?>">
+                    <input type="text" class="form-control" value="<?= texte_html($compte_recette_label) ?>" readonly>
+                    <input type="hidden" name="compte_recette" value="<?= texte_html($compte_recette) ?>">
                 <?php else: ?>
                     <!-- Plusieurs comptes 700 : affichage du sélecteur -->
                     <?= form_dropdown('compte_recette', $compte_recette_selector, $compte_recette, 'class="form-select big_select" id="compte_recette"') ?>
@@ -123,22 +123,22 @@ echo validation_errors();
 
             <div class="mb-3">
                 <label for="date_op" class="form-label"><?= $this->lang->line('gvv_ecritures_field_date_op') ?> <span class="text-danger">*</span></label>
-                <input type="text" class="form-control datepicker" id="date_op" name="date_op" value="<?= $date_op ?>" placeholder="dd/mm/yyyy">
+                <input type="text" class="form-control datepicker" id="date_op" name="date_op" value="<?= texte_html($date_op) ?>" placeholder="dd/mm/yyyy">
             </div>
 
             <div class="mb-3">
                 <label for="montant" class="form-label"><?= $this->lang->line('gvv_compta_label_montant') ?> <span class="text-danger">*</span></label>
-                <input type="number" class="form-control" id="montant" name="montant" value="<?= $montant ?>" step="0.01" min="0.01">
+                <input type="number" class="form-control" id="montant" name="montant" value="<?= texte_html($montant) ?>" step="0.01" min="0.01">
             </div>
 
             <div class="mb-3">
                 <label for="description" class="form-label"><?= $this->lang->line('gvv_ecritures_field_description') ?></label>
-                <input type="text" class="form-control description" id="description" name="description" value="<?= $description ?>">
+                <input type="text" class="form-control description" id="description" name="description" value="<?= texte_html($description) ?>">
             </div>
 
             <div class="mb-3">
                 <label for="num_cheque" class="form-label"><?= $this->lang->line('gvv_ecritures_field_num_cheque') ?></label>
-                <input type="text" class="form-control num_cheque" id="num_cheque" name="num_cheque" value="<?= $num_cheque ?>">
+                <input type="text" class="form-control num_cheque" id="num_cheque" name="num_cheque" value="<?= texte_html($num_cheque) ?>">
             </div>
         </fieldset>
     </div>
@@ -276,9 +276,11 @@ $(document).ready(function() {
                 console.log('Réponse AJAX:', response);
                 if (response.success) {
                     // Remplacer le sélecteur par un champ en lecture seule
-                    $('#compte_pilote_container').html(
-                        '<input type="text" class="form-control" value="' + response.compte_label + '" readonly>' +
-                        '<input type="hidden" name="compte_pilote" value="' + response.compte_id + '">'
+                    $('#compte_pilote_container').empty().append(
+                        $('<input type="text" class="form-control" readonly>')
+                            .val(response.compte_label),
+                        $('<input type="hidden" name="compte_pilote">')
+                            .val(response.compte_id)
                     );
                     $('#compte_pilote_info').text('Compte automatiquement sélectionné').removeClass('text-danger').addClass('text-success');
                 } else {

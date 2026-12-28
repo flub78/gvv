@@ -34,7 +34,7 @@ if ($section) {
 ?>
 
 <div id="body" class="body container-fluid">
-	<h3><?= $title ?></h3>
+	<h3><?= texte_html($title) ?></h3>
 
 	<?php
 

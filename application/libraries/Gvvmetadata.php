@@ -311,6 +311,7 @@ class GVVMetadata extends Metadata {
                 $this->field['machinesa']['maprixdc']['Name'] = 'Prix DC';
                 $this->field['machinesa']['maprixproprio']['Name'] = 'Prix Proprio';
                 $this->field['machinesa']['vols']['Name'] = 'Vols';
+                $this->field['machinesa']['vols']['Subtype'] = 'html';
                 $this->field['machinesa']['fabrication']['Name'] = 'Mise en service';
                 $this->field['machinesa']['autonomie_en_heures']['Name'] = 'Autonomie (h)';
 
@@ -372,6 +373,12 @@ class GVVMetadata extends Metadata {
                 $this->field['membres']['photo']['Subtype'] = 'upload_image';
                 $this->field['membres']['signature_path']['Subtype'] = 'upload_image';
                 $this->field['membres']['photo_with_badges']['Type'] = 'varchar';
+                // Sous-type html : HTML construit par le modèle ou la vue, qui
+                // échappe lui-même les données qu'il y place
+                $this->field['membres']['photo_with_badges']['Subtype'] = 'html';
+                $this->field['membres']['msexe']['Subtype'] = 'html';
+                $this->field['machinesp']['vols']['Subtype'] = 'html';
+                $this->field['vue_attachments']['referenced_id']['Subtype'] = 'html';
                 $this->field['membres']['photo_with_badges']['Name'] = 'Photo';
 
 
@@ -1014,6 +1021,7 @@ class GVVMetadata extends Metadata {
                 $this->field['vue_parametres_history']['id']['Subtype'] = 'key';
                 foreach (array('date', 'auteur', 'parametre', 'action', 'ancienne', 'nouvelle', 'retour') as $f) {
                         $this->field['vue_parametres_history'][$f]['Type'] = 'varchar';
+                        $this->field['vue_parametres_history'][$f]['Subtype'] = 'html';
                 }
 
                 /**
@@ -1525,6 +1533,7 @@ class GVVMetadata extends Metadata {
                 // Liste d'administration (pages_model::select_page)
                 $this->field['vue_pages']['id']['Name'] = 'ID';
                 $this->field['vue_pages']['slug']['Name'] = 'Adresse';
+                $this->field['vue_pages']['slug']['Subtype'] = 'html';
                 $this->field['vue_pages']['titre']['Name'] = 'Titre';
                 $this->field['vue_pages']['etat']['Name'] = 'État';
                 $this->field['vue_pages']['etat']['Subtype'] = 'enumerate';

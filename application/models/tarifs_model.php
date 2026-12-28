@@ -258,7 +258,7 @@ class Tarifs_model extends Common_Model {
             ->from('tarifs')
             ->join('produits', 'produits.id = tarifs.produit_id')
             ->where('produits.reference', $reference)
-            ->where("tarifs.date <= \"$date\"");
+            ->where("tarifs.date <= " . $this->db->escape((string) $date));
 
         if ($this->section) {
             $this->db->where('produits.club', $section['id']);

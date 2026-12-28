@@ -34,7 +34,7 @@ echo checkalert($this->session, isset($popup) ? $popup : "");
 
 ?>
 <?php $inverse = isset($inverse) ? (int) $inverse : 0; ?>
-<h3><?= $title ?>
+<h3><?= texte_html($title) ?>
     <span id="badge_inverse" class="badge bg-warning text-dark ms-2"<?= $inverse ? '' : ' style="display:none"' ?>>
         <i class="fas fa-arrows-alt-v"></i> <?= $this->lang->line('gvv_compta_badge_inverted') ?>
     </span>
@@ -254,13 +254,13 @@ $(document).ready(function() {
             uploadedFiles['<?= $temp_id ?>'] = <?= json_encode($file_info) ?>;
             addFileToList(
                 '<?= $temp_id ?>',
-                '<?= addslashes($file_info['original_name']) ?>',
+                <?= js_str($file_info['original_name']) ?>,
                 <?= $file_info['size'] ?>,
                 false
             );
             // Set description if it exists
             <?php if (!empty($file_info['description'])): ?>
-                $('[data-temp-id="<?= $temp_id ?>"]').val('<?= addslashes($file_info['description']) ?>');
+                $('[data-temp-id="<?= $temp_id ?>"]').val(<?= js_str($file_info['description']) ?>);
             <?php endif; ?>
         <?php endforeach; ?>
     <?php endif; ?>
@@ -324,7 +324,7 @@ $(document).ready(function() {
 
         var html = '<div class="file-item ' + loadingClass + '" id="file_' + tempId + '">' +
                    '<div class="file-item-header">' +
-                   '<span class="filename">' + filename + '</span>' +
+                   '<span class="filename">' + texteHtml(filename) + '</span>' +
                    '<span class="filesize">' + sizeStr + '</span> ' +
                    removeBtn +
                    '</div>' +
@@ -608,13 +608,13 @@ function initializeFormAttachmentHandlers(ecritureId) {
                     // Add new row to table
                     var newRow = '<tr id="attachment-row-' + response.attachment_id + '" data-attachment-id="' + response.attachment_id + '">';
                     newRow += '<td class="attachment-cell">';
-                    newRow += '<div class="view-mode"><span class="description-text">' + response.description + '</span></div>';
+                    newRow += '<div class="view-mode"><span class="description-text">' + texteHtml(response.description) + '</span></div>';
                     newRow += '<div class="edit-mode" style="display: none;">';
-                    newRow += '<input type="text" class="form-control form-control-sm description-input" value="' + response.description + '">';
+                    newRow += '<input type="text" class="form-control form-control-sm description-input" value="' + texteHtml(response.description) + '">';
                     newRow += '<div class="text-danger mt-1 error-message" style="display: none;"></div>';
                     newRow += '</div></td>';
                     newRow += '<td class="attachment-cell">';
-                    newRow += '<div class="view-mode"><a href="' + response.file_url + '" target="_blank">' + response.file_name + '</a></div>';
+                    newRow += '<div class="view-mode"><a href="' + texteHtml(response.file_url) + '" target="_blank">' + texteHtml(response.file_name) + '</a></div>';
                     newRow += '<div class="edit-mode" style="display: none;">';
                     newRow += '<input type="file" class="form-control form-control-sm file-input" accept="<?= accept_pieces_jointes() ?>">';
                     newRow += '<small class="text-muted">Laissez vide pour conserver le fichier actuel</small>';

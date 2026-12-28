@@ -292,9 +292,9 @@ function testConnexion() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            result.innerHTML = '<span class="text-success"><i class="fas fa-check-circle me-1"></i>' + data.message + '</span>';
+            result.innerHTML = '<span class="text-success"><i class="fas fa-check-circle me-1"></i>' + texteHtml(data.message) + '</span>';
         } else {
-            result.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle me-1"></i>' + data.message + '</span>';
+            result.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle me-1"></i>' + texteHtml(data.message) + '</span>';
         }
     })
     .catch(() => {

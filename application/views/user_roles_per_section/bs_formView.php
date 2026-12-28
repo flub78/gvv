@@ -42,7 +42,7 @@ $this->lang->load('sections');
 		</div>
 		<div class="card-body">
 			<?php echo validation_errors(); ?>
-			<p><?= $image ?></p>
+			<p><?= texte_html($image) ?></p>
 			<form action="<?= controller_url($controller) . '/formValidation/' . $action ?>" method="post" accept-charset="utf-8" name="saisie" enctype="multipart/form-data">
 
 				<?php

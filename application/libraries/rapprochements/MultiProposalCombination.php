@@ -172,7 +172,7 @@ class MultiProposalCombination {
                 }
 
                 // Colonne 2: Description de l'écriture avec lien vers l'écriture
-                $description = $ecriture_data['image'];
+                $description = texte_html($ecriture_data['image']);
                 $ecriture_id = isset($ecriture_data['ecriture']) ? $ecriture_data['ecriture'] : '';
 
                 if ($ecriture_id) {

@@ -850,7 +850,7 @@ class Ecritures_model extends Common_Model {
             $this->db->where("ecritures.club", $section_id);
         }
 
-        $this->db->where("ecritures.date_op BETWEEN '$start_date' AND '$end_date'");
+        $this->db->where("ecritures.date_op BETWEEN " . $this->db->escape((string) $start_date) . " AND " . $this->db->escape((string) $end_date));
 
         if (!$all) {
             $this->db->where("ecritures.num_cheque LIKE 'OpenFlyers : %'");
@@ -1076,8 +1076,8 @@ array (size=2)
             ->select("compte1.codec as code, compte1 as compte, compte1.nom as nom, sum(montant) as debit")
             ->from("ecritures, comptes as compte1, comptes as compte2")
             ->where("ecritures.compte1 = compte1.id and ecritures.compte2 = compte2.id")
-            ->where("date_op <= \"$date_op\"")
-            ->where("compte1.codec >= \"$codec_min\" and compte1.codec < \"$codec_max\"");
+            ->where("date_op <= " . $this->db->escape((string) $date_op))
+            ->where("compte1.codec >= " . $this->db->escape((string) $codec_min) . " and compte1.codec < " . $this->db->escape((string) $codec_max));
 
 
         if ($section_id) {
@@ -1098,8 +1098,8 @@ array (size=2)
             ->select("compte2.codec as code, compte2 as compte, compte2.nom as nom, sum(montant) as credit")
             ->from("ecritures, comptes as compte1, comptes as compte2")
             ->where("ecritures.compte1 = compte1.id and ecritures.compte2 = compte2.id")
-            ->where("date_op <= \"$date_op\"")
-            ->where("compte2.codec >= \"$codec_min\" and compte2.codec < \"$codec_max\"");
+            ->where("date_op <= " . $this->db->escape((string) $date_op))
+            ->where("compte2.codec >= " . $this->db->escape((string) $codec_min) . " and compte2.codec < " . $this->db->escape((string) $codec_max));
 
         if ($section_id) {
             $this->db->where('ecritures.club', $section_id);
@@ -1157,8 +1157,8 @@ array (size=2)
             ->select("compte1.codec as code, compte1 as compte, compte1.nom as nom, sum(montant) as credit")
             ->from("ecritures, comptes as compte1, comptes as compte2")
             ->where("ecritures.compte1 = compte1.id and ecritures.compte2 = compte2.id")
-            ->where("date_op <= \"$date_op\"")
-            ->where("compte1.id = \"$compte\" ")
+            ->where("date_op <= " . $this->db->escape((string) $date_op))
+            ->where("compte1.id = " . $this->db->escape((string) $compte))
             ->group_by("compte1")
             ->get();
         $credit = $this->get_to_array($db_res);
@@ -1180,8 +1180,8 @@ array (size=2)
             ->select("compte2.codec as code, compte2 as compte, compte2.nom as nom, sum(montant) as debit")
             ->from("ecritures, comptes as compte1, comptes as compte2")
             ->where("ecritures.compte1 = compte1.id and ecritures.compte2 = compte2.id")
-            ->where("date_op <= \"$date_op\"")
-            ->where("compte2.id = \"$compte\" ")
+            ->where("date_op <= " . $this->db->escape((string) $date_op))
+            ->where("compte2.id = " . $this->db->escape((string) $compte))
             ->group_by("compte2")
             ->get();
         $debit = $this->get_to_array($db_res);
@@ -1213,7 +1213,7 @@ array (size=2)
             ->select("achat, gel, date_op")
             ->from("ecritures")
             ->where("(gel != 0 or date_op <= " . $this->freeze_date_sql() . ")")
-            ->where("achat = \"$achat\"")
+            ->where("achat = " . $this->db->escape((string) $achat))
             ->get();
         $res = $this->get_to_array($db_res);
 
@@ -1235,7 +1235,7 @@ array (size=2)
             ->from("ecritures, achats")
             ->where("(gel != 0 or date_op <= " . $this->freeze_date_sql() . ")")
             ->where("achats.id = ecritures.achat")
-            ->where("$field = \"$vol\"")
+            ->where("$field = " . $this->db->escape((string) $vol))
             ->get();
         $res = $this->get_to_array($db_res);
         gvv_debug("flight_frozen_lines vol=$vol: " . var_export($res, true));
@@ -1253,7 +1253,7 @@ array (size=2)
             ->from("ecritures")
             ->join("comptes as c1", "c1.id = ecritures.compte1", "left")
             ->join("comptes as c2", "c2.id = ecritures.compte2", "left")
-            ->where("(compte1 = '$account_id' AND c2.codec = '102') OR (compte2 = '$account_id' AND c1.codec = '102')")
+            ->where("(compte1 = " . $this->db->escape((string) $account_id) . " AND c2.codec = '102') OR (compte2 = " . $this->db->escape((string) $account_id) . " AND c1.codec = '102')")
             ->limit(1)
             ->get();
 
@@ -1543,8 +1543,8 @@ array (size=2)
                 $compte = $charges[$i]['id'];
                 $section_name = isset($charges[$i]['section_name']) ? $charges[$i]['section_name'] : '';
 
-                $tbl[$line][0] = ($links) ? anchor(controller_url("comptes/balance/$code"), $code) : $code;
-                $tbl[$line][1] = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), $nom) : $nom;
+                $tbl[$line][0] = ($links) ? anchor(controller_url("comptes/balance/$code"), texte_html($code)) : $code;
+                $tbl[$line][1] = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), texte_html($nom)) : $nom;
                 $tbl[$line][2] = $section_name; // Nouvelle colonne Section
 
                 $montant = isset($resultat['montants'][$year]['depenses'][$compte]) ? $resultat['montants'][$year]['depenses'][$compte] : '';
@@ -1569,8 +1569,8 @@ array (size=2)
                 $compte = $produits[$i]['id'];
                 $section_name = isset($produits[$i]['section_name']) ? $produits[$i]['section_name'] : '';
 
-                $tbl[$line][$offset + 0] = ($links) ? anchor(controller_url("comptes/balance/$code"), $code) : $code;
-                $tbl[$line][$offset + 1] = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), $nom) : $nom;
+                $tbl[$line][$offset + 0] = ($links) ? anchor(controller_url("comptes/balance/$code"), texte_html($code)) : $code;
+                $tbl[$line][$offset + 1] = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), texte_html($nom)) : $nom;
                 $tbl[$line][$offset + 2] = $section_name; // Nouvelle colonne Section
 
                 $montant = isset($resultat['montants'][$year]['recettes'][$compte]) ? $resultat['montants'][$year]['recettes'][$compte] : '';
@@ -1724,8 +1724,8 @@ array (size=2)
                 $nom     = $charges_hd[$i]['nom'];
                 $compte  = $charges_hd[$i]['id'];
                 $section = isset($charges_hd[$i]['section_name']) ? $charges_hd[$i]['section_name'] : '';
-                $tbl_0 = ($links) ? anchor(controller_url("comptes/balance/$code"), $code) : $code;
-                $tbl_1 = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), $nom) : $nom;
+                $tbl_0 = ($links) ? anchor(controller_url("comptes/balance/$code"), texte_html($code)) : $code;
+                $tbl_1 = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), texte_html($nom)) : $nom;
                 $tbl_2 = $section;
                 $tbl_3 = euro(
                     isset($resultat['montants_hd'][$year]['depenses'][$compte]) ? $resultat['montants_hd'][$year]['depenses'][$compte] : '',
@@ -1744,8 +1744,8 @@ array (size=2)
                 $nom     = $produits_hd[$i]['nom'];
                 $compte  = $produits_hd[$i]['id'];
                 $section = isset($produits_hd[$i]['section_name']) ? $produits_hd[$i]['section_name'] : '';
-                $tbl_7  = ($links) ? anchor(controller_url("comptes/balance/$code"), $code) : $code;
-                $tbl_8  = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), $nom) : $nom;
+                $tbl_7  = ($links) ? anchor(controller_url("comptes/balance/$code"), texte_html($code)) : $code;
+                $tbl_8  = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), texte_html($nom)) : $nom;
                 $tbl_9  = $section;
                 $tbl_10 = euro(
                     isset($resultat['montants_hd'][$year]['recettes'][$compte]) ? $resultat['montants_hd'][$year]['recettes'][$compte] : '',
@@ -1835,8 +1835,8 @@ array (size=2)
                 $nom     = $comptes_68[$i]['nom'];
                 $compte  = $comptes_68[$i]['id'];
                 $section = isset($comptes_68[$i]['section_name']) ? $comptes_68[$i]['section_name'] : '';
-                $tbl_0 = ($links) ? anchor(controller_url("comptes/balance/$code"), $code) : $code;
-                $tbl_1 = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), $nom) : $nom;
+                $tbl_0 = ($links) ? anchor(controller_url("comptes/balance/$code"), texte_html($code)) : $code;
+                $tbl_1 = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), texte_html($nom)) : $nom;
                 $tbl_2 = $section;
                 $tbl_3 = euro(
                     isset($resultat['montants_dep'][$year]['comptes_68'][$compte]) ? $resultat['montants_dep'][$year]['comptes_68'][$compte] : '',
@@ -1855,8 +1855,8 @@ array (size=2)
                 $nom     = $comptes_78[$i]['nom'];
                 $compte  = $comptes_78[$i]['id'];
                 $section = isset($comptes_78[$i]['section_name']) ? $comptes_78[$i]['section_name'] : '';
-                $tbl_7  = ($links) ? anchor(controller_url("comptes/balance/$code"), $code) : $code;
-                $tbl_8  = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), $nom) : $nom;
+                $tbl_7  = ($links) ? anchor(controller_url("comptes/balance/$code"), texte_html($code)) : $code;
+                $tbl_8  = ($links) ? anchor(controller_url("compta/journal_compte/$compte"), texte_html($nom)) : $nom;
                 $tbl_9  = $section;
                 $tbl_10 = euro(
                     isset($resultat['montants_dep'][$year]['comptes_78'][$compte]) ? $resultat['montants_dep'][$year]['comptes_78'][$compte] : '',
@@ -2075,12 +2075,12 @@ array (size=2)
             $start_date = date('Y-01-01'); // premier jour de l'année courante
         }
 
-        $this->db->where("date_op >= \"$start_date\" ");
+        $this->db->where("date_op >= " . $this->db->escape((string) $start_date));
 
         if ($end_date == "") {
             $end_date = date('Y-12-31'); // dernier jour de l'année courante
         }
-        $this->db->where("date_op <= \"$end_date\"");
+        $this->db->where("date_op <= " . $this->db->escape((string) $end_date));
 
         if ($reference_date) {
             $this->db->where("ABS(DATEDIFF(date_op, \"$reference_date\")) <= $delta");
@@ -2182,10 +2182,10 @@ array (size=2)
             ->where("(compte1.codec = '411' OR compte2.codec = '411')");
 
         if ($start_date) {
-            $this->db->where("date_op >= '$start_date'");
+            $this->db->where("date_op >= " . $this->db->escape((string) $start_date));
         }
         if ($end_date) {
-            $this->db->where("date_op <= '$end_date'");
+            $this->db->where("date_op <= " . $this->db->escape((string) $end_date));
         }
 
         if ($compte != 0) {
@@ -2282,10 +2282,10 @@ array (size=2)
             ->join("comptes as compte2", "compte2.id = ecritures.compte2", "left");
 
         if ($start_date) {
-            $this->db->where("date_op >= '$start_date'");
+            $this->db->where("date_op >= " . $this->db->escape((string) $start_date));
         }
         if ($end_date) {
-            $this->db->where("date_op <= '$end_date'");
+            $this->db->where("date_op <= " . $this->db->escape((string) $end_date));
         }
 
         if ($compte != 0) {

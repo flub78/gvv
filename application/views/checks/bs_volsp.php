@@ -30,7 +30,7 @@ echo p("Cette page effectue des vérifications sur la cohérence de la base de d
 
 echo heading($title . " avec pilote ou machine non existant", 4);
 
-echo table_from_array ($vols, array(
+echo table_from_array(lignes_texte($vols), array(
     'fields' => array('Date', 'Debut', 'Pilote', 'Machine', 'Instructeur'),
     'align' => array('left', 'left', 'left', 'left', 'left'),
     'class' => 'datatable table'
@@ -39,7 +39,7 @@ echo table_from_array ($vols, array(
 echo br();
 echo heading("Pilotes référencés mais non existants", 4);
 
-echo table_from_array ($pils, array(
+echo table_from_array(lignes_texte($pils), array(
     'fields' => array('Id'),
     'align' => array('left'),
     'class' => 'datatable2 table'
@@ -49,7 +49,7 @@ echo br();
 echo br();
 echo heading("Planeurs référencés mais non existants", 4);
 
-echo table_from_array ($machines, array(
+echo table_from_array(lignes_texte($machines), array(
     'fields' => array('Id'),
     'align' => array('left'),
     'class' => 'datatable2 table'

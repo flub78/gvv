@@ -32,7 +32,7 @@ echo p("Cette page effectue des vérifications sur la cohérence de la base de d
 echo '<h4 class="text-center">Ecritures entre sections différentes</h4>';
 echo form_open_multipart('dbchecks/delete_ecritures/sections');
 
-echo table_from_array($sections, array(
+echo table_from_array(lignes_texte($sections, array(0)), array(
     'fields' => array('', 'Compte', 'Date', 'Montant', 'Description', 'Référence', 'Club', 'Compte1', 'Codec1', 'Club1', 'Compte2', 'Codec2', 'Club2'),
     'align' => array('left', 'left', 'left', 'left', 'left', 'left', 'left'),
     'class' => 'datatable table'

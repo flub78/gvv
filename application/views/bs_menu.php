@@ -54,7 +54,7 @@ if (!$CI->dx_auth->roles_par_section_disponibles()) {
 <body>
   <nav class="navbar navbar-dark bg-dark pb-3 sticky-top" id="menu_base_a_migrer">
     <div class="container-fluid">
-      <span class="navbar-brand btn btn-sm" style="background-color:<?= $couleur ?>;border-color:<?= $couleur ?>;color:white;"><?= translation("gvv_base_a_migrer_title") ?></span>
+      <span class="navbar-brand btn btn-sm" style="background-color:<?= texte_html($couleur) ?>;border-color:<?= texte_html($couleur) ?>;color:white;"><?= translation("gvv_base_a_migrer_title") ?></span>
       <?php if (is_logged_in()) : ?>
         <div class="d-flex">
           <?php if ($CI->dx_auth->is_admin()) : ?>
@@ -387,7 +387,7 @@ $CI->load->helper('pages_statiques');
             ? htmlspecialchars($section['libelle_menu_avions'])
             : translation("gvv_menu_airplane"); ?>
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"><?= $menu_avions_label ?></a>
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"><?= texte_html($menu_avions_label) ?></a>
           <ul class="dropdown-menu">
             <?php if ($this->config->item('gestion_reservations')) : ?>
             <li><a class="dropdown-item" href="<?= controller_url("reservations/timeline") ?>"><i class="fas fa-clock text-info"></i> <?= translation("gvv_menu_airplane_reservations") ?></a></li>
@@ -638,7 +638,7 @@ $CI->load->helper('pages_statiques');
 
         <form class="d-flex justify-content-between bg-dark border-0">
           <div class="text-white bg-dark me-1 text-start text-sm-center">
-            <?= $gvv_display_name ?>
+            <?= texte_html($gvv_display_name) ?>
             <?php if ($CI->dx_auth->is_admin()): ?>
             <div class="text-black bg-danger me-1 text-center px-2 rounded fw-bold">admin</div>
             <?php endif; ?>

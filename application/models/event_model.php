@@ -119,7 +119,7 @@ class Event_model extends Common_Model {
             $type = $row["etype"];
             unset ($result[$key]["etype"]);
 
-            $who = $this->db->select('emlogin, etype, mnom, mprenom, YEAR(edate) as year')->from("events, membres, events_types")->where("events.etype = events_types.id")->where("events.emlogin = membres.mlogin")->where("events.etype = \"$type\"")->where("YEAR(edate) = \"$year\"")->get()->result_array();
+            $who = $this->db->select('emlogin, etype, mnom, mprenom, YEAR(edate) as year')->from("events, membres, events_types")->where("events.etype = events_types.id")->where("events.emlogin = membres.mlogin")->where("events.etype", $type)->where("YEAR(edate)", (int) $year)->get()->result_array();
 
             $count = 0;
             foreach ($who as $evt) {
@@ -127,7 +127,8 @@ class Event_model extends Common_Model {
                 $login = $evt['emlogin'];
                 $name = $evt["mprenom"] . " " . $evt["mnom"];
                 $result[$key][$count] = ($format == "html")
-                    ? anchor(controller_url("event/page/$login"), $name)
+                    ? anchor(controller_url("event/page/$login"),
+                        texte_html($name))
                     : $name;
                 if ($count > $max)
                     $max = $count;
@@ -143,6 +144,9 @@ class Event_model extends Common_Model {
             }
         }
 
+        for ($i = 1; $i <= $max && $format == "html"; $i++) {
+            $this->gvvmetadata->set_field_subtype("events_year", $i, 'html');
+        }
         $this->gvvmetadata->store_table("events_year", $result);
         return $result;
     }
@@ -208,7 +212,7 @@ class Event_model extends Common_Model {
             $mlogin = $pilote['mlogin'];
             if ($format == "html") {
             	$results[$line][$col++] = ($format == "html")
-    		? anchor(controller_url("event/page/$mlogin"), $pilote['mnom'] . ' ' . $pilote['mprenom'])
+    		? anchor(controller_url("event/page/$mlogin"), texte_html($pilote['mnom'] . ' ' . $pilote['mprenom']))
     		: $pilote['mnom'] . ' ' . $pilote['mprenom'];
             } else {
             	$results[$line][$col++] = $pilote['mnom'] . ' ' . $pilote['mprenom'];

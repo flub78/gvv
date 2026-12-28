@@ -47,10 +47,10 @@ $this->lang->load('tickets');
     echo filtre_carte_fin();
 
     if ($nom)
-        echo $this->lang->line("gvv_tickets_label_account") . " =" . nbs() . $nom . br();
+        echo $this->lang->line("gvv_tickets_label_account") . " =" . nbs() . texte_html($nom) . br();
 
     if (isset($solde_pilote))
-        echo $this->lang->line("gvv_tickets_label_balance") . " =" . nbs() . $solde_pilote . nbs() . "remorqués" . br(2);
+        echo $this->lang->line("gvv_tickets_label_balance") . " =" . nbs() . texte_html($solde_pilote) . nbs() . "remorqués" . br(2);
 
     // Elements table
     $attrs = array(
