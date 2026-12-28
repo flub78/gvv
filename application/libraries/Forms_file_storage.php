@@ -112,6 +112,12 @@ class Forms_file_storage {
         return trim($name, '.-');
     }
 
+    /** Le nom porte-t-il une extension d'image affichable ? */
+    private function est_nom_image($name) {
+        return (bool) preg_match('/[^.-].*\.(png|jpe?g|gif|webp)$/i',
+            $this->safe_image_name($name));
+    }
+
     /**
      * Create the per-form directory (idempotent) with a deny-all .htaccess:
      * form content is never served as a static file, it always goes through
@@ -316,6 +322,9 @@ class Forms_file_storage {
     }
 
     public function write_shared_image($filename, $content) {
+        if (!$this->est_nom_image($filename)) {
+            return false;
+        }
         $this->ensure_shared_dir();
         $this->make_dir($this->shared_images_dir());
         $safe_name = $this->safe_image_name($filename);
@@ -341,9 +350,13 @@ class Forms_file_storage {
 
     /**
      * Stores an uploaded image under images/, sanitizing its filename.
-     * Returns the stored (sanitized) filename.
+     * Returns the stored (sanitized) filename, or false when the name is not
+     * that of an image.
      */
     public function write_image($code, $filename, $content) {
+        if (!$this->est_nom_image($filename)) {
+            return false;
+        }
         $dir = $this->images_dir($code);
         $this->make_dir($dir);
         $safe_name = $this->safe_image_name($filename);

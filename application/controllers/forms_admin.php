@@ -2574,6 +2574,11 @@ class Forms_admin extends MY_Controller {
             $_FILES['image']['name'],
             file_get_contents($_FILES['image']['tmp_name'])
         );
+        if ($stored_name === false) {
+            $this->session->set_flashdata('forms_error', 'Le fichier doit être une image (PNG, JPEG, GIF ou WEBP).');
+            redirect('forms_admin/edit/' . (int) $form['id']);
+            return;
+        }
 
         $url = site_url('forms_public/image/' . $form['code'] . '/' . $stored_name);
         $this->session->set_flashdata(
@@ -2857,8 +2862,9 @@ class Forms_admin extends MY_Controller {
         }
         $count = 0;
         foreach (glob($images_src . '/*') as $file) {
-            if (is_file($file)) {
-                $this->forms_file_storage->write_image($code, basename($file), file_get_contents($file));
+            $info = is_file($file) ? @getimagesize($file) : false;
+            if ($info && in_array($info['mime'], $this->image_allowed_mimes, true)
+                    && $this->forms_file_storage->write_image($code, basename($file), file_get_contents($file)) !== false) {
                 $count++;
             }
         }

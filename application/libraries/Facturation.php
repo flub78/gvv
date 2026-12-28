@@ -436,7 +436,7 @@ class Facturation {
      * 'psaisipar' => string 'testadmin' (length=9)
      */
     public function facture_pompes($mvt) {
-        var_dump($mvt);
+        gvv_debug('facture_pompes ' . var_export($mvt, true));
     }
 
     /**

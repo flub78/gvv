@@ -60,6 +60,7 @@ assets/images/vd_carousel/*
 !assets/images/vd_carousel/README.md
 
 tmp/*
+!tmp/.htaccess
 
 # Sécurité : versionner les .htaccess de protection de uploads/ et backups/
 # (voir doc/security/exposition_directe_uploads.md)

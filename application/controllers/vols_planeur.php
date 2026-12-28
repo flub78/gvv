@@ -1657,9 +1657,8 @@ class Vols_planeur extends Gvv_Controller {
         $vpid = $data ['vpid'];
 
         if ($vpid < 1) {
-            var_dump("Erreur vpid = 0");
-            var_dump($_POST);
-            exit();
+            gvv_error('Erreur vpid = 0');
+            show_error($this->lang->line('gvv_error_vol_non_enregistre'));
         }
 
         $event = array (

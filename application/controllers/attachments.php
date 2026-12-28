@@ -238,7 +238,8 @@ class Attachments extends Gvv_Controller {
             isset($_FILES['userfile']['name']) ? $_FILES['userfile']['name'] : '');
 
         $config['upload_path'] = $dirname;
-        $config['allowed_types'] = '*';
+        $config['allowed_types'] = $this->types_pieces_jointes();
+        $config['ignore_mime'] = TRUE;
         $config['max_size']    = '20000';            // in kilobytes
         $config['file_name'] = $storage_file;
         // $config['encrypt_name']  = true;
@@ -564,8 +565,8 @@ class Attachments extends Gvv_Controller {
      * Redirige vers la page précédente (HTTP_REFERER) ou la liste des attachements.
      */
     private function _redirect_back() {
-        $referer = $this->input->server('HTTP_REFERER');
-        if ($referer) {
+        $referer = (string) $this->input->server('HTTP_REFERER');
+        if ($this->validate_return_url($referer)) {
             redirect($referer);
         } else {
             redirect('attachments/page');

@@ -78,15 +78,6 @@ class Auth extends CI_Controller {
         return $result;
     }
 
-    function recaptcha_check() {
-        $result = $this->dx_auth->is_recaptcha_match();
-        if (! $result) {
-            $this->form_validation->set_message('recaptcha_check', $this->lang->line("auth_incorrect_captcha"));
-        }
-
-        return $result;
-    }
-
     /**
      * Les deux saisies d'un nouveau mot de passe sont-elles identiques ?
      * Compare les saisies telles quelles, avant tout filtre.
@@ -305,48 +296,6 @@ class Auth extends CI_Controller {
         }
     }
 
-    function register_recaptcha() {
-        if (! $this->dx_auth->is_logged_in() and $this->dx_auth->allow_registration) {
-            $val = $this->form_validation;
-
-            // Set form validation rules
-            $val->set_rules('username', 'lang:auth_sername', 'trim|required|xss_clean|min_length[' . $this->min_username . ']|max_length[' . $this->max_username . ']|callback_username_check|alpha_dash');
-            $val->set_rules('password', 'lang:auth_password', 'required');
-            $val->set_rules('confirm_password', 'lang:auth_confirm_password', 'required|callback_confirmation_check[password,confirm_password]');
-            $val->set_rules('email', 'lang:auth_email', 'trim|required|xss_clean|valid_email|callback_email_check');
-
-            // Is registration using captcha
-            if ($this->dx_auth->captcha_registration) {
-                // Set recaptcha rules.
-                // IMPORTANT: Do not change 'recaptcha_response_field' because it's used by reCAPTCHA API,
-                // This is because the limitation of reCAPTCHA, not DX Auth library
-                $val->set_rules('recaptcha_response_field', 'lang:auth_confirmation_code', 'trim|xss_clean|required|callback_recaptcha_check');
-            }
-
-            // Run form validation and register user if it's pass the validation
-            if ($val->run() and $this->dx_auth->register($val->set_value('username'), $this->dx_auth->saisie_mot_de_passe('password'), $val->set_value('email'))) {
-                // Set success message accordingly
-                if ($this->dx_auth->email_activation) {
-                    $data['auth_message'] = $this->lang->line("auth_success_registration_email");
-                } else {
-                    $data['auth_message'] = $this->lang->line("auth_success_registration") . ' ' . anchor(site_url($this->dx_auth->login_uri), 'Login');
-                }
-
-                // Load registration success page
-                load_last_view($this->dx_auth->register_success_view, $data);
-            } else {
-                // Load registration page
-                load_last_view('auth/register_recaptcha_form');
-            }
-        } elseif (! $this->dx_auth->allow_registration) {
-            $data['auth_message'] = $this->lang->line("auth_registration_disabled");
-            load_last_view($this->dx_auth->register_disabled_view, $data);
-        } else {
-            $data['auth_message'] = $this->lang->line("auth_disconnect_before");
-            load_last_view($this->dx_auth->logged_in_view, $data);
-        }
-    }
-
     function activate() {
         // Get username and key
         $username = $this->uri->segment(3);
@@ -361,6 +310,7 @@ class Auth extends CI_Controller {
             load_last_view($this->dx_auth->activate_failed_view, $data);
         }
     }
+
     function forgot_password() {
         $val = $this->form_validation;
 

@@ -400,4 +400,12 @@ class MY_Controller extends CI_Controller
             $this->session->unset_userdata('url_stack_time');
         }
     }
+
+    /**
+     * Formats acceptés pour une pièce jointe, séparés par « | ».
+     */
+    protected function types_pieces_jointes() {
+        $this->config->load('attachments', TRUE);
+        return $this->config->item('allowed_file_types', 'attachments');
+    }
 }

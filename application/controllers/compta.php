@@ -738,7 +738,8 @@ class Compta extends Gvv_Controller {
 
         // Upload file
         $config['upload_path'] = $temp_dir;
-        $config['allowed_types'] = '*';
+        $config['allowed_types'] = $this->types_pieces_jointes();
+        $config['ignore_mime'] = TRUE;
         $config['max_size'] = '20000';
         $config['file_name'] = $storage_file;
 
@@ -1522,7 +1523,8 @@ class Compta extends Gvv_Controller {
                 // Configurer la bibliothèque Upload CI (comme dans attachments.php)
                 $config = [
                     'upload_path' => $upload_dir,
-                    'allowed_types' => '*',
+                    'allowed_types' => $this->types_pieces_jointes(),
+                    'ignore_mime' => true,
                     'max_size' => 20000, // 20MB en kilobytes
                     'file_name' => $storage_file,
                     'overwrite' => false
@@ -3337,7 +3339,7 @@ class Compta extends Gvv_Controller {
             // Debug logging
             log_message('debug', 'Create attachment - ecriture_id: ' . var_export($ecriture_id, true));
             log_message('debug', 'Create attachment - description: ' . var_export($description, true));
-            log_message('debug', 'Create attachment - $_POST: ' . print_r($_POST, true));
+            log_message('debug', 'Create attachment - $_POST: ' . implode(', ', array_keys($_POST)));
 
             if (!$ecriture_id) {
                 echo json_encode(['success' => false, 'error' => 'ID écriture manquant']);
@@ -3381,7 +3383,8 @@ class Compta extends Gvv_Controller {
             $storage_file = rand(100000, 999999) . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $_FILES['file']['name']);
 
             $config['upload_path'] = $dirname;
-            $config['allowed_types'] = '*';
+            $config['allowed_types'] = $this->types_pieces_jointes();
+            $config['ignore_mime'] = TRUE;
             $config['max_size'] = '20000';
             $config['file_name'] = $storage_file;
 
@@ -3603,10 +3606,10 @@ class Compta extends Gvv_Controller {
             log_message('debug', 'Update attachment called');
             log_message('debug', 'Request method: ' . $_SERVER['REQUEST_METHOD']);
             log_message('debug', 'Content-Type: ' . (isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTENT_TYPE'] : 'not set'));
-            log_message('debug', '$_POST: ' . print_r($_POST, true));
+            log_message('debug', '$_POST: ' . implode(', ', array_keys($_POST)));
             log_message('debug', '$_FILES: ' . print_r($_FILES, true));
-            log_message('debug', '$_REQUEST: ' . print_r($_REQUEST, true));
-            log_message('debug', 'input->post: ' . print_r($this->input->post(), true));
+            log_message('debug', '$_REQUEST: ' . implode(', ', array_keys($_REQUEST)));
+            log_message('debug', 'input->post: ' . implode(', ', array_keys((array) $this->input->post())));
             log_message('debug', 'Raw input: ' . file_get_contents('php://input'));
 
             // Try multiple ways to get the data
@@ -3637,7 +3640,7 @@ class Compta extends Gvv_Controller {
 
             if (!$attachment_id) {
                 // Debug: log what we received
-                log_message('error', 'Update attachment - ID manquant. POST data: ' . print_r($_POST, true));
+                log_message('error', 'Update attachment - ID manquant. POST data: ' . implode(', ', array_keys($_POST)));
                 echo json_encode(['success' => false, 'error' => 'ID manquant (reçu: ' . var_export($attachment_id, true) . ')']);
                 return;
             }
@@ -3670,7 +3673,8 @@ class Compta extends Gvv_Controller {
 
                 $storage_file = rand(100000, 999999) . '_' . $this->sanitize_filename($_FILES['file']['name']);
                 $config['upload_path'] = $dirname;
-                $config['allowed_types'] = '*';
+                $config['allowed_types'] = $this->types_pieces_jointes();
+                $config['ignore_mime'] = TRUE;
                 $config['max_size'] = '20000';
                 $config['file_name'] = $storage_file;
 
@@ -3729,7 +3733,7 @@ class Compta extends Gvv_Controller {
             $attachment_id = isset($_POST['attachment_id']) ? $_POST['attachment_id'] : $this->input->post('attachment_id');
 
             if (!$attachment_id) {
-                log_message('error', 'Delete attachment - ID manquant. POST data: ' . print_r($_POST, true));
+                log_message('error', 'Delete attachment - ID manquant. POST data: ' . implode(', ', array_keys($_POST)));
                 echo json_encode(['success' => false, 'error' => 'ID manquant']);
                 return;
             }

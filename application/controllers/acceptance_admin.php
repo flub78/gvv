@@ -597,7 +597,9 @@ class Acceptance_admin extends Gvv_Controller {
         $pilot_login = $this->input->post('pilot_login');
         if (empty($pilot_login)) {
             $this->session->set_flashdata('message', '<div class="alert alert-danger">' . $this->lang->line('acceptance_error_pilot_required') . '</div>');
-            redirect($_SERVER['HTTP_REFERER'] ?? 'acceptance_admin/page');
+            $page = (string) $this->input->server('HTTP_REFERER');
+            redirect($this->validate_return_url($page)
+                ? $page : 'acceptance_admin/page');
             return;
         }
 

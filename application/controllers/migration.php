@@ -165,6 +165,8 @@ class Migration extends CI_Controller {
      * Just display phpinfo
      */
     public function info() {
-        echo phpinfo();
+        // Sans l'environnement ni les variables : ils contiennent les cookies
+        // de session et parfois des secrets du serveur
+        phpinfo(INFO_GENERAL | INFO_CONFIGURATION | INFO_MODULES);
     }
 }

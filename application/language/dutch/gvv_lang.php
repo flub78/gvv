@@ -3,6 +3,7 @@
  * GVV Dutch translation
 */
 
+$lang['gvv_error_vol_non_enregistre'] = "De vlucht kon niet worden opgeslagen. Controleer de vluchtenlijst voordat u ze opnieuw invoert.";
 $lang['gvv_language'] = "dutch";	// must match value in config.php
 $lang['lang'] = "nl-NL";  // JavaScript locale for date formatting
 

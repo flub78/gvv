@@ -1617,9 +1617,8 @@ class Vols_avion extends Gvv_Controller {
         $vaid = $data['vaid'];
 
         if ($vaid < 1) {
-            var_dump("Erreur vols_avion.post_create vaid = 0");
-            var_dump($_POST);
-            exit();
+            gvv_error('Erreur vols_avion.post_create vaid = 0');
+            show_error($this->lang->line('gvv_error_vol_non_enregistre'));
         }
 
         $event = array(

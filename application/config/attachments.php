@@ -13,7 +13,9 @@ $config['max_temp_storage_mb'] = 500;
 
 // === Upload Settings ===
 $config['upload_max_size'] = 20480; // 20MB in KB
-$config['allowed_file_types'] = 'pdf|jpg|jpeg|png|gif|doc|docx|xls|xlsx|csv|txt';
+// Formats acceptés pour les pièces jointes : ni page web, ni script
+$config['allowed_file_types'] = 'pdf|jpg|jpeg|png|gif|webp|heic|doc|docx'
+    . '|xls|xlsx|odt|ods|csv|txt|numbers|pages|zip|eml|msg';
 
 // === Compression Settings ===
 // PRD Section 5.2 AC2.2: Three-track compression strategy

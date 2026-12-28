@@ -191,6 +191,26 @@ class FormsFileStorageTest extends TestCase
         $this->assertSame('PNGDATA', $this->storage->read_image('mon-form', 'Logo-Club.png'));
     }
 
+    /**
+     * @feature Formulaires
+     * Scénario: Seule une image peut être ajoutée aux images d'un formulaire
+     *   Étant donné un formulaire
+     *   Quand un fichier qui ne porte pas un nom d'image lui est ajouté
+     *   Alors il est refusé
+     *   Et le formulaire n'a pas d'image de plus
+     */
+    public function testWriteImageRefusesOtherFiles()
+    {
+        foreach (array('page.php', 'page.html', 'logo.png.php', '.htaccess',
+                '.png', 'logo') as $nom) {
+            $this->assertFalse(
+                $this->storage->write_image('mon-form', $nom, 'X'), $nom);
+            $this->assertFalse(
+                $this->storage->write_shared_image($nom, 'X'), $nom);
+        }
+        $this->assertSame(array(), $this->storage->list_images('mon-form'));
+    }
+
     public function testListImagesEmptyWhenNoImagesDir()
     {
         $this->assertSame(array(), $this->storage->list_images('mon-form'));
