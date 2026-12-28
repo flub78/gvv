@@ -101,15 +101,10 @@ class Mes_alarmes extends MY_Controller
         $dismissed = array();
         $occurrences = $this->notification_manager->occurrences_for($login, $effective, $definitions, $items_by_def, $dismissed);
 
-        // Sans paramètre section, la liste suit la section active (« Toutes » = pas de filtre)
-        $filter_def = (int) $this->input->get('alarme');
-        $requested_section = $this->input->get('section');
-        $filter_section = ($requested_section === false)
-            ? (int) $this->session->userdata('section')
-            : (int) $requested_section;
-        if (!isset($sections[$filter_section])) {
-            $filter_section = 0;
-        }
+        // Tant que rien n'est choisi, la liste suit la section active
+        $filters = filtre_recevoir('mes_alarmes', $this->_criteres($sections));
+        $filter_def = (int) $filters['alarme'];
+        $filter_section = (int) $filters['section'];
         $lists = array('rows' => array(), 'dismissed_rows' => array());
         $listed_defs = array();
         $hidden_count = 0;
@@ -132,6 +127,10 @@ class Mes_alarmes extends MY_Controller
         }
         list($rows, $dismissed_rows) = array($lists['rows'], $lists['dismissed_rows']);
         asort($listed_defs);
+        $listed_defs = filtre_garder_choix($listed_defs, 'mes_alarmes', 'alarme',
+            function ($id) use ($definitions) {
+                return isset($definitions[$id]) ? $definitions[$id]['display_label'] : '';
+            });
 
         load_last_view('mes_alarmes/index', array(
             'member' => $member,
@@ -157,6 +156,31 @@ class Mes_alarmes extends MY_Controller
             }, $dismissed_rows)),
             'today' => date('Y-m-d'),
         ));
+    }
+
+    /**
+     * Critères du filtre des alarmes et leurs valeurs possibles
+     *
+     * @param array $sections id => nom
+     */
+    private function _criteres($sections)
+    {
+        $definitions = $this->db->select('id')->get('alarm_definitions')->result_array();
+        return array(
+            'alarme' => array_column($definitions, 'id'),
+            'section' => filtre_proposes($sections),
+        );
+    }
+
+    /**
+     * Enregistrement du filtre des alarmes (POST), pour le membre affiché
+     */
+    function filtrer()
+    {
+        $sections = $this->db->select('id, nom')->get('sections')->result_array();
+        filtre_saisir('mes_alarmes',
+            $this->_criteres(array_column($sections, 'nom', 'id')));
+        redirect($this->_back_url($this->_target_login($this->input->post('membre'))));
     }
 
     /**
@@ -232,20 +256,12 @@ class Mes_alarmes extends MY_Controller
         return isset($dismissed[$key]) ? $dismissed[$key] : null;
     }
 
-    /** Retour à la liste, avec le membre et les filtres de la page */
+    /** Retour à la liste des alarmes du membre affiché */
     private function _back_url($login)
     {
-        $query = array();
-        if ($login !== $this->dx_auth->get_username()) {
-            $query['membre'] = $login;
-        }
-        foreach (array('alarme', 'section') as $filter) {
-            $value = $this->input->post('filter_' . $filter);
-            if ($value !== false) {
-                $query[$filter] = (string) (int) $value === (string) $value ? $value : '';
-            }
-        }
-        return 'mes_alarmes' . ($query ? '?' . http_build_query($query) : '') . '#alarm-list';
+        $membre = $login !== $this->dx_auth->get_username()
+            ? '?membre=' . rawurlencode($login) : '';
+        return 'mes_alarmes' . $membre . '#alarm-list';
     }
 
     /**

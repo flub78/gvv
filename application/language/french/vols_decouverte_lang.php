@@ -57,11 +57,13 @@ $lang['gvv_vols_decouverte_filtre_todo'] = "A faire";
 $lang['gvv_vols_decouverte_filtre_cancelled'] = "Supprimés";
 $lang['gvv_vols_decouverte_filtre_obsolete'] = "Périmés";
 
-$lang['gvv_vols_decouverte_filter_all'] = "Tous";
 $lang['gvv_vols_decouverte_filter_done'] = "Effectués";
 $lang['gvv_vols_decouverte_filter_todo'] = "À faire";
 $lang['gvv_vols_decouverte_filter_cancelled'] = "Annulés";
 $lang['gvv_vols_decouverte_filter_expired'] = "Expirés";
+$lang['gvv_vd_filter_vendu_du'] = "Vendus du";
+$lang['gvv_vd_filter_etat'] = "État";
+$lang['gvv_vd_filter_dates_inversees'] = "La date de début doit être antérieure à la date de fin.";
 
 $lang['gvv_vols_decouverte_action_print'] = "Imprimer";
 $lang['gvv_vols_decouverte_action_email'] = "Envoyer par email";

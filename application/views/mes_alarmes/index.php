@@ -52,32 +52,16 @@ $csrf_value = $this->security->get_csrf_hash();
   <h4 id="alarm-list"><i class="fas fa-exclamation-triangle text-danger me-2" aria-hidden="true"></i><?= $this->lang->line('alarm_list_title') ?>
     <span class="badge bg-secondary align-middle" style="font-size:0.6em;"><?= count($rows) ?></span></h4>
 
-  <form method="get" action="<?= site_url('mes_alarmes') ?>#alarm-list" class="row g-2 align-items-end mb-3" id="alarm-filters">
-    <?php if (!$is_self): ?>
-      <input type="hidden" name="membre" value="<?= htmlspecialchars($member['mlogin']) ?>">
-    <?php endif; ?>
-    <div class="col-auto">
-      <label for="alarme" class="form-label small mb-0"><?= $this->lang->line('alarm_col_alarm') ?></label>
-      <select name="alarme" id="alarme" class="form-select form-select-sm">
-        <option value=""><?= $this->lang->line('alarm_filter_all') ?></option>
-        <?php foreach ($listed_defs as $id => $label): ?>
-          <option value="<?= (int) $id ?>" <?= $filter_def === (int) $id ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="col-auto">
-      <label for="section" class="form-label small mb-0"><?= $this->lang->line('alarm_col_section') ?></label>
-      <select name="section" id="section" class="form-select form-select-sm">
-        <option value=""><?= $this->lang->line('alarm_filter_all') ?></option>
-        <?php foreach ($sections as $id => $name): ?>
-          <option value="<?= (int) $id ?>" <?= $filter_section === (int) $id ? 'selected' : '' ?>><?= htmlspecialchars($name) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="col-auto">
-      <button type="submit" class="btn btn-primary btn-sm"><?= $this->lang->line('alarm_filter_apply') ?></button>
-    </div>
-  </form>
+  <?php
+  $toutes = array('' => $this->lang->line('alarm_filter_all'));
+  echo filtre_carte_debut('mes_alarmes', 'mes_alarmes/filtrer',
+      array('caches' => $is_self ? array() : array('membre' => $member['mlogin'])));
+  echo filtre_choix('alarme', $this->lang->line('alarm_col_alarm'),
+      $toutes + $listed_defs, $filter_def ?: '');
+  echo filtre_choix('section', $this->lang->line('alarm_col_section'),
+      $toutes + $sections, $filter_section ?: '');
+  echo filtre_carte_fin();
+  ?>
 
   <?php if ($hidden_count > 0): ?>
     <?php $all_sections_url = site_url('mes_alarmes') . '?section='
@@ -189,8 +173,6 @@ $csrf_value = $this->security->get_csrf_hash();
                     <form method="post" action="<?= site_url('mes_alarmes/reactivate') ?>" class="d-inline">
                       <input type="hidden" name="<?= $csrf_name ?>" value="<?= $csrf_value ?>">
                       <input type="hidden" name="membre" value="<?= htmlspecialchars($member['mlogin']) ?>">
-                      <input type="hidden" name="filter_alarme" value="<?= $filter_def ?: '' ?>">
-                      <input type="hidden" name="filter_section" value="<?= $filter_section ?: '' ?>">
                       <input type="hidden" name="dismissal_id" value="<?= (int) $d['id'] ?>">
                       <button type="submit" class="btn btn-outline-success btn-sm alarm-reactivate-btn">
                         <i class="fas fa-bell me-1" aria-hidden="true"></i><?= $this->lang->line('alarm_reactivate') ?></button>
@@ -211,8 +193,6 @@ $csrf_value = $this->security->get_csrf_hash();
       <form method="post" action="<?= site_url('mes_alarmes/dismiss') ?>" class="modal-content" id="dismiss-form">
         <input type="hidden" name="<?= $csrf_name ?>" value="<?= $csrf_value ?>">
         <input type="hidden" name="membre" value="<?= htmlspecialchars($member['mlogin']) ?>">
-        <input type="hidden" name="filter_alarme" value="<?= $filter_def ?: '' ?>">
-        <input type="hidden" name="filter_section" value="<?= $filter_section ?: '' ?>">
         <input type="hidden" name="key" id="dismiss-key" value="">
         <div class="modal-header">
           <h5 class="modal-title" id="dismiss-modal-title"><i class="fas fa-bell-slash me-2" aria-hidden="true"></i><?= $this->lang->line('alarm_dismiss_title') ?></h5>

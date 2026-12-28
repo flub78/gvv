@@ -54,7 +54,6 @@ $lang['alarm_config_saved'] = "Alarminstellingen opgeslagen.";
 $lang['alarm_my_alarms_none'] = "Geen actief of komend alarm voor uw documenten.";
 $lang['alarm_my_alarms_none_followed'] = "Geen actief of komend alarm, noch voor uw documenten noch onder de alarmen die u volgt.";
 $lang['alarm_filter_all'] = "Alle";
-$lang['alarm_filter_apply'] = "Filteren";
 $lang['alarm_col_section'] = "Sectie";
 $lang['alarm_admin_title'] = "Beheer van alarmen";
 $lang['alarm_admin_member_config'] = "Alarmen van een lid instellen";

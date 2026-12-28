@@ -54,7 +54,6 @@ $lang['alarm_config_saved'] = "Alarm settings saved.";
 $lang['alarm_my_alarms_none'] = "No active or upcoming alarm on your documents.";
 $lang['alarm_my_alarms_none_followed'] = "No active or upcoming alarm, neither on your documents nor among those you follow.";
 $lang['alarm_filter_all'] = "All";
-$lang['alarm_filter_apply'] = "Filter";
 $lang['alarm_col_section'] = "Section";
 $lang['alarm_admin_title'] = "Alarm administration";
 $lang['alarm_admin_member_config'] = "Configure a member's alarms";

@@ -54,7 +54,6 @@ $lang['alarm_config_saved'] = "Configuration des alarmes enregistrée.";
 $lang['alarm_my_alarms_none'] = "Aucune alarme active ou à venir sur vos documents.";
 $lang['alarm_my_alarms_none_followed'] = "Aucune alarme active ou à venir, ni sur vos documents ni parmi celles que vous suivez.";
 $lang['alarm_filter_all'] = "Toutes";
-$lang['alarm_filter_apply'] = "Filtrer";
 $lang['alarm_col_section'] = "Section";
 $lang['alarm_admin_title'] = "Administration des alarmes";
 $lang['alarm_admin_member_config'] = "Configurer les alarmes d'un membre";

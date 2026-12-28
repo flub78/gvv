@@ -54,3 +54,37 @@ test('la carte de filtre se déplie, filtre et se réinitialise', async ({ page 
     await expect(type).toBeHidden();
     await expect(type).toHaveValue('');
 });
+
+/**
+ * @feature Cotisations et licences
+ * Scénario: Filtrer les cotisations garde l'onglet ouvert
+ *   Étant donné un administrateur sur la vue globale des cotisations
+ *   Quand il filtre les membres
+ *   Alors la vue globale est toujours affichée
+ *   Quand il passe à la vue par année et réinitialise le filtre
+ *   Alors la vue par année est toujours affichée
+ */
+test('filtrer les cotisations garde l\'onglet ouvert', async ({ page }) => {
+    await login(page);
+    await page.goto('/index.php/licences/per_year');
+    const titre = page.locator('#filtre_titre');
+
+    await page.click('#tab-global');
+    await expect(page.locator('#pane-global')).toBeVisible();
+    await page.selectOption('#membres', '');
+    await page.getByRole('button', { name: 'Filtrer', exact: true }).click();
+    await expect(titre).not.toContainText('critère');
+    await expect(page.locator('#pane-global')).toBeVisible();
+    await expect(page.locator('#pane-detail')).toBeHidden();
+
+    await page.click('#tab-detail');
+    await expect(page.locator('#pane-detail')).toBeVisible();
+    await titre.click();
+    await page.selectOption('#membres', 'inactive');
+    await page.getByRole('button', { name: 'Filtrer', exact: true }).click();
+    await expect(titre).toContainText('1 critère actif');
+    await page.getByRole('button', { name: 'Réinitialiser' }).click();
+    await expect(titre).not.toContainText('critère');
+    await expect(page.locator('#pane-detail')).toBeVisible();
+    await expect(page.locator('#pane-global')).toBeHidden();
+});

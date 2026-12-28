@@ -45,36 +45,12 @@ echo render_flash($this->session);
 
 
 	<!-- Filtre -->
-	<div class="accordion accordion-flush collapsed mb-3" id="accordionFilter">
-
-		<div class="accordion-item">
-			<h2 class="accordion-header" id="headingOne">
-				<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
-					<?= $this->lang->line("gvv_str_filter") ?>
-				</button>
-			</h2>
-			<div id="collapseOne" class="accordion-collapse collapse <?= ($filter_active) ? "show" : "" ?>" aria-labelledby="headingOne"="#accordionFilter">
-				<div class="accordion-body">
-					<div>
-						<form action="<?= controller_url($controller) . "/filterValidation/" . $action ?>" method="post" accept-charset="utf-8" name="saisie">
-							<div>
-								<?php
-								echo $this->lang->line("planeur_filter_active") . ": " . enumerate_radio_fields($this->lang->line("planeur_filter_active_select"), 'filter_machine_actif', $filter_machine_actif);
-								echo "</div><div>";
-								echo $this->lang->line("planeur_filter_owner") . ": " .  enumerate_radio_fields($this->lang->line("planeur_filter_owner_select"), 'filter_proprio', $filter_proprio);
-								?>
-								<div class="mb-2 mt-2">
-									<?= filter_buttons($filter_active) ?>
-								</div>
-							</div>
-						</form>
-					</div>
-
-				</div>
-			</div>
-		</div>
-	</div>
-
+	<?= filtre_carte_debut('planeur', 'planeur/filterValidation') ?>
+	<?= filtre_choix('filter_machine_actif', $this->lang->line('planeur_filter_active'),
+		filtre_sans_zero($this->lang->line('planeur_filter_active_select')), $filter_machine_actif) ?>
+	<?= filtre_choix('filter_proprio', $this->lang->line('planeur_filter_owner'),
+		filtre_sans_zero($this->lang->line('planeur_filter_owner_select')), $filter_proprio) ?>
+	<?= filtre_carte_fin() ?>
 
 	<?php
 

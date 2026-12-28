@@ -23,13 +23,18 @@ if (! function_exists('filtre_criteres')) {
         $defauts = array(
             'membre' => array('filter_membre_actif' => 2),
             'avion' => array('filter_machine_actif' => 2),
-            'planeur' => array('filter_machine_actif' => 2)
+            'planeur' => array('filter_machine_actif' => 2),
+            'licences' => array('membres' => 'active')
         );
-        // et les documents de la section active
-        if ($page == 'archived_documents') {
-            $section = get_instance()->gvv_model->section();
+        // et les documents et les alarmes de la section active
+        $sections = array('archived_documents' => 'section_id',
+            'mes_alarmes' => 'section');
+        if (isset($sections[$page])) {
+            $CI = &get_instance();
+            $CI->load->model('sections_model');
+            $section = $CI->sections_model->section();
             if (! empty($section)) {
-                $defauts[$page] = array('section_id' => $section['id']);
+                $defauts[$page] = array($sections[$page] => $section['id']);
             }
         }
 
@@ -148,6 +153,18 @@ if (! function_exists('filtre_proposes')) {
      */
     function filtre_proposes($choix) {
         return array_map('strval', array_keys($choix));
+    }
+}
+
+if (! function_exists('filtre_sans_zero')) {
+    /**
+     * Choix dont le premier, « Tous », est numéroté 0 : lui donne la valeur
+     * vide des listes de la carte de filtre
+     *
+     * @param array $choix valeur => libellé
+     */
+    function filtre_sans_zero($choix) {
+        return array('' => $choix[0]) + array_diff_key($choix, array(0));
     }
 }
 

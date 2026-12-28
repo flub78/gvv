@@ -15,3 +15,17 @@ $lang['gvv_vsc_col_ulm']        = "Vols ULM";
 $lang['gvv_vsc_col_last_flight'] = "Dernier vol";
 $lang['gvv_vsc_unknown_member'] = "Membre inconnu";
 $lang['gvv_vsc_manage']         = "Gérer les cotisations";
+
+/*
+ * Filtre des licences et cotisations
+ */
+$lang['licences_filtre_membres'] = "Membres";
+$lang['licences_filtre_actifs'] = "Actifs";
+$lang['licences_filtre_inactifs'] = "Non actifs";
+$lang['licences_filtre_cotisation'] = "Cotisation (vue par année)";
+$lang['licences_filtre_toutes'] = "Toutes";
+$lang['licences_filtre_payee'] = "Payée";
+$lang['licences_filtre_non_payee'] = "Non payée";
+$lang['licences_filtre_section'] = "Section (vue globale)";
+$lang['licences_filtre_annee_min'] = "De (vue globale)";
+$lang['licences_filtre_annee_max'] = "À (vue globale)";

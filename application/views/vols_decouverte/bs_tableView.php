@@ -110,76 +110,17 @@ if ($has_modification_rights) {
 }
 ?>
 
-<!-- Filter accordion -->
-<div class="accordion accordion-flush collapsed mb-3" id="accordionPanelsStayOpenExample">
-    <div class="accordion-item">
-        <h2 class="accordion-header" id="panelsStayOpen-headingOne">
-            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne">
-                <?= $this->lang->line("gvv_str_filter") ?>
-            </button>
-        </h2>
-        <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse <?= isset($filter_active) && $filter_active ? 'show' : '' ?>" aria-labelledby="panelsStayOpen-headingOne">
-            <div class="accordion-body">
-                <div>
-                    <form action="<?= controller_url($controller) . "/filter" ?>" method="post" accept-charset="utf-8" name="saisie">
-                        <input type="hidden" name="return_url" value="<?= current_url() ?>" />
-                        
-                        <div>
-                            <div class="row mb-3">
-                                <div class="col">
-                                    <label for="startDate" class="form-label">Date début</label>
-                                    <input type="date" class="form-control" id="startDate" name="startDate" value="<?= isset($startDate) ? $startDate : '' ?>">
-                                </div>
-                                <div class="col">
-                                    <label for="endDate" class="form-label">Date fin</label>
-                                    <input type="date" class="form-control" id="endDate" name="endDate" value="<?= isset($endDate) ? $endDate : '' ?>">
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="row mb-3">
-                            <div class="col-12">
-                                <label class="form-label">Afficher</label>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_all" value="all" <?= (!isset($filter_type) || $filter_type == 'all') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_all"><?= $this->lang->line("gvv_vols_decouverte_filter_all") ?></label>
-                                </div>
-                                
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_done" value="done" <?= (isset($filter_type) && $filter_type == 'done') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_done"><?= $this->lang->line("gvv_vols_decouverte_filter_done") ?></label>
-                                </div>
-                                
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_todo" value="todo" <?= (isset($filter_type) && $filter_type == 'todo') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_todo"><?= $this->lang->line("gvv_vols_decouverte_filter_todo") ?></label>
-                                </div>
-                                
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_cancelled" value="cancelled" <?= (isset($filter_type) && $filter_type == 'cancelled') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_cancelled"><?= $this->lang->line("gvv_vols_decouverte_filter_cancelled") ?></label>
-                                </div>
-                                
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="filter_type" id="filter_expired" value="expired" <?= (isset($filter_type) && $filter_type == 'expired') ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="filter_expired"><?= $this->lang->line("gvv_vols_decouverte_filter_expired") ?></label>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div>
-                            <div class="mb-2 mt-2">
-                                <?= filter_buttons($filter_active) ?>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
+<!-- Filtre -->
 <?php
+$types = array();
+foreach (array('done', 'todo', 'cancelled', 'expired') as $type) {
+    $types[$type] = $this->lang->line('gvv_vols_decouverte_filter_' . $type);
+}
+echo filtre_carte_debut('vols_decouverte', 'vols_decouverte/filter');
+echo filtre_date('startDate', $this->lang->line('gvv_vd_filter_vendu_du'), $startDate);
+echo filtre_date('endDate', $this->lang->line('gvv_filtre_au'), $endDate);
+echo filtre_choix('filter_type', $this->lang->line('gvv_vd_filter_etat'), $types, $filter_type);
+echo filtre_carte_fin();
 
 $is_pilot_only = !$has_modification_rights && (isset($has_pilot_rights) && $has_pilot_rights);
 $show_briefing = has_briefing_admin_role();

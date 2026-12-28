@@ -43,14 +43,6 @@ class Membre extends Gvv_Controller {
         'mlogin' => 'alpha_dash|callback_not_numeric_only',
         'memail' => 'callback_email_unique'
     );
-    protected $filter_variables = array(
-        'filter_active',
-        'filter_membre_actif',
-        'filter_categorie',
-        'filter_25',
-        'filter_validation',
-        'filter_sections'
-    );
 
     /**
      * Constructor
@@ -159,13 +151,17 @@ class Membre extends Gvv_Controller {
     function page($premier = 0, $message = '', $selection = array()) {
         $this->push_return_url("membre page");
         $this->data['action'] = VISUALISATION;
-        $this->load_filter($this->filter_variables);
+        $this->data = array_merge($this->data,
+            filtre_lire('membre', $this->criteres()));
+        // Le choix entre actifs et inactifs est réservé au CA
+        $this->data['is_ca'] = $this->user_has_role('ca');
 
         $selection = $this->selection();
 
         // Load sections for filter
         $this->load->model('sections_model');
         $this->data['sections'] = $this->sections_model->section_list();
+        $this->data['categories'] = $this->categories();
 
         // Get section filter before calling parent
         $filter_sections = filtre_critere('membre', 'filter_sections');
@@ -254,19 +250,54 @@ class Membre extends Gvv_Controller {
     }
 
     /**
+     * Catégories de membres proposées par le filtre
+     */
+    private function categories() {
+        $categories = array('' => $this->lang->line('membre_filter_all'));
+        foreach ($this->config->item('categories_pilote') as $k => $v) {
+            $categories[$k + 1] = $v;
+        }
+        return $categories;
+    }
+
+    /**
+     * Critères du filtre et leurs valeurs possibles
+     */
+    private function criteres() {
+        $this->lang->load('membre');
+        $choix = array(
+            'filter_membre_actif' => 'membres_filter_active_select',
+            'filter_25' => 'membres_filter_age',
+            'filter_validation' => 'membres_filter_validation'
+        );
+        foreach ($choix as $critere => $textes) {
+            $choix[$critere] = filtre_proposes(
+                filtre_sans_zero($this->lang->line($textes)));
+        }
+        $choix['filter_categorie'] = filtre_proposes($this->categories());
+        $choix['filter_sections'] = NULL; // vérifié par filterValidation()
+        return $choix;
+    }
+
+    /**
      * Active ou désactive le filtrage
      */
     public function filterValidation() {
-        $this->active_filter($this->filter_variables);
+        filtre_saisir('membre', $this->criteres());
 
-        // Toutes les sections cochées : ce critère ne restreint rien
+        // Aucune section ou toutes : ce critère ne restreint rien
         $criteres = filtre_criteres('membre');
         $this->load->model('sections_model');
-        if (!empty($criteres['filter_sections'])
-            && count($criteres['filter_sections']) >= count($this->sections_model->section_list())) {
-            unset($criteres['filter_sections']);
-            filtre_enregistrer('membre', $criteres);
+        $toutes = array_column($this->sections_model->section_list(), 'id');
+        $cochees = isset($criteres['filter_sections'])
+            && is_array($criteres['filter_sections'])
+            ? array_filter($criteres['filter_sections'], 'is_string') : array();
+        $cochees = array_values(array_intersect($toutes, $cochees));
+        unset($criteres['filter_sections']);
+        if ($cochees && count($cochees) < count($toutes)) {
+            $criteres['filter_sections'] = $cochees;
         }
+        filtre_enregistrer('membre', $criteres);
 
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte
@@ -279,7 +310,6 @@ class Membre extends Gvv_Controller {
      * dans la section de filtrage.
      */
     function selection() {
-        $this->data['filter_active'] = filtre_actif('membre');
         $is_ca = $this->user_has_role('ca');
 
         $selection = "";

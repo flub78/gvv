@@ -70,6 +70,13 @@ class Tickets extends Gvv_Controller {
     // régles de validation
     protected $rules = array ();
 
+    /** Critères du filtre, voir filtre_trier() */
+    private $criteres = array(
+        'filter_date' => 'date',
+        'date_end' => 'date',
+        'filter_pilote' => 'texte'
+    );
+
     /**
      * Constructor
      */
@@ -172,23 +179,9 @@ class Tickets extends Gvv_Controller {
 
     /**
      * Active/désactive le filtrage des tickets
-     *
-     * @param $action @see
-     *            constants.php
      */
-    public function filterValidation($action) {
-
-        if (filtre_demande()) {
-            // Enable filtering
-            $criteres = array();
-            $criteres ['filter_date'] = $this->input->post('filter_date');
-            $criteres ['date_end'] = $this->input->post('date_end');
-            $criteres ['filter_pilote'] = $this->input->post('filter_pilote');
-            filtre_enregistrer('tickets', $criteres);
-        } else {
-            // Disable filtering
-            filtre_effacer('tickets');
-        }
+    public function filterValidation() {
+        filtre_saisir('tickets', $this->criteres);
         redirect($this->controller . '/page');
     }
 
@@ -208,22 +201,22 @@ class Tickets extends Gvv_Controller {
         }
 
         $this->data ['action'] = VISUALISATION;
-        $this->data ['filter_active'] = filtre_actif('tickets');
-
-        $this->data ['filter_date'] = '';
-        $this->data ['date_end'] = '';
-        $this->data ['filter_pilote'] = '';
-        $this->data ['filter_machine'] = '';
+        $this->data = array_merge($this->data,
+            filtre_lire('tickets', $this->criteres));
+        // Seul le CA consulte les tickets des autres pilotes
+        $this->data ['is_ca'] = $this->user_has_role('ca');
+        if (!$this->data ['is_ca']) {
+            $this->data ['filter_pilote'] = '';
+        }
         $this->data ['planchiste'] = $this->user_has_role('planchiste');
         $selection = array ();
 
-        $pilote_selector = array (
-                '' => ''
-        );
         $pilote_selector = $this->membres_model->selector_with_null(array (
                 'actif' => 1
         ));
-        $this->data ['pilote_selector'] = $pilote_selector;
+        $this->data ['pilote_selector'] = filtre_garder_choix(
+            $pilote_selector, 'tickets', 'filter_pilote',
+            array($this->membres_model, 'image'));
 
         $order = "desc";
 
@@ -231,9 +224,8 @@ class Tickets extends Gvv_Controller {
             $order = "asc";
 
             $selection = "";
-            $filter_pilote = filtre_critere('tickets', 'filter_pilote');
+            $filter_pilote = $this->data ['filter_pilote'];
             if ($filter_pilote) {
-                $this->data ['filter_pilote'] = $filter_pilote;
                 $selection = "(tickets.pilote = \"" . $this->db->escape_str($filter_pilote) . "\"  )";
                 $this->data ['solde_pilote'] = $this->gvv_model->solde($filter_pilote);
             } else if ($pilote != '') {
@@ -241,24 +233,22 @@ class Tickets extends Gvv_Controller {
                 $this->data ['solde_pilote'] = $this->gvv_model->solde($pilote);
             }
 
-            $filter_date = filtre_critere('tickets', 'filter_date');
-            $date_end = filtre_critere('tickets', 'date_end');
+            $filter_date = $this->data ['filter_date'];
+            $date_end = $this->data ['date_end'];
             if ($filter_date) {
                 if ($selection != '')
                     $selection .= " and ";
-                $this->data ['filter_date'] = $filter_date;
                 if ($date_end) {
-                    $selection .= "tickets.date >= \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
+                    $selection .= "tickets.date >= \"" . $this->db->escape_str($filter_date) . "\" ";
                 } else {
-                    $selection .= "tickets.date = \"" . $this->db->escape_str(date_ht2db($filter_date)) . "\" ";
+                    $selection .= "tickets.date = \"" . $this->db->escape_str($filter_date) . "\" ";
                 }
             }
 
             if ($date_end) {
                 if ($selection != '')
                     $selection .= " and ";
-                $this->data ['date_end'] = $date_end;
-                $selection .= "tickets.date <= \"" . $this->db->escape_str(date_ht2db($date_end)) . "\" ";
+                $selection .= "tickets.date <= \"" . $this->db->escape_str($date_end) . "\" ";
             }
 
             if ($selection == "")

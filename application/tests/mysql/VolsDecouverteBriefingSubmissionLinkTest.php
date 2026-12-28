@@ -29,7 +29,6 @@ class VolsDecouverteBriefingSubmissionLinkTest extends TestCase
 
         $this->CI->session->set_userdata('section', 1);
         $this->CI->session->set_userdata('vd_year', date('Y'));
-        $this->CI->session->set_userdata('vd_filter_active', false);
 
         $row = $this->CI->db->query(
             "SELECT id FROM forms WHERE public_slug = 'briefing-passager-ulm' LIMIT 1"
@@ -48,7 +47,7 @@ class VolsDecouverteBriefingSubmissionLinkTest extends TestCase
         if ($this->vld_id) {
             $this->CI->db->delete('vols_decouverte', array('id' => $this->vld_id));
         }
-        $this->CI->session->unset_userdata(array('vd_year', 'vd_filter_active'));
+        $this->CI->session->unset_userdata('vd_year');
     }
 
     private function createVld()

@@ -106,7 +106,12 @@ ne fournit que ses champs, entre `filtre_carte_debut()` et
 
 Un lien ou un favori peut contenir des critères : ils remplacent alors ceux
 en mémoire. Une période appliquée d'office (mois en cours des paiements,
-année en cours des carnets de route) n'est pas comptée comme un critère.
+année en cours des carnets de route, années récentes des cotisations) n'est
+pas comptée comme un critère.
+
+Une page à plusieurs vues (cotisations) n'a qu'une carte, au-dessus des
+onglets ; le libellé d'un critère précise la vue à laquelle il s'applique
+quand il n'agit pas sur toutes.
 
 ---
 
@@ -210,7 +215,7 @@ pagination (lignes 505-536), mais **aucune vue échantillonnée ne l'utilise**
 | 5A (structurel) | Centraliser le rendu des messages flash success/error (`render_flash()` dans `form_elements_helper.php`) | 46 vues + helper, branche `refactoring/render-flash-helper` | ✅ Fait (2026-09-16) |
 | 5B (structurel) | Activer `table-hover`/`table-responsive` par défaut dans `MetaData.php::table()`/`::empty_table()` | 1 fichier, effet automatique sur ~36 vues appelantes, branche `refactoring/table-hover-responsive` | ✅ Fait (2026-09-16) |
 | 5C (structurel, à valider séparément) | Faire servir le bouton de création natif (`$attrs['create']`) au lieu de le laisser mort | `MetaData.php` + ~34 vues à modifier — déplace le bouton de création (aujourd'hui au-dessus du tableau) dans l'en-tête du tableau, à revalider comme choix UX avant implémentation | À faire |
-| 6 (gros chantier) | Carte de filtre commune à toutes les listes (voir § 2, « Décision ») | ~20 vues, en lots : 1. critères propres à chaque page (PR #166) ; 2. carte commune, essayée sur `tarifs` et `formation_seances` ; 3. styles B et formulaires nus ; 4. machines, membres, tickets, pompes, vols de découverte, cotisations, « Mes alarmes », briefings passagers ; 5. vols, compta, rapprochements, relevé, OpenFlyers | Lots 1 à 3 faits (2026-12-27) |
+| 6 (gros chantier) | Carte de filtre commune à toutes les listes (voir § 2, « Décision ») | ~20 vues, en lots : 1. critères propres à chaque page (PR #166) ; 2. carte commune, essayée sur `tarifs` et `formation_seances` ; 3. styles B et formulaires nus ; 4. machines, membres, tickets, pompes, vols de découverte, cotisations, « Mes alarmes » ; 5. vols, compta, rapprochements, relevé, OpenFlyers | Lots 1 à 4 faits (2026-12-27) |
 
 Aucune modification de code n'a été effectuée — ce document est l'analyse et
 le plan demandés. Selon la politique du projet, chaque item touchant plus de

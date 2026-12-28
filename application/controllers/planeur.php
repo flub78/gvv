@@ -41,12 +41,6 @@ class Planeur extends Gvv_Controller {
         'mpimmat' => "strtoupper|alpha_dash",
         'mpnumc' => "strtoupper|alpha_dash"
     );
-    protected $filter_variables = array(
-        'filter_active',
-        'filter_machine_actif',
-        'filter_proprio'
-    );
-
     /**
      * Constructeur
      */
@@ -88,17 +82,31 @@ class Planeur extends Gvv_Controller {
      */
     function page($premier = 0, $message = '', $selection = array()) {
         $this->data['action'] = VISUALISATION;
-        $this->load_filter($this->filter_variables);
+        $this->data = array_merge($this->data,
+            filtre_lire('planeur', $this->criteres()));
 
         $selection = $this->selection();
         parent::page($premier, $message, $selection);
     }
 
     /**
+     * Critères du filtre et leurs valeurs possibles
+     */
+    private function criteres() {
+        $this->lang->load('planeur');
+        return array(
+            'filter_machine_actif' => filtre_proposes(filtre_sans_zero(
+                $this->lang->line('planeur_filter_active_select'))),
+            'filter_proprio' => filtre_proposes(filtre_sans_zero(
+                $this->lang->line('planeur_filter_owner_select')))
+        );
+    }
+
+    /**
      * Active ou désactive le filtrage
      */
     public function filterValidation() {
-        $this->active_filter($this->filter_variables);
+        filtre_saisir('planeur', $this->criteres());
 
         // Il faut rediriger et non pas appeller $this->page, sinon l'URL
         // enregistrée pour le retour est incorrecte
@@ -111,8 +119,6 @@ class Planeur extends Gvv_Controller {
      * dans la section de filtrage.
      */
     function selection() {
-        $this->data['filter_active'] = filtre_actif('planeur');
-
         $selection = "";
         if (filtre_actif('planeur')) {
 

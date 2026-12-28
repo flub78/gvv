@@ -31,6 +31,27 @@ echo '<div id="body" class="body container-fluid">';
 
 echo heading("Licences et cotisations", 3);
 
+// Les membres sont filtrés dans les deux vues, le reste dans une seule
+echo filtre_carte_debut('licences', 'licences/per_year');
+echo filtre_choix('membres', $this->lang->line('licences_filtre_membres'), array(
+    'active' => $this->lang->line('licences_filtre_actifs'),
+    'inactive' => $this->lang->line('licences_filtre_inactifs')), $filtre['membres']);
+echo filtre_choix('cotisation', $this->lang->line('licences_filtre_cotisation'), array(
+    '' => $this->lang->line('licences_filtre_toutes'),
+    'paid' => $this->lang->line('licences_filtre_payee'),
+    'unpaid' => $this->lang->line('licences_filtre_non_payee')), $filtre['cotisation']);
+echo filtre_choix('section_id', $this->lang->line('licences_filtre_section'), array(
+    '' => $this->lang->line('licences_filtre_toutes')) + $sections, $filtre['section_id']);
+foreach (array('annee_min', 'annee_max') as $borne) {
+    echo '<div class="col-md-2"><label for="' . $borne . '"'
+        . ' class="form-label form-label-sm d-block">'
+        . $this->lang->line('licences_filtre_' . $borne) . '</label>'
+        . '<input type="number" class="form-control form-control-sm" id="' . $borne . '"'
+        . ' name="' . $borne . '" min="' . $min_year_data . '" max="' . $max_year_data . '"'
+        . ' value="' . $filtre[$borne] . '"></div>';
+}
+echo filtre_carte_fin();
+
 ?>
 <!-- ===== Onglets principaux ===== -->
 <ul class="nav nav-tabs mt-2" id="mainTabs" role="tablist">
@@ -58,85 +79,6 @@ echo heading("Licences et cotisations", 3);
 <?php
 // Sélecteur de type de licence
 echo licence_selector($controller, $type);
-?>
-<!-- Filtres -->
-<div class="row mb-3 mt-3">
-    <div class="col-md-12">
-        <div class="accordion accordion-flush" id="filtersAccordion">
-            <div class="accordion-item">
-                <h2 class="accordion-header" id="headingFilters">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFilters" aria-expanded="true" aria-controls="collapseFilters">
-                        <?= $this->lang->line("gvv_str_filter") ?>
-                    </button>
-                </h2>
-                <div id="collapseFilters" class="accordion-collapse collapse show" aria-labelledby="headingFilters" data-bs-parent="#filtersAccordion">
-                    <div class="accordion-body">
-                        <!-- Filtre statut des membres -->
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Membres:</label>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="member_status" id="status_all"
-                                           value="all" <?php echo ($member_status === 'all') ? 'checked' : ''; ?>>
-                                    <label class="form-check-label" for="status_all">Tous</label>
-                                </div>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="member_status" id="status_inactive"
-                                           value="inactive" <?php echo ($member_status === 'inactive') ? 'checked' : ''; ?>>
-                                    <label class="form-check-label" for="status_inactive">Non actif</label>
-                                </div>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="member_status" id="status_active"
-                                           value="active" <?php echo ($member_status === 'active') ? 'checked' : ''; ?>>
-                                    <label class="form-check-label" for="status_active">Actif</label>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="section_selector" class="form-label">Section:</label>
-                                <select class="form-select" id="section_selector" name="section_id">
-                                    <option value="all" <?php echo ($section_id === 'all') ? 'selected' : ''; ?>>Toutes les sections</option>
-                                    <?php foreach ($sections as $section): ?>
-                                        <option value="<?php echo $section['id']; ?>" <?php echo ($section_id == $section['id']) ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars($section['nom']); ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Sliders pour la plage d'années -->
-                        <div class="row">
-                            <div class="col-md-12">
-                                <h6>Plage d'années</h6>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="year_min_slider" class="form-label">
-                                    Année de début: <span id="year_min_value"><?php echo $year_min; ?></span>
-                                </label>
-                                <input type="range" class="form-range" id="year_min_slider"
-                                       min="<?php echo $min_year_data; ?>"
-                                       max="<?php echo $max_year_data; ?>"
-                                       value="<?php echo $year_min; ?>"
-                                       step="1">
-                            </div>
-                            <div class="col-md-6">
-                                <label for="year_max_slider" class="form-label">
-                                    Année de fin: <span id="year_max_value"><?php echo $year_max; ?></span>
-                                </label>
-                                <input type="range" class="form-range" id="year_max_slider"
-                                       min="<?php echo $min_year_data; ?>"
-                                       max="<?php echo $max_year_data; ?>"
-                                       value="<?php echo $year_max; ?>"
-                                       step="1">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<?php
 
 echo br(1);
 $dt = new DataTable(array(
@@ -174,7 +116,7 @@ echo '</div>';
     <!-- ============================= -->
     <div class="tab-pane fade show active" id="pane-detail" role="tabpanel" aria-labelledby="tab-detail">
 
-                <!-- Sélecteur d'année + filtre cotisation -->
+                <!-- Sélecteur d'année -->
                 <div class="row mb-3 align-items-end">
                     <div class="col-md-3">
                         <label for="detail_year_selector" class="form-label fw-bold">Année :</label>
@@ -185,23 +127,6 @@ echo '</div>';
                                 </option>
                             <?php endfor; ?>
                         </select>
-                    </div>
-                    <div class="col-md-5">
-                        <label class="form-label fw-bold">Cotisation :</label>
-                        <div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="cotisation_filter" id="cot_all" value="all" <?php echo ($cotisation_filter === 'all') ? 'checked' : ''; ?>>
-                                <label class="form-check-label" for="cot_all">Toutes</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="cotisation_filter" id="cot_paid" value="paid" <?php echo ($cotisation_filter === 'paid') ? 'checked' : ''; ?>>
-                                <label class="form-check-label" for="cot_paid">Payée</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="cotisation_filter" id="cot_unpaid" value="unpaid" <?php echo ($cotisation_filter === 'unpaid') ? 'checked' : ''; ?>>
-                                <label class="form-check-label" for="cot_unpaid">Non payée</label>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -220,7 +145,7 @@ echo '</div>';
                         </thead>
                         <tbody>
                             <?php foreach ($detail_data['members'] as $m): ?>
-                            <tr data-cotisation="<?php echo $m['cotisation'] ? '1' : '0'; ?>">
+                            <tr>
                                 <td>
                                     <a href="<?php echo controller_url('event/page/' . htmlspecialchars($m['mlogin'])); ?>">
                                         <?php echo htmlspecialchars($m['nom'] . ' ' . $m['prenom']); ?>
@@ -266,64 +191,6 @@ echo button_bar4($bar);
 <script>
 $(document).ready(function() {
 
-    // ============================================================
-    // Vue globale – sliders, statut membre, section, checkboxes
-    // ============================================================
-    var yearMinSlider = $('#year_min_slider');
-    var yearMaxSlider = $('#year_max_slider');
-    var yearMinValue = $('#year_min_value');
-    var yearMaxValue = $('#year_max_value');
-    var updateTimeout = null;
-
-    function updateYearDisplay() {
-        var minVal = parseInt(yearMinSlider.val());
-        var maxVal = parseInt(yearMaxSlider.val());
-        if (minVal > maxVal) { yearMinSlider.val(maxVal); minVal = maxVal; }
-        yearMinValue.text(minVal);
-        yearMaxValue.text(maxVal);
-    }
-
-    function handleSliderChange() {
-        updateYearDisplay();
-        if (updateTimeout) clearTimeout(updateTimeout);
-        updateTimeout = setTimeout(function() {
-            var minVal = parseInt(yearMinSlider.val());
-            var maxVal = parseInt(yearMaxSlider.val());
-            $.ajax({
-                url: '<?php echo site_url('licences/set_year_range'); ?>/' + minVal + '/' + maxVal,
-                type: 'GET', dataType: 'json',
-                beforeSend: function(xhr) { xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); },
-                success: function(r) { if (r.success) window.location.reload(); },
-                error: function(xhr, s, e) { console.error('Erreur AJAX:', e); }
-            });
-        }, 500);
-    }
-
-    yearMinSlider.on('input', updateYearDisplay);
-    yearMaxSlider.on('input', updateYearDisplay);
-    yearMinSlider.on('change', handleSliderChange);
-    yearMaxSlider.on('change', handleSliderChange);
-
-    $('input[name="member_status"]').on('change', function() {
-        $.ajax({
-            url: '<?php echo site_url('licences/set_member_status'); ?>/' + $(this).val(),
-            type: 'GET', dataType: 'json',
-            beforeSend: function(xhr) { xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); },
-            success: function(r) { if (r.success) window.location.reload(); },
-            error: function(xhr, s, e) { console.error('Erreur AJAX:', e); }
-        });
-    });
-
-    $('#section_selector').on('change', function() {
-        $.ajax({
-            url: '<?php echo site_url('licences/set_section'); ?>/' + $(this).val(),
-            type: 'GET', dataType: 'json',
-            beforeSend: function(xhr) { xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); },
-            success: function(r) { if (r.success) window.location.reload(); },
-            error: function(xhr, s, e) { console.error('Erreur AJAX:', e); }
-        });
-    });
-
     // Checkboxes Vue globale
     $('.licence-checkbox').on('change', function() {
         var cb = $(this);
@@ -354,33 +221,6 @@ $(document).ready(function() {
     });
 
     // ============================================================
-    // Vue par année – filtre cotisation (avant init par le footer)
-    // ============================================================
-    $.fn.dataTableExt.afnFiltering.push(function(oSettings, aData, iDataIndex) {
-        if (oSettings.nTable.id !== 'detail-table') return true;
-        var filter = $('input[name="cotisation_filter"]:checked').val();
-        if (!filter || filter === 'all') return true;
-        var nTr = oSettings.aoData[iDataIndex].nTr;
-        var cot = parseInt($(nTr).data('cotisation'), 10);
-        return filter === 'paid' ? cot === 1 : cot === 0;
-    });
-
-    $('input[name="cotisation_filter"]').on('change', function() {
-        var filter = $(this).val();
-        $.ajax({
-            url: '<?php echo site_url('licences/set_cotisation_filter'); ?>/' + filter,
-            type: 'GET', dataType: 'json',
-            beforeSend: function(xhr) { xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); },
-            success: function(r) {
-                if (r.success && $.fn.dataTable && $.fn.dataTable.fnIsDataTable(document.getElementById('detail-table'))) {
-                    $('#detail-table').dataTable().fnDraw();
-                }
-            },
-            error: function(xhr, s, e) { console.error('Erreur AJAX:', e); }
-        });
-    });
-
-    // ============================================================
     // Vue par année – DataTable + sélecteur d'année + checkboxes
     // ============================================================
     // Ré-initialiser la DataTable quand l'onglet "Vue par année" devient visible
@@ -390,6 +230,15 @@ $(document).ready(function() {
             $('#detail-table').dataTable().fnAdjustColumnSizing();
         }
     });
+
+    // Après un filtre ou un changement d'année, rouvrir l'onglet utilisé
+    const CLE_ONGLET = 'licences_onglet';
+    $('#mainTabs button').on('shown.bs.tab', function () {
+        sessionStorage.setItem(CLE_ONGLET, this.id);
+    });
+    if (sessionStorage.getItem(CLE_ONGLET) === 'tab-global') {
+        bootstrap.Tab.getOrCreateInstance(document.getElementById('tab-global')).show();
+    }
 
     // Sélecteur d'année
     $('#detail_year_selector').on('change', function() {
