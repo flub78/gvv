@@ -20,6 +20,9 @@ if (!defined('BASEPATH'))
  */
 class Maintenance_equipements extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('deactivate', 'reactivate');
+
     public function __construct() {
         parent::__construct();
 

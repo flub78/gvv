@@ -17,6 +17,9 @@ if (!defined('BASEPATH'))
  * @see doc/plans/suivi_formation_plan.md Phase 3
  */
 class Formation_inscriptions extends MY_Controller {
+
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('reactiver');
     
     public function __construct() {
         parent::__construct();

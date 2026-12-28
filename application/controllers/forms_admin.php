@@ -15,7 +15,8 @@ class Forms_admin extends MY_Controller {
     protected $controller = 'forms_admin';
 
     // Actions qui modifient des données : POST exigé (voir MY_Controller)
-    protected $post_only_methods = array('submission_rotate');
+    protected $post_only_methods = array('submission_rotate',
+        'delete', 'config_delete');
 
     /**
      * public_slug values referenced by GVV workflows outside the forms module

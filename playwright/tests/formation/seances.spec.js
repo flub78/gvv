@@ -458,7 +458,8 @@ test.describe('Formation Seances Workflow', () => {
       await dialog.accept();
     });
 
-    await page.goto(`${SEANCES_URL}/delete/${inscriptionSeanceId}`);
+    await page.goto(`${SEANCES_URL}/detail/${inscriptionSeanceId}`);
+    await page.click(`a[href$="/delete/${inscriptionSeanceId}"]`);
     await page.waitForLoadState('networkidle');
 
     // Should redirect to list with success message
@@ -478,7 +479,8 @@ test.describe('Formation Seances Workflow', () => {
       await dialog.accept();
     });
 
-    await page.goto(`${SEANCES_URL}/delete/${libreSeanceId}`);
+    await page.goto(`${SEANCES_URL}/detail/${libreSeanceId}`);
+    await page.click(`a[href$="/delete/${libreSeanceId}"]`);
     await page.waitForLoadState('networkidle');
 
     // Should redirect to list with success message

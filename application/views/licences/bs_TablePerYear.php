@@ -205,7 +205,7 @@ $(document).ready(function() {
             ? '<?php echo site_url('licences/set'); ?>/' + pilote + '/' + year + '/' + type
             : '<?php echo site_url('licences/switch_it'); ?>/' + pilote + '/' + year + '/' + type;
         $.ajax({
-            url: url, type: 'GET', dataType: 'json',
+            url: url, type: 'POST', dataType: 'json',
             beforeSend: function(xhr) { xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); },
             success: function(r) {
                 cb.prop('disabled', false);
@@ -266,7 +266,7 @@ $(document).ready(function() {
             ? '<?php echo site_url('licences/set'); ?>/' + pilote + '/' + year + '/' + type
             : '<?php echo site_url('licences/switch_it'); ?>/' + pilote + '/' + year + '/' + type;
         $.ajax({
-            url: url, type: 'GET', dataType: 'json',
+            url: url, type: 'POST', dataType: 'json',
             beforeSend: function(xhr) { xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest'); },
             success: function(r) {
                 cb.prop('disabled', false);

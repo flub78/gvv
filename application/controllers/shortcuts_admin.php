@@ -11,6 +11,9 @@ if (!defined('BASEPATH'))
  */
 class Shortcuts_admin extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'toggle');
+
     protected $controller = 'shortcuts_admin';
 
     /** Valeurs autorisées par Welcome::section($name) */

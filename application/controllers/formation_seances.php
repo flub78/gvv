@@ -18,6 +18,9 @@ if (!defined('BASEPATH'))
  */
 class Formation_seances extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete');
+
     /**
      * Weather conditions list
      */

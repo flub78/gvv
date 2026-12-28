@@ -23,6 +23,9 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
  */
 class Vols_decouverte_looks extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete', 'set_default');
+
     protected $controller = 'vols_decouverte_looks';
 
     public function __construct() {

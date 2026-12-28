@@ -132,7 +132,7 @@ function confirmDelete() {
 
 	$.ajax({
 		url : url,
-		type : 'GET',
+		type : 'POST',
 		success : function(code_html, statut) {
 			$('#calendar').fullCalendar('refetchEvents');
 			$('#calendar').fullCalendar('rerenderEvents');

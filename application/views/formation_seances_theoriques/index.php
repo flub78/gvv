@@ -85,7 +85,7 @@ $this->load->view('bs_banner');
                                            class="btn btn-sm btn-warning" title="Modifier">
                                             <i class="fas fa-edit" aria-hidden="true"></i>
                                         </a>
-                                        <a href="<?= controller_url($controller) ?>/delete/<?= $s['id'] ?>"
+                                        <a href="<?= controller_url($controller) ?>/delete/<?= $s['id'] ?>" data-gvv-post="1"
                                            class="btn btn-sm btn-danger" title="Supprimer"
                                            onclick="return confirm(<?= js_str($this->lang->line('formation_seance_theorique_delete_confirm')) ?>)">
                                             <i class="fas fa-trash" aria-hidden="true"></i>

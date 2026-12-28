@@ -28,6 +28,10 @@
  */
 class Admin extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('delete_backup', 'restore_from_backup',
+        'restore_media_from_backup', 'ajax_toggle_locked');
+
     /** Empreinte bcrypt de « password », pour les comptes de test */
     const TEST_PASSWORD_HASH = '$2y$12$6tAqeNgh4l2I5zyNjQUcFuFIO1ZEEc6BwLpcXqY/T0vTYpLOJy8py';
 

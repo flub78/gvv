@@ -23,6 +23,9 @@ if (! defined('BASEPATH'))
 set_include_path(getcwd() . "/..:" . get_include_path());
 class Calendar extends MY_Controller {
 
+    // Actions qui modifient des données : POST exigé (voir MY_Controller)
+    protected $post_only_methods = array('ajout', 'update', 'delete');
+
     function __construct() {
         date_default_timezone_set('Europe/Paris');
         parent::__construct();
