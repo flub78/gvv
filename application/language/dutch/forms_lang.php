@@ -118,6 +118,7 @@ $lang['forms_button_download_pdf_template'] = 'Huidige PDF downloaden';
 $lang['forms_confirm_delete_pdf_template'] = 'De blanco PDF verwijderen? De downloadlink verdwijnt van de publieke pagina.';
 $lang['forms_success_pdf_template_uploaded'] = 'Blanco PDF opgeslagen.';
 $lang['forms_success_pdf_template_deleted'] = 'Blanco PDF verwijderd.';
+$lang['forms_error_signature'] = 'De handtekening kon niet worden opgeslagen: de afbeelding is te groot of onleesbaar. De andere gegevens blijven bewaard, teken opnieuw.';
 $lang['forms_error_pdf_template_missing'] = 'Selecteer een PDF-bestand.';
 $lang['forms_error_pdf_template_too_large'] = 'Bestand te groot (maximaal 10 MB).';
 $lang['forms_error_pdf_template_invalid'] = 'Het bestand moet een geldige PDF zijn.';

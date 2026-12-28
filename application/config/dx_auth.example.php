@@ -176,20 +176,6 @@ $config['DX_captcha_case_sensitive'] = TRUE;
 
 /*
 |--------------------------------------------------------------------------
-| reCAPTCHA
-|--------------------------------------------------------------------------
-|
-| If you are planning to use reCAPTCHA function, you have to set reCAPTCHA key here
-| You can get the key by registering at http://recaptcha.net
-|
-*/
-
-$config['DX_recaptcha_public_key'] = ''; 
-$config['DX_recaptcha_private_key'] = '';
-
-
-/*
-|--------------------------------------------------------------------------
 | URI
 |--------------------------------------------------------------------------
 |

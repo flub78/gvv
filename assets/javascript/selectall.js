@@ -70,7 +70,7 @@ function updateRow(selectElement, id_of, nom_of) {
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Association non enregistrée');
+            alert(window.APP_ASSOCIATION_ERREUR);
         });
 }
 

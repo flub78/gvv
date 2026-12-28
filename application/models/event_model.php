@@ -225,66 +225,6 @@ class Event_model extends Common_Model {
     }
 
     /**
-     * Extrait les informations de formation
-     */
-    public function gen_dates($events = array ()) {
-
-        // Liste de pilotes actifs.
-        $select = "*";
-        $actifs = $this->db->select($select)->from("membres")->order_by("mnom, mprenom")->get()->result_array();
-
-        foreach ($actifs as $row) {
-            foreach ($row as $key => $value) {
-                // echo "   $key => $value" . br();
-            }
-
-            $mlogin = $row['mlogin'];
-
-            $vv_num = $row['mbrpnum'];
-            $vv_date = date_db2ht($row['mbrpdat']);
-            if ($vv_num != '') {
-                $type = 27;
-                $event = $this->db->select()->from($this->table)->where('emlogin', $mlogin)->where('etype', $type)->get()->row_array();
-
-                // var_dump($event);
-                if (count($event) == 0) {
-                    echo "$mlogin VV = $vv_num $vv_date" . br();
-                }
-            }
-
-            $ppl_num = $row['mbranum'];
-            $ppl_date = date_db2ht($row['mbradat']);
-            if ($ppl_num != "") {
-                echo "$mlogin PPL = $ppl_num $ppl_date" . br();
-            }
-
-            $medical = date_db2ht($row['medical']);
-            if ($medical != '') {
-                $type = 26;
-                $event = $this->db->select()->from($this->table)->where('emlogin', $mlogin)->where('etype', $type)->get()->row_array();
-
-                // var_dump($event);
-                if (count($event) == 0) {
-                    echo "$mlogin medical = $medical" . br();
-                }
-            }
-
-            $control = date_db2ht($row['mbrpval']);
-            if ($control != '') {
-                $type = 30;
-                $event = $this->db->select()->from($this->table)->where('emlogin', $mlogin)->where('etype', $type)->get()->row_array();
-
-                // var_dump($event);
-                if (count($event) == 0) {
-                    echo "$mlogin control = $control" . br();
-                }
-            }
-            echo br(2);
-        }
-
-    }
-
-    /**
      * Retourne un selecteur d'année
      */
     public function getYearSelector($date_field) {
@@ -421,7 +361,7 @@ class Event_model extends Common_Model {
     		$results[$line][$col++] = anchor(controller_url("event/page/$mlogin"), $pilote['mnom'] . ' ' . $pilote['mprenom']);
     		for ($year = $min; $year <= $max; $year++) {
     			$url = controller_url("licences/set/$mlogin/$year/$type");
-    			$box = anchor($url, '-');
+    			$box = anchor($url, '-', array('data-gvv-post' => '1'));
     			$results[$line][$col++] = $box;
     		}
     	}
@@ -430,7 +370,7 @@ class Event_model extends Common_Model {
     		$pilote = $licence['pilote'];
     		$year = $licence['year'];
     		$url = controller_url("licences/switch_it/$pilote/$year/$type");
-    		$box = anchor($url, $year);
+    		$box = anchor($url, $year, array('data-gvv-post' => '1'));
     		$col = $year - $min +1;
     		if ( array_key_exists($pilote, $pilote_line) ) {
     			$results[$pilote_line[$pilote]][$col] = $box;

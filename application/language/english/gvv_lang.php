@@ -3,6 +3,7 @@
  * GVV English translation
 */
 
+$lang['gvv_upload_formats_acceptes'] = "Accepted formats: %s.";
 $lang['gvv_error_vol_non_enregistre'] = "The flight could not be saved. Check the flight list before entering it again.";
 $lang['gvv_language'] = "english";	// must match value in config.php
 $lang['lang'] = "en-US";  // JavaScript locale for date formatting

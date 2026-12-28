@@ -118,6 +118,7 @@ $lang['forms_button_download_pdf_template'] = 'Télécharger le PDF actuel';
 $lang['forms_confirm_delete_pdf_template'] = 'Supprimer le PDF vierge ? Le lien de téléchargement disparaîtra de la page publique.';
 $lang['forms_success_pdf_template_uploaded'] = 'PDF vierge enregistré.';
 $lang['forms_success_pdf_template_deleted'] = 'PDF vierge supprimé.';
+$lang['forms_error_signature'] = 'La signature n\'a pas pu être enregistrée : image trop grande ou illisible. Le reste de la saisie est conservé, signez à nouveau.';
 $lang['forms_error_pdf_template_missing'] = 'Veuillez sélectionner un fichier PDF.';
 $lang['forms_error_pdf_template_too_large'] = 'Fichier trop volumineux (10 Mo maximum).';
 $lang['forms_error_pdf_template_invalid'] = 'Le fichier doit être un PDF valide.';

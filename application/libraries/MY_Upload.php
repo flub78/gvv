@@ -22,4 +22,17 @@ class MY_Upload extends CI_Upload
     {
         return parent::is_allowed_filetype($ignore_mime || $this->ignore_mime);
     }
+
+    /** Un refus de format indique ceux qui sont acceptés */
+    public function set_error($msg, $parameter = array())
+    {
+        parent::set_error($msg, $parameter);
+        if ($msg === 'upload_invalid_filetype' && $this->ignore_mime) {
+            $CI = &get_instance();
+            $CI->lang->load('gvv');
+            $this->error_msg[] = array_pop($this->error_msg) . ' '
+                . sprintf($CI->lang->line('gvv_upload_formats_acceptes'),
+                    implode(', ', $this->allowed_types));
+        }
+    }
 }

@@ -300,9 +300,6 @@ class Event extends Gvv_Controller {
         // var_dump($data['event_type_selector']); exit;
         load_last_view('event/licences', $data);
     }
-    public function gen_dates() {
-        $this->gvv_model->gen_dates();
-    }
 
     /*
      * Export formation or FAI tables into CSV

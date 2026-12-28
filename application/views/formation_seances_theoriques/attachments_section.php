@@ -93,7 +93,8 @@
             <label for="newAttachmentFile" class="form-label">
                 <?= $this->lang->line('formation_attachment_file') ?> <span class="text-danger">*</span>
             </label>
-            <input type="file" class="form-control form-control-sm" id="newAttachmentFile">
+            <input type="file" class="form-control form-control-sm" id="newAttachmentFile"
+                   accept="<?= accept_pieces_jointes() ?>">
         </div>
         <div class="text-danger mb-2" id="uploadErrorMessage" style="display:none;"></div>
         <div>

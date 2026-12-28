@@ -3610,7 +3610,6 @@ class Compta extends Gvv_Controller {
             log_message('debug', '$_FILES: ' . print_r($_FILES, true));
             log_message('debug', '$_REQUEST: ' . implode(', ', array_keys($_REQUEST)));
             log_message('debug', 'input->post: ' . implode(', ', array_keys((array) $this->input->post())));
-            log_message('debug', 'Raw input: ' . file_get_contents('php://input'));
 
             // Try multiple ways to get the data
             $attachment_id = null;

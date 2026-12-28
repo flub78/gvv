@@ -118,10 +118,12 @@ class Associations_OF extends Gvv_Controller {
             );
         
             $result = $this->gvv_model->create($data);
+            $this->lang->load('associations_of');
         
             $response = array(
                 'status' => $result ? 'success' : 'error',
-                'message' => $result ? 'Association created successfully' : 'Failed to create association'
+                'message' => $this->lang->line('gvv_associations_of_'
+                    . ($result ? 'associe' : 'echec'))
             );
         
             $this->output

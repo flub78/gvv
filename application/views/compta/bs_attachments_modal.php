@@ -293,7 +293,7 @@ $(document).on('click', '#saveNewAttachment', function() {
                 newRow += '<td class="attachment-cell">';
                 newRow += '<div class="view-mode"><a href="' + response.file_url + '" target="_blank">' + response.file_name + '</a></div>';
                 newRow += '<div class="edit-mode" style="display: none;">';
-                newRow += '<input type="file" class="form-control form-control-sm file-input" accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx">';
+                newRow += '<input type="file" class="form-control form-control-sm file-input" accept="<?= accept_pieces_jointes() ?>">';
                 newRow += '<small class="text-muted">Laissez vide pour conserver le fichier actuel</small>';
                 newRow += '<div class="text-danger mt-1 error-message" style="display: none;"></div>';
                 newRow += '</div></td>';

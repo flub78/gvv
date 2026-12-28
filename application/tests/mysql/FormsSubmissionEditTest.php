@@ -264,6 +264,34 @@ class FormsSubmissionEditTest extends TestCase
     }
 
     /**
+     * @feature Formulaires
+     * Scénario: Une signature illisible ne remplace pas la signature d'une réponse
+     *   Étant donné une réponse signée
+     *   Quand un administrateur la modifie avec une signature illisible
+     *   Alors un message lui demande de signer à nouveau
+     *   Et la réponse et sa signature restent inchangées
+     */
+    public function testUnreadableSignatureIsReportedAndKeepsThePreviousOne()
+    {
+        $cookie = GvvTestHttp::login();
+        $page = $this->form_id . '/' . $this->submission_id;
+        $r = GvvTestHttp::post(GvvTestHttp::base_url()
+            . 'forms_admin/submission_edit_submit/' . $page, array(
+                'page_number' => '1', 'nom' => 'Nouveau nom',
+                'signature_test' => base64_encode(str_repeat('x', 200)),
+                'signature_test_type' => 'canvas'), $cookie);
+        $this->assertStringContainsString("submission_edit/$page",
+            (string) $r['location']);
+        $this->assertStringContainsString('signez à nouveau',
+            GvvTestHttp::get($r['location'], $cookie)['body']);
+        $this->assertFileExists($this->sig_path);
+        $this->assertSame('Ancien nom', $this->db
+            ->where('submission_id', $this->submission_id)
+            ->where('field_name', 'nom')
+            ->get('form_submission_values')->row()->value_text);
+    }
+
+    /**
      * Regression test: on a multi-page form, a value changed on a non-last page must be
      * persisted right away when the user clicks "Page suivante" — it used to be silently
      * lost, because that link was a plain GET navigation and submission_edit_submit() only

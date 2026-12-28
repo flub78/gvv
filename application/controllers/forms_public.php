@@ -421,11 +421,31 @@ class Forms_public extends CI_Controller {
         $this_page_uploaded_files = array();
 
         // Process canvas/text signature fields (base64 → PNG file)
-        foreach ($signature_canvas_data as $field_name => $base64) {
-            $result = $this->forms_renderer->make_signature_file($base64, $this->upload_base_dir, $field_name);
-            if ($result) {
-                $this_page_uploaded_files[] = $result;
-                $submitted_values[$field_name] = $result['original_name'];
+        $signatures = $this->forms_renderer->make_signature_files(
+            $signature_canvas_data, $this->upload_base_dir);
+        foreach ($signatures['files'] as $field_name => $file) {
+            $this_page_uploaded_files[] = $file;
+            $submitted_values[$field_name] = $file['original_name'];
+        }
+        if ($signatures['refusees']) {
+            // Champ remis à vide : une signature obligatoire sera redemandée
+            foreach ($signatures['refusees'] as $field_name) {
+                $submitted_values[$field_name] = '';
+                unset($signature_canvas_data[$field_name]);
+            }
+            $this->lang->load('forms');
+            $this->session->set_flashdata('forms_public_error',
+                $this->lang->line('forms_error_signature'));
+
+            // Le retour en arrière n'est jamais bloqué (voir plus haut)
+            if ($nav_action !== 'prev') {
+                $this->forms_renderer->delete_stored_files($signatures['files']);
+                $this->session->set_flashdata('forms_public_old_values', $submitted_values);
+                if (!empty($signature_canvas_data)) {
+                    $this->session->set_flashdata('forms_public_sig_canvas', $signature_canvas_data);
+                }
+                redirect('forms/' . rawurlencode($slug) . '?page=' . (int) $page_number . $gvv_params);
+                return;
             }
         }
 

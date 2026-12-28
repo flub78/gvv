@@ -221,6 +221,8 @@ class DbchecksAuthorizationTest extends TestCase
         $r = $this->associer($this->connecter_role('tresorier'));
         $this->assertSame('success',
             json_decode($r['body'], true)['status'] ?? null);
+        $this->assertSame('Association enregistrée.',
+            json_decode($r['body'], true)['message'] ?? null);
         $this->assertSame(1, $this->nombre('associations_of', 'nom_of'));
 
         $this->dupliquer($this->connecter_role('ca'));

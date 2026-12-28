@@ -1182,6 +1182,37 @@ SUBJS;
     }
 
     /**
+     * Enregistre les signatures dessinées d'une page de formulaire.
+     *
+     * @param array $signatures nom du champ => image en base64
+     * @return array 'files' (nom du champ => fichier) et 'refusees' (noms des
+     *         champs dont l'image n'a pas pu être enregistrée)
+     */
+    public function make_signature_files(array $signatures, $upload_base_dir) {
+        $files = array();
+        $refusees = array();
+        foreach ($signatures as $field_name => $base64) {
+            $file = $this->make_signature_file($base64, $upload_base_dir, $field_name);
+            if ($file) {
+                $files[$field_name] = $file;
+            } else {
+                $refusees[] = $field_name;
+            }
+        }
+        return array('files' => $files, 'refusees' => $refusees);
+    }
+
+    /** Supprime des fichiers enregistrés pour une réponse qui n'aboutit pas */
+    public function delete_stored_files(array $files) {
+        foreach ($files as $file) {
+            $path = gvv_file_path('uploads', $file['storage_path']);
+            if ($path) {
+                @unlink($path);
+            }
+        }
+    }
+
+    /**
      * Append client-side validation script to page HTML (emitted once per request).
      *
      * The script disables HTML5 native validation bubbles and replaces them with

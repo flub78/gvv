@@ -41,7 +41,7 @@ class DepotFichiersTest extends TestCase
      * Scénario: Une page web ou un script ne peut pas servir de justificatif
      *   Étant donné un trésorier qui saisit une écriture
      *   Quand il joint une page web, un script ou une fausse image
-     *   Alors le fichier est refusé avec une explication
+     *   Alors le fichier est refusé et les formats acceptés lui sont indiqués
      *   Mais un document courant est accepté
      */
     public function testOnlyDocumentsAreAccepted()
@@ -51,7 +51,7 @@ class DepotFichiersTest extends TestCase
                 'sans_extension') as $nom) {
             $r = $this->deposer($nom, '<script>1</script>', $cookie);
             $this->assertFalse($r['success'], $nom);
-            $this->assertNotEmpty($r['error'], $nom);
+            $this->assertStringContainsString('pdf, jpg', $r['error'], $nom);
         }
         foreach (array('facture.pdf', 'releve.CSV', 'photo.heic') as $nom) {
             $r = $this->deposer($nom, "%PDF-1.4\n", $cookie);

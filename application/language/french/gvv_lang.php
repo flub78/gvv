@@ -3,6 +3,7 @@
  * GVV Fichier de traduction française
 */
 
+$lang['gvv_upload_formats_acceptes'] = "Formats acceptés : %s.";
 $lang['gvv_error_vol_non_enregistre'] = "Le vol n'a pas pu être enregistré. Vérifiez la liste des vols avant de le saisir à nouveau.";
 $lang['gvv_language'] = "french";    // doit être identique a la valeur dans config.php
 $lang['lang'] = "fr-FR";  // JavaScript locale for date formatting

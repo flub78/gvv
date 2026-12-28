@@ -28,13 +28,6 @@ class Dbchecks extends Gvv_Controller {
     protected $post_only_methods = array('delete', 'delete_ecritures',
         'delete_associations');
 
-    /** Motifs de refus de Ecritures_model::delete_ecriture() */
-    const MOTIFS = array(
-        'linked_to_online_payment' => 'liée à un paiement en ligne',
-        'before_freeze_date' => 'antérieure ou égale à la date de gel',
-        'entry_frozen' => 'écriture gelée',
-    );
-
     function __construct() {
         date_default_timezone_set('Europe/Paris');
         parent::__construct();
@@ -44,6 +37,12 @@ class Dbchecks extends Gvv_Controller {
         if (!$this->user_has_role('tresorier')) {
             $this->_deny_access();
         }
+        $this->lang->load('dbchecks');
+    }
+
+    /** Message de la page dans la langue de l'utilisateur */
+    private function _texte($cle, ...$valeurs) {
+        return vsprintf($this->lang->line('dbchecks_' . $cle), $valeurs);
     }
 
     function index() {
@@ -111,7 +110,7 @@ class Dbchecks extends Gvv_Controller {
         foreach ($this->_selection() as $id) {
             $ecriture = $this->ecritures_model->get_by_id('id', $id);
             if (!$ecriture) {
-                $refus[] = "$id : écriture introuvable.";
+                $refus[] = $this->_texte('ecriture_introuvable', $id);
                 continue;
             }
             $image = $this->ecritures_model->image($id);
@@ -120,15 +119,18 @@ class Dbchecks extends Gvv_Controller {
                 $refus[] = $image . ' : ' . $this->lang->line(
                     'gvv_compta_other_section_cannot_modify');
             } elseif ($this->ecritures_model->delete_ecriture($id, $raison)) {
-                $supprimees[] = "$image supprimée";
+                $supprimees[] = $this->_texte('ecriture_supprimee', $image);
             } else {
-                $refus[] = "$image non supprimée"
-                    . (isset(self::MOTIFS[$raison])
-                        ? ' : ' . self::MOTIFS[$raison] : '') . '.';
+                // Motif de Ecritures_model::delete_ecriture()
+                $motif = $this->lang->line('dbchecks_motif_' . $raison);
+                $refus[] = $motif
+                    ? $this->_texte('ecriture_refusee_motif', $image, $motif)
+                    : $this->_texte('ecriture_refusee', $image);
             }
         }
 
-        $this->_bilan($supprimees, $refus, 'Aucune écriture sélectionnée.');
+        $this->_bilan($supprimees, $refus,
+            $this->_texte('aucune_ecriture'));
         redirect('dbchecks/' . ($from === 'sections' ? 'sections' : 'index'));
     }
 
@@ -149,16 +151,16 @@ class Dbchecks extends Gvv_Controller {
         foreach ($this->_selection() as $id) {
             $association = $this->associations_ecriture_model->get_by_id('id', $id);
             if (!$association) {
-                $refus[] = "Association #$id introuvable.";
+                $refus[] = $this->_texte('association_introuvable', $id);
                 continue;
             }
             $this->associations_ecriture_model->delete(['id' => $id]);
-            $supprimees[] = "Association #$id (écriture GVV: "
-                . "{$association['id_ecriture_gvv']}) supprimée";
+            $supprimees[] = $this->_texte('association_supprimee', $id,
+                $association['id_ecriture_gvv']);
         }
 
         $this->_bilan($supprimees, $refus,
-            'Aucune association sélectionnée pour suppression.');
+            $this->_texte('aucune_association'));
         redirect("dbchecks/associations_orphelines");
     }
 
