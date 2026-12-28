@@ -10,6 +10,22 @@ class User_Autologin extends CI_Model {
         $this->_users_table = $this->_prefix . $this->config->item('DX_users_table');
     }
 
+    /**
+     * Une clé qui n'a pas servi pendant la durée de vie du cookie ne vaut
+     * plus rien, même si une copie du cookie a été gardée.
+     */
+    private function _limite() {
+        return 'NOW() - INTERVAL '
+            . (int) $this->config->item('DX_autologin_cookie_life') . ' SECOND';
+    }
+
+    /** La clé vient de servir */
+    function renew_key($key, $user_id) {
+        $this->db->set('last_login', 'NOW()', FALSE);
+        $this->db->where(array('key_id' => md5($key), 'user_id' => $user_id));
+        return $this->db->update($this->_table);
+    }
+
     function store_key($key, $user_id) {
         $user = array (
             'key_id' => md5($key),
@@ -34,6 +50,7 @@ class User_Autologin extends CI_Model {
         $this->db->where("$auto_table.key_id", md5($key));
         // Un compte exclu n'est pas reconnu, comme à la connexion
         $this->db->where("$users_table.banned", 0);
+        $this->db->where("$auto_table.last_login > " . $this->_limite(), NULL, FALSE);
 
         return $this->db->get();
     }
@@ -53,7 +70,11 @@ class User_Autologin extends CI_Model {
         return $this->db->delete($this->_table);
     }
 
+    /** Oublie les clés de cet appareil, et celles périmées de tous */
     function prune_keys($user_id) {
+        $this->db->where('last_login <= ' . $this->_limite(), NULL, FALSE);
+        $this->db->delete($this->_table);
+
         $data = array (
             'user_id' => $user_id,
             'user_agent' => substr($this->input->user_agent(), 0, 149),

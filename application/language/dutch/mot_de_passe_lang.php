@@ -29,6 +29,7 @@ $lang['mdp_colonne'] = "Wachtwoord";
 $lang['mdp_changement_exige'] = "U moet uw wachtwoord wijzigen om verder te gaan.";
 $lang['mdp_demande_admin'] = "Dit is gevraagd door de beheerder van de club.";
 $lang['mdp_session_fermee'] = "Uw wachtwoord is gewijzigd: deze sessie is gesloten. Log in met het nieuwe wachtwoord.";
+$lang['mdp_compte_ferme'] = "Dit account is niet meer open: deze sessie is gesloten. Neem contact op met een beheerder van de club.";
 $lang['mdp_continuer'] = "Doorgaan";
 $lang['mdp_se_deconnecter'] = "Uitloggen";
 $lang['mdp_periode_depassee'] = "Uw wachtwoord moet elke %d maanden worden gewijzigd. Het dateert van %s (%d maanden).";

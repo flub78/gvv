@@ -59,6 +59,9 @@ if ($error_code === 'no_user_role') {
 } elseif ($error_code === 'password_changed') {
 	$this->lang->load('mot_de_passe');
 	echo '<p class="error">' . $this->lang->line('mdp_session_fermee') . '</p>';
+} elseif ($error_code === 'account_closed') {
+	$this->lang->load('mot_de_passe');
+	echo '<p class="error">' . $this->lang->line('mdp_compte_ferme') . '</p>';
 }
 ?>
 

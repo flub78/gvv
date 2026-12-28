@@ -29,6 +29,7 @@ $lang['mdp_colonne'] = "Password";
 $lang['mdp_changement_exige'] = "You must change your password to continue.";
 $lang['mdp_demande_admin'] = "This was requested by the club administrator.";
 $lang['mdp_session_fermee'] = "Your password has been changed: this session is closed. Log in with the new one.";
+$lang['mdp_compte_ferme'] = "This account is no longer open: this session is closed. Contact a club administrator.";
 $lang['mdp_continuer'] = "Continue";
 $lang['mdp_se_deconnecter'] = "Log out";
 $lang['mdp_periode_depassee'] = "Your password must be changed every %d months. It dates from %s (%d months).";
