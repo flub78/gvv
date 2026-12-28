@@ -89,6 +89,9 @@ function refus_du_nom($chemin)
                 . '\.(?:zip|t?gz|tar|7z|bz2|xz|enc|gpg|csv)$/i', $chemin)) {
         return 'base de données ou sauvegarde';
     }
+    if (preg_match('/(?:^|\/)\.?ht(?:passwd|passwords?)[^\/]*$/i', $chemin)) {
+        return 'liste de mots de passe';
+    }
     if (!preg_match(EXTERNES, $chemin)
             && preg_match('/\.(?:pem|p12|pfx|key)$|(?:^|\/)(?:\.env|id_rsa'
             . '|id_ed25519)$|^application\/config\/(?:database|config|google'

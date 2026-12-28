@@ -85,8 +85,8 @@ class ControleSecretsTest extends TestCase
     }
 
     /**
-     * Scénario: Une base de données ou un document privé en clair empêche le commit
-     *   Étant donné une sauvegarde de base, même compressée, ou un document d'audit non chiffré
+     * Scénario: Une base de données, une liste de mots de passe ou un document privé en clair empêche le commit
+     *   Étant donné une sauvegarde de base, même compressée, une liste de mots de passe ou un document d'audit non chiffré
      *   Quand le développeur veut l'enregistrer dans le dépôt
      *   Alors l'enregistrement est refusé
      *   Mais le schéma initial de l'installation est accepté
@@ -94,6 +94,7 @@ class ControleSecretsTest extends TestCase
     public function testDatabasesAndPrivateDocumentsAreRefused()
     {
         foreach (array('gvv.sql', 'copie/gvv.sql.gz', 'backup_2026.zip',
+            'htpasswords.txt', 'acces/.htpasswd',
             'doc/audit-securite/constat.md') as $fichier) {
             $this->deposer($fichier, "Contenu\n");
             list($code, $sortie) = $this->controler();
