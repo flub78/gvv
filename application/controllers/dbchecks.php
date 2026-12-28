@@ -22,6 +22,7 @@ include('./application/libraries/Gvv_Controller.php');
 class Dbchecks extends Gvv_Controller {
 
     protected $model = 'dbchecks_model';
+    protected $modification_level = 'tresorier';
 
     // Actions qui modifient des données : POST exigé (voir MY_Controller)
     protected $post_only_methods = array('delete', 'delete_ecritures',

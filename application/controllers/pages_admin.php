@@ -23,6 +23,7 @@ class Pages_admin extends Gvv_Controller {
     protected $model = 'pages_model';
     protected $back_dashboard = 'welcome/section/admin_club';
     protected $rules = array();
+    protected $modification_level = 'club-admin';
     protected $post_only_methods = array('delete', 'enregistrer',
         'apercu', 'televerser', 'supprimer_image', 'enregistrer_emplacement',
         'supprimer_emplacement', 'importer');

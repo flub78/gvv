@@ -33,6 +33,15 @@ class Associations_releve extends Gvv_Controller {
     // Actions qui modifient des données : POST exigé (voir MY_Controller)
     protected $post_only_methods = array('delete', 'associate');
 
+    function __construct() {
+        parent::__construct();
+        // Page de gestion : la lecture aussi est réservée aux responsables.
+        // associate() contrôle lui-même les droits et explique son refus.
+        if ($this->router->fetch_method() !== 'associate') {
+            $this->require_roles(array('ca', 'bureau', 'tresorier'));
+        }
+    }
+
 
     /**
      * Génération des éléments statiques à passer au formulaire en cas de création,

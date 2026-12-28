@@ -31,6 +31,12 @@ class Associations_ecriture extends Gvv_Controller {
     protected $modification_level = 'ca';
     protected $rules = array();
 
+    function __construct() {
+        parent::__construct();
+        // Page de gestion : la lecture aussi est réservée aux responsables
+        $this->require_roles(array('ca', 'bureau', 'tresorier'));
+    }
+
     protected function form_static_element($action) {
         $this->data['action'] = $action;
         $this->data['fields'] = $this->fields;

@@ -43,6 +43,8 @@ class Pompes extends Gvv_Controller {
      */
     function __construct() {
         parent::__construct();
+        // Page de gestion : la lecture aussi est réservée aux responsables
+        $this->require_roles(array('ca', 'bureau', 'tresorier', 'planchiste'));
     }
 
     /**

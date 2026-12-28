@@ -28,6 +28,12 @@ class Categorie extends Gvv_Controller {
     protected $modification_level = 'tresorier';
     protected $rules = array ();
 
+    function __construct() {
+        parent::__construct();
+        // Page de gestion : la lecture aussi est réservée aux responsables
+        $this->require_roles(array('ca', 'bureau', 'tresorier'));
+    }
+
     /**
      * Génération des éléments à passer au formulaire en cas de création,
      * modification ou réaffichage après erreur.

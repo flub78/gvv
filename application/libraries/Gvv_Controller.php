@@ -170,12 +170,13 @@ class Gvv_Controller extends MY_Controller {
      */
     protected function has_modification_rights($section_id = NULL)
     {
-        if (!isset($this->modification_level) || $this->modification_level === '') {
+        if ($this->dx_auth->is_admin()) {
             return TRUE;
         }
 
-        if ($this->dx_auth->is_admin()) {
-            return TRUE;
+        // Refus par défaut : un contrôleur qui ne déclare rien n'ouvre rien
+        if (empty($this->modification_level)) {
+            return FALSE;
         }
 
         return $this->allow_roles((array) $this->modification_level, $section_id);
