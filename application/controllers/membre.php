@@ -770,6 +770,12 @@ class Membre extends Gvv_Controller {
      * @param string $liste 'licences' pour les membres de licences()
      */
     function export($mode = "pdf", $liste = '') {
+        // Mêmes droits que les boutons d'export
+        if (!$this->user_has_role('ca')) {
+            $this->_deny_access();
+            return;
+        }
+
         // Les exports lisent la table que ces fonctions ont préparée
         if ($liste == 'licences') {
             $this->gvv_model->select_licences();

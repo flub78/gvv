@@ -357,53 +357,34 @@ class RealDatabase {
             $this->where_conditions[] = 'AND';
         }
 
-        if (is_array($key)) {
-            $is_first = true;
-            foreach ($key as $k => $v) {
-                // Add AND between array elements (but not for first element after group start)
-                if (!$is_first) {
-                    $this->where_conditions[] = 'AND';
-                }
-
-                if ($v === NULL) {
-                    $this->where_conditions[] = $k . " IS NULL";
-                } else {
-                    $this->where_conditions[] = $k . " = '" . $this->escape_str($v) . "'";
-                }
-                $is_first = false;
+        $conditions = is_array($key) ? $key : array($key => $value);
+        $is_first = true;
+        foreach ($conditions as $k => $v) {
+            // Add AND between array elements (but not for first element after group start)
+            if (!$is_first) {
+                $this->where_conditions[] = 'AND';
             }
-        } else {
-            // Check if key already contains IS NULL or IS NOT NULL (complete conditions)
-            if (stripos($key, ' IS NULL') !== FALSE || stripos($key, ' IS NOT NULL') !== FALSE) {
-                // Key already has the full condition
-                $this->where_conditions[] = $key;
-            } elseif ($value === NULL) {
-                // When value is NULL, check if key is a complete SQL condition
-                // (contains =, <, >, etc.) - if so, add as-is (for raw WHERE clauses)
-                if (stripos($key, '=') !== FALSE || stripos($key, '<') !== FALSE ||
-                    stripos($key, '>') !== FALSE || stripos($key, '!=') !== FALSE ||
-                    stripos($key, ' and ') !== FALSE || stripos($key, ' AND ') !== FALSE ||
-                    stripos($key, ' or ') !== FALSE || stripos($key, ' OR ') !== FALSE) {
-                    // This is a raw SQL condition, add as-is
-                    $this->where_conditions[] = $key;
-                } else {
-                    // This is a field name, add IS NULL
-                    $this->where_conditions[] = $key . " IS NULL";
-                }
-            } else {
-                // Check if key contains comparison operators
-                if (stripos($key, '>=') !== FALSE || stripos($key, '<=') !== FALSE ||
-                    stripos($key, '!=') !== FALSE || stripos($key, '>') !== FALSE ||
-                    stripos($key, '<') !== FALSE) {
-                    // Key has operator, append value
-                    $this->where_conditions[] = $key . " '" . $this->escape_str($value) . "'";
-                } else {
-                    // No operator, use =
-                    $this->where_conditions[] = $key . " = '" . $this->escape_str($value) . "'";
-                }
-            }
+            $this->where_conditions[] = $this->condition($k, $v);
+            $is_first = false;
         }
         return $this;
+    }
+
+    /**
+     * Condition telle que l'écrit CodeIgniter (DB_active_rec::_where) : une
+     * expression qui contient un opérateur ou un simple espace est reprise
+     * telle quelle, sans « = » ajouté. Une condition mal formée échoue donc
+     * ici comme dans l'application.
+     */
+    private function condition($key, $value) {
+        // Même détection que DB_driver::_has_operator
+        $operateur = preg_match('/(\s|<|>|!|=|is null|is not null)/i',
+            trim($key));
+        if ($value === NULL) {
+            return $operateur ? $key : $key . ' IS NULL';
+        }
+        return $key . ($operateur ? '' : ' =')
+            . " '" . $this->escape_str($value) . "'";
     }
 
     public function where_in($key, $values = array()) {
@@ -442,11 +423,7 @@ class RealDatabase {
         if (!empty($this->where_conditions)) {
             $this->where_conditions[] = 'OR';
         }
-        if ($value === NULL) {
-            $this->where_conditions[] = $key . " IS NULL";
-        } else {
-            $this->where_conditions[] = $key . " = '" . $this->escape_str($value) . "'";
-        }
+        $this->where_conditions[] = $this->condition($key, $value);
         return $this;
     }
 

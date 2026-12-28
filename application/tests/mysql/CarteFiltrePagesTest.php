@@ -596,6 +596,92 @@ class CarteFiltrePagesTest extends TestCase
         return str_replace("\0", '', $textes);
     }
 
+    /** Cellules d'un classeur, ligne par ligne ; les dates en jj/mm/aaaa */
+    private function cellules($xlsx)
+    {
+        $classeur = tempnam(sys_get_temp_dir(), 'filtre');
+        file_put_contents($classeur, $xlsx);
+        $zip = new ZipArchive();
+        $ouvert = $zip->open($classeur);
+        $textes = simplexml_load_string(
+            (string) $zip->getFromName('xl/sharedStrings.xml'));
+        $feuille = simplexml_load_string(
+            (string) $zip->getFromName('xl/worksheets/sheet1.xml'));
+        $zip->close();
+        unlink($classeur);
+        $this->assertTrue($ouvert);
+        $lignes = array();
+        foreach ($feuille->sheetData->row as $row) {
+            $ligne = array();
+            foreach ($row->c as $c) {
+                $v = (string) $c->v;
+                if ((string) $c['t'] === 's') {
+                    $v = strip_tags($textes->si[(int) $v]->asXML());
+                } elseif (is_numeric($v) && $v > 40000) {
+                    // Jours depuis le 30/12/1899
+                    $v = gmdate('d/m/Y', (int) (($v - 25569) * 86400));
+                }
+                $ligne[] = $v;
+            }
+            $lignes[] = $ligne;
+        }
+        return $lignes;
+    }
+
+    public static function periodes_de_releve()
+    {
+        $an = date('Y');
+        return array(
+            'début et fin' => array("03/02/$an", "10/02/$an",
+                "03/02/$an", "10/02/$an"),
+            'un seul jour' => array("03/02/$an", '',
+                "03/02/$an", "03/02/$an"),
+            'depuis le début de l\'année' => array('', "10/02/$an",
+                "01/01/$an", "10/02/$an"),
+        );
+    }
+
+    /**
+     * @feature Comptabilité
+     * Scénario: Le relevé de compte exporté indique la période choisie
+     *   Étant donné un trésorier qui affiche le relevé d'un compte
+     *   Quand il choisit une période, même sans en donner le début ou la fin
+     *   Alors chaque format d'export indique en tête le début et la fin de
+     *   cette période
+     *
+     * @dataProvider periodes_de_releve
+     */
+    public function testPeriodeDuReleveExporte($debut, $fin, $du, $au)
+    {
+        $section = $this->db->select('id')->where('id !=', 0)->limit(1)
+            ->get('sections')->row_array();
+        $this->db->insert('comptes', array('nom' => $this->prefixe,
+            'codec' => '606', 'actif' => 1, 'club' => $section['id'],
+            'saisie_par' => 'testadmin'));
+        $compte = $this->noter('comptes');
+        $this->changer_section($section['id']);
+        $base = GvvTestHttp::base_url();
+        GvvTestHttp::post($base . "compta/filterValidation/$compte",
+            array('filter_date' => $debut, 'date_end' => $fin,
+                'filtrer' => 1), $this->cookie);
+
+        $textes = array();
+        foreach (array('CSV', 'Xlsx', 'Pdf') as $format) {
+            $r = GvvTestHttp::post($base . "compta/export/$compte",
+                array('button' => $format), $this->cookie);
+            $this->assertSame(200, $r['status'], $format);
+            $textes[$format] = $r['body'];
+        }
+        $textes['Pdf'] = $this->textes($textes['Pdf']);
+        $textes['Xlsx'] = implode("\n", array_map(function ($ligne) {
+            return implode(' ', $ligne);
+        }, $this->cellules($textes['Xlsx'])));
+        foreach ($textes as $format => $texte) {
+            $this->assertRegExp("~$du\D{1,20}Jusqu\D{1,20}$au~", $texte,
+                $format);
+        }
+    }
+
     public static function criteres_des_membres()
     {
         return array(
