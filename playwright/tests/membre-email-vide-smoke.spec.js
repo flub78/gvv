@@ -12,6 +12,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/membre-email-vide-smoke.spec.js --reporter=line
+ *
+ * @feature Membres
  */
 
 const { test, expect } = require('@playwright/test');
@@ -50,6 +52,12 @@ test.describe('Membre sans email', () => {
         await db.end();
     });
 
+    /**
+     * Scénario: Plusieurs membres peuvent ne pas avoir d'adresse électronique
+     *   Étant donné deux membres sans adresse électronique
+     *   Quand on enregistre la fiche de chacun
+     *   Alors les deux enregistrements réussissent
+     */
     test('deux membres sans email s\'enregistrent sans doublon', async ({ page }) => {
         await login(page, ADMIN_USER);
 

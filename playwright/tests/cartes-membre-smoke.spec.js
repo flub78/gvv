@@ -1,3 +1,7 @@
+/**
+ * @feature Membres
+ */
+
 // @ts-check
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
@@ -31,6 +35,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         await page.waitForLoadState('networkidle');
     });
 
+    /**
+     * Scénario: La génération des cartes de membre est accessible
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la génération des cartes
+     *   Alors la page s'affiche sans erreur
+     */
     test('should access lot selection page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/generation');
         await page.waitForLoadState('networkidle');
@@ -43,6 +53,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         await expect(page.locator('h4')).toContainText('cartes de membre');
     });
 
+    /**
+     * Scénario: Les cartes se génèrent pour une année choisie
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la génération des cartes
+     *   Alors il peut choisir l'année
+     */
     test('should display year selector on lot page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/generation');
         await page.waitForLoadState('networkidle');
@@ -51,6 +67,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         await expect(page.locator('#tab-lot select[name="year"]')).toBeVisible();
     });
 
+    /**
+     * Scénario: La génération est proposée s'il y a des membres
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la génération des cartes
+     *   Alors il peut générer les cartes, ou un message indique qu'il n'y a aucun membre
+     */
     test('should display generate button when members exist', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/generation');
         await page.waitForLoadState('networkidle');
@@ -65,6 +87,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         expect(hasBtn || hasAlert).toBeTruthy();
     });
 
+    /**
+     * Scénario: L'administrateur choisit les membres dont il veut la carte
+     *   Étant donné des membres pouvant recevoir une carte
+     *   Quand il ouvre la génération des cartes
+     *   Alors les membres sont listés et peuvent être cochés
+     */
     test('should display member table with checkboxes when members exist', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/generation');
         await page.waitForLoadState('networkidle');
@@ -79,6 +107,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         }
     });
 
+    /**
+     * Scénario: La configuration des cartes de membre est accessible
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la configuration des cartes
+     *   Alors la page s'affiche sans erreur
+     */
     test('should access config page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/config');
         await page.waitForLoadState('networkidle');
@@ -90,6 +124,13 @@ test.describe('Cartes de membre — smoke tests', () => {
         await expect(page.locator('h4')).toContainText('onfiguration');
     });
 
+    /**
+     * Scénario: Les fonds de carte se choisissent pour chaque année
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la configuration des cartes
+     *   Alors il peut choisir l'année
+     *   Et il peut déposer un fond pour le recto et un pour le verso
+     */
     test('should display year selector and upload forms on config page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/config');
         await page.waitForLoadState('networkidle');
@@ -100,6 +141,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         await expect(uploadInputs).toHaveCount(3);
     });
 
+    /**
+     * Scénario: La configuration des cartes mène à leur génération
+     *   Étant donné un administrateur sur la configuration des cartes
+     *   Quand il consulte la page
+     *   Alors un lien vers la génération est proposé
+     */
     test('should show lot page link from config page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/config');
         await page.waitForLoadState('networkidle');
@@ -109,6 +156,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         await expect(lotLink).toBeVisible();
     });
 
+    /**
+     * Scénario: Il faut être connecté pour générer des cartes
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre la génération des cartes
+     *   Alors il est renvoyé vers la page de connexion
+     */
     test('should redirect unauthenticated users to login', async ({ page: anonPage }) => {
         // Use a fresh context with no session
         await anonPage.context().clearCookies();
@@ -119,6 +172,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         expect(url).toContain('auth/login');
     });
 
+    /**
+     * Scénario: Les cartes de plusieurs membres se génèrent en une fois
+     *   Étant donné des membres pouvant recevoir une carte
+     *   Quand l'administrateur génère les cartes
+     *   Alors elles sont produites sans erreur
+     */
     test('should generate PDF for batch via POST', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/generation');
         await page.waitForLoadState('networkidle');
@@ -152,6 +211,12 @@ test.describe('Cartes de membre — smoke tests', () => {
     // Lot 2 — Layout configuration UI (merged into config page)
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Le recto et le verso de la carte se configurent séparément
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la configuration des cartes
+     *   Alors un onglet est proposé pour le recto et un autre pour le verso
+     */
     test('should display recto and verso layout tabs on config page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/config');
         await page.waitForLoadState('networkidle');
@@ -160,6 +225,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         await expect(page.locator('#verso-tab')).toBeVisible();
     });
 
+    /**
+     * Scénario: Les informations du recto de la carte sont configurables
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la configuration des cartes
+     *   Alors au moins une information du recto est proposée
+     */
     test('should display variable fields table on config recto tab', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/config');
         await page.waitForLoadState('networkidle');
@@ -169,6 +240,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         expect(await rows.count()).toBeGreaterThanOrEqual(1);
     });
 
+    /**
+     * Scénario: La disposition des cartes peut être exportée et importée
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la configuration des cartes
+     *   Alors l'export et l'import de la disposition sont proposés
+     */
     test('should show export and import buttons on config page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/config');
         await page.waitForLoadState('networkidle');
@@ -293,6 +370,12 @@ test.describe('Cartes de membre — smoke tests', () => {
     // Lot 3 — Cartes individuelles (admin access)
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: L'administrateur accède à la carte d'un membre
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la page des cartes individuelles
+     *   Alors il peut choisir un membre ou une année
+     */
     test('Lot3 admin: should access individual card page and see member selector', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/carte');
         await page.waitForLoadState('networkidle');
@@ -309,6 +392,12 @@ test.describe('Cartes de membre — smoke tests', () => {
         expect(hasMemberSel || hasYearSel).toBeTruthy();
     });
 
+    /**
+     * Scénario: L'administrateur génère la carte d'un membre
+     *   Étant donné un administrateur sur la page des cartes individuelles
+     *   Quand il choisit un membre et demande sa carte
+     *   Alors la carte est produite sans erreur
+     */
     test('Lot3 admin: should generate individual card PDF for a member', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/carte');
         await page.waitForLoadState('networkidle');
@@ -375,6 +464,12 @@ test.describe('Cartes de membre Lot3 — accès membre', () => {
         await page.waitForLoadState('networkidle');
     });
 
+    /**
+     * Scénario: Un membre accède à sa propre carte
+     *   Étant donné un membre connecté
+     *   Quand il ouvre sa carte de membre
+     *   Alors il peut choisir l'année, ou un message lui signale l'absence de cotisation
+     */
     test('Lot3 member: should access own card page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/carte');
         await page.waitForLoadState('networkidle');
@@ -391,6 +486,12 @@ test.describe('Cartes de membre Lot3 — accès membre', () => {
         expect(hasYear || hasAlert).toBeTruthy();
     });
 
+    /**
+     * Scénario: Un membre ne peut pas générer les cartes des autres
+     *   Étant donné un membre connecté sans droit d'administration
+     *   Quand il ouvre la génération des cartes
+     *   Alors elle ne lui est pas proposée
+     */
     test('Lot3 member: should not be able to access admin lot page', async ({ page }) => {
         await page.goto('/index.php/cartes_membre/generation');
         await page.waitForLoadState('networkidle');
@@ -402,6 +503,12 @@ test.describe('Cartes de membre Lot3 — accès membre', () => {
         expect(hasLotForm).toBeFalsy();
     });
 
+    /**
+     * Scénario: Le tableau de bord du membre mène à sa carte
+     *   Étant donné un membre connecté
+     *   Quand il ouvre son espace personnel
+     *   Alors un lien vers sa carte de membre est proposé
+     */
     test('Lot3 member: dashboard shows my member card link', async ({ page }) => {
         await page.goto('/index.php/welcome/section/user');
         await page.waitForLoadState('networkidle');

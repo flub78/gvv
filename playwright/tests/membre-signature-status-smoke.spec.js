@@ -1,3 +1,7 @@
+/**
+ * @feature Membres
+ */
+
 // @ts-check
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
@@ -58,6 +62,12 @@ test.describe.serial('Fiche membre — indicateur de signature', () => {
         await conn.end();
     });
 
+    /**
+     * Scénario: La fiche indique qu'un membre n'a pas de signature
+     *   Étant donné un membre sans signature enregistrée
+     *   Quand un administrateur ouvre sa fiche
+     *   Alors elle indique qu'aucune signature n'est enregistrée
+     */
     test('aucune signature => la carte indique "Aucune signature enregistrée"', async ({ page }) => {
         await conn.query('UPDATE membres SET signature_path = NULL WHERE mlogin = ?', [TEST_LOGIN]);
 
@@ -70,6 +80,13 @@ test.describe.serial('Fiche membre — indicateur de signature', () => {
         await expect(page.locator('.badge.bg-success', { hasText: 'Signature enregistrée' })).toHaveCount(0);
     });
 
+    /**
+     * Scénario: La fiche indique qu'un membre a une signature
+     *   Étant donné un membre ayant une signature enregistrée
+     *   Quand un administrateur ouvre sa fiche
+     *   Alors elle indique que la signature est enregistrée
+     *   Et elle propose de la remplacer
+     */
     test('signature présente => la carte affiche le badge "Signature enregistrée"', async ({ page }) => {
         await conn.query(
             "UPDATE membres SET signature_path = 'uploads/signatures/membres/2026/08/pwsigsmoke.png' WHERE mlogin = ?",
