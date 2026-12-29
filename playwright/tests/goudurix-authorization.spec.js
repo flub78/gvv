@@ -21,6 +21,8 @@
  *
  * Usage:
  *   npx playwright test tests/goudurix-authorization.spec.js --reporter=line
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -77,26 +79,56 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Allowed routes (role: user)', () => {
 
+        /**
+         * Scénario: Un trésorier peut ouvrir la page d'accueil
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la page d'accueil
+         *   Alors l'accès lui est accordé
+         */
         test('welcome dashboard', async ({ page }) => {
             await loginAndGoto(page, 'welcome');
             await expectAccessGranted(page, 'welcome');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir les vols planeur
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les vols planeur
+         *   Alors l'accès lui est accordé
+         */
         test('vols_planeur/page - flight log viewing', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/page');
             await expectAccessGranted(page, 'vols_planeur/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir la liste des membres
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la liste des membres
+         *   Alors l'accès lui est accordé
+         */
         test('membre/page - member list', async ({ page }) => {
             await loginAndGoto(page, 'membre/page');
             await expectAccessGranted(page, 'membre/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir la liste des planeurs
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la liste des planeurs
+         *   Alors l'accès lui est accordé
+         */
         test('planeur/page - glider fleet', async ({ page }) => {
             await loginAndGoto(page, 'planeur/page');
             await expectAccessGranted(page, 'planeur/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir la liste des avions
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la liste des avions
+         *   Alors l'accès lui est accordé
+         */
         test('avion/page - aircraft fleet', async ({ page }) => {
             await loginAndGoto(page, 'avion/page');
             await expectAccessGranted(page, 'avion/page');
@@ -104,32 +136,68 @@ test.describe('Goudurix Authorization - New Auth System', () => {
 
         // vols_planeur/statistic no longer requires the planchiste role since
         // commit a3ea57af ("accès au statistiques planeur") — open to any user.
+        /**
+         * Scénario: Un trésorier peut ouvrir les statistiques de vol planeur
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les statistiques de vol planeur
+         *   Alors l'accès lui est accordé
+         */
         test('vols_planeur/statistic - flight statistics', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/statistic', '3');
             await expectAccessGranted(page, 'vols_planeur/statistic');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir la liste des sections
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la liste des sections
+         *   Alors l'accès lui est accordé
+         */
         test('sections/page - sections list', async ({ page }) => {
             await loginAndGoto(page, 'sections/page');
             await expectAccessGranted(page, 'sections/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir les tarifs
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les tarifs
+         *   Alors l'accès lui est accordé
+         */
         test('tarifs/page - tariffs list', async ({ page }) => {
             await loginAndGoto(page, 'tarifs/page');
             await expectAccessGranted(page, 'tarifs/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir les vols avion
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les vols avion
+         *   Alors l'accès lui est accordé
+         */
         test('vols_avion/page - aircraft flights', async ({ page }) => {
             await loginAndGoto(page, 'vols_avion/page');
             await expectAccessGranted(page, 'vols_avion/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir les tickets
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les tickets
+         *   Alors l'accès lui est accordé
+         */
         test('tickets/page - flight tickets', async ({ page }) => {
             await loginAndGoto(page, 'tickets/page');
             await expectAccessGranted(page, 'tickets/page');
         });
 
 
+        /**
+         * Scénario: Un trésorier peut ouvrir les conditions de vol des pilotes
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les conditions de vol des pilotes
+         *   Alors l'accès lui est accordé
+         */
         test('alarmes - pilot conditions', async ({ page }) => {
             await loginAndGoto(page, 'alarmes');
             await expectAccessGranted(page, 'alarmes');
@@ -141,34 +209,70 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Allowed routes (role: tresorier)', () => {
 
+        /**
+         * Scénario: Un trésorier peut ouvrir le journal comptable
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre le journal comptable
+         *   Alors l'accès lui est accordé
+         */
         test('compta/page - accounting entries', async ({ page }) => {
             await loginAndGoto(page, 'compta/page');
             await expectAccessGranted(page, 'compta/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir le plan comptable
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre le plan comptable
+         *   Alors l'accès lui est accordé
+         */
         test('comptes/page - chart of accounts', async ({ page }) => {
             await loginAndGoto(page, 'comptes/page');
             await expectAccessGranted(page, 'comptes/page');
         });
 
+        /**
+         * Scénario: Un trésorier peut ouvrir l'espace comptable
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre l'espace comptable
+         *   Alors l'accès lui est accordé
+         */
         test('welcome/compta - accounting dashboard', async ({ page }) => {
             await loginAndGoto(page, 'welcome/compta');
             await page.waitForTimeout(1000);
             await expectAccessGranted(page, 'welcome/compta');
         });
 
+        /**
+         * Scénario: Un trésorier voit la trésorerie sur la page d'accueil
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la page d'accueil
+         *   Alors la trésorerie est présentée
+         */
         test('dashboard shows Tresorerie section', async ({ page }) => {
             await loginAndGoto(page, 'welcome');
             const content = await page.content();
             expect(content, 'Expected "Trésorerie" section to be visible on dashboard for tresorier').toContain('Trésorerie');
         });
 
+        /**
+         * Scénario: Un trésorier voit la trésorerie depuis la section générale
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la page d'accueil de la section générale
+         *   Alors la trésorerie est présentée
+         */
         test('dashboard shows Tresorerie section when logged in with section Général (4)', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '4');
             const content = await page.content();
             expect(content, 'Expected "Trésorerie" visible on dashboard even from section 4').toContain('Trésorerie');
         });
 
+        /**
+         * Scénario: Un trésorier garde le menu comptable en section générale
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la page d'accueil de la section générale
+         *   Alors le menu comptable est présent
+         */
         test('accounting nav menu visible when logged in with section Général (4)', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '4');
             const content = await page.content();
@@ -187,18 +291,36 @@ test.describe('Goudurix Authorization - New Auth System', () => {
             test.skip(...await sansSections('Avion', 'Général'));
         });
 
+        /**
+         * Scénario: Un trésorier peut choisir la section avion dont il est membre
+         *   Étant donné un trésorier de la section avion
+         *   Quand il consulte le choix de section
+         *   Alors la section avion est proposée
+         */
         test('nav section selector shows Avion (3) for goudurix', async ({ page }) => {
             await loginAndGoto(page, 'welcome');
             const content = await page.content();
             expect(content, 'Expected Avion in section selector').toContain('Avion');
         });
 
+        /**
+         * Scénario: Un trésorier peut choisir la section générale dont il est membre
+         *   Étant donné un trésorier de la section avion
+         *   Quand il consulte le choix de section
+         *   Alors la section générale est proposée
+         */
         test('nav section selector shows Général (4) for goudurix', async ({ page }) => {
             await loginAndGoto(page, 'welcome');
             const content = await page.content();
             expect(content, 'Expected Général in section selector').toContain('Général');
         });
 
+        /**
+         * Scénario: La section planeur n'est pas proposée à qui n'en est pas membre
+         *   Étant donné un trésorier de la section avion
+         *   Quand il consulte le choix de section
+         *   Alors la section planeur n'est pas proposée
+         */
         test('nav section selector does NOT show Planeur (1) for goudurix', async ({ page }) => {
             await loginAndGoto(page, 'welcome');
             // The section selector dropdown — find the select element for section
@@ -207,6 +329,12 @@ test.describe('Goudurix Authorization - New Auth System', () => {
             expect(options, 'Section selector must not contain Planeur for goudurix').not.toContain('Planeur');
         });
 
+        /**
+         * Scénario: La section ULM n'est pas proposée à qui n'en est pas membre
+         *   Étant donné un trésorier de la section avion
+         *   Quand il consulte le choix de section
+         *   Alors la section ULM n'est pas proposée
+         */
         test('nav section selector does NOT show ULM (2) for goudurix', async ({ page }) => {
             await loginAndGoto(page, 'welcome');
             const sectionSelect = page.locator('select[name="section"]');
@@ -222,11 +350,23 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Tresorier - read access in all tresorier sections', () => {
 
+        /**
+         * Scénario: Un trésorier accède au journal comptable depuis la section générale
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre le journal comptable depuis la section générale
+         *   Alors l'accès lui est accordé
+         */
         test('compta/page accessible when logged in with section Général (4)', async ({ page }) => {
             await loginAndGoto(page, 'compta/page', '4');
             await expectAccessGranted(page, 'compta/page');
         });
 
+        /**
+         * Scénario: Un trésorier accède au plan comptable depuis la section générale
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre le plan comptable depuis la section générale
+         *   Alors l'accès lui est accordé
+         */
         test('comptes/page accessible when logged in with section Général (4)', async ({ page }) => {
             await loginAndGoto(page, 'comptes/page', '4');
             await expectAccessGranted(page, 'comptes/page');
@@ -241,6 +381,12 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Tresorier - section-based write restriction', () => {
 
+        /**
+         * Scénario: Un trésorier modifie une écriture de sa section
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre une écriture de la section avion
+         *   Alors elle est modifiable, sans mention de lecture seule
+         */
         test('edit entry from own section (Avion=3, id=29563) shows modification form', async ({ page }) => {
             await loginAndGoto(page, 'compta/edit/29563', '3');
             await expectAccessGranted(page, 'compta/edit/29563');
@@ -297,21 +443,45 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - planchiste stats pages', () => {
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir les cumuls de vol planeur
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les cumuls de vol planeur
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/cumuls - cumulative stats', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/cumuls', '3');
             await expectAccessDenied(page, 'vols_planeur/cumuls');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir l'historique des vols planeur
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre l'historique des vols planeur
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/histo - history', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/histo', '3');
             await expectAccessDenied(page, 'vols_planeur/histo');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir les statistiques de vol par âge
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les statistiques de vol par âge
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/age - age statistics', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/age', '3');
             await expectAccessDenied(page, 'vols_planeur/age');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir les jours de vol planeur
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les jours de vol planeur
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/jours_de_vol - flying days', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/jours_de_vol', '3');
             await expectAccessDenied(page, 'vols_planeur/jours_de_vol');
@@ -324,27 +494,57 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - CA management', () => {
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir les achats
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les achats
+         *   Alors l'accès lui est refusé
+         */
         test('achats/page - purchases', async ({ page }) => {
             await loginAndGoto(page, 'achats/page');
             await expectAccessDenied(page, 'achats/page');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir les terrains
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les terrains
+         *   Alors l'accès lui est refusé
+         */
         test('terrains/page - airfields', async ({ page }) => {
             await loginAndGoto(page, 'terrains/page');
             await expectAccessDenied(page, 'terrains/page');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir les rapports fédéraux
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les rapports fédéraux
+         *   Alors l'accès lui est refusé
+         */
         test('rapports/ffvv - FFVV reports', async ({ page }) => {
             await loginAndGoto(page, 'rapports/ffvv');
             await expectAccessDenied(page, 'rapports/ffvv');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir l'espace du conseil
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre l'espace du conseil
+         *   Alors l'accès lui est refusé
+         */
         test('welcome/ca - CA dashboard', async ({ page }) => {
             await loginAndGoto(page, 'welcome/ca');
             await page.waitForTimeout(1000);
             await expectAccessDenied(page, 'welcome/ca');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir la gestion des licences
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la gestion des licences
+         *   Alors l'accès lui est refusé
+         */
         test('licences/page - licences management', async ({ page }) => {
             await loginAndGoto(page, 'licences/page');
             await expectAccessDenied(page, 'licences/page');
@@ -357,6 +557,12 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - instructor', () => {
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir les programmes de formation
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre les programmes de formation
+         *   Alors l'accès lui est refusé
+         */
         test('programmes - training programs', async ({ page }) => {
             await loginAndGoto(page, 'programmes');
             await expectAccessDenied(page, 'programmes');
@@ -368,6 +574,12 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - bureau', () => {
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir la configuration du club
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la configuration du club
+         *   Alors l'accès lui est refusé
+         */
         test('configuration - club config (requires bureau)', async ({ page }) => {
             await loginAndGoto(page, 'configuration/page');
             await expectAccessDenied(page, 'configuration/page');
@@ -379,16 +591,34 @@ test.describe('Goudurix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - admin', () => {
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir la sauvegarde du système
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la sauvegarde du système
+         *   Alors l'accès lui est refusé
+         */
         test('admin/backup - system backup', async ({ page }) => {
             await loginAndGoto(page, 'admin/backup');
             await expectAccessDenied(page, 'admin/backup');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir la gestion des droits
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la gestion des droits
+         *   Alors l'accès lui est refusé
+         */
         test('authorization - authorization management', async ({ page }) => {
             await loginAndGoto(page, 'authorization');
             await expectAccessDenied(page, 'authorization');
         });
 
+        /**
+         * Scénario: Un trésorier ne peut pas ouvrir la connexion au nom d'un autre utilisateur
+         *   Étant donné un trésorier de la section avion
+         *   Quand il ouvre la connexion au nom d'un autre utilisateur
+         *   Alors l'accès lui est refusé
+         */
         test('login_as - user impersonation', async ({ page }) => {
             await loginAndGoto(page, 'login_as');
             await expectAccessDenied(page, 'login_as');
