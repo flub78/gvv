@@ -77,98 +77,6 @@ class LicencesActifRoleTest extends TestCase
         $this->assertArrayHasKey('total', $result);
     }
 
-    public function testPerYearActiveOnlyContainsMembersWithUserRole()
-    {
-        $result = $this->model->per_year(0, null, null, 'active', null, 'csv');
-        $activeLogins = $this->getActiveLogins();
-
-        if (empty($activeLogins)) {
-            $this->markTestSkipped('No members with user role in database');
-        }
-
-        $data = $result['data'];
-        if (count($data) <= 1) {
-            $this->markTestSkipped('No active members with licences found');
-        }
-
-        // Re-run the member query directly to validate (raw SQL, no Active Record)
-        $rows = $this->CI->db->query("
-            SELECT DISTINCT membres.mlogin
-            FROM membres
-            INNER JOIN users u_lic ON u_lic.username = membres.mlogin
-            INNER JOIN user_roles_per_section urps_lic ON urps_lic.user_id = u_lic.id
-            INNER JOIN types_roles tr_lic ON tr_lic.id = urps_lic.types_roles_id
-            WHERE tr_lic.nom = 'user'
-        ")->result_array();
-
-        foreach ($rows as $row) {
-            $this->assertContains(
-                $row['mlogin'],
-                $activeLogins,
-                "per_year active: member '{$row['mlogin']}' has no user role"
-            );
-        }
-    }
-
-    public function testPerYearInactiveExcludesMembersWithUserRole()
-    {
-        $inactiveLogins = $this->getInactiveLogins();
-
-        if (empty($inactiveLogins)) {
-            $this->markTestSkipped('No inactive members in database');
-        }
-
-        $activeLogins = $this->getActiveLogins();
-
-        // Directly query members without user role
-        $rows = $this->CI->db->query("
-            SELECT DISTINCT m.mlogin
-            FROM membres m
-            INNER JOIN users u ON u.username = m.mlogin
-            WHERE m.mlogin NOT IN (
-                SELECT u2.username
-                FROM users u2
-                INNER JOIN user_roles_per_section urps ON urps.user_id = u2.id
-                INNER JOIN types_roles tr ON tr.id = urps.types_roles_id
-                WHERE tr.nom = 'user'
-            )
-        ")->result_array();
-
-        foreach ($rows as $row) {
-            $this->assertNotContains(
-                $row['mlogin'],
-                $activeLogins,
-                "per_year inactive: member '{$row['mlogin']}' has user role but was returned as inactive"
-            );
-        }
-    }
-
-    public function testPerYearAllReturnMoreThanActive()
-    {
-        $inactiveLogins = $this->getInactiveLogins();
-
-        if (empty($inactiveLogins)) {
-            $this->markTestSkipped('No inactive members in database');
-        }
-
-        $active = $this->CI->db->query("
-            SELECT DISTINCT membres.mlogin
-            FROM membres
-            INNER JOIN users u ON u.username = membres.mlogin
-            INNER JOIN user_roles_per_section urps ON urps.user_id = u.id
-            INNER JOIN types_roles tr ON tr.id = urps.types_roles_id
-            WHERE tr.nom = 'user'
-        ")->result_array();
-
-        $all = $this->CI->db->query("SELECT mlogin FROM membres")->result_array();
-
-        $this->assertGreaterThan(
-            count($active),
-            count($all),
-            'Total members should be more than active-only members'
-        );
-    }
-
     // -------------------------------------------------------------------------
     // per_year_detail() tests
     // -------------------------------------------------------------------------
@@ -251,5 +159,57 @@ class LicencesActifRoleTest extends TestCase
             count($all['members']),
             "per_year_detail 'all' should return at least as many members as 'active'"
         );
+    }
+
+    /**
+     * Scénario: Le tableau des cotisations suit le choix des membres
+     *   Étant donné un membre qui a accès à une section et un autre qui n'en a pas
+     *   Quand on affiche les cotisations des membres actifs
+     *   Alors seul le premier est présenté
+     *   Quand on affiche celles des membres inactifs
+     *   Alors seul le second est présenté
+     *   Quand on affiche celles de tous les membres
+     *   Alors les deux sont présentés
+     */
+    public function testPerYearFollowsTheChosenMembers()
+    {
+        $db = $this->CI->db;
+        $nom = 'ZLIC' . uniqid();
+        $section = GvvTestClub::premiere_section($db);
+        $role = $db->where('nom', 'user')->get('types_roles')->row()->id;
+        $users = array();
+        try {
+            foreach (array('actif', 'inactif') as $etat) {
+                $db->insert('membres', array('mlogin' => $nom . $etat,
+                    'mnom' => $nom, 'mprenom' => $etat));
+                $db->insert('users', array('username' => $nom . $etat,
+                    'password' => '!', 'email' => "$nom$etat@example.org",
+                    'last_ip' => '127.0.0.1'));
+                $users[] = (int) $db->insert_id();
+            }
+            $db->insert('user_roles_per_section', array(
+                'user_id' => $users[0], 'types_roles_id' => $role,
+                'section_id' => $section, 'granted_at' => date('Y-m-d H:i:s')));
+
+            foreach (array('active' => array('actif'),
+                    'inactive' => array('inactif'),
+                    'all' => array('actif', 'inactif')) as $choix => $attendus) {
+                $lignes = $this->model->per_year(0, null, null, $choix, null,
+                    'csv')['data'];
+                $presents = array();
+                foreach ($lignes as $ligne) {
+                    if (strpos($ligne[0], $nom) === 0) {
+                        $presents[] = substr($ligne[0], strlen($nom) + 1);
+                    }
+                }
+                $this->assertSame($attendus, $presents, $choix);
+            }
+        } finally {
+            foreach ($users as $id) {
+                $db->where('user_id', $id)->delete('user_roles_per_section');
+                $db->where('id', $id)->delete('users');
+            }
+            $db->where('mnom', $nom)->delete('membres');
+        }
     }
 }

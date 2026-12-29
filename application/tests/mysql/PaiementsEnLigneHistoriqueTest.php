@@ -149,24 +149,6 @@ class PaiementsEnLigneHistoriqueTest extends TestCase
     // Badge HelloAsso — identification via num_cheque
     // -------------------------------------------------------------------------
 
-    public function testNumChequeHelloAssoEstIdentifiable()
-    {
-        $num_cheque = 'HelloAsso:abc123';
-        $this->assertTrue(
-            strpos($num_cheque, 'HelloAsso:') === 0,
-            'num_cheque commençant par HelloAsso: doit être identifié comme paiement HelloAsso'
-        );
-    }
-
-    public function testNumChequeNonHelloAssoNestPasIdentifie()
-    {
-        $num_cheque = 'CHQ-12345';
-        $this->assertFalse(
-            strpos($num_cheque, 'HelloAsso:') === 0,
-            'num_cheque sans préfixe HelloAsso: ne doit pas être traité comme HelloAsso'
-        );
-    }
-
     // -------------------------------------------------------------------------
 
     private function _insert_tx($txid, $user_id, $club_id, $statut)
