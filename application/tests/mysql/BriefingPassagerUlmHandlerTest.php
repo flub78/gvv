@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Briefing passager
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -85,6 +89,13 @@ class BriefingPassagerUlmHandlerTest extends TestCase
         return $submission_id;
     }
 
+    /**
+     * Scénario: Le briefing rempli complète le vol de découverte
+     *   Étant donné un vol de découverte ULM
+     *   Quand le passager remplit son briefing avec son nom, son poids et une personne à prévenir
+     *   Alors le vol de découverte est complété avec ces informations
+     *   Et un message confirme l'enregistrement
+     */
     public function testAfterSubmitUpdatesVolDecouverteFromSubmittedValues()
     {
         $submission_id = $this->createSubmission(array(
@@ -115,6 +126,13 @@ class BriefingPassagerUlmHandlerTest extends TestCase
         $this->assertStringContainsString('btn-close', $message);
     }
 
+    /**
+     * Scénario: Un briefing rattaché à autre chose qu'un vol est signalé en erreur
+     *   Étant donné un briefing rempli mais rattaché à un membre
+     *   Quand il est traité
+     *   Alors une erreur est affichée
+     *   Et le vol de découverte n'est pas modifié
+     */
     public function testAfterSubmitWithWrongSubjectTypeLogsErrorWithoutCrashing()
     {
         $submission_id = $this->createSubmission(array('nom' => 'Dupont'), $this->vld_id);
@@ -133,6 +151,12 @@ class BriefingPassagerUlmHandlerTest extends TestCase
     /**
      * Régression : formulaire ouvert depuis le tableau de bord, sans vol de découverte.
      * La réponse est enregistrée, ce n'est pas une erreur.
+     *
+     * Scénario: Un briefing rempli sans vol de découverte est accepté
+     *   Étant donné un briefing ouvert depuis le tableau de bord, sans vol
+     *   Quand le passager le remplit
+     *   Alors un message confirme l'enregistrement et précise qu'aucun vol n'est associé
+     *   Et aucun vol de découverte n'est modifié
      */
     public function testAfterSubmitWithoutSubjectIsASuccess()
     {
@@ -150,6 +174,12 @@ class BriefingPassagerUlmHandlerTest extends TestCase
         $this->assertSame('Ancien Nom', $vld['beneficiaire']);
     }
 
+    /**
+     * Scénario: Un briefing dont le vol a disparu est signalé en erreur
+     *   Étant donné un briefing rattaché à un vol de découverte qui n'existe plus
+     *   Quand il est traité
+     *   Alors une erreur est affichée sans interrompre l'application
+     */
     public function testAfterSubmitWithMissingVldLogsErrorWithoutCrashing()
     {
         $submission_id = $this->createSubmission(array('nom' => 'Dupont'), $this->vld_id);

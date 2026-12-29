@@ -1,3 +1,7 @@
+/**
+ * @feature Vols de découverte
+ */
+
 // @ts-check
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
@@ -108,6 +112,12 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
         return null;
     }
 
+    /**
+     * Scénario: La liste des présentations de bon est accessible
+     *   Étant donné un gestionnaire des vols de découverte connecté
+     *   Quand il ouvre les présentations de bon
+     *   Alors la page s'affiche sans erreur
+     */
     test('should access the looks list page', async ({ page }) => {
         await page.goto('/index.php/vols_decouverte_looks');
         await page.waitForLoadState('networkidle');
@@ -118,6 +128,12 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
         await expect(page.locator('h4')).toContainText('vol de découverte');
     });
 
+    /**
+     * Scénario: Une présentation de bon peut être créée
+     *   Étant donné un gestionnaire des vols de découverte connecté
+     *   Quand il crée une présentation en lui donnant un nom
+     *   Alors il peut la modifier aussitôt
+     */
     test('should create a new look and open its editor', async ({ page }) => {
         const lookName = 'Look Playwright ' + Date.now();
         const id = await createLook(page, lookName);
@@ -129,6 +145,13 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
         await expect(page.locator('input[name="nom"]')).toHaveValue(lookName);
     });
 
+    /**
+     * Scénario: Une image de fond peut être ajoutée au bon
+     *   Étant donné une présentation de bon
+     *   Quand le gestionnaire dépose une image pour le recto
+     *   Alors un message confirme l'ajout
+     *   Et l'image est affichée
+     */
     test('should upload a recto background image', async ({ page }) => {
         await createLook(page, 'Look Fond ' + Date.now());
 
@@ -141,6 +164,13 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
         await expect(page.locator('img[alt="Fond recto"]')).toBeVisible();
     });
 
+    /**
+     * Scénario: Un champ du bon peut être déplacé
+     *   Étant donné une présentation de bon
+     *   Quand le gestionnaire change la position d'un champ et enregistre
+     *   Alors un message confirme l'enregistrement
+     *   Et la nouvelle position est conservée
+     */
     test('should move a field and save the layout', async ({ page }) => {
         await createLook(page, 'Look Layout ' + Date.now());
 
@@ -159,6 +189,12 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
         await expect(page.locator('#tab-verso input[name="verso_var_x[]"]').first()).toHaveValue('42');
     });
 
+    /**
+     * Scénario: Une présentation de bon peut être exportée puis importée
+     *   Étant donné une présentation de bon
+     *   Quand le gestionnaire l'exporte puis importe le fichier obtenu
+     *   Alors un message confirme l'import
+     */
     test('should export and re-import the layout with an identical result', async ({ page }) => {
         await createLook(page, 'Look Export ' + Date.now());
 
@@ -179,6 +215,13 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
         await expect(page.locator('.alert-success')).toBeVisible();
     });
 
+    /**
+     * Scénario: Une présentation de bon peut être associée à une section
+     *   Étant donné une présentation de bon
+     *   Quand le gestionnaire l'associe à une section
+     *   Alors un message confirme l'association
+     *   Et la section conserve ce choix
+     */
     test('should associate a look to a section', async ({ page }) => {
         const lookName = 'Look Section ' + Date.now();
         await createLook(page, lookName);
@@ -197,6 +240,12 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
         await expect(page.locator('select[name^="look_"]').first()).toHaveValue(await select.inputValue());
     });
 
+    /**
+     * Scénario: Une présentation de bon inconnue est signalée
+     *   Étant donné un gestionnaire des vols de découverte connecté
+     *   Quand il ouvre une présentation qui n'existe pas
+     *   Alors un message indique qu'elle est introuvable
+     */
     test('should return 404 for an unknown look id', async ({ page }) => {
         await page.goto('/index.php/vols_decouverte_looks/edit/999999');
         await page.waitForLoadState('networkidle');
@@ -208,6 +257,12 @@ test.describe.serial('Configuration des bons de vol de découverte — accès ad
 
 test.describe('Configuration des bons de vol de découverte — accès refusé', () => {
 
+    /**
+     * Scénario: Un simple membre ne gère pas les présentations de bon
+     *   Étant donné un membre sans droit sur les vols de découverte
+     *   Quand il ouvre les présentations de bon
+     *   Alors la liste ne lui est pas montrée
+     */
     test('should deny access to a member without vd admin rights', async ({ page }) => {
         await login(page, MEMBER_USER);
         await page.goto('/index.php/vols_decouverte_looks');
@@ -220,6 +275,12 @@ test.describe('Configuration des bons de vol de découverte — accès refusé',
         expect(bodyText).not.toContain('gvv_vd_looks_new');
     });
 
+    /**
+     * Scénario: Il faut être connecté pour gérer les présentations de bon
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre les présentations de bon
+     *   Alors il est renvoyé vers la page de connexion
+     */
     test('should redirect unauthenticated users to login', async ({ page }) => {
         await page.context().clearCookies();
         await page.goto('/index.php/vols_decouverte_looks');

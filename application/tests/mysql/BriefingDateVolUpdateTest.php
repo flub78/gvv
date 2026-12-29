@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Briefing passager
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -121,6 +125,11 @@ class BriefingDateVolUpdateTest extends TestCase
     /**
      * Quand date_vol est NULL sur le VLD, l'enregistrement d'un briefing
      * doit mettre à jour date_vol à la date du jour.
+     *
+     * Scénario: Le briefing fixe la date du vol si elle est inconnue
+     *   Étant donné un vol de découverte sans date de vol
+     *   Quand on enregistre le briefing du passager
+     *   Alors la date du vol est celle du jour
      */
     public function testBriefingCreation_SetsDateVolToToday_WhenNull()
     {
@@ -141,6 +150,11 @@ class BriefingDateVolUpdateTest extends TestCase
     /**
      * Quand date_vol est déjà renseignée, l'enregistrement d'un briefing
      * ne doit PAS écraser la date existante.
+     *
+     * Scénario: Le briefing ne change pas une date de vol déjà connue
+     *   Étant donné un vol de découverte dont la date de vol est renseignée
+     *   Quand on enregistre le briefing du passager
+     *   Alors la date du vol est inchangée
      */
     public function testBriefingCreation_DoesNotOverrideExistingDateVol()
     {
@@ -161,6 +175,12 @@ class BriefingDateVolUpdateTest extends TestCase
 
     /**
      * Le document archivé est bien lié au VLD et marqué comme version courante.
+     *
+     * Scénario: Le briefing est archivé avec le vol de découverte
+     *   Étant donné un vol de découverte
+     *   Quand on enregistre le briefing du passager
+     *   Alors le document est rattaché à ce vol
+     *   Et il est validé et constitue la version en vigueur
      */
     public function testBriefingCreation_CreatesLinkedCurrentDocument()
     {
@@ -182,6 +202,11 @@ class BriefingDateVolUpdateTest extends TestCase
     /**
      * La méthode retourne false et ne met pas à jour date_vol
      * quand vld_id est absent des données.
+     *
+     * Scénario: Un briefing sans vol de découverte ne provoque pas d'erreur
+     *   Étant donné un briefing qui n'est rattaché à aucun vol
+     *   Quand on l'enregistre
+     *   Alors l'application ne signale aucune erreur
      */
     public function testBriefingCreation_WithoutVldId_DoesNotCrash()
     {

@@ -1,3 +1,7 @@
+/**
+ * @feature Vols de découverte
+ */
+
 const { test, expect } = require('@playwright/test');
 const { deleteTestVds } = require('./helpers/vdCleanup');
 const { creerProduitVd, premiereSection } = require('./helpers/vdProduit');
@@ -177,6 +181,13 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
     await page.close();
   });
 
+  /**
+   * Scénario: Un pilote de vols de découverte consulte la liste sans la gérer
+   *   Étant donné un pilote habilité aux vols de découverte
+   *   Quand il ouvre la liste des vols de découverte
+   *   Alors il peut agir sur les vols
+   *   Et il ne peut ni créer, ni modifier, ni supprimer
+   */
   test('pilote_vd voit la liste et les liens action mais pas les boutons créer/modifier/supprimer', async ({ page }) => {
     await loginAs(page, 'agecanonix', 'password', produit.section);
 
@@ -198,6 +209,12 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
     await expect(page.locator('a[href*="/vols_decouverte/action/"]').first()).toBeVisible();
   });
 
+  /**
+   * Scénario: Le pilote dispose des actions d'avant et d'après vol
+   *   Étant donné un pilote habilité aux vols de découverte
+   *   Quand il ouvre les actions d'un vol
+   *   Alors la préparation et le compte rendu du vol lui sont proposés
+   */
   test('pilote_vd accède au menu action avec boutons pré-vol et post-vol', async ({ page }) => {
     await loginAs(page, 'agecanonix', 'password', produit.section);
 
@@ -210,6 +227,12 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
     await expect(page.locator(`a[href*="/vols_decouverte/done/"]`)).toBeVisible();
   });
 
+  /**
+   * Scénario: Le pilote peut renseigner la personne à prévenir
+   *   Étant donné un pilote habilité préparant un vol de découverte
+   *   Quand il indique la personne à prévenir et enregistre
+   *   Alors sa saisie est acceptée sans erreur
+   */
   test('pilote_vd peut modifier le contact urgence (pre_flight)', async ({ page }) => {
     await loginAs(page, 'agecanonix', 'password', produit.section);
 
@@ -226,6 +249,12 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
     await checkNoPhpErrors(page);
   });
 
+  /**
+   * Scénario: Le pilote peut enregistrer le vol réalisé
+   *   Étant donné un pilote habilité ayant réalisé un vol de découverte
+   *   Quand il indique une date de vol passée et enregistre
+   *   Alors sa saisie est acceptée sans erreur
+   */
   test('pilote_vd peut enregistrer les infos du vol (done)', async ({ page }) => {
     await loginAs(page, 'agecanonix', 'password', produit.section);
 
@@ -247,6 +276,13 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
     await checkNoPhpErrors(page);
   });
 
+  /**
+   * Scénario: Le pilote ouvre la vente d'un vol sans pouvoir le créer directement
+   *   Étant donné un pilote habilité aux vols de découverte
+   *   Quand il ouvre la vente d'un vol de découverte
+   *   Alors le formulaire s'affiche
+   *   Et la création sans paiement ne lui est pas proposée
+   */
   test('pilote_vd peut accéder à vols_decouverte/create pour payer par CB', async ({ page }) => {
     await loginAs(page, 'agecanonix', 'password', produit.section);
 
@@ -260,6 +296,12 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
     await expect(createButton).toHaveCount(0);
   });
 
+  /**
+   * Scénario: Le pilote de vols de découverte accède au briefing passager
+   *   Étant donné un pilote habilité aux vols de découverte
+   *   Quand il ouvre le briefing passager
+   *   Alors la page s'affiche sans erreur
+   */
   test('pilote_vd peut accéder au briefing passager', async ({ page }) => {
     await loginAs(page, 'agecanonix', 'password', produit.section);
 
@@ -274,6 +316,12 @@ test.describe('Vols decouverte - droits pilote_vd', () => {
     await expect(page.locator('body')).not.toContainText('404');
   });
 
+  /**
+   * Scénario: Une date de vol dans le futur est refusée avec une explication
+   *   Étant donné un pilote habilité remplissant le compte rendu d'un vol
+   *   Quand il indique une date de vol de demain
+   *   Alors un message lui rappelle que ce n'est pas une date de planification
+   */
   test('pilote_vd: date_vol dans le futur est rejetée avec message d\'erreur', async ({ page }) => {
     await loginAs(page, 'agecanonix', 'password', produit.section);
 

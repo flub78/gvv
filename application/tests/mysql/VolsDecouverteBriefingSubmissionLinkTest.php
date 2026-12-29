@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Vols de découverte
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -86,6 +90,13 @@ class VolsDecouverteBriefingSubmissionLinkTest extends TestCase
         return null;
     }
 
+    /**
+     * Scénario: La liste des vols de découverte donne accès au briefing rempli
+     *   Étant donné un vol de découverte dont le briefing a été rempli
+     *   Quand on consulte la liste des vols de découverte
+     *   Alors le vol est signalé avec briefing
+     *   Et il mène au briefing rempli
+     */
     public function testSelectPageExposesBriefingSubmissionAndFormIdWhenSubmissionExists()
     {
         $this->createVld();
@@ -117,6 +128,12 @@ class VolsDecouverteBriefingSubmissionLinkTest extends TestCase
         $this->assertEquals($this->submission_id, (int) $row['briefing_submission_id']);
     }
 
+    /**
+     * Scénario: Un vol sans briefing est signalé comme tel dans la liste
+     *   Étant donné un vol de découverte sans briefing
+     *   Quand on consulte la liste des vols de découverte
+     *   Alors le vol est signalé sans briefing
+     */
     public function testSelectPageLeavesBriefingSubmissionIdNullWithoutSubmission()
     {
         $this->createVld();

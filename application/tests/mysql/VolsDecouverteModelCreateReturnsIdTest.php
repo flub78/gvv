@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Vols de découverte
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,6 +41,12 @@ class VolsDecouverteModelCreateReturnsIdTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Un vol de découverte tout juste créé peut être retrouvé
+     *   Étant donné un nouveau vol de découverte
+     *   Quand on l'enregistre
+     *   Alors il reçoit un numéro qui permet de le retrouver avec son bénéficiaire
+     */
     public function testCreateReturnsTheNewRowId()
     {
         $id = $this->model->create(array(

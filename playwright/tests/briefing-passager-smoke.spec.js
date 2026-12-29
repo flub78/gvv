@@ -7,6 +7,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/briefing-passager-smoke.spec.js --reporter=line
+ *
+ * @feature Briefing passager
  */
 
 const { test, expect } = require('@playwright/test');
@@ -78,6 +80,12 @@ test.beforeAll(async () => {
 
 // --- UC1: Access standalone briefing form ---
 
+/**
+ * Scénario: Un pilote accède au briefing passager
+ *   Étant donné un pilote habilité au briefing passager
+ *   Quand il ouvre la page du briefing
+ *   Alors il peut rechercher un vol de découverte
+ */
 test('UC1: pilot can access standalone briefing form', async ({ page }) => {
     await login(page, BRIEFING_USER);
     await page.goto(BRIEFING_URL);
@@ -92,6 +100,12 @@ test('UC1: pilot can access standalone briefing form', async ({ page }) => {
 
 // --- UC1: VLD list has briefing icon ---
 
+/**
+ * Scénario: Le briefing est accessible depuis la liste des vols de découverte
+ *   Étant donné un administrateur connecté
+ *   Quand il ouvre la liste des vols de découverte
+ *   Alors un accès au briefing est proposé sur les vols
+ */
 test('UC1: VLD list shows briefing icon column', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(VLD_LIST_URL);
@@ -136,6 +150,12 @@ test('UC1: briefing icon opens upload form for that VLD', async ({ page }) => {
 
 // --- UC1: AJAX search returns results ---
 
+/**
+ * Scénario: Un vol de découverte peut être recherché depuis le briefing
+ *   Étant donné un pilote habilité au briefing passager
+ *   Quand il recherche un vol de découverte
+ *   Alors une liste de résultats lui est proposée
+ */
 test('UC1: AJAX VLD search returns results for known name', async ({ page }) => {
     await login(page, BRIEFING_USER);
 
@@ -148,6 +168,12 @@ test('UC1: AJAX VLD search returns results for known name', async ({ page }) => 
 
 // --- UC3: Admin can access briefing list ---
 
+/**
+ * Scénario: L'administrateur accède aux briefings remplis
+ *   Étant donné un administrateur connecté dans la section ULM
+ *   Quand il ouvre la liste des briefings remplis
+ *   Alors la liste s'affiche
+ */
 test('UC3: admin can access briefing admin list', async ({ page }) => {
     await login(page, ADMIN_USER, 2);
     await page.goto(ADMIN_LIST_URL);
@@ -160,6 +186,12 @@ test('UC3: admin can access briefing admin list', async ({ page }) => {
 
 // --- UC3: Admin can change period filter ---
 
+/**
+ * Scénario: Les briefings remplis sont présentés dans un tableau
+ *   Étant donné un administrateur connecté dans la section ULM
+ *   Quand il ouvre la liste des briefings remplis
+ *   Alors un tableau les présente
+ */
 test('UC3: admin can see briefing submissions table', async ({ page }) => {
     await login(page, ADMIN_USER, 2);
     await page.goto(ADMIN_LIST_URL);
@@ -172,6 +204,12 @@ test('UC3: admin can see briefing submissions table', async ({ page }) => {
 
 // --- UC3: PDF export link is present ---
 
+/**
+ * Scénario: Un briefing rempli peut être exporté en PDF
+ *   Étant donné au moins un briefing rempli
+ *   Quand l'administrateur ouvre la liste des briefings
+ *   Alors un export PDF est proposé
+ */
 test('UC3: PDF export link is present on admin list', async ({ page }) => {
     await login(page, ADMIN_USER, 2);
     await page.goto(ADMIN_LIST_URL);
@@ -190,6 +228,12 @@ test('UC3: PDF export link is present on admin list', async ({ page }) => {
 // UC2 (digital signature via briefing_sign/briefing_tokens) was retired in étape 6.6:
 // the controller, routes and views no longer exist.
 
+/**
+ * Scénario: Le briefing propose un seul moyen de signer
+ *   Étant donné un administrateur sur le briefing d'un vol de découverte
+ *   Quand il consulte la page
+ *   Alors un seul bouton de signature est proposé
+ */
 test('upload form exposes a single permanent signature button (old "signer en ligne" removed)', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(VLD_LIST_PAGE_URL);
@@ -207,6 +251,13 @@ test('upload form exposes a single permanent signature button (old "signer en li
 
 // --- Lot 6, étape 6.5 + 6.6: bouton briefing depuis upload -> formulaire pré-rempli -> soumission -> VLD mis à jour ; icon toggles green on submission, grey again on deletion ---
 
+/**
+ * Scénario: L'indicateur de briefing suit l'état du briefing
+ *   Étant donné un vol de découverte sans briefing
+ *   Quand le passager remplit son briefing
+ *   Alors l'indicateur du vol montre que le briefing est fait
+ *   Et il revient à son état initial si le briefing est supprimé
+ */
 test('briefing_vd icon turns green after briefing-passager-ulm submission, grey again after deletion', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     let vdId;

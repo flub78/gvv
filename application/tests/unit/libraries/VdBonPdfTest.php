@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Vols de découverte
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -47,6 +51,12 @@ class VdBonPdfTest extends TestCase
         $this->assertStringStartsWith('%PDF', $output, 'Output must start with the PDF magic header');
     }
 
+    /**
+     * Scénario: Un bon sans aucun élément reste imprimable
+     *   Étant donné une présentation de bon sans aucun champ
+     *   Quand on génère le bon
+     *   Alors un PDF valide est produit
+     */
     public function testGenerateWithEmptyLayoutProducesValidPdf()
     {
         $pdf = new Vd_bon_pdf();
@@ -56,6 +66,12 @@ class VdBonPdfTest extends TestCase
         $this->assertIsPdf($output);
     }
 
+    /**
+     * Scénario: Un bon peut avoir une image de fond
+     *   Étant donné une présentation de bon avec une image de fond
+     *   Quand on génère le bon
+     *   Alors un PDF valide est produit
+     */
     public function testGenerateWithBackgroundImageDoesNotThrow()
     {
         $layout = $this->emptyLayout();
@@ -66,6 +82,12 @@ class VdBonPdfTest extends TestCase
         $this->assertIsPdf($output);
     }
 
+    /**
+     * Scénario: Une image de fond disparue n'empêche pas d'imprimer le bon
+     *   Étant donné une présentation de bon dont l'image de fond n'existe plus
+     *   Quand on génère le bon
+     *   Alors un PDF valide est produit
+     */
     public function testGenerateSkipsMissingBackgroundWithoutError()
     {
         $layout = $this->emptyLayout();
@@ -76,6 +98,13 @@ class VdBonPdfTest extends TestCase
         $this->assertIsPdf($output);
     }
 
+    /**
+     * Scénario: Un bon peut porter toutes les informations du vol
+     *   Étant donné une présentation affichant le numéro, le bénéficiaire, l'occasion, l'offrant, la validité et le type de vol
+     *   Quand on génère le bon
+     *   Alors un PDF valide est produit
+     *   Et un champ désactivé ne perturbe pas les autres
+     */
     public function testGenerateRendersAllExpectedVariableFields()
     {
         $layout = $this->emptyLayout();
@@ -108,6 +137,12 @@ class VdBonPdfTest extends TestCase
         $this->assertIsPdf($output);
     }
 
+    /**
+     * Scénario: Un club peut personnaliser la présentation de son bon
+     *   Étant donné une présentation avec un champ déplacé, un texte du club et sans code à scanner
+     *   Quand on génère le bon
+     *   Alors un PDF valide est produit
+     */
     public function testGenerateWithCustomLookMovedFieldAndDisabledQr()
     {
         $layout = $this->emptyLayout();
@@ -154,6 +189,12 @@ class VdBonPdfTest extends TestCase
         $this->assertSame(array(), array_values(array_diff($after, $before)), 'The QR code PNG must not be left behind');
     }
 
+    /**
+     * Scénario: Un bon peut se passer de code à scanner
+     *   Étant donné une présentation dont le code à scanner est désactivé
+     *   Quand on génère le bon
+     *   Alors un PDF valide est produit
+     */
     public function testGenerateWithQrFieldDisabledDoesNotPlaceQr()
     {
         $layout = $this->emptyLayout();

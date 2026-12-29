@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Briefing passager
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,6 +75,12 @@ class BriefingPassagerModelTest extends TestCase
 
     // --- get_briefing_by_vld ---
 
+    /**
+     * Scénario: Un vol sans briefing est reconnu comme tel
+     *   Étant donné un vol de découverte sans briefing
+     *   Quand on recherche son briefing
+     *   Alors aucun n'est trouvé
+     */
     public function testGetBriefingByVld_ReturnsNullWhenNone()
     {
         // Use a VLD ID that certainly has no briefing
@@ -78,6 +88,12 @@ class BriefingPassagerModelTest extends TestCase
         $this->assertNull($result);
     }
 
+    /**
+     * Scénario: Le briefing d'un vol se retrouve depuis ce vol
+     *   Étant donné un vol de découverte avec un briefing enregistré
+     *   Quand on recherche son briefing
+     *   Alors c'est ce document qui est trouvé
+     */
     public function testGetBriefingByVld_ReturnsDocumentAfterInsert()
     {
         $doc_id = $this->createBriefingDoc($this->vld_id);
@@ -90,6 +106,12 @@ class BriefingPassagerModelTest extends TestCase
         $this->assertEquals('briefing_passager', $result['type_code']);
     }
 
+    /**
+     * Scénario: Un ancien briefing remplacé n'est plus présenté
+     *   Étant donné un vol dont le seul briefing n'est plus en vigueur
+     *   Quand on recherche son briefing
+     *   Alors aucun n'est trouvé
+     */
     public function testGetBriefingByVld_ReturnsCurrentVersionOnly()
     {
         // Find and temporarily mark any existing current briefing as non-current
@@ -133,6 +155,12 @@ class BriefingPassagerModelTest extends TestCase
 
     // --- get_briefings_recent ---
 
+    /**
+     * Scénario: Les briefings récents sont listés
+     *   Étant donné un briefing enregistré aujourd'hui
+     *   Quand on demande les briefings des 90 derniers jours
+     *   Alors il est présent
+     */
     public function testGetBriefingsRecent_ReturnsRecentBriefings()
     {
         $doc_id = $this->createBriefingDoc($this->vld_id);
@@ -144,6 +172,12 @@ class BriefingPassagerModelTest extends TestCase
         $this->assertContains($doc_id, $ids, 'Recently created briefing should appear in results');
     }
 
+    /**
+     * Scénario: Les briefings anciens ne sont plus listés
+     *   Étant donné un briefing enregistré il y a 100 jours
+     *   Quand on demande les briefings des 90 derniers jours
+     *   Alors il n'est pas présent
+     */
     public function testGetBriefingsRecent_ExcludesOldBriefings()
     {
         // Create a briefing with a date 100 days ago
@@ -157,6 +191,12 @@ class BriefingPassagerModelTest extends TestCase
         $this->assertNotContains($doc_id, $ids, 'Briefing older than 90 days should not appear');
     }
 
+    /**
+     * Scénario: Chaque briefing listé rappelle son vol
+     *   Étant donné un briefing enregistré pour un vol de découverte
+     *   Quand on demande les briefings récents
+     *   Alors il indique la date du vol, l'appareil et le bénéficiaire
+     */
     public function testGetBriefingsRecent_ReturnsFlightContext()
     {
         $doc_id = $this->createBriefingDoc($this->vld_id);
