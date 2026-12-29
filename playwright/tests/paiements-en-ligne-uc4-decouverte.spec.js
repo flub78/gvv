@@ -7,6 +7,8 @@
  *  3. Tresorier -> acces autorise a vols_decouverte/create
  *  4. decouverte_qr avec txid invalide -> redirection
  *  5. Confirmation publique -> accessible sans login
+ *
+ * @feature Paiements en ligne
  */
 
 const { test, expect } = require('@playwright/test');
@@ -22,6 +24,12 @@ const TRESORIER = { username: 'testtresorier', password: 'password', section: '1
 
 test.describe('UC4 - Bon decouverte via vols_decouverte/create', () => {
 
+    /**
+     * Scénario: Un simple pilote ne peut pas créer de vol de découverte
+     *   Étant donné un pilote connecté sans autre droit
+     *   Quand il ouvre la création d'un vol de découverte
+     *   Alors l'accès lui est refusé
+     */
     test('Pilot ordinaire cannot access vols_decouverte/create', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -34,6 +42,12 @@ test.describe('UC4 - Bon decouverte via vols_decouverte/create', () => {
         expect(response.status()).toBe(403);
     });
 
+    /**
+     * Scénario: Le trésorier peut créer un vol de découverte
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre la création d'un vol de découverte
+     *   Alors l'accès ne lui est pas refusé
+     */
     test('Tresorier can access vols_decouverte/create', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -46,6 +60,12 @@ test.describe('UC4 - Bon decouverte via vols_decouverte/create', () => {
         expect(page.url()).not.toContain('/auth/deny');
     });
 
+    /**
+     * Scénario: Le code de paiement d'un vol de découverte inconnu ne s'affiche pas
+     *   Étant donné un trésorier connecté
+     *   Quand il demande le code de paiement d'une vente qui n'existe pas
+     *   Alors il est renvoyé vers une autre page
+     */
     test('decouverte_qr with invalid txid redirects', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -57,6 +77,12 @@ test.describe('UC4 - Bon decouverte via vols_decouverte/create', () => {
         expect(page.url()).not.toContain('decouverte_qr');
     });
 
+    /**
+     * Scénario: La confirmation d'achat d'un vol de découverte est publique
+     *   Étant donné un acheteur non connecté
+     *   Quand il arrive sur la page de confirmation d'achat
+     *   Alors la page s'affiche sans demander de connexion
+     */
     test('Public confirmation is accessible without login', async ({ page }) => {
         await page.goto(PUBLIC_CONFIRM_URL);
         await page.waitForLoadState('domcontentloaded');

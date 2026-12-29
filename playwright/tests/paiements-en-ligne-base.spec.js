@@ -12,6 +12,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/paiements-en-ligne-base.spec.js --reporter=line
+ *
+ * @feature Paiements en ligne
  */
 
 const { test, expect } = require('@playwright/test');
@@ -46,6 +48,12 @@ test.describe('EF6 — Base controller pages', () => {
 
     // ── Logged-in access ─────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un pilote accède à la page de ses paiements en ligne
+     *   Étant donné un pilote connecté
+     *   Quand il ouvre la page des paiements en ligne
+     *   Alors la page s'affiche avec son titre, sans erreur
+     */
     test('index returns HTTP 200 and no PHP errors for logged-in pilot', async ({ page }) => {
         await login(page);
 
@@ -63,6 +71,12 @@ test.describe('EF6 — Base controller pages', () => {
         await expect(page.locator('h3, .h3')).toBeVisible();
     });
 
+    /**
+     * Scénario: La page de confirmation d'un paiement s'affiche
+     *   Étant donné un pilote connecté
+     *   Quand il arrive sur la page de confirmation d'un paiement
+     *   Alors la page s'affiche sans erreur technique
+     */
     test('confirmation page is accessible', async ({ page }) => {
         await login(page);
 
@@ -74,6 +88,12 @@ test.describe('EF6 — Base controller pages', () => {
         expect(body).not.toContain('A PHP Error was encountered');
     });
 
+    /**
+     * Scénario: La page d'annulation d'un paiement s'affiche
+     *   Étant donné un pilote connecté
+     *   Quand il arrive sur la page d'annulation d'un paiement
+     *   Alors la page s'affiche sans erreur technique
+     */
     test('annulation page is accessible', async ({ page }) => {
         await login(page);
 
@@ -85,6 +105,12 @@ test.describe('EF6 — Base controller pages', () => {
         expect(body).not.toContain('A PHP Error was encountered');
     });
 
+    /**
+     * Scénario: La page d'échec d'un paiement s'affiche
+     *   Étant donné un pilote connecté
+     *   Quand il arrive sur la page d'échec d'un paiement
+     *   Alors la page s'affiche sans erreur technique
+     */
     test('erreur page is accessible', async ({ page }) => {
         await login(page);
 
@@ -96,6 +122,12 @@ test.describe('EF6 — Base controller pages', () => {
         expect(body).not.toContain('A PHP Error was encountered');
     });
 
+    /**
+     * Scénario: L'application indique si l'environnement de test HelloAsso est disponible
+     *   Étant donné un utilisateur connecté
+     *   Quand on demande si l'environnement de test HelloAsso est disponible
+     *   Alors la réponse est clairement oui ou non
+     */
     test('sandbox_available returns JSON with status 200 or 503', async ({ page }) => {
         await login(page);
 
@@ -108,6 +140,12 @@ test.describe('EF6 — Base controller pages', () => {
 
     // ── Unauthenticated access ────────────────────────────────────────────────
 
+    /**
+     * Scénario: Les paiements en ligne sont réservés aux utilisateurs connectés
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre la page des paiements en ligne
+     *   Alors il est renvoyé vers la page de connexion
+     */
     test('unauthenticated access to index redirects to login', async ({ page }) => {
         await page.goto('/index.php/auth/logout');
         await page.waitForLoadState('domcontentloaded');

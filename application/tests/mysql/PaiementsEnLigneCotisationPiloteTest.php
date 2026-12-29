@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * @feature Paiements en ligne
+ */
+
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -194,6 +199,11 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
 
     /**
      * Flag is_cotisation sur un tarif : création, lecture, toggle.
+     *
+     * Scénario: Un produit marqué comme cotisation est proposé aux pilotes
+     *   Étant donné un produit de type cotisation avec un tarif dans une section
+     *   Quand on demande les cotisations proposées par cette section
+     *   Alors ce produit est présent
      */
     public function testCotisationTarifFlag()
     {
@@ -265,6 +275,12 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
 
     /**
      * Débit de solde suffisant : écriture 411→417 créée, licence créée.
+     *
+     * Scénario: Une cotisation peut être réglée par débit du compte pilote
+     *   Étant donné un pilote dont le solde couvre la cotisation
+     *   Quand la cotisation est débitée de son compte
+     *   Alors l'écriture correspondante est créée
+     *   Et la cotisation de l'année est enregistrée
      */
     public function testCotisationDebitSoldeSucces()
     {
@@ -351,6 +367,11 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
 
     /**
      * Doublon cotisation : la garde doit rejeter si la cotisation de l'année existe déjà.
+     *
+     * Scénario: Une cotisation déjà réglée pour l'année est détectée
+     *   Étant donné un pilote sans cotisation pour une année donnée
+     *   Quand sa cotisation est enregistrée pour cette année
+     *   Alors l'application la reconnaît comme déjà réglée
      */
     public function testCotisationDoublonRejete()
     {

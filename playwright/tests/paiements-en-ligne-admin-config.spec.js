@@ -19,6 +19,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/paiements-en-ligne-admin-config.spec.js --reporter=line
+ *
+ * @feature Paiements en ligne
  */
 
 const { test, expect } = require('@playwright/test');
@@ -126,6 +128,12 @@ test.describe('EF5 — Admin config HelloAsso', () => {
 
     // ── Access control ───────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un pilote ne peut pas configurer les paiements en ligne
+     *   Étant donné un pilote connecté sans droit d'administration
+     *   Quand il ouvre la configuration des paiements en ligne
+     *   Alors l'accès lui est refusé
+     */
     test('non-admin user is denied access to admin_config', async ({ page }) => {
         await loginAs(page, PILOT_USER, SECTION_ID);
 
@@ -150,6 +158,13 @@ test.describe('EF5 — Admin config HelloAsso', () => {
 
     // ── Admin can reach the form ──────────────────────────────────────────────
 
+    /**
+     * Scénario: Un administrateur accède à la configuration des paiements en ligne
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la configuration des paiements en ligne
+     *   Alors la page HelloAsso s'affiche sans erreur
+     *   Et il peut choisir une section
+     */
     test('admin user can open admin_config without PHP errors', async ({ page }) => {
         await loginAs(page, ADMIN_USER);
 
@@ -169,6 +184,14 @@ test.describe('EF5 — Admin config HelloAsso', () => {
         await expect(page.locator('h3')).toContainText('HelloAsso');
     });
 
+    /**
+     * Scénario: L'administrateur configure les paiements d'une section
+     *   Étant donné un administrateur connecté
+     *   Quand il choisit une section dans la configuration des paiements en ligne
+     *   Alors il peut saisir les identifiants HelloAsso de la section
+     *   Et il peut régler le bar, le compte de passage et les montants limites
+     *   Et il peut enregistrer
+     */
     test('admin selects a section and config form is shown', async ({ page }) => {
         await loginAs(page, ADMIN_USER);
 
@@ -253,6 +276,12 @@ test.describe('EF5 — Admin config HelloAsso', () => {
 
     // ── [SKIP] Test connexion button ──────────────────────────────────────────
 
+    /**
+     * Scénario: L'administrateur vérifie la connexion à HelloAsso
+     *   Étant donné une section configurée avec des identifiants HelloAsso de test valides
+     *   Quand l'administrateur teste la connexion
+     *   Alors l'application lui annonce que la connexion a réussi
+     */
     test.skip('test-connexion button returns success in sandbox mode', async ({ page }) => {
         // Skipped: requires live HelloAsso sandbox credentials configured in DB.
         // To run manually: configure section 1 with valid sandbox client_id/secret,

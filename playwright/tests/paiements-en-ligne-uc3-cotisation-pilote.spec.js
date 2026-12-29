@@ -9,6 +9,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/paiements-en-ligne-uc3-cotisation-pilote.spec.js --reporter=line
+ *
+ * @feature Paiements en ligne
  */
 
 const { test, expect } = require('@playwright/test');
@@ -23,6 +25,12 @@ test.describe('UC3 — Cotisation en ligne (débit de solde)', () => {
 
     // ── 1. Sans session → login ───────────────────────────────────────────────
 
+    /**
+     * Scénario: Il faut être connecté pour régler sa cotisation
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre la page de règlement de la cotisation
+     *   Alors il est renvoyé vers la page de connexion
+     */
     test('Unauthenticated access redirects to login', async ({ page }) => {
         await page.goto(BASE_URL + COTISATION_URL);
         await page.waitForLoadState('domcontentloaded');
@@ -31,6 +39,12 @@ test.describe('UC3 — Cotisation en ligne (débit de solde)', () => {
 
     // ── 2. Pilote connecté → page cotisation accessible ───────────────────────
 
+    /**
+     * Scénario: Un pilote accède au règlement de sa cotisation
+     *   Étant donné un pilote connecté
+     *   Quand il ouvre la page de règlement de la cotisation
+     *   Alors il voit les cotisations proposées, ou un message indiquant qu'il n'y en a pas
+     */
     test('Authenticated pilot can access cotisation page', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -51,6 +65,12 @@ test.describe('UC3 — Cotisation en ligne (débit de solde)', () => {
 
     // ── 3. Le solde disponible est affiché ────────────────────────────────────
 
+    /**
+     * Scénario: Le pilote est informé de son solde au moment de régler sa cotisation
+     *   Étant donné un pilote connecté
+     *   Quand il ouvre la page de règlement de la cotisation
+     *   Alors la page lui présente l'information sur son solde disponible
+     */
     test('Cotisation page displays available balance', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();

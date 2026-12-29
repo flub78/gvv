@@ -19,13 +19,13 @@ Donner à chaque test existant une description Gherkin de son comportement, conf
 - **Feature** : un seul `@feature` par fichier, dans un commentaire attaché à aucun test. Un test d'une autre feature déclare la sienne.
 - **Test dans une boucle** : un seul scénario décrit toute la famille.
 - **Commentaires uniquement** : aucune ligne de code de test ne change pendant le rattrapage.
-- **Test impossible à décrire** : s'il ne vérifie aucun comportement, ou si le scénario révèle un défaut, ne rien corriger et l'inscrire dans la section « Anomalies relevées ».
+- **Test impossible à décrire** : s'il ne vérifie aucun comportement, il reste sans scénario et figure dans « Tests laissés sans scénario ». Si le scénario révèle un défaut, ne rien corriger et l'inscrire dans « Anomalies relevées ».
 
 ## Critères de fin d'une étape
 
 Une case se coche quand :
 
-1. tous les tests de l'étape ont un scénario, visible dans la page ;
+1. tous les tests de l'étape ont un scénario, visible dans la page, ou figurent dans « Tests laissés sans scénario » ;
 2. le diff ne touche que des commentaires, et `php -l` passe sur les fichiers PHP modifiés ;
 3. `php bin/gen_test_docs.php` a régénéré la page, commitée avec l'étape ;
 4. l'étape fait l'objet d'un commit dédié.
@@ -41,7 +41,7 @@ Une case se coche quand :
 Priorité aux fonctions où une régression coûte le plus cher.
 
 - [x] **1.1 Paiements en ligne, cœur** (86) : `HelloassoLibraryTest`, `PaiementsEnLigneModelTest`, `PaiementsEnLigneWebhookTest`, `paiements-en-ligne-webhook`, `PaiementsEnLigneProvisionTest`, `PaiementGeneriqueTest`, `paiement-generique-smoke`, `SectionsHelloAssoFlagsRegressionTest`
-- [ ] **1.2 Paiements en ligne, parcours** (79) : `PaiementsEnLignePublicVdTest`, `PaiementsEnLigneBarTest`, `PaiementsEnLigneBarExterneTest`, `PaiementsEnLigneCotisationPiloteTest`, `PaiementsEnLigneHistoriqueTest`, `PaiementsEnLigneListeTest`, `paiements-en-ligne-base`, `paiements-en-ligne-admin-config`, `paiements-en-ligne-ef1-demande`, `paiements-en-ligne-ef3-mon-compte`, `paiements-en-ligne-ef4-liste`, `paiements-en-ligne-uc2-bar-externe`, `paiements-en-ligne-uc3-cotisation-pilote`, `paiements-en-ligne-uc4-decouverte`
+- [x] **1.2 Paiements en ligne, parcours** (79) : `PaiementsEnLignePublicVdTest`, `PaiementsEnLigneBarTest`, `PaiementsEnLigneBarExterneTest`, `PaiementsEnLigneCotisationPiloteTest`, `PaiementsEnLigneHistoriqueTest`, `PaiementsEnLigneListeTest`, `paiements-en-ligne-base`, `paiements-en-ligne-admin-config`, `paiements-en-ligne-ef1-demande`, `paiements-en-ligne-ef3-mon-compte`, `paiements-en-ligne-ef4-liste`, `paiements-en-ligne-uc2-bar-externe`, `paiements-en-ligne-uc3-cotisation-pilote`, `paiements-en-ligne-uc4-decouverte`
 - [ ] **1.3 Facturation et tarifs** (78) : tous les fichiers de la feature, sauf `TarifsIsCotisationMigrationTest`
 - [ ] **1.4 Cotisations, licences et relances** (67) : features « Cotisations et licences » et « Relances »
 - [ ] **1.5 Comptabilité, écritures et journaux** (98) : `EcritureUpdateFreezeDateTest`, `EcritureAttachmentDeletionTest`, `compta_journal_serverside`, `grand-journal-compte-selector`, `EcrituresModelSoldeCompteGestionMySqlTest`, `EcrituresBalanceTest`, `EcritureSelectorCompteMasqueTest`, `journal-compte-soldes-pagination`, `journal-compte-soldes-simple`, `ComptesModelSectionTest`, `compta-attachments-non-tresorier`, `compta_frozen_entry_buttons`, `compta_journal_search`, `compta_modification_date_gel`, `compte-411-pilote-required`, `migrated/compta`, `compta_inverser_comptes`, `compta-journal-xlsx-export`
@@ -99,6 +99,19 @@ Traitées à part : leur scénario décrit ce que la mise à jour apporte et gar
 - [ ] **6.1 Vérification finale** : la page indique autant de tests avec scénario que de tests, et un test échoue dorénavant si un test n'a pas de scénario.
 - [ ] **6.2 Décision sur les doublons** : proposer un traitement des tests en double relevés pendant le rattrapage, par exemple entre `unit/enhanced/` et `unit/helpers/`.
 
+## Tests laissés sans scénario
+
+Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérifient pas. Motifs :
+
+- **structure** : contrôle l'existence d'une table, d'une colonne, d'une clé ou d'une classe, ou le type d'un résultat ;
+- **autonome** : évalue un calcul ou une requête écrits dans le test, sans passer par l'application ;
+- **sans contrôle** : ne vérifie rien, accepte tous les résultats ou est ignoré en permanence.
+
+| Étape | Tests | Motif |
+|---|---|---|
+| 1.2 | `PaiementsEnLignePublicVdTest` : `testMigration101_*`, `testMigration102_*` ; `PaiementsEnLigneBarTest` : `testMigration096*` | structure |
+| 1.2 | `PaiementsEnLigneBarTest` : `testBarPayment*`, `testSection*BarOption` ; `PaiementsEnLigneCotisationPiloteTest::testCotisationDebitSoldeInsuffisant` ; `PaiementsEnLigneHistoriqueTest::testNumCheque*` | autonome |
+
 ## Anomalies relevées
 
 Tests sans comportement vérifiable, noms trompeurs ou défauts révélés pendant la rédaction.
@@ -118,3 +131,5 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 1.1 | `[SKIP SI SANDBOX] Soumission valide → page QR affichée` | Passe aussi quand la page affiche une erreur HelloAsso. | Séparer le cas nominal du cas d'erreur. |
 | 1.1 | `PaiementGeneriqueTest` | Le réglage du compte de passage est modifié dans la préparation et n'est pas restauré, contrairement à `PaiementsEnLigneWebhookTest`. | Restaurer le réglage en fin de test (règle « Database state »). |
 | 1.1 | `PaiementsEnLigneWebhookTest` | Dépend d'identifiants fixes présents en base et s'ignore s'ils manquent. | Créer ses propres données (règle « Database state »). |
+| 1.2 | `PaiementsEnLigneBarTest`, `PaiementsEnLigneHistoriqueTest` | Les règles de paiement du bar (solde, montant minimal, libellé, affichage du choix) et la reconnaissance des paiements HelloAsso sont recalculées dans les tests : le code réel n'est pas exercé. | Tester la demande de paiement et l'écran réels. |
+| 1.2 | `paiements-en-ligne-ef1-demande`, `paiements-en-ligne-uc2-bar-externe` | Un test de chaque fichier passe aussi quand le paiement échoue ou n'est pas configuré. | Séparer le cas nominal du cas d'erreur. |

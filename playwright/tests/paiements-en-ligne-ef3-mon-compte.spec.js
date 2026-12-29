@@ -10,6 +10,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/paiements-en-ligne-ef3-mon-compte.spec.js --reporter=line
+ *
+ * @feature Paiements en ligne
  */
 
 const { test, expect } = require('@playwright/test');
@@ -23,6 +25,12 @@ test.describe('EF3 — Mon Compte : historique et lien provisionnement', () => {
 
     // ── 1. Historique transactions ────────────────────────────────────────────
 
+    /**
+     * Scénario: L'historique des paiements en ligne est réservé aux utilisateurs connectés
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre l'historique des paiements en ligne
+     *   Alors il est renvoyé vers la page de connexion
+     */
     test('GET /paiements_en_ligne/index without session redirects to login', async ({ page }) => {
         await page.goto('/index.php/auth/logout');
         await page.waitForLoadState('domcontentloaded');
@@ -33,6 +41,12 @@ test.describe('EF3 — Mon Compte : historique et lien provisionnement', () => {
         expect(page.url()).toContain('/auth/login');
     });
 
+    /**
+     * Scénario: Un pilote accède à l'historique de ses paiements en ligne
+     *   Étant donné un pilote connecté
+     *   Quand il ouvre l'historique de ses paiements en ligne
+     *   Alors la page s'affiche sans erreur
+     */
     test('GET /paiements_en_ligne/index with session shows transaction history', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -51,6 +65,12 @@ test.describe('EF3 — Mon Compte : historique et lien provisionnement', () => {
 
     // ── 2. Mon compte accessible ──────────────────────────────────────────────
 
+    /**
+     * Scénario: Un pilote accède à son compte
+     *   Étant donné un pilote connecté
+     *   Quand il ouvre son compte
+     *   Alors la page s'affiche sans erreur
+     */
     test('GET /compta/mon_compte with session shows account journal', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -68,6 +88,12 @@ test.describe('EF3 — Mon Compte : historique et lien provisionnement', () => {
 
     // ── 3. Lien provisionnement conditionnel ──────────────────────────────────
 
+    /**
+     * Scénario: Alimenter son compte en ligne n'est pas proposé sans HelloAsso
+     *   Étant donné un pilote d'une section où HelloAsso n'est pas configuré
+     *   Quand il ouvre son compte
+     *   Alors aucun bouton ne lui propose de l'alimenter en ligne
+     */
     test('Mon compte does not show provisioning link when HelloAsso not configured', async ({ page }) => {
         // asterix is in section 4 — if HelloAsso is not configured there,
         // the provisioning button must not appear

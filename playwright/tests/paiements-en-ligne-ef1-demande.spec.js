@@ -11,6 +11,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/paiements-en-ligne-ef1-demande.spec.js --reporter=line
+ *
+ * @feature Paiements en ligne
  */
 
 const { test, expect } = require('@playwright/test');
@@ -23,6 +25,12 @@ test.describe('EF1 — Provisionnement compte pilote', () => {
 
     // ── 1. Sans session ───────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Il faut être connecté pour alimenter son compte en ligne
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre la demande de paiement en ligne
+     *   Alors il est renvoyé vers la page de connexion
+     */
     test('GET /demande without session redirects to login', async ({ page }) => {
         await page.goto('/index.php/auth/logout');
         await page.waitForLoadState('domcontentloaded');
@@ -35,6 +43,12 @@ test.describe('EF1 — Provisionnement compte pilote', () => {
 
     // ── 2. Avec session → formulaire ou mon_compte ────────────────────────────
 
+    /**
+     * Scénario: Un pilote qui demande à alimenter son compte arrive sur la demande ou sur son compte
+     *   Étant donné un pilote connecté
+     *   Quand il ouvre la demande de paiement en ligne
+     *   Alors il voit le formulaire de demande ou, si le paiement n'est pas activé, son compte
+     */
     test('GET /demande with session shows form or redirects to mon_compte', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -50,6 +64,13 @@ test.describe('EF1 — Provisionnement compte pilote', () => {
 
     // ── 3. Attributs min/max sur le champ montant ─────────────────────────────
 
+    /**
+     * Scénario: Le formulaire de paiement encadre le montant
+     *   Étant donné un pilote d'une section où le paiement en ligne est activé
+     *   Quand il ouvre la demande de paiement en ligne
+     *   Alors le montant à saisir a un minimum supérieur à zéro
+     *   Et un maximum supérieur au minimum
+     */
     test('Form has montant input with numeric min/max when accessible', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -74,6 +95,13 @@ test.describe('EF1 — Provisionnement compte pilote', () => {
 
     // ── 4. Validation serveur — montant invalide ──────────────────────────────
 
+    /**
+     * Scénario: Un montant inférieur au minimum est refusé avec un message
+     *   Étant donné un pilote sur le formulaire de demande de paiement
+     *   Quand il envoie un montant inférieur au minimum autorisé
+     *   Alors il reste sur le formulaire
+     *   Et un message d'erreur s'affiche
+     */
     test('POST montant below min stays on form with error', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -108,6 +136,12 @@ test.describe('EF1 — Provisionnement compte pilote', () => {
 
     // ── 5. [SANDBOX] Flow complet ─────────────────────────────────────────────
 
+    /**
+     * Scénario: Une demande de paiement valide aboutit sans blocage
+     *   Étant donné un pilote d'une section reliée à l'environnement de test HelloAsso
+     *   Quand il envoie une demande de 10 €
+     *   Alors il arrive chez HelloAsso, ou une page de l'application lui signale l'échec
+     */
     test('[SANDBOX] demande form → HelloAsso checkout redirect', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
