@@ -1,3 +1,7 @@
+/**
+ * @feature Comptabilité
+ */
+
 import { test, expect } from '@playwright/test';
 
 /**
@@ -60,6 +64,13 @@ test.describe('Grand journal — sélecteur de compte', () => {
 
     // ─── Tests sur la page Grand journal (compta/page) ───────────────────────
 
+    /**
+     * Scénario: Le grand journal ne garde pas le dernier compte consulté
+     *   Étant donné un trésorier qui vient de consulter le journal d'un compte
+     *   Quand il revient au grand journal
+     *   Alors aucun compte n'est sélectionné
+     *   Et effacer la sélection le laisse sur le grand journal
+     */
     test('0. Cliquer "remove all items" (×) sur le grand journal reste sur compta/page sans compte sélectionné', async ({ page }) => {
         // Naviguer vers journal_compte pour avoir un compte sélectionné dans le sélecteur
         await page.goto(`/index.php/compta/journal_compte/${FIRST_ACCOUNT_ID}`);
@@ -93,6 +104,12 @@ test.describe('Grand journal — sélecteur de compte', () => {
         }
     });
 
+    /**
+     * Scénario: Choisir tous les comptes garde le grand journal affiché
+     *   Étant donné un trésorier sur le grand journal
+     *   Quand il choisit « Tous » dans la liste des comptes
+     *   Alors il reste sur le grand journal
+     */
     test('1. Sélectionner "Tous..." sur le grand journal reste sur compta/page', async ({ page }) => {
         await page.goto('/index.php/compta/page');
         await page.waitForLoadState('networkidle');
@@ -113,6 +130,12 @@ test.describe('Grand journal — sélecteur de compte', () => {
         await expect(page).not.toHaveURL(/journal_compte/);
     });
 
+    /**
+     * Scénario: Choisir un compte dans le grand journal ouvre son journal
+     *   Étant donné un trésorier sur le grand journal
+     *   Quand il choisit un compte dans la liste
+     *   Alors le journal de ce compte s'ouvre
+     */
     test('2. Sélectionner un compte sur le grand journal redirige vers journal_compte', async ({ page }) => {
         await page.goto('/index.php/compta/page');
         await page.waitForLoadState('networkidle');
@@ -130,6 +153,12 @@ test.describe('Grand journal — sélecteur de compte', () => {
         await expect(page).toHaveURL(new RegExp(`journal_compte/${FIRST_ACCOUNT_ID}`));
     });
 
+    /**
+     * Scénario: Le grand journal se filtre par période sans choisir de compte
+     *   Étant donné un trésorier sur le grand journal, sans compte sélectionné
+     *   Quand il filtre sur une période
+     *   Alors il reste sur le grand journal
+     */
     test('3. Filtrer par date sans compte sur le grand journal', async ({ page }) => {
         await page.goto('/index.php/compta/page');
         await page.waitForLoadState('networkidle');
@@ -162,6 +191,12 @@ test.describe('Grand journal — sélecteur de compte', () => {
         await expect(page).not.toHaveURL(/journal_compte/);
     });
 
+    /**
+     * Scénario: Le grand journal se filtre par montant sans choisir de compte
+     *   Étant donné un trésorier sur le grand journal, sans compte sélectionné
+     *   Quand il filtre entre deux montants
+     *   Alors il reste sur le grand journal
+     */
     test('4. Filtrer par montant sans compte sur le grand journal', async ({ page }) => {
         await page.goto('/index.php/compta/page');
         await page.waitForLoadState('networkidle');
@@ -187,6 +222,12 @@ test.describe('Grand journal — sélecteur de compte', () => {
         await expect(page).not.toHaveURL(/journal_compte/);
     });
 
+    /**
+     * Scénario: Filtrer le journal d'un compte garde ce compte affiché
+     *   Étant donné un trésorier sur le journal d'un compte
+     *   Quand il filtre à partir d'une date
+     *   Alors il reste sur le journal de ce compte
+     */
     test('5. Filtrer par date avec un compte actif sur le grand journal', async ({ page }) => {
         // D'abord naviguer vers journal_compte pour avoir un compte sélectionné, puis
         // utiliser le filtre de date
@@ -218,6 +259,12 @@ test.describe('Grand journal — sélecteur de compte', () => {
 
     // ─── Tests sur la page journal_compte ────────────────────────────────────
 
+    /**
+     * Scénario: Choisir tous les comptes ramène au grand journal
+     *   Étant donné un trésorier sur le journal d'un compte
+     *   Quand il choisit « Tous » dans la liste des comptes
+     *   Alors le grand journal s'affiche
+     */
     test('6. Sélectionner "Tous..." sur journal_compte retourne au grand journal', async ({ page }) => {
         await page.goto(`/index.php/compta/journal_compte/${FIRST_ACCOUNT_ID}`);
         await page.waitForLoadState('networkidle');
@@ -250,6 +297,12 @@ test.describe('Grand journal — sélecteur de compte', () => {
         await expect(page).not.toHaveURL(/journal_compte/);
     });
 
+    /**
+     * Scénario: On peut passer du journal d'un compte à celui d'un autre
+     *   Étant donné un trésorier sur le journal d'un compte
+     *   Quand il choisit un autre compte dans la liste
+     *   Alors le journal de cet autre compte s'affiche
+     */
     test('7. Changer de compte sur journal_compte affiche le nouveau compte', async ({ page }) => {
         await page.goto(`/index.php/compta/journal_compte/${FIRST_ACCOUNT_ID}`);
         await page.waitForLoadState('networkidle');

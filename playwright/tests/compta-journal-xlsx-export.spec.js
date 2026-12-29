@@ -11,6 +11,8 @@
  *
  * Usage:
  *   npx playwright test tests/compta-journal-xlsx-export.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -50,6 +52,13 @@ test.describe('Journal xlsx exports', () => {
     await loginPage.login(TEST_USER.username, TEST_USER.password);
   });
 
+  /**
+   * Scénario: Le grand journal s'exporte vers un tableur
+   *   Étant donné un trésorier sur le grand journal
+   *   Quand il l'exporte vers un tableur
+   *   Alors le fichier s'ouvre avec des montants numériques
+   *   Et les titres de colonnes restent visibles au défilement
+   */
   test('journal: downloads a valid xlsx with typed amounts', async ({ page }) => {
     await page.goto('/index.php/compta/page');
     await page.waitForLoadState('networkidle');
@@ -63,6 +72,13 @@ test.describe('Journal xlsx exports', () => {
     console.log('✓ Journal xlsx export is a valid workbook with typed amounts');
   });
 
+  /**
+   * Scénario: L'extrait d'un compte s'exporte vers un tableur
+   *   Étant donné un trésorier sur le journal d'un compte
+   *   Quand il l'exporte vers un tableur
+   *   Alors le fichier s'ouvre avec des montants numériques
+   *   Et l'en-tête du compte reste visible au défilement
+   */
   test('account extract: downloads a valid xlsx with typed amounts', async ({ page }) => {
     await page.goto('/index.php/compta/page');
     await page.waitForLoadState('networkidle');

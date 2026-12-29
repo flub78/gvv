@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -121,6 +125,11 @@ class EcritureSelectorCompteMasqueTest extends TransactionalTestCase {
      * pointe dessus.
      *
      * Ce test PASSE avant correction (confirme que le bug existe).
+     *
+     * Scénario: Un compte masqué n'est plus proposé dans les listes de choix
+     *   Étant donné un compte utilisé par une écriture
+     *   Quand le trésorier masque ce compte
+     *   Alors il disparaît de la liste habituelle des comptes
      */
     public function testBugSelectorExcludesAccountAfterMasking(): void {
         // Masque compte1 (comme le ferait un trésorier via l'interface)
@@ -146,6 +155,12 @@ class EcritureSelectorCompteMasqueTest extends TransactionalTestCase {
      * dont l'ID est fourni (comportement attendu après correction).
      *
      * Ce test ÉCHOUE avant correction et PASSE après.
+     *
+     * Scénario: Le compte masqué d'une écriture reste choisi quand on la modifie
+     *   Étant donné une écriture dont l'un des comptes a été masqué
+     *   Quand on ouvre sa modification
+     *   Alors le compte masqué figure dans la liste des comptes
+     *   Et les autres comptes y figurent aussi
      */
     public function testFixSelectorIncludesMaskedAccountWhenForced(): void {
         $compte1_id = (int) $this->compte1['id'];
@@ -179,6 +194,11 @@ class EcritureSelectorCompteMasqueTest extends TransactionalTestCase {
 
     /**
      * Vérifie que le compte forcé est visuellement marqué comme masqué dans le libellé.
+     *
+     * Scénario: Un compte masqué est signalé comme tel
+     *   Étant donné une écriture dont l'un des comptes a été masqué
+     *   Quand on ouvre sa modification
+     *   Alors le nom de ce compte est suivi de la mention « [masqué] »
      */
     public function testFixMaskedAccountHasMaskedLabelInSelector(): void {
         $compte1_id = (int) $this->compte1['id'];
@@ -202,6 +222,11 @@ class EcritureSelectorCompteMasqueTest extends TransactionalTestCase {
     /**
      * Vérifie que sans ID forcé, selector_with_null_force_include() se comporte
      * exactement comme selector_with_null() (pas de régression).
+     *
+     * Scénario: Sans compte masqué, la liste des comptes est la liste habituelle
+     *   Étant donné une écriture dont aucun compte n'est masqué
+     *   Quand on ouvre sa modification
+     *   Alors la liste des comptes est identique à la liste habituelle
      */
     public function testFixWithNullForceIdBehavesLikeNormalSelector(): void {
         // Pas de masquage ici – les deux comptes sont non masqués

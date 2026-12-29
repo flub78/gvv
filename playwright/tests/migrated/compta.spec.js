@@ -10,6 +10,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/compta.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -62,6 +64,13 @@ async function switchSection(page, loginPage, section) {
 
 test.describe('GVV Accounting (Compta) Tests (Migrated from Dusk)', () => {
 
+  /**
+   * Scénario: Chaque section présente ses comptes et ses comptes généraux
+   *   Étant donné un trésorier ayant accès à plusieurs sections
+   *   Quand il parcourt les comptes section par section
+   *   Alors la balance générale compte au moins autant de lignes que la liste des comptes
+   *   Et la vue de toutes les sections est au moins aussi complète que celle d'une section
+   */
   test('should verify account and codec counts across sections', async ({ page }) => {
     test.skip(...await sansSections('Planeur', 'Avion'));
     const loginPage = new LoginPage(page);
@@ -193,6 +202,12 @@ test.describe('GVV Accounting (Compta) Tests (Migrated from Dusk)', () => {
     console.log('\n✓ Test completed successfully');
   });
 
+  /**
+   * Scénario: La balance générale des comptes est accessible
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre la balance générale des comptes
+   *   Alors la page et son tableau s'affichent
+   */
   test('should verify codec page is accessible', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -213,6 +228,12 @@ test.describe('GVV Accounting (Compta) Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: La liste des comptes est accessible
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre la liste des comptes
+   *   Alors la page et son tableau s'affichent
+   */
   test('should verify accounts page is accessible', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

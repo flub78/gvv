@@ -9,6 +9,8 @@
  * 2. Run: npx playwright test compta_journal_search.spec.js
  *
  * Feature documentation: doc/features/journal_compte_search_box.md
+ *
+ * @feature Comptabilité
  */
 const { test, expect } = require('@playwright/test');
 
@@ -23,6 +25,12 @@ test.describe.skip('Compta Journal Compte - Search Box [MANUAL TEST]', () => {
         await page.waitForLoadState('networkidle');
     });
 
+    /**
+     * Scénario: Une recherche est proposée sur un journal volumineux
+     *   Étant donné un compte ayant plusieurs centaines d'écritures
+     *   Quand on ouvre son journal
+     *   Alors une zone de recherche est proposée
+     */
     test('should display search box for account with > 400 entries', async ({ page }) => {
         // Navigate to account #23 which has 1937 entries
         await page.goto('/index.php/compta/journal_compte/23');
@@ -39,6 +47,13 @@ test.describe.skip('Compta Journal Compte - Search Box [MANUAL TEST]', () => {
         await expect(searchLabel).toContainText('Recherche');
     });
 
+    /**
+     * Scénario: La recherche ne garde que les écritures correspondantes
+     *   Étant donné le journal d'un compte ayant plusieurs centaines d'écritures
+     *   Quand on saisit un terme dans la recherche
+     *   Alors moins de lignes sont affichées
+     *   Et toutes contiennent ce terme
+     */
     test('should filter table rows based on search term', async ({ page }) => {
         // Navigate to account #23 which has 1937 entries
         await page.goto('/index.php/compta/journal_compte/23');
@@ -72,6 +87,12 @@ test.describe.skip('Compta Journal Compte - Search Box [MANUAL TEST]', () => {
         }
     });
 
+    /**
+     * Scénario: Effacer la recherche rétablit toutes les écritures
+     *   Étant donné un journal filtré par une recherche
+     *   Quand on efface la recherche
+     *   Alors toutes les lignes sont de nouveau affichées
+     */
     test('should show all rows when search is cleared', async ({ page }) => {
         // Navigate to account #23 which has 1937 entries
         await page.goto('/index.php/compta/journal_compte/23');

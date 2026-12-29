@@ -1,3 +1,7 @@
+/**
+ * @feature Comptabilité
+ */
+
 import { test, expect } from '@playwright/test';
 
 /**
@@ -31,6 +35,12 @@ test.describe('Journal Compte Server-side DataTables', () => {
     }
   });
 
+  /**
+   * Scénario: Le journal d'un compte s'ouvre depuis la balance
+   *   Étant donné un trésorier sur la balance des comptes
+   *   Quand il ouvre un compte
+   *   Alors le journal s'affiche avec sa pagination et sa recherche
+   */
   test('DataTables loads correctly with server-side processing', async ({ page }) => {
     // PHASE 1 FIX: Navigate directly to balance page instead of clicking dropdown menu
     await page.goto('/index.php/comptes/balance');
@@ -64,6 +74,12 @@ test.describe('Journal Compte Server-side DataTables', () => {
     await expect(searchBox.first()).toBeVisible();
   });
 
+  /**
+   * Scénario: La recherche du journal est prise en compte
+   *   Étant donné un trésorier sur le journal d'un compte
+   *   Quand il saisit un terme dans la recherche
+   *   Alors le journal se met à jour
+   */
   test('Search functionality works across all data (server-side)', async ({ page }) => {
     // PHASE 1 FIX: Navigate directly to balance page
     await page.goto('/index.php/comptes/balance');
@@ -105,6 +121,12 @@ test.describe('Journal Compte Server-side DataTables', () => {
     // which is expected and not a failure
   });
 
+  /**
+   * Scénario: On peut parcourir les pages du journal
+   *   Étant donné le journal d'un compte occupant plusieurs pages
+   *   Quand on passe à la page suivante
+   *   Alors d'autres écritures sont affichées
+   */
   test('Pagination works correctly', async ({ page }) => {
     // PHASE 1 FIX: Navigate directly to balance page
     await page.goto('/index.php/comptes/balance');
@@ -150,6 +172,12 @@ test.describe('Journal Compte Server-side DataTables', () => {
     }
   });
 
+  /**
+   * Scénario: Le journal peut être trié par colonne
+   *   Étant donné un trésorier sur le journal d'un compte
+   *   Quand il clique sur le titre d'une colonne
+   *   Alors le journal est trié selon cette colonne
+   */
   test('Column sorting works correctly', async ({ page }) => {
     // PHASE 1 FIX: Navigate directly to balance page
     await page.goto('/index.php/comptes/balance');
@@ -196,6 +224,12 @@ test.describe('Journal Compte Server-side DataTables', () => {
     expect(hasSortingClass).toBeTruthy();
   });
 
+  /**
+   * Scénario: Le nombre de lignes par page peut être choisi
+   *   Étant donné un trésorier sur le journal d'un compte
+   *   Quand il choisit 25 lignes par page
+   *   Alors son choix est appliqué
+   */
   test('Page length selector works', async ({ page }) => {
     // PHASE 1 FIX: Navigate directly to balance page
     await page.goto('/index.php/comptes/balance');
@@ -230,6 +264,12 @@ test.describe('Journal Compte Server-side DataTables', () => {
     // The info should reflect the new page size (though exact text depends on data)
   });
 
+  /**
+   * Scénario: L'utilisation du journal ne provoque pas d'erreur dans le navigateur
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre et utilise le journal d'un compte
+   *   Alors aucune erreur n'est signalée par le navigateur
+   */
   test('No JavaScript errors during operation', async ({ page }) => {
     const jsErrors = [];
 
@@ -300,6 +340,12 @@ test.describe('Regression tests for existing functionality', () => {
     }
   });
 
+  /**
+   * Scénario: Les écritures du journal peuvent être modifiées ou supprimées
+   *   Étant donné le journal d'un compte contenant des écritures modifiables
+   *   Quand on l'affiche
+   *   Alors chaque écriture modifiable propose sa modification et sa suppression
+   */
   test('Edit and delete buttons still work', async ({ page }) => {
     // PHASE 1 FIX: Navigate directly to balance page
     await page.goto('/index.php/comptes/balance');
@@ -342,6 +388,12 @@ test.describe('Regression tests for existing functionality', () => {
     }
   });
 
+  /**
+   * Scénario: Le journal d'un compte reste filtrable
+   *   Étant donné un trésorier sur le journal d'un compte
+   *   Quand il utilise les filtres
+   *   Alors le journal reste affiché
+   */
   test('Filters still work with server-side processing', async ({ page }) => {
     // PHASE 1 FIX: Navigate directly to balance page
     await page.goto('/index.php/comptes/balance');
