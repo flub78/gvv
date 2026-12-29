@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Listes de diffusion
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -107,6 +111,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test textual_list() with 1 sublist
+     *
+     * Scénario: Une liste comprend les destinataires de sa sous-liste
+     *   Étant donné une liste vide qui contient une sous-liste de deux adresses
+     *   Quand on établit la liste des adresses
+     *   Alors les deux adresses de la sous-liste y figurent
      */
     public function testTextualList_WithOneSublist_ReturnsAllEmails()
     {
@@ -131,6 +140,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test textual_list() with 3 sublists
+     *
+     * Scénario: Une liste réunit les destinataires de toutes ses sous-listes
+     *   Étant donné une liste qui contient trois sous-listes d'une adresse chacune
+     *   Quand on établit la liste des adresses
+     *   Alors les trois adresses y figurent
      */
     public function testTextualList_WithThreeSublists_ReturnsAllEmails()
     {
@@ -164,6 +178,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test textual_list() with sublists + external emails
+     *
+     * Scénario: Une liste réunit ses propres destinataires et ceux de sa sous-liste
+     *   Étant donné une liste qui a une adresse et une sous-liste qui en a une autre
+     *   Quand on établit la liste des adresses
+     *   Alors les deux adresses y figurent
      */
     public function testTextualList_WithSublistsAndExternal_MergesAllSources()
     {
@@ -189,6 +208,12 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test deduplication between sources
+     *
+     * Scénario: Une adresse commune à une liste et à sa sous-liste ne figure qu'une fois
+     *   Étant donné une liste et sa sous-liste qui ont une adresse en commun
+     *   Quand on établit la liste des adresses
+     *   Alors l'adresse commune n'y figure qu'une fois
+     *   Et les autres adresses y figurent toutes
      */
     public function testTextualList_WithDuplicateEmailsAcrossSources_Deduplicates()
     {
@@ -224,6 +249,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test detailed_list() with sublists
+     *
+     * Scénario: Le détail d'une liste indique la sous-liste d'origine d'une adresse
+     *   Étant donné une liste dont une adresse provient d'une sous-liste
+     *   Quand on consulte le détail de la liste
+     *   Alors le nom de la sous-liste est indiqué comme origine de l'adresse
      */
     public function testDetailedList_WithSublists_IncludesMetadata()
     {
@@ -255,6 +285,11 @@ class EmailListsResolutionTest extends TestCase
      * preserved when the sublist is resolved through the parent list
      * (detailed_list() used to fall back to textual_list() for sublists,
      * which strips names).
+     *
+     * Scénario: Le nom d'un destinataire est conservé à travers une sous-liste
+     *   Étant donné une sous-liste qui contient une adresse avec le nom de la personne
+     *   Quand on consulte le détail de la liste qui l'inclut
+     *   Alors le nom de la personne y figure
      */
     public function testDetailedList_WithSublists_PreservesNames()
     {
@@ -284,6 +319,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test count_members() with sublists
+     *
+     * Scénario: Les destinataires d'une sous-liste sont comptés
+     *   Étant donné une liste vide qui contient une sous-liste de trois adresses
+     *   Quand on compte ses destinataires
+     *   Alors le total est de trois
      */
     public function testCountMembers_WithSublists_CountsCorrectly()
     {
@@ -309,6 +349,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test deduplication: raw count vs deduplicated count
+     *
+     * Scénario: Une adresse commune à deux sous-listes ne figure qu'une fois
+     *   Étant donné une liste dont les deux sous-listes ont une adresse en commun
+     *   Quand on établit la liste des adresses
+     *   Alors l'adresse commune n'y figure qu'une fois
      */
     public function testTextualList_DeduplicationAcrossSublists_ReducesCount()
     {
@@ -338,6 +383,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test textual_list() returns emails sorted alphabetically (case-insensitive)
+     *
+     * Scénario: Les adresses d'une liste sont classées par ordre alphabétique
+     *   Étant donné une liste dont les adresses ont été ajoutées dans le désordre
+     *   Quand on établit la liste des adresses
+     *   Alors elles sont dans l'ordre alphabétique, sans tenir compte des majuscules
      */
     public function testTextualList_ReturnsEmailsSortedAlphabetically()
     {
@@ -360,6 +410,11 @@ class EmailListsResolutionTest extends TestCase
 
     /**
      * Test detailed_list() returns emails sorted alphabetically (case-insensitive)
+     *
+     * Scénario: Le détail d'une liste est classé par ordre alphabétique
+     *   Étant donné une liste dont les adresses sans nom ont été ajoutées dans le désordre
+     *   Quand on consulte le détail de la liste
+     *   Alors les adresses sont dans l'ordre alphabétique
      */
     public function testDetailedList_ReturnsEmailsSortedAlphabetically()
     {
@@ -385,6 +440,11 @@ class EmailListsResolutionTest extends TestCase
     /**
      * Test detailed_list() sorts by name when known, falling back to email
      * when no name is available (single unified sort key)
+     *
+     * Scénario: Le détail d'une liste est classé par nom, ou par adresse sans nom
+     *   Étant donné une liste où certaines adresses ont un nom et d'autres non
+     *   Quand on consulte le détail de la liste
+     *   Alors les destinataires sont classés par leur nom quand il est connu, sinon par leur adresse
      */
     public function testDetailedList_SortsByNameWhenAvailable_FallsBackToEmail()
     {

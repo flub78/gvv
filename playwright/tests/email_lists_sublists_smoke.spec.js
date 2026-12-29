@@ -1,3 +1,7 @@
+/**
+ * @feature Listes de diffusion
+ */
+
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
@@ -13,6 +17,12 @@ test.describe('Email Lists - Sublists Smoke Test', () => {
         await page.waitForLoadState('networkidle');
     });
 
+    /**
+     * Scénario: Les sous-listes sont accessibles depuis la modification d'une liste
+     *   Étant donné une liste de diffusion existante
+     *   Quand un responsable la modifie et ouvre ses sous-listes
+     *   Alors les sous-listes s'affichent
+     */
     test('can access sublists tab in edit mode', async ({ page }) => {
         // Navigate to email lists
         await page.goto('/index.php/email_lists');
@@ -63,6 +73,13 @@ test.describe('Email Lists - Sublists Smoke Test', () => {
         }
     });
 
+    /**
+     * Scénario: Voir les sous-listes actuelles et celles qui peuvent être ajoutées
+     *   Étant donné une liste de diffusion existante
+     *   Quand un responsable ouvre ses sous-listes
+     *   Alors les sous-listes actuelles sont présentées, ou leur absence est indiquée
+     *   Et les listes disponibles sont proposées
+     */
     test('can see current sublists and available lists', async ({ page }) => {
         // Navigate to email lists
         await page.goto('/index.php/email_lists');

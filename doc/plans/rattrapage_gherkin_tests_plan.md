@@ -66,7 +66,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **3.2 Documents archivés** (79) : toute la feature, hors migrations
 - [x] **3.3 Alarmes et procédures** (91) : features « Alarmes et notifications » et « Procédures », hors migrations
 - [x] **3.4 Listes de diffusion, adresses** (70) : `EmailHelperTest`, `EmailExtractTest`, `EmailListsPrivacyTest`, `Email_lists_model_smoke_test`
-- [ ] **3.5 Listes de diffusion, gestion** (87) : `EmailListsModelTest`, `EmailListsSublistsModelTest`, `EmailListsDeletionTest`, `EmailListsResolutionTest`, tous les fichiers Playwright de la feature
+- [x] **3.5 Listes de diffusion, gestion** (87) : `EmailListsModelTest`, `EmailListsSublistsModelTest`, `EmailListsDeletionTest`, `EmailListsResolutionTest`, tous les fichiers Playwright de la feature
 - [ ] **3.6 Newsletter** (73) : toute la feature, hors migrations
 - [ ] **3.7 Formulaires, fichiers et champs** (83) : `FormsFileStorageTest`, `FormsFieldParserTest`, `FormsRendererLocalUrlRewriteTest`, `PdfFormsScriptTest`
 - [ ] **3.8 Formulaires, affichage et soumissions** (103) : le reste de la feature, hors migrations
@@ -142,6 +142,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 3.3 | `AlarmesLot2Test` : `test_catalogue_et_migration_idempotente`, `test_down_puis_up` ; `AlarmesLot3Test::test_migration_role_et_catalogue` ; `AlarmesLot4Test::test_migration_180` | structure |
 | 3.3 | `AlarmesLot4Test::test_sans_la_table_rien_n_est_desactive` | interne |
 | 3.4 | `Email_lists_model_smoke_test` | structure |
+| 3.5 | `EmailListsModelTest` : `testGetAvailable*` (4), `testTextualList_ResolvesAllSources`, `testMultiRoleSelection_ReturnsUniqueUsers` | structure |
+| 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` ; `email-lists-smoke` : `should check menu entry…` ; `email_lists_sublists_smoke` : `sublists tab shows appropriate message…` | sans contrôle |
 
 ## Anomalies relevées
 
@@ -181,3 +183,5 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 2.6 | `ConfigurationModelTest`, `SectionMenuFlagsTest` | Entièrement simulés : le code réel n'est pas exercé. | S'appuyer sur les vrais réglages, ou retirer les tests. |
 | 2.6 | `ConfigurationModelMySqlTest` | La priorité entre langue et club et l'annulation d'une modification sont annoncées, mais pas vérifiées. | Fixer le résultat attendu. |
 | 3.2 | `archived-documents-smoke` | Trois tests passent aussi quand il n'y a aucun document. | Créer un document dans le test. |
+| 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` | Accepte toutes les issues. | Fixer le résultat attendu. |
+| 3.5 | `EmailListsModelTest` | Sept tests dépendent des membres présents en base. | Créer ses propres membres (règle « Database state »). |

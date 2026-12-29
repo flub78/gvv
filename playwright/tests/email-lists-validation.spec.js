@@ -1,3 +1,7 @@
+/**
+ * @feature Listes de diffusion
+ */
+
 const { test, expect } = require('@playwright/test');
 
 /**
@@ -19,6 +23,12 @@ test.describe('Email Lists - Validation Errors', () => {
         await page.goto('/index.php/email_lists/create');
     });
 
+    /**
+     * Scénario: L'erreur sur un nom de liste trop long s'affiche près du nom
+     *   Étant donné un responsable sur la page de création d'une liste de diffusion
+     *   Quand il valide avec un nom beaucoup trop long
+     *   Alors une erreur s'affiche à côté du nom
+     */
     test('should show field-specific validation error for name too long', async ({ page }) => {
         // Fill name with more than 255 characters
         const longName = 'A'.repeat(300);
@@ -46,6 +56,13 @@ test.describe('Email Lists - Validation Errors', () => {
         console.log('✓ Field-specific validation error displayed for name field');
     });
 
+    /**
+     * Scénario: Une description de liste trop longue est refusée
+     *   Étant donné un responsable sur la page de création d'une liste de diffusion
+     *   Quand il valide avec une description beaucoup trop longue
+     *   Alors la liste n'est pas créée
+     *   Et une erreur s'affiche à côté de la description
+     */
     test('should show validation error for description too long', async ({ page }) => {
         // Fill description with more than 1000 characters
         const longDescription = 'B'.repeat(1100);
@@ -75,6 +92,13 @@ test.describe('Email Lists - Validation Errors', () => {
         console.log('✓ Field-specific validation error displayed for description field');
     });
 
+    /**
+     * Scénario: Une liste de diffusion ne peut pas être créée avec un choix falsifié
+     *   Étant donné un responsable sur la page de création d'une liste de diffusion
+     *   Quand le choix des membres concernés est falsifié avant la validation
+     *   Alors la liste n'est pas créée
+     *   Et seuls les choix prévus sont proposés
+     */
     test('should reject invalid active_member value (security)', async ({ page }) => {
         await page.fill('input[name="name"]', 'Test List');
 
@@ -110,6 +134,12 @@ test.describe('Email Lists - Validation Errors', () => {
         console.log('✓ Invalid active_member value rejected by backend (security validation)');
     });
 
+    /**
+     * Scénario: Une erreur de saisie ne fait pas perdre le reste de la saisie
+     *   Étant donné un responsable qui crée une liste de diffusion avec un nom trop long
+     *   Quand il valide
+     *   Alors la description et le choix des membres concernés sont conservés
+     */
     test('should preserve form values after validation error', async ({ page }) => {
         const testName = 'Test List ' + Date.now();
         const testDesc = 'Test description';
