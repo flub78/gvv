@@ -23,6 +23,8 @@
  *   npx playwright test tests/formation/inscriptions.spec.js --reporter=line
  *
  * @see doc/plans/suivi_formation_plan.md Phase 3
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -131,6 +133,12 @@ test.describe('Formation Inscriptions Workflow', () => {
   let inscriptionId = null;
   let programmeId = null;
 
+  /**
+   * Scénario: Consulter la liste des inscriptions en formation
+   *   Étant donné un instructeur connecté
+   *   Quand il ouvre la liste des inscriptions
+   *   Alors la liste s'affiche sans erreur
+   */
   test('Step 1: should access inscriptions list page', async ({ page }) => {
     await login(page);
 
@@ -149,6 +157,12 @@ test.describe('Formation Inscriptions Workflow', () => {
     console.log('✓ Inscriptions list page accessible');
   });
 
+  /**
+   * Scénario: Un programme actif est proposé pour les inscriptions
+   *   Étant donné un programme de formation actif
+   *   Quand l'instructeur consulte les programmes
+   *   Alors ce programme est présent
+   */
   test('Step 2: should have at least one active programme available', async ({ page }) => {
     await login(page);
 
@@ -258,6 +272,13 @@ test.describe('Formation Inscriptions Workflow', () => {
     await expect(page.locator('.badge:has-text("Ouverte")')).toBeVisible();
   });
 
+  /**
+   * Scénario: Consulter une formation ouverte
+   *   Étant donné un pilote inscrit à une formation
+   *   Quand l'instructeur ouvre cette formation
+   *   Alors elle est indiquée comme ouverte
+   *   Et il peut la suspendre ou la clôturer
+   */
   test('Step 4: should view inscription details', async ({ page }) => {
     test.skip(!inscriptionId, 'No inscription created in previous test');
 
@@ -279,6 +300,13 @@ test.describe('Formation Inscriptions Workflow', () => {
     console.log('✓ Inscription details displayed correctly');
   });
 
+  /**
+   * Scénario: Suspendre la formation d'un pilote
+   *   Étant donné une formation ouverte
+   *   Quand l'instructeur la suspend en donnant un motif
+   *   Alors elle est indiquée comme suspendue
+   *   Et il peut la réactiver
+   */
   test('Step 5: should suspend the inscription', async ({ page }) => {
     test.skip(!inscriptionId, 'No inscription created in previous test');
 
@@ -313,6 +341,13 @@ test.describe('Formation Inscriptions Workflow', () => {
     console.log('✓ Inscription suspended successfully');
   });
 
+  /**
+   * Scénario: Réactiver la formation d'un pilote
+   *   Étant donné une formation suspendue
+   *   Quand l'instructeur la réactive
+   *   Alors elle est de nouveau indiquée comme ouverte
+   *   Et il peut la suspendre ou la clôturer
+   */
   test('Step 6: should reactivate the inscription', async ({ page }) => {
     test.skip(!inscriptionId, 'No inscription created in previous test');
 
@@ -341,6 +376,13 @@ test.describe('Formation Inscriptions Workflow', () => {
     console.log('✓ Inscription reactivated successfully');
   });
 
+  /**
+   * Scénario: Clôturer une formation réussie depuis sa fiche
+   *   Étant donné une formation ouverte
+   *   Quand l'instructeur la clôture avec succès
+   *   Alors elle est indiquée comme clôturée
+   *   Et il ne peut plus la suspendre
+   */
   test('Step 7: should close the inscription with success', async ({ page }) => {
     test.skip(!inscriptionId, 'No inscription created in previous test');
 
@@ -377,6 +419,12 @@ test.describe('Formation Inscriptions Workflow', () => {
     console.log('✓ Inscription closed successfully');
   });
 
+  /**
+   * Scénario: Retrouver les formations clôturées d'un pilote
+   *   Étant donné un pilote dont la formation est clôturée
+   *   Quand l'instructeur filtre la liste sur ce pilote et les formations clôturées
+   *   Alors le nom du pilote apparaît
+   */
   test('Step 8: should list the closed inscription', async ({ page }) => {
     test.skip(!inscriptionId, 'No inscription created in previous test');
 

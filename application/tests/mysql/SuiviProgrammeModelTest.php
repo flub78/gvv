@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -35,6 +39,11 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test create programme
+     *
+     * Scénario: Créer un programme de formation
+     *   Étant donné un responsable de la formation
+     *   Quand il crée un programme avec un code et un titre
+     *   Alors le programme est enregistré en version 1
      */
     public function testCreateProgramme()
     {
@@ -61,6 +70,11 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test get_by_code
+     *
+     * Scénario: Retrouver un programme de formation par son code
+     *   Étant donné un programme de formation existant
+     *   Quand on le cherche par son code
+     *   Alors il est trouvé
      */
     public function testGetByCode()
     {
@@ -81,6 +95,11 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test update programme
+     *
+     * Scénario: Modifier un programme de formation
+     *   Étant donné un programme de formation existant
+     *   Quand on change son titre et sa description
+     *   Alors les changements et leur date sont enregistrés
      */
     public function testUpdateProgramme()
     {
@@ -107,6 +126,11 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test increment_version
+     *
+     * Scénario: Publier une nouvelle version d'un programme de formation
+     *   Étant donné un programme de formation en version 1
+     *   Quand on passe à la version suivante
+     *   Alors il est en version 2
      */
     public function testIncrementVersion()
     {
@@ -132,6 +156,12 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test archive and reactivate
+     *
+     * Scénario: Archiver puis réactiver un programme de formation
+     *   Étant donné un programme de formation actif
+     *   Quand on l'archive puis on le réactive
+     *   Alors il est d'abord archivé
+     *   Et il est ensuite de nouveau actif
      */
     public function testArchiveAndReactivate()
     {
@@ -157,6 +187,13 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test is_code_unique
+     *
+     * Scénario: Deux programmes de formation ne peuvent pas avoir le même code
+     *   Étant donné un programme de formation existant
+     *   Quand on vérifie si son code est disponible
+     *   Alors il ne l'est pas pour un autre programme
+     *   Et il le reste pour ce programme lui-même
+     *   Et un code jamais utilisé est disponible
      */
     public function testIsCodeUnique()
     {
@@ -182,6 +219,11 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test get_visibles (section filtering)
+     *
+     * Scénario: Un programme commun est visible par tous
+     *   Étant donné un programme de formation qui n'est rattaché à aucune section
+     *   Quand on consulte les programmes visibles
+     *   Alors il est présent
      */
     public function testGetVisibles()
     {
@@ -212,6 +254,11 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test image method
+     *
+     * Scénario: Un programme de formation est désigné par son code et son titre
+     *   Étant donné un programme de formation existant
+     *   Quand on affiche sa désignation
+     *   Alors son code et son titre apparaissent
      */
     public function testImageMethod()
     {
@@ -231,6 +278,11 @@ class SuiviProgrammeModelTest extends TransactionalTestCase
 
     /**
      * Test select_page with filters
+     *
+     * Scénario: Filtrer les programmes de formation selon leur état
+     *   Étant donné un programme actif et un programme archivé
+     *   Quand on demande les programmes actifs, puis les programmes archivés
+     *   Alors seuls des programmes de l'état demandé sont présentés
      */
     public function testSelectPageWithFilters()
     {

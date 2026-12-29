@@ -19,6 +19,8 @@
  * creating test users. Tests run in transactions that are rolled back.
  *
  * @see doc/plans/suivi_formation_plan.md Phase 3
+ *
+ * @feature Formation
  */
 class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 {
@@ -122,6 +124,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 1: Opening an inscription successfully
+     *
+     * Scénario: Inscrire un pilote à une formation
+     *   Étant donné un pilote, un instructeur et un programme de formation
+     *   Quand on inscrit le pilote à ce programme
+     *   Alors sa formation est ouverte
      */
     public function test_ouvrir_inscription_creates_new_inscription()
     {
@@ -149,6 +156,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 2: Cannot open duplicate inscription for same pilot/programme
+     *
+     * Scénario: Une formation déjà ouverte est retrouvée
+     *   Étant donné un pilote inscrit à un programme de formation
+     *   Quand on cherche s'il suit déjà ce programme
+     *   Alors sa formation ouverte est trouvée
      */
     public function test_cannot_open_duplicate_inscription()
     {
@@ -174,6 +186,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 3: Suspending an open inscription
+     *
+     * Scénario: Suspendre une formation
+     *   Étant donné un pilote en formation
+     *   Quand on suspend sa formation avec un motif
+     *   Alors elle est suspendue, avec le motif et la date du jour
      */
     public function test_suspendre_inscription_changes_status()
     {
@@ -202,6 +219,12 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 4: Reactivating a suspended inscription
+     *
+     * Scénario: Reprendre une formation suspendue
+     *   Étant donné une formation suspendue
+     *   Quand on la reprend
+     *   Alors elle est de nouveau ouverte
+     *   Et le motif et la date de suspension sont effacés
      */
     public function test_reactiver_inscription_restores_open_status()
     {
@@ -231,6 +254,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 5: Closing inscription with success
+     *
+     * Scénario: Clôturer une formation réussie
+     *   Étant donné un pilote en formation
+     *   Quand on clôture sa formation comme réussie
+     *   Alors elle est clôturée, avec le motif et la date du jour
      */
     public function test_cloturer_inscription_with_success()
     {
@@ -258,6 +286,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 6: Closing inscription with abandon
+     *
+     * Scénario: Clôturer une formation abandonnée
+     *   Étant donné un pilote en formation
+     *   Quand on enregistre son abandon
+     *   Alors la formation est abandonnée, avec le motif et la date du jour
      */
     public function test_cloturer_inscription_with_abandon()
     {
@@ -285,6 +318,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 7: Complete lifecycle workflow
+     *
+     * Scénario: Suivre une formation de l'inscription à la clôture
+     *   Étant donné un pilote inscrit à une formation
+     *   Quand elle est suspendue, reprise puis clôturée
+     *   Alors son état change à chaque étape
      */
     public function test_complete_inscription_lifecycle()
     {
@@ -320,6 +358,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 8: Get inscriptions with filters
+     *
+     * Scénario: Filtrer les formations selon leur état
+     *   Étant donné une formation suspendue et une formation ouverte
+     *   Quand on demande les formations suspendues, puis les formations ouvertes
+     *   Alors des formations sont trouvées dans les deux cas
      */
     public function test_get_all_with_filters()
     {
@@ -351,6 +394,11 @@ class FormationInscriptionMysqlTest extends PHPUnit\Framework\TestCase
 
     /**
      * Test 9: Calculate progression (basic test)
+     *
+     * Scénario: Une formation sans séance n'a aucun sujet acquis
+     *   Étant donné un pilote qui vient de s'inscrire à une formation
+     *   Quand on calcule sa progression
+     *   Alors aucun sujet n'est acquis
      */
     public function test_calculate_progression_returns_structure()
     {
