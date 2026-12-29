@@ -62,7 +62,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 
 ## Phase 3 — Documents, communication et autres fonctions
 
-- [ ] **3.1 Acceptation, suite, et messages du jour** (102) : le reste de la feature « Acceptation de documents » et la feature « Messages du jour », hors migrations
+- [x] **3.1 Acceptation, suite, et messages du jour** (102) : le reste de la feature « Acceptation de documents » et la feature « Messages du jour », hors migrations
 - [ ] **3.2 Documents archivés** (79) : toute la feature, hors migrations
 - [ ] **3.3 Alarmes et procédures** (91) : features « Alarmes et notifications » et « Procédures », hors migrations
 - [ ] **3.4 Listes de diffusion, adresses** (70) : `EmailHelperTest`, `EmailExtractTest`, `EmailListsPrivacyTest`, `Email_lists_model_smoke_test`
@@ -136,6 +136,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 2.6 | `ConfigurationModelTest` ; `SectionMenuFlagsTest` | autonome |
 | 2.6 | `ConfigurationModelMySqlTest` : `testLanguageAndClubPriority`, `testTransactionRollback` | sans contrôle |
 | 2.6 | `Dashboard_shortcuts_test`, `Form_config_params_test` : `test_migration_*` | structure |
+| 3.1 | `AcceptanceRecordsModelTest`, `AcceptanceSignaturesModelTest`, `AcceptanceTokensModelTest` : `testImage_EmptyKey` | structure |
+| 3.1 | `migrated/motd` : `should show MOTD on first login…` | sans contrôle |
 
 ## Anomalies relevées
 

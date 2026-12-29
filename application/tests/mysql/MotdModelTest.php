@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Messages du jour
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -108,6 +112,13 @@ class MotdModelTest extends TestCase
 
     // ==================== CRUD ====================
 
+    /**
+     * Scénario: Créer un message destiné à tous les membres
+     *   Étant donné un administrateur
+     *   Quand il crée un message du jour pour tout le monde
+     *   Alors le message est enregistré avec son titre
+     *   Et il est destiné à tous et signalé comme venant d'un administrateur
+     */
     public function testCreateMessage_TargetAll()
     {
         $id = $this->motd_model->create_message($this->base_message());
@@ -120,6 +131,12 @@ class MotdModelTest extends TestCase
         $this->assertEquals('admin', $message['origin']);
     }
 
+    /**
+     * Scénario: Un administrateur qui n'est pas membre du club peut créer un message
+     *   Étant donné un administrateur sans fiche de membre
+     *   Quand il crée un message du jour
+     *   Alors le message est enregistré à son nom
+     */
     public function testCreateMessage_CreatedByNonMemberAdmin()
     {
         // Regression test: an admin account with no matching membres row
@@ -137,6 +154,12 @@ class MotdModelTest extends TestCase
         $this->assertEquals('no_membres_row_admin_xyz', $message['created_by']);
     }
 
+    /**
+     * Scénario: Créer un message destiné à un seul membre
+     *   Étant donné un membre du club
+     *   Quand un administrateur crée un message du jour pour ce membre
+     *   Alors le message est enregistré
+     */
     public function testCreateMessage_TargetUser_Valid()
     {
         $id = $this->motd_model->create_message($this->base_message(array(
@@ -147,6 +170,12 @@ class MotdModelTest extends TestCase
         $this->test_message_ids[] = $id;
     }
 
+    /**
+     * Scénario: Un message destiné à une personne inconnue est refusé
+     *   Étant donné un administrateur
+     *   Quand il crée un message du jour pour un destinataire qui n'existe pas
+     *   Alors le message est refusé
+     */
     public function testCreateMessage_TargetUser_UnknownLogin_Rejected()
     {
         $id = $this->motd_model->create_message($this->base_message(array(
@@ -156,6 +185,12 @@ class MotdModelTest extends TestCase
         $this->assertFalse($id, 'Message with no valid recipient must be rejected');
     }
 
+    /**
+     * Scénario: Un message destiné à une liste de diffusion inconnue est refusé
+     *   Étant donné un administrateur
+     *   Quand il crée un message du jour pour une liste qui n'existe pas
+     *   Alors le message est refusé
+     */
     public function testCreateMessage_TargetList_UnknownList_Rejected()
     {
         $id = $this->motd_model->create_message($this->base_message(array(
@@ -165,6 +200,12 @@ class MotdModelTest extends TestCase
         $this->assertFalse($id, 'Message targeting a non-existent list must be rejected');
     }
 
+    /**
+     * Scénario: Modifier un message
+     *   Étant donné un message du jour existant
+     *   Quand un administrateur change son titre
+     *   Alors le nouveau titre est enregistré
+     */
     public function testUpdateMessage()
     {
         $id = $this->motd_model->create_message($this->base_message());
@@ -176,6 +217,12 @@ class MotdModelTest extends TestCase
         $this->assertEquals('Updated title', $updated['title']);
     }
 
+    /**
+     * Scénario: Supprimer un message
+     *   Étant donné un message du jour existant
+     *   Quand un administrateur le supprime
+     *   Alors le message n'existe plus
+     */
     public function testDeleteMessage()
     {
         $id = $this->motd_model->create_message($this->base_message());
@@ -188,6 +235,13 @@ class MotdModelTest extends TestCase
 
     // ==================== Active messages / period ====================
 
+    /**
+     * Scénario: Seuls les messages de la période en cours sont affichés
+     *   Étant donné un message en cours, un message terminé et un message à venir
+     *   Quand un membre consulte ses messages
+     *   Alors il voit le message en cours
+     *   Mais ni le message terminé ni le message à venir
+     */
     public function testActiveMessagesForUser_ExcludesOutOfPeriodMessages()
     {
         $active_id = $this->motd_model->create_message($this->base_message(array('title' => 'Active')));
@@ -217,6 +271,13 @@ class MotdModelTest extends TestCase
         $this->assertNotContains('Future', $titles);
     }
 
+    /**
+     * Scénario: Un message personnel n'est visible que par son destinataire
+     *   Étant donné un message destiné à un seul membre
+     *   Quand ce membre et un autre membre consultent leurs messages
+     *   Alors le destinataire voit le message
+     *   Mais l'autre membre ne le voit pas
+     */
     public function testActiveMessagesForUser_TargetUser_OnlyVisibleToTarget()
     {
         $id = $this->motd_model->create_message($this->base_message(array(
@@ -233,6 +294,13 @@ class MotdModelTest extends TestCase
         $this->assertNotContains('Private message', $titles_a);
     }
 
+    /**
+     * Scénario: Un message destiné à une liste n'est visible que par ses membres
+     *   Étant donné un message destiné à une liste de diffusion
+     *   Quand un membre de la liste et un membre extérieur consultent leurs messages
+     *   Alors le membre de la liste voit le message
+     *   Mais l'autre membre ne le voit pas
+     */
     public function testActiveMessagesForUser_TargetList_VisibleToListMember()
     {
         $list_id = $this->email_lists_model->create_list(array(
@@ -258,6 +326,12 @@ class MotdModelTest extends TestCase
         $this->assertNotContains('List message', $titles_non_member);
     }
 
+    /**
+     * Scénario: Les messages urgents passent avant les messages d'information
+     *   Étant donné un message d'information et un message urgent
+     *   Quand un membre consulte ses messages classés par priorité
+     *   Alors le message urgent est présenté en premier
+     */
     public function testActiveMessagesForUser_SortByPriority()
     {
         $info_id = $this->motd_model->create_message($this->base_message(array(
@@ -283,6 +357,13 @@ class MotdModelTest extends TestCase
 
     // ==================== Alarm entry point ====================
 
+    /**
+     * Scénario: L'application peut adresser elle-même un message à un membre
+     *   Étant donné une alarme concernant un membre
+     *   Quand l'application génère un message pour ce membre
+     *   Alors le message est signalé comme automatique
+     *   Et il a par défaut le niveau alerte
+     */
     public function testGenerateSystemMessage()
     {
         $id = $this->motd_model->generate_system_message(array(
@@ -306,6 +387,14 @@ class MotdModelTest extends TestCase
 
     // ==================== Replies ====================
 
+    /**
+     * Scénario: Répondre à un message, modifier sa réponse et la supprimer
+     *   Étant donné un message du jour
+     *   Quand un membre y répond, modifie sa réponse puis la supprime
+     *   Alors la réponse est d'abord rattachée au message
+     *   Et son nouveau texte est enregistré
+     *   Et elle disparaît après sa suppression
+     */
     public function testReplyCrud()
     {
         $message_id = $this->motd_model->create_message($this->base_message());
@@ -337,6 +426,13 @@ class MotdModelTest extends TestCase
         $this->test_reply_ids = array_diff($this->test_reply_ids, array($reply_id));
     }
 
+    /**
+     * Scénario: Les réponses sont rattachées au bon message
+     *   Étant donné deux messages ayant chacun une réponse et un message sans réponse
+     *   Quand on demande les réponses des trois messages à la fois
+     *   Alors chaque réponse est associée à son message
+     *   Et le message sans réponse n'en a aucune
+     */
     public function testRepliesForMessages_BatchesAcrossSeveralMessages()
     {
         $message_id_a = $this->motd_model->create_message($this->base_message(array('title' => 'Batch A')));
@@ -374,6 +470,13 @@ class MotdModelTest extends TestCase
         $this->assertEquals(array(), $this->motd_replies_model->replies_for_messages(array()));
     }
 
+    /**
+     * Scénario: Seules les personnes concernées accèdent à un message personnel
+     *   Étant donné un message écrit par un membre pour un autre membre
+     *   Quand différentes personnes veulent y accéder
+     *   Alors l'auteur, le destinataire et un administrateur y ont accès
+     *   Mais un autre membre n'y a pas accès
+     */
     public function testUserCanAccessMessage()
     {
         $message = array(
@@ -390,6 +493,13 @@ class MotdModelTest extends TestCase
 
     // ==================== User state (hide / hide all / acknowledge) ====================
 
+    /**
+     * Scénario: Un message masqué n'est plus affiché
+     *   Étant donné un message destiné à un membre
+     *   Quand ce membre masque le message
+     *   Alors le message n'apparaît plus dans ses messages
+     *   Mais il reste visible s'il demande à voir aussi les messages masqués
+     */
     public function testHideMessage_RemovesFromActiveList()
     {
         $id = $this->motd_model->create_message($this->base_message(array('title' => 'To hide')));
@@ -408,6 +518,13 @@ class MotdModelTest extends TestCase
         $this->assertContains('To hide', $titles_all);
     }
 
+    /**
+     * Scénario: Masquer tous ses messages d'un coup
+     *   Étant donné un message déjà pris en compte et un message non lu
+     *   Quand le membre masque tous ses messages
+     *   Alors aucun des deux n'est plus affiché
+     *   Et le premier reste marqué comme pris en compte
+     */
     public function testHideAllMessages()
     {
         $id1 = $this->motd_model->create_message($this->base_message(array('title' => 'Msg1')));
@@ -440,6 +557,12 @@ class MotdModelTest extends TestCase
      * Lot 3d: a message with dismissible = 0 must not be hideable, neither
      * individually nor via "hide all" (which must still hide the other,
      * dismissible messages).
+     *
+     * Scénario: Un message non masquable reste affiché
+     *   Étant donné un message que l'administrateur a déclaré non masquable
+     *   Quand un membre tente de le masquer
+     *   Alors la demande est refusée
+     *   Et le message reste affiché
      */
     public function testHideMessage_RefusedWhenNotDismissible()
     {
@@ -459,6 +582,13 @@ class MotdModelTest extends TestCase
         $this->assertFalse((bool) ($state && $state['hidden']), 'No hidden state should have been written');
     }
 
+    /**
+     * Scénario: Masquer tous les messages laisse affichés ceux qui ne sont pas masquables
+     *   Étant donné un message masquable et un message non masquable
+     *   Quand un membre masque tous ses messages
+     *   Alors le message masquable disparaît
+     *   Mais le message non masquable reste affiché
+     */
     public function testHideAllMessages_SkipsNonDismissible()
     {
         $dismissible_id = $this->motd_model->create_message($this->base_message(array('title' => 'Dismissible one')));
@@ -477,6 +607,12 @@ class MotdModelTest extends TestCase
         $this->assertContains('Locked one', $titles, 'Non-dismissible message must remain visible');
     }
 
+    /**
+     * Scénario: Un membre indique qu'il a pris connaissance d'un message
+     *   Étant donné un message destiné à un membre
+     *   Quand le membre indique en avoir pris connaissance
+     *   Alors cette prise en compte est enregistrée avec sa date
+     */
     public function testAcknowledgeMessage()
     {
         $id = $this->motd_model->create_message($this->base_message());
@@ -492,6 +628,12 @@ class MotdModelTest extends TestCase
     /**
      * "Afficher les messages masqués" : reverses hide_all_messages(), and
      * leaves an unrelated acknowledged state untouched.
+     *
+     * Scénario: Réafficher les messages masqués
+     *   Étant donné un membre qui a masqué tous ses messages, dont un déjà pris en compte
+     *   Quand il demande à réafficher les messages masqués
+     *   Alors tous ses messages sont de nouveau affichés
+     *   Et le message déjà pris en compte le reste
      */
     public function testUnhideAllMessages()
     {
@@ -540,6 +682,11 @@ class MotdModelTest extends TestCase
      * The "Tous mes messages" badge counts, among the rows returned by
      * active_messages_for_user(), those with an empty 'acknowledged' field.
      * This confirms that data source is sufficient to derive the unread count.
+     *
+     * Scénario: Les messages non lus sont ceux qui n'ont pas été pris en compte
+     *   Étant donné un membre qui a trois messages, dont un déjà pris en compte
+     *   Quand on compte ses messages non lus
+     *   Alors le total est de deux
      */
     public function testActiveMessagesForUser_UnreadCountReflectsAcknowledgedState()
     {
@@ -565,12 +712,24 @@ class MotdModelTest extends TestCase
 
     // ==================== Admin list (recipient / acknowledged counts) ====================
 
+    /**
+     * Scénario: Un message personnel a un seul destinataire
+     *   Étant donné un message destiné à un seul membre
+     *   Quand on compte ses destinataires
+     *   Alors le total est de un
+     */
     public function testRecipientCount_TargetUser()
     {
         $message = array('target_type' => 'user', 'target_user_login' => $this->pilot_b);
         $this->assertEquals(1, $this->motd_model->recipient_count($message));
     }
 
+    /**
+     * Scénario: Un message destiné à une liste a autant de destinataires que la liste
+     *   Étant donné un message destiné à une liste de deux membres
+     *   Quand on compte ses destinataires
+     *   Alors le total est de deux
+     */
     public function testRecipientCount_TargetList()
     {
         $list_id = $this->email_lists_model->create_list(array(
@@ -585,6 +744,12 @@ class MotdModelTest extends TestCase
         $this->assertEquals(2, $this->motd_model->recipient_count($message));
     }
 
+    /**
+     * Scénario: Un message général a pour destinataires tous les utilisateurs autorisés
+     *   Étant donné un message destiné à tous
+     *   Quand on compte ses destinataires
+     *   Alors tous les utilisateurs sont comptés, sauf ceux dont l'accès est bloqué
+     */
     public function testRecipientCount_TargetAll()
     {
         $expected = (int) $this->db->where('banned', 0)->count_all_results('users');
@@ -592,6 +757,13 @@ class MotdModelTest extends TestCase
         $this->assertEquals($expected, $this->motd_model->recipient_count($message));
     }
 
+    /**
+     * Scénario: L'administrateur suit la prise en compte d'un message
+     *   Étant donné un message destiné à un seul membre
+     *   Quand l'administrateur consulte la liste des messages avant puis après la prise en compte par ce membre
+     *   Alors le message a un destinataire
+     *   Et le nombre de prises en compte passe de zéro à un
+     */
     public function testSelectPage_IncludesRecipientAndAcknowledgedCounts()
     {
         $id = $this->motd_model->create_message($this->base_message(array(
@@ -642,6 +814,13 @@ class MotdModelTest extends TestCase
 
     // ==================== User prefs ====================
 
+    /**
+     * Scénario: Présentation par défaut des messages
+     *   Étant donné un membre qui n'a jamais réglé l'affichage de ses messages
+     *   Quand on consulte ses préférences
+     *   Alors la rubrique des messages est repliée
+     *   Et les messages sont classés par priorité
+     */
     public function testGetPrefs_DefaultsWhenNoneStored()
     {
         $prefs = $this->motd_user_prefs_model->get_prefs($this->pilot_a);
@@ -649,6 +828,12 @@ class MotdModelTest extends TestCase
         $this->assertEquals('priority', $prefs['sort_by']);
     }
 
+    /**
+     * Scénario: Les préférences d'affichage des messages sont conservées
+     *   Étant donné un membre qui déplie la rubrique et classe ses messages par date
+     *   Quand il replie ensuite la rubrique
+     *   Alors chaque réglage est retrouvé tel qu'il a été choisi en dernier
+     */
     public function testSavePrefs_CreatesThenUpdates()
     {
         $this->motd_user_prefs_model->save_prefs($this->pilot_a, array(

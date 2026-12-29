@@ -11,6 +11,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/motd-dashboard-smoke.spec.js --reporter=line
+ *
+ * @feature Messages du jour
  */
 
 const { test, expect } = require('@playwright/test');
@@ -85,6 +87,12 @@ test.describe.serial('MOTD Dashboard Smoke Tests', () => {
     await conn.end();
   });
 
+  /**
+   * Scénario: Sans message, la rubrique des messages reste visible mais repliée
+   *   Étant donné un pilote qui n'a aucun message à lire
+   *   Quand il ouvre son tableau de bord
+   *   Alors la rubrique des messages est présente, vide et repliée
+   */
   test('no active message => the section stays visible, empty and collapsed', async ({ page }) => {
     await login(page, PILOT_USER);
     await page.goto(DASHBOARD_URL);
@@ -137,6 +145,12 @@ test.describe.serial('MOTD Dashboard Smoke Tests', () => {
     }
   });
 
+  /**
+   * Scénario: Un message urgent non lu est déplié d'office avec ses réponses
+   *   Étant donné un message urgent destiné à tous, qui a déjà reçu une réponse
+   *   Quand un pilote ouvre son tableau de bord
+   *   Alors le message et sa réponse sont directement lisibles
+   */
   test('urgent unread message is expanded by default with its reply', async ({ page }) => {
     const [result] = await conn.query(
       `INSERT INTO motd_messages (title, content, level, start_date, end_date, target_type, origin, created_by, updated_by)
@@ -165,6 +179,12 @@ test.describe.serial('MOTD Dashboard Smoke Tests', () => {
     await expect(page.locator('text=Réponse de test')).toBeVisible();
   });
 
+  /**
+   * Scénario: Le classement des messages choisi par un pilote est conservé
+   *   Étant donné un pilote sur son tableau de bord
+   *   Quand il choisit de classer ses messages par date
+   *   Alors ce choix est enregistré pour ses prochaines visites
+   */
   test('sort selection is persisted', async ({ page }) => {
     await login(page, PILOT_USER);
     await page.goto(DASHBOARD_URL);

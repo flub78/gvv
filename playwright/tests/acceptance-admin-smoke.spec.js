@@ -16,6 +16,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/acceptance-admin-smoke.spec.js --reporter=line
+ *
+ * @feature Acceptation de documents
  */
 
 const { test, expect } = require('@playwright/test');
@@ -110,6 +112,12 @@ test.describe.serial('Acceptance Admin Smoke Tests', () => {
     await conn.end();
   });
 
+  /**
+   * Scénario: Un administrateur accède à la gestion des acceptations
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre l'administration des acceptations
+   *   Alors la page s'affiche
+   */
   test('should access acceptance admin page after login', async ({ page }) => {
     await loginAsAdmin(page);
 
@@ -129,6 +137,13 @@ test.describe.serial('Acceptance Admin Smoke Tests', () => {
     console.log('Acceptance admin page loaded successfully');
   });
 
+  /**
+   * Scénario: Préparer un document à accepter commence par le choix du document
+   *   Étant donné un document archivé
+   *   Quand un administrateur prépare une demande d'acceptation
+   *   Alors il doit d'abord choisir le document
+   *   Et il peut ensuite saisir le titre, le caractère obligatoire et les personnes visées
+   */
   test('should access create form', async ({ page }) => {
     await loginAsAdmin(page);
 
@@ -172,6 +187,13 @@ test.describe.serial('Acceptance Admin Smoke Tests', () => {
     console.log('Create form loaded with all fields');
   });
 
+  /**
+   * Scénario: Créer une demande d'acceptation pour les membres ayant un rôle
+   *   Étant donné un document archivé
+   *   Quand un administrateur en fait un document à accepter obligatoirement et vise un rôle dans une section
+   *   Alors un message confirme la création
+   *   Et la demande figure dans la liste
+   */
   test('should create an acceptance item', async ({ page }) => {
     await loginAsAdmin(page);
 
@@ -219,6 +241,13 @@ test.describe.serial('Acceptance Admin Smoke Tests', () => {
     console.log('Role targeting persisted to acceptance_item_roles');
   });
 
+  /**
+   * Scénario: Supprimer une demande d'acceptation
+   *   Étant donné une demande d'acceptation destinée à un membre
+   *   Quand un administrateur la supprime depuis la liste
+   *   Alors un message confirme la suppression
+   *   Et la demande ne figure plus dans la liste
+   */
   test('should delete an acceptance item from the list', async ({ page }) => {
     await loginAsAdmin(page);
 
@@ -258,6 +287,12 @@ test.describe.serial('Acceptance Admin Smoke Tests', () => {
     console.log('Item deleted successfully');
   });
 
+  /**
+   * Scénario: Suivre l'avancement d'une demande d'acceptation
+   *   Étant donné une demande d'acceptation destinée à un membre
+   *   Quand un administrateur en ouvre le suivi
+   *   Alors le suivi des acceptations s'affiche
+   */
   test('should access tracking view for an item', async ({ page }) => {
     await loginAsAdmin(page);
 

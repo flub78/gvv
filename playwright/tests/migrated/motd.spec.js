@@ -11,6 +11,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/motd.spec.js
+ *
+ * @feature Messages du jour
  */
 
 const { test, expect } = require('@playwright/test');
@@ -22,6 +24,12 @@ const TEST_PASSWORD = 'password';
 
 test.describe('GVV Message of the Day Tests (Migrated from Dusk)', () => {
 
+  /**
+   * Scénario: La page d'accueil présente l'application
+   *   Étant donné un visiteur non connecté
+   *   Quand un visiteur ouvre la page d'accueil
+   *   Alors le nom de l'application et de ses auteurs y figurent
+   */
   test('should access home page and see basic elements', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -138,6 +146,12 @@ test.describe('GVV Message of the Day Tests (Migrated from Dusk)', () => {
     console.log('✓ Test completed successfully');
   });
 
+  /**
+   * Scénario: Se connecter puis se déconnecter malgré un message du jour
+   *   Étant donné un message du jour qui peut s'afficher à la connexion
+   *   Quand un utilisateur se connecte, ferme le message puis se déconnecte
+   *   Alors il est bien connecté puis déconnecté
+   */
   test('should handle login/logout workflow with MOTD auto-dismissed by LoginPage helper', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

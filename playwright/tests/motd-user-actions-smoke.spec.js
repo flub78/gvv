@@ -10,6 +10,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/motd-user-actions-smoke.spec.js --reporter=line
+ *
+ * @feature Messages du jour
  */
 
 const { test, expect } = require('@playwright/test');
@@ -90,6 +92,13 @@ test.describe.serial('MOTD User Actions Smoke Tests', () => {
     await conn.end();
   });
 
+  /**
+   * Scénario: Un pilote prend connaissance d'un message et répond à un autre
+   *   Étant donné deux messages destinés à un pilote
+   *   Quand il indique avoir lu le premier et répond au second
+   *   Alors le premier est marqué comme lu
+   *   Et sa réponse s'affiche sous le second
+   */
   test('user acknowledges a message and replies to another', async ({ page }) => {
     await login(page, PILOT_USER);
     await page.goto(DASHBOARD_URL);
@@ -119,6 +128,13 @@ test.describe.serial('MOTD User Actions Smoke Tests', () => {
     expect(rows[0].acknowledged).toBe(1);
   });
 
+  /**
+   * Scénario: Masquer un message ne recharge pas la page
+   *   Étant donné deux messages affichés à un pilote
+   *   Quand il en masque un
+   *   Alors ce message disparaît et l'autre reste affiché, sans rechargement de la page
+   *   Et le nombre de messages masqués augmente de un
+   */
   test('user hides a single message', async ({ page }) => {
     await login(page, PILOT_USER);
     await page.goto(DASHBOARD_URL);
@@ -147,6 +163,13 @@ test.describe.serial('MOTD User Actions Smoke Tests', () => {
     await expect(page.locator('#motdHiddenCountBadge')).toHaveText(String(hiddenCountBefore + 1));
   });
 
+  /**
+   * Scénario: Un administrateur répond à la réponse d'un membre
+   *   Étant donné un message auquel un membre a répondu
+   *   Quand un administrateur répond à cette réponse
+   *   Alors sa réponse s'affiche
+   *   Et elle est rattachée à celle du membre
+   */
   test('admin replies to the existing reply (nested, visible to all)', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(DASHBOARD_URL);
@@ -175,6 +198,12 @@ test.describe.serial('MOTD User Actions Smoke Tests', () => {
     expect(rows[0].parent_reply_id).not.toBeNull();
   });
 
+  /**
+   * Scénario: Masquer tous les messages restants
+   *   Étant donné un pilote qui a encore des messages affichés
+   *   Quand il masque tous ses messages
+   *   Alors ils ne sont plus affichés
+   */
   test('user hides all remaining messages', async ({ page }) => {
     await login(page, PILOT_USER);
     await page.goto(DASHBOARD_URL);
