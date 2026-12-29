@@ -54,7 +54,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 ## Phase 2 — Membres et droits
 
 - [x] **2.1 Gestion des membres** (85) : `MembresFusionTest`, `membres-fusion-smoke`, `RenameMembreTest`, `membre-renommer-smoke`, `MembreMnumeroModelTest`, `MembresSelectorActifTest`, `MembresSelectorAllSectionsTest`, `membre-create-smoke`, `membre-checkboxes-smoke`, `membre-signature-status-smoke`, `membre-email-vide-smoke`, `actif-par-section-smoke`
-- [ ] **2.2 Statistiques d'adhérents et cartes de membre** (76) : `AdherentsStatsTest`, `AdherentsStatsIntegrationTest`, `adherents_report`, `cartes-membre-smoke`, `CartesMemberModelTest`
+- [x] **2.2 Statistiques d'adhérents et cartes de membre** (76) : `AdherentsStatsTest`, `AdherentsStatsIntegrationTest`, `adherents_report`, `cartes-membre-smoke`, `CartesMemberModelTest`
 - [ ] **2.3 Autorisations, règles** (99) : `Gvv_AuthorizationTest`, `TypesRolesModelMySqlTest`, `AuthorizationSmokeTest`, `AuthorizationIntegrationTest`, `AuthorizationHelperTest`, `AuthorizationControllerTest`, `LoginAttemptsWindowTest`, `DXAuthIsPasswordTest`
 - [ ] **2.4 Autorisations, parcours et comptes de test** (95) : `obelix-authorization`, `asterix-authorization`, `migrated/access-control`, `gaulois-users-accounts`, `legacy-users-accounts`, `migrated/login`, `navigation-policy`, `auth-login`, `*-recursive-authorizations`
 - [ ] **2.5 Autorisations, comptes restants** (81) : `abraracourcix-authorization`, `goudurix-authorization`. Reprendre les formulations de l'étape 2.4 quand le comportement vérifié est le même.
@@ -129,6 +129,7 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 1.10 | `ReservationSchedulerTest::testSchedulerSkipsReservationNotYetInReminderWindow` | autonome |
 | 1.10 | `timeline` : `should have timeline routes defined`, `should have timeline entry in Dev menu` | sans contrôle |
 | 2.1 | `MembresSelectorActifTest::testSelectorWithActifReturnsArray` | structure |
+| 2.2 | `CartesMemberModelTest` : `testGetYears*`, `testGetMembresActifsAnneeReturnsArray`, `testGetAllMembresActifsReturnsOnlyActive` | structure |
 
 ## Anomalies relevées
 

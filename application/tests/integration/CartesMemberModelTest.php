@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Cartes de membre
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -62,12 +66,24 @@ class CartesMemberModelTest extends TestCase
     // get_membre()
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Aucune carte n'est possible pour un membre inconnu
+     *   Étant donné un identifiant qui ne correspond à aucun membre
+     *   Quand on demande la carte de ce membre
+     *   Alors aucun membre n'est trouvé
+     */
     public function testGetMembreReturnsNullForUnknownLogin()
     {
         $result = $this->model->get_membre('__nonexistent_login__');
         $this->assertNull($result);
     }
 
+    /**
+     * Scénario: La carte d'un membre reprend son identité
+     *   Étant donné un membre du club
+     *   Quand on prépare sa carte
+     *   Alors son nom et son prénom sont disponibles
+     */
     public function testGetMembreReturnsArrayForExistingLogin()
     {
         $first = $this->CI->db->select('mlogin')->from('membres')->limit(1)->get()->row_array();
@@ -95,6 +111,12 @@ class CartesMemberModelTest extends TestCase
         $this->assertIsArray($years);
     }
 
+    /**
+     * Scénario: Les années de cotisation sont proposées de la plus récente à la plus ancienne
+     *   Étant donné un membre ayant cotisé plusieurs années
+     *   Quand il choisit l'année de sa carte
+     *   Alors la plus récente est proposée en premier
+     */
     public function testGetYearsWithCotisationReturnedInDescendingOrder()
     {
         $query = $this->CI->db->query(
@@ -126,6 +148,12 @@ class CartesMemberModelTest extends TestCase
         $this->assertIsArray($result);
     }
 
+    /**
+     * Scénario: Les cartes de l'année portent l'identité de chaque adhérent
+     *   Étant donné des adhérents ayant cotisé
+     *   Quand on prépare les cartes de l'année
+     *   Alors le nom et le prénom de chaque adhérent sont disponibles
+     */
     public function testGetMembresActifsAnneeRowsHaveRequiredFields()
     {
         $year = (int)date('Y');
@@ -149,12 +177,24 @@ class CartesMemberModelTest extends TestCase
     // get_photo_path()
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un membre sans photo est accepté
+     *   Étant donné un membre dont la photo n'est pas renseignée
+     *   Quand on prépare sa carte
+     *   Alors aucune photo n'est utilisée
+     */
     public function testGetPhotoPathReturnsNullForEmptyInput()
     {
         $this->assertNull($this->model->get_photo_path(null));
         $this->assertNull($this->model->get_photo_path(''));
     }
 
+    /**
+     * Scénario: Une photo disparue est ignorée
+     *   Étant donné un membre dont le fichier photo n'existe plus
+     *   Quand on prépare sa carte
+     *   Alors aucune photo n'est utilisée
+     */
     public function testGetPhotoPathReturnsNullForNonExistentFile()
     {
         $result = $this->model->get_photo_path('__nonexistent_photo__.jpg');
@@ -165,6 +205,12 @@ class CartesMemberModelTest extends TestCase
     // get_fond_path()
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Une année sans fond de carte est acceptée
+     *   Étant donné une année pour laquelle aucun fond n'a été choisi
+     *   Quand on prépare les cartes de cette année
+     *   Alors aucun fond n'est utilisé
+     */
     public function testGetFondPathReturnsNullForUnconfiguredYear()
     {
         // Year 1900 is unlikely to have a configured background
@@ -176,6 +222,12 @@ class CartesMemberModelTest extends TestCase
     // save_fond_path() + get_fond_path()
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Le fond de carte d'une année est remplacé, jamais dupliqué
+     *   Étant donné une année de cartes
+     *   Quand on enregistre deux fois son fond
+     *   Alors un seul fond est conservé pour cette année
+     */
     public function testSaveFondPathPersistsAndGetFondPathReadsIt()
     {
         $year = 9999;
@@ -215,6 +267,12 @@ class CartesMemberModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: La liste de tous les membres comprend au moins les membres actifs
+     *   Étant donné des membres actifs et inactifs
+     *   Quand on compare la liste de tous les membres et celle des actifs
+     *   Alors la première est au moins aussi longue
+     */
     public function testGetAllMembresIncludesInactive()
     {
         $all    = $this->model->get_all_membres();
@@ -228,6 +286,12 @@ class CartesMemberModelTest extends TestCase
     // get_layout() / save_layout()
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Une disposition de carte est fournie par défaut
+     *   Étant donné une année pour laquelle aucune disposition n'a été définie
+     *   Quand on prépare les cartes
+     *   Alors une disposition complète, recto et verso, est utilisée
+     */
     public function testGetLayoutReturnsDefaultWhenNotConfigured()
     {
         $layout = $this->model->get_layout(1899);
@@ -239,6 +303,13 @@ class CartesMemberModelTest extends TestCase
         $this->assertArrayHasKey('photo', $layout['recto']);
     }
 
+    /**
+     * Scénario: Une disposition de carte enregistrée se retrouve à l'identique
+     *   Étant donné une disposition avec un champ, un texte du club et une photo
+     *   Quand on l'enregistre puis on la relit
+     *   Alors le champ, sa position et le texte sont conservés
+     *   Et la photo est toujours prévue
+     */
     public function testSaveLayoutAndGetLayoutRoundTrip()
     {
         $year = 8888;
@@ -277,6 +348,12 @@ class CartesMemberModelTest extends TestCase
         $this->assertTrue($loaded['recto']['photo']['enabled']);
     }
 
+    /**
+     * Scénario: La disposition d'une année est remplacée, jamais dupliquée
+     *   Étant donné une année de cartes
+     *   Quand on enregistre deux fois sa disposition
+     *   Alors une seule disposition est conservée pour cette année
+     */
     public function testSaveLayoutUpserts()
     {
         $year   = 7777;
