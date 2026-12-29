@@ -443,4 +443,26 @@ class SaisieVolsTest extends TestCase
             $this->assertSame($this->pilote, $vols[0]['pilote_remorqueur']);
         }
     }
+
+    /**
+     * Scénario: La durée contrôlée est celle de l'horamètre
+     *   Étant donné un avion de trois heures d'autonomie
+     *   Quand un vol de dix heures à l'horamètre est envoyé avec une durée nulle ou d'une heure
+     *   Alors il est refusé et rien n'est enregistré
+     *   Et un vol trop long pour l'autonomie seule est refusé aussi
+     *   Mais un vol de deux heures à l'horamètre est enregistré pour deux heures
+     */
+    public function testLimitsApplyToTheHourMeter()
+    {
+        $this->regler_avion(array('autonomie_en_heures' => 3));
+        foreach (array(array('110', '0', '8 heures'),
+                array('110', '1', '8 heures'),
+                array('104', '1', 'autonomie')) as list($fin, $duree, $motif)) {
+            $r = $this->saisir_vol_avion('100', $fin, $duree);
+            $this->assertStringContainsString($motif, $r['body']);
+            $this->assertSame(array(), $this->vols_avion(), "$fin / $duree");
+        }
+        $this->saisir_vol_avion('100', '102', '9');
+        $this->assertEquals(2, $this->vols_avion()[0]['vaduree']);
+    }
 }
