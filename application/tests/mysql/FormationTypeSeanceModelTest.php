@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -38,6 +42,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
     // CRUD
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Créer un type de séance en vol
+     *   Étant donné un responsable de la formation
+     *   Quand il crée un type de séance en vol sans délai maximal
+     *   Alors le type est enregistré et utilisable
+     */
     public function testCreateAndGet()
     {
         $id = $this->model->create(array(
@@ -57,6 +67,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
         $this->assertEquals(1, (int)$row['actif']);
     }
 
+    /**
+     * Scénario: Créer un type de cours au sol à renouveler régulièrement
+     *   Étant donné un responsable de la formation
+     *   Quand il crée un type de cours au sol à suivre au moins tous les 180 jours
+     *   Alors le délai est enregistré
+     */
     public function testCreateWithPeriodicite()
     {
         $id = $this->model->create(array(
@@ -71,6 +87,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
         $this->assertEquals(180, (int)$row['periodicite_max_jours']);
     }
 
+    /**
+     * Scénario: Modifier un type de séance
+     *   Étant donné un type de séance en vol
+     *   Quand on change son nom, sa nature et son délai maximal
+     *   Alors les changements sont enregistrés
+     */
     public function testUpdate()
     {
         $id = $this->model->create(array(
@@ -94,6 +116,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
         $this->assertEquals(90, (int)$row['periodicite_max_jours']);
     }
 
+    /**
+     * Scénario: Supprimer un type de séance
+     *   Étant donné un type de séance
+     *   Quand on le supprime
+     *   Alors il n'existe plus
+     */
     public function testDelete()
     {
         $id = $this->model->create(array(
@@ -111,6 +139,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
     // Selectors
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Consulter tous les types de séances
+     *   Étant donné une liste de types de séances
+     *   Quand on en crée deux
+     *   Alors la liste en compte deux de plus
+     */
     public function testGetAll()
     {
         $before = count($this->model->get_all());
@@ -120,6 +154,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
         $this->assertEquals($before + 2, $after);
     }
 
+    /**
+     * Scénario: Ne proposer que les types de séances actifs d'une nature donnée
+     *   Étant donné des types de séances en vol et au sol, dont un est désactivé
+     *   Quand on demande les types de séances en vol, puis au sol
+     *   Alors seuls des types actifs de la nature demandée sont présentés
+     */
     public function testGetActiveFiltersByNature()
     {
         $this->model->create(array('nom' => 'vol-actif',  'nature' => 'vol',       'actif' => 1));
@@ -138,6 +178,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
         }
     }
 
+    /**
+     * Scénario: Choisir un type de séance dans une liste
+     *   Étant donné un type de cours au sol actif
+     *   Quand on affiche la liste de choix des types de séances
+     *   Alors ce type y est proposé par son nom
+     */
     public function testGetSelector()
     {
         $id = $this->model->create(array('nom' => 'SelectorTest', 'nature' => 'theorique', 'actif' => 1));
@@ -150,6 +196,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
     // Deactivation / is_in_use
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Désactiver un type de séance
+     *   Étant donné un type de séance actif
+     *   Quand on le désactive
+     *   Alors il est conservé mais n'est plus actif
+     */
     public function testDeactivate()
     {
         $id = $this->model->create(array('nom' => 'Actif', 'nature' => 'vol', 'actif' => 1));
@@ -158,6 +210,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
         $this->assertEquals(0, (int)$row['actif']);
     }
 
+    /**
+     * Scénario: Un type de séance jamais utilisé est reconnu comme tel
+     *   Étant donné un type de séance pour lequel aucune séance n'a été déclarée
+     *   Quand on demande s'il est utilisé
+     *   Alors la réponse est non
+     */
     public function testIsInUseReturnsFalseForUnusedType()
     {
         $id = $this->model->create(array('nom' => 'Inutilisé', 'nature' => 'vol', 'actif' => 1));
@@ -168,6 +226,13 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
     // Periodicite
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Retrouver les cours à renouveler régulièrement
+     *   Étant donné un type de cours avec un délai maximal et un autre sans
+     *   Quand on cherche les cours à renouveler
+     *   Alors le premier est présent
+     *   Mais pas le second
+     */
     public function testGetWithPeriodicite()
     {
         $id1 = $this->model->create(array('nom' => 'Avec seuil', 'nature' => 'theorique', 'periodicite_max_jours' => 365, 'actif' => 1));
@@ -180,6 +245,12 @@ class FormationTypeSeanceModelTest extends TransactionalTestCase
         $this->assertNotContains($id2, $ids);
     }
 
+    /**
+     * Scénario: Un cours sans délai maximal ne met aucun élève en retard
+     *   Étant donné un type de cours sans délai maximal
+     *   Quand on cherche les élèves en retard pour ce cours
+     *   Alors aucun élève n'est trouvé
+     */
     public function testGetElevesNonConformesReturnsEmptyForTypeWithoutSeuil()
     {
         $id = $this->model->create(array('nom' => 'Sans seuil', 'nature' => 'theorique', 'periodicite_max_jours' => null, 'actif' => 1));

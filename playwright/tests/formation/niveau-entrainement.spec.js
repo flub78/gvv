@@ -11,6 +11,8 @@
  * Prerequisites:
  *   - abraracourcix user must exist with instructor rights
  *   - Feature flag gestion_formations must be enabled
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -36,6 +38,13 @@ function toMinutes(text) {
 
 test.describe("Formation – Niveau d'entraînement", () => {
 
+    /**
+     * Scénario: Accéder au niveau d'entraînement depuis le tableau de bord
+     *   Étant donné un instructeur dans une section qui a des aéronefs
+     *   Quand il ouvre le niveau d'entraînement depuis la rubrique formation
+     *   Alors la page s'affiche avec les heures en double commande
+     *   Et elle rappelle que les heures faites dans d'autres clubs ne sont pas connues
+     */
     test('La carte du tableau de bord mène à la page', async ({ page }) => {
         test.skip(...await sansSectionDeVol());
         await login(page, INSTRUCTOR_USER);
@@ -53,6 +62,13 @@ test.describe("Formation – Niveau d'entraînement", () => {
         await expect(page.locator('table thead')).toContainText('Heures en DC');
     });
 
+    /**
+     * Scénario: Les pilotes peu entraînés sont mis en évidence
+     *   Étant donné des pilotes ayant volé seuls dans l'année
+     *   Quand un instructeur consulte le niveau d'entraînement
+     *   Alors les pilotes sont classés du moins au plus entraîné
+     *   Et ceux qui ont moins de dix heures sont mis en évidence
+     */
     test('Les pilotes sont triés par heures croissantes avec alerte sous 10 h', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await page.goto(PAGE_URL);

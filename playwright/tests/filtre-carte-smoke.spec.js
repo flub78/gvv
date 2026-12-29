@@ -1,6 +1,8 @@
 /**
  * Carte de filtre commune aux listes : repliable, avec le nombre de critères
  * actifs dans son titre.
+ *
+ * @feature Socle technique
  */
 const { test, expect } = require('@playwright/test');
 
@@ -99,6 +101,13 @@ test('filtrer les cotisations garde l\'onglet ouvert', async ({ page }) => {
  *   Alors la liste revient à l'année en cours
  */
 for (const liste of ['vols_avion', 'vols_planeur']) {
+    /**
+     * Scénario: Les listes de vols peuvent couvrir toutes les dates
+     *   Étant donné un utilisateur sur une liste de vols filtrable
+     *   Quand il demande toutes les dates
+     *   Alors le filtre couvre toute la période possible et signale ses critères actifs
+     *   Et la réinitialisation retire tous les critères
+     */
     test(`toutes les dates : ${liste}`, async ({ page }) => {
         await login(page);
         await page.goto(`/index.php/${liste}/page`);

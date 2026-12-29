@@ -71,7 +71,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **3.7 Formulaires, fichiers et champs** (83) : `FormsFileStorageTest`, `FormsFieldParserTest`, `FormsRendererLocalUrlRewriteTest`, `PdfFormsScriptTest`
 - [x] **3.8 Formulaires, affichage et soumissions** (103) : le reste de la feature, hors migrations
 - [x] **3.9 Formation, programmes et suivi** (90) : `FormationMarkdownParserTest`, `SuiviSeanceModelTest`, `SuiviProgrammeModelTest`, `FormationProgrammeSectionFilterMySqlTest`, `formation/programmes`, `formation/progressions`, `FormationProgressionTest`, `FormationInscriptionMysqlTest`, `formation/inscriptions`, `FormationEleveRoleTest`
-- [ ] **3.10 Formation, séances** (86) : le reste de la feature, hors migrations
+- [x] **3.10 Formation, séances** (86) : le reste de la feature, hors migrations
 - [ ] **3.11 Maintenance des aéronefs** (73) : toute la feature, hors migrations
 - [ ] **3.12 Calendrier, terrains et événements** (101) : features « Calendrier et présences », « Terrains » et « Événements et qualifications », hors migrations
 - [ ] **3.13 Pièces jointes, exports et sauvegarde** (76) : features « Pièces jointes » et « Exports », `DatabaseRestoreTest`, `FileRotatorTest`
@@ -146,6 +146,9 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` ; `email-lists-smoke` : `should check menu entry…` ; `email_lists_sublists_smoke` : `sublists tab shows appropriate message…` | sans contrôle |
 | 3.9 | `FormationProgressionTest` | sans contrôle (4 ignorés en permanence) et interne (3) |
 | 3.9 | `formation/inscriptions` : `Step 9` ; `formation/progressions` : `should access progressions from dashboard` | sans contrôle |
+| 3.10 | `FormationSeancesAutonomieTest` ; `FormationSeanceAttachmentsTest` : `testAttachmentReferencesValidSeance`, `testNonExistentSeanceIdCanBeDetected` | autonome |
+| 3.10 | `FormationSeanceTheoriqueModelTest` : `testMigration079TableExists`, `testGetStatsAnnuelsParProgrammeReturnsArray` ; `categorie-seance-test` : `should have migration at version 64 or higher` | structure |
+| 3.10 | `formation/seances` : `Step 10` | sans contrôle |
 
 ## Anomalies relevées
 
@@ -188,3 +191,5 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` | Accepte toutes les issues. | Fixer le résultat attendu. |
 | 3.5 | `EmailListsModelTest` | Sept tests dépendent des membres présents en base. | Créer ses propres membres (règle « Database state »). |
 | 3.9 | `FormationProgressionTest` | 4 tests ignorés en permanence. | Les réécrire ou les retirer. |
+| 3.10 | `FormationSeancesAutonomieTest` | La règle est recopiée dans le test : la saisie réelle d'une séance n'est pas vérifiée. | Tester la saisie d'une séance au-delà de l'autonomie. |
+| 3.10 | `categorie-seance-test` : `should show category column in session list` | Instable : a échoué une fois sur `main`, avant tout rattrapage, puis réussi seul. | Rechercher la cause de l'instabilité. |

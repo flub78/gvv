@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -153,6 +157,15 @@ class FormationNiveauEntrainementTest extends TestCase
         return $id;
     }
 
+    /**
+     * Scénario: Le niveau d'entraînement compte les heures des douze derniers mois
+     *   Étant donné un pilote, un instructeur et un élève qui ont volé récemment
+     *   Et un vol du pilote vieux de dix-huit mois
+     *   Quand on consulte le niveau d'entraînement sur douze mois
+     *   Alors seules les heures récentes sont comptées
+     *   Et les heures de l'instructeur distinguent ses vols seul et l'instruction donnée
+     *   Et l'élève ne figure pas dans la liste
+     */
     public function test_heures_solo_et_dc_sur_12_mois(): void
     {
         $recent = date('Y-m-d', strtotime('-1 month'));
@@ -183,6 +196,13 @@ class FormationNiveauEntrainementTest extends TestCase
         $this->assertNull($this->find_row($rows, $this->eleve));
     }
 
+    /**
+     * Scénario: Les heures reçues en double commande comptent dans le total
+     *   Étant donné un pilote qui a volé seul et en double commande avec un instructeur
+     *   Quand on consulte son niveau d'entraînement
+     *   Alors les deux sortes d'heures sont distinguées
+     *   Et le total réunit les deux
+     */
     public function test_dc_recue_incluse_dans_total(): void
     {
         $recent = date('Y-m-d', strtotime('-1 month'));
@@ -201,6 +221,12 @@ class FormationNiveauEntrainementTest extends TestCase
         $this->assertEquals(2, (int) $solo['nb_vols']);
     }
 
+    /**
+     * Scénario: La cotisation de l'année précédente suffit pour figurer dans la liste
+     *   Étant donné un pilote qui a volé récemment et dont la dernière cotisation date de l'an dernier
+     *   Quand on consulte le niveau d'entraînement
+     *   Alors le pilote figure dans la liste
+     */
     public function test_cotisation_annee_precedente_acceptee(): void
     {
         $recent = date('Y-m-d', strtotime('-1 month'));
@@ -213,6 +239,12 @@ class FormationNiveauEntrainementTest extends TestCase
             'La cotisation de l\'année précédente doit suffire');
     }
 
+    /**
+     * Scénario: Une cotisation trop ancienne exclut de la liste
+     *   Étant donné un pilote qui a volé récemment et dont la dernière cotisation date d'il y a deux ans
+     *   Quand on consulte le niveau d'entraînement
+     *   Alors le pilote ne figure pas dans la liste
+     */
     public function test_cotisation_trop_ancienne_exclue(): void
     {
         $recent = date('Y-m-d', strtotime('-1 month'));
@@ -225,6 +257,12 @@ class FormationNiveauEntrainementTest extends TestCase
             'Une cotisation antérieure à l\'année précédente ne suffit pas');
     }
 
+    /**
+     * Scénario: Une section sans planeur ni avion n'a pas de niveau d'entraînement
+     *   Étant donné une section qui ne gère ni planeur ni avion
+     *   Quand on consulte le niveau d'entraînement
+     *   Alors la liste est vide
+     */
     public function test_section_sans_planeurs_ni_avions_vide(): void
     {
         $recent = date('Y-m-d', strtotime('-1 month'));
@@ -235,6 +273,12 @@ class FormationNiveauEntrainementTest extends TestCase
         $this->assertSame(array(), $rows);
     }
 
+    /**
+     * Scénario: Un pilote qui n'est plus actif dans la section est exclu de la liste
+     *   Étant donné un pilote qui a volé récemment mais n'est plus actif dans la section
+     *   Quand on consulte le niveau d'entraînement
+     *   Alors le pilote ne figure pas dans la liste
+     */
     public function test_pilote_inactif_dans_la_section_exclu(): void
     {
         $recent = date('Y-m-d', strtotime('-1 month'));
@@ -249,6 +293,12 @@ class FormationNiveauEntrainementTest extends TestCase
             'Un pilote sans rôle actif dans la section ne doit pas être listé');
     }
 
+    /**
+     * Scénario: Un pilote sans cotisation est exclu de la liste
+     *   Étant donné un pilote qui a volé récemment et n'a jamais cotisé
+     *   Quand on consulte le niveau d'entraînement
+     *   Alors le pilote ne figure pas dans la liste
+     */
     public function test_pilote_sans_cotisation_exclu(): void
     {
         $recent = date('Y-m-d', strtotime('-1 month'));
@@ -260,6 +310,12 @@ class FormationNiveauEntrainementTest extends TestCase
             'Un pilote sans cotisation ne doit pas être listé');
     }
 
+    /**
+     * Scénario: Les pilotes les moins entraînés sont présentés en premier
+     *   Étant donné des pilotes ayant des nombres d'heures différents
+     *   Quand on consulte le niveau d'entraînement
+     *   Alors ils sont classés du plus petit au plus grand nombre d'heures
+     */
     public function test_tri_par_heures_croissantes(): void
     {
         $rows = $this->model->get_niveau_entrainement(date('Y-m-d', strtotime('-12 months')));

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -106,6 +110,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
     // Formation_seance_participants_model
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Inscrire des participants à un cours au sol
+     *   Étant donné un cours au sol
+     *   Quand on y inscrit deux pilotes
+     *   Alors les deux pilotes figurent parmi les participants
+     */
     public function testReplaceAndGetBySeance()
     {
         $seance_id = $this->_create_theorique_seance();
@@ -118,6 +128,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         $this->assertContains($this->pilote2_id, $ids);
     }
 
+    /**
+     * Scénario: Changer les participants remplace la liste précédente
+     *   Étant donné un cours au sol avec deux participants
+     *   Quand on n'en garde qu'un
+     *   Alors il est le seul participant
+     */
     public function testReplaceOverwritesPreviousList()
     {
         $seance_id = $this->_create_theorique_seance();
@@ -130,6 +146,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         $this->assertEquals($this->pilote1_id, $rows[0]['pilote_id']);
     }
 
+    /**
+     * Scénario: Compter les participants d'un cours au sol
+     *   Étant donné un cours au sol auquel on a inscrit des pilotes
+     *   Quand on compte ses participants
+     *   Alors chaque pilote est compté une fois
+     */
     public function testCountBySeance()
     {
         $seance_id = $this->_create_theorique_seance();
@@ -138,6 +160,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
                             $this->part_model->count_by_seance($seance_id));
     }
 
+    /**
+     * Scénario: Savoir si un pilote a participé à un cours au sol
+     *   Étant donné un cours au sol avec un participant
+     *   Quand on cherche ce pilote puis une personne inconnue
+     *   Alors seul le premier est reconnu comme participant
+     */
     public function testIsParticipant()
     {
         $seance_id = $this->_create_theorique_seance();
@@ -146,6 +174,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         $this->assertFalse($this->part_model->is_participant($seance_id, 'nobody_xyz'));
     }
 
+    /**
+     * Scénario: Retirer tous les participants d'un cours au sol
+     *   Étant donné un cours au sol avec un participant
+     *   Quand on retire tous les participants
+     *   Alors le cours n'a plus de participant
+     */
     public function testDeleteBySeance()
     {
         $seance_id = $this->_create_theorique_seance();
@@ -158,6 +192,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
     // Formation_seance_model – méthodes théoriques
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Enregistrer un cours au sol avec ses participants
+     *   Étant donné un instructeur et deux pilotes
+     *   Quand l'instructeur enregistre un cours au sol pour ces pilotes
+     *   Alors le cours est enregistré avec ses participants
+     */
     public function testCreateTheoriqueAndGetParticipants()
     {
         $seance_data = $this->_seance_data();
@@ -172,6 +212,13 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         $this->assertContains($this->pilote2_id, $ids);
     }
 
+    /**
+     * Scénario: Modifier un cours au sol et ses participants
+     *   Étant donné un cours au sol avec deux participants
+     *   Quand on change le lieu et on ne garde qu'un participant
+     *   Alors la modification est acceptée
+     *   Et un seul participant reste inscrit
+     */
     public function testUpdateTheoriqueReplacesParticipants()
     {
         $seance_data = $this->_seance_data();
@@ -189,6 +236,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         $this->assertEquals($this->pilote1_id, $participants[0]['pilote_id']);
     }
 
+    /**
+     * Scénario: Un cours au sol est distingué d'une séance en vol
+     *   Étant donné un cours au sol enregistré
+     *   Quand on cherche sa nature
+     *   Alors il est reconnu comme un cours au sol
+     */
     public function testIsTheoriqueReturnsTrueForTheoriqueType()
     {
         $seance_data = $this->_seance_data();
@@ -196,6 +249,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         $this->assertTrue($this->seance_model->is_theorique($seance_id));
     }
 
+    /**
+     * Scénario: La liste des séances indique les cours au sol et leur nombre de participants
+     *   Étant donné un cours au sol avec des participants
+     *   Quand on consulte la liste des cours au sol
+     *   Alors le cours y figure avec le nombre de participants
+     */
     public function testSelectPageIncludesNatureAndParticipantCount()
     {
         $seance_data = $this->_seance_data();
@@ -233,6 +292,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         );
     }
 
+    /**
+     * Scénario: Un cours au sol peut être enregistré sans pilote ni aéronef
+     *   Étant donné un instructeur
+     *   Quand il enregistre une séance sans pilote, sans aéronef et sans durée de vol
+     *   Alors la séance est acceptée
+     */
     public function testMigration079ColumnsNullable()
     {
         // Verify the migration made pilote_id, machine_id, duree, nb_atterrissages nullable
@@ -253,6 +318,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
     // Phase 3: Annual stats methods
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Un cours au sol figure dans le bilan annuel de l'instructeur
+     *   Étant donné un instructeur qui a donné un cours au sol cette année
+     *   Quand on consulte le bilan annuel par instructeur
+     *   Alors l'instructeur y figure
+     */
     public function testGetStatsAnnuelsParInstructeurReturnsArray()
     {
         // Create a theorique session in the current year so stats are non-empty
@@ -298,6 +369,12 @@ class FormationSeanceTheoriqueModelTest extends TransactionalTestCase
         }
     }
 
+    /**
+     * Scénario: Les participants aux cours au sol sont comptés sur l'année
+     *   Étant donné un cours au sol donné cette année
+     *   Quand on compte les participants de l'année
+     *   Alors ceux de ce cours sont inclus dans le total
+     */
     public function testCountTotalParticipantsYear()
     {
         $seance_id = $this->seance_model->create_theorique(

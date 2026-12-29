@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -124,6 +128,12 @@ class FormationSeanceDcStatsTest extends TestCase
         return $id;
     }
 
+    /**
+     * Scénario: Les heures d'instruction d'un instructeur ne comptent que les vols en double commande
+     *   Étant donné un instructeur avec deux vols en double commande et un vol sans instruction
+     *   Quand on consulte les heures d'instruction par instructeur
+     *   Alors seuls les deux vols en double commande sont comptés
+     */
     public function test_stats_dc_par_instructeur_only_counts_dc_flights(): void
     {
         $this->insertFlight($this->pilote1, 1, 1.00);
@@ -138,6 +148,12 @@ class FormationSeanceDcStatsTest extends TestCase
         $this->assertEquals('1:30', centieme_to_hhmm($row['heures']));
     }
 
+    /**
+     * Scénario: Les heures d'instruction d'un aéronef ne comptent que les vols en double commande
+     *   Étant donné un aéronef avec deux vols en double commande et un vol sans instruction
+     *   Quand on consulte les heures d'instruction par aéronef
+     *   Alors seuls les deux vols en double commande sont comptés
+     */
     public function test_stats_dc_par_machine_only_counts_dc_flights(): void
     {
         $this->insertFlight($this->pilote1, 1, 0.75);
@@ -152,6 +168,13 @@ class FormationSeanceDcStatsTest extends TestCase
         $this->assertEquals('1:00', centieme_to_hhmm($row['heures']));
     }
 
+    /**
+     * Scénario: Un vol d'instruction sans séance déclarée est signalé
+     *   Étant donné un vol en double commande
+     *   Et aucune séance déclarée ce jour-là pour ce pilote et cet instructeur
+     *   Quand on cherche les vols d'instruction sans séance
+     *   Alors le vol figure dans la liste
+     */
     public function test_vol_dc_sans_seance_correspondante_est_liste(): void
     {
         // Vol DC sans aucune formation_seances au même jour/pilote/instructeur.
@@ -165,6 +188,13 @@ class FormationSeanceDcStatsTest extends TestCase
         $this->assertEquals(1, (int) $row['nb_vols']);
     }
 
+    /**
+     * Scénario: Un vol d'instruction dont la séance est déclarée n'est pas signalé
+     *   Étant donné un vol en double commande
+     *   Et une séance déclarée le même jour pour ce pilote et cet instructeur
+     *   Quand on cherche les vols d'instruction sans séance
+     *   Alors le vol ne figure pas dans la liste
+     */
     public function test_vol_dc_avec_seance_correspondante_est_exclu(): void
     {
         // Vol DC avec une formation_seances déclarée le même jour, pour le
