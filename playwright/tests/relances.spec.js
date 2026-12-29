@@ -13,6 +13,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/relances.spec.js --reporter=line
+ *
+ * @feature Relances
  */
 
 const { test, expect } = require('@playwright/test');
@@ -50,6 +52,12 @@ async function checkNoPhpErrors(page) {
 
 test.describe('Relances - Phase 1 smoke tests', () => {
 
+  /**
+   * Scénario: Le trésorier accède à la page des relances
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre les relances
+   *   Alors la page s'affiche sans erreur
+   */
   test('should access relances/index as testtresorier', async ({ page }) => {
     await loginAs(page, TRESORIER);
     await page.goto(RELANCES_URL);
@@ -61,6 +69,12 @@ test.describe('Relances - Phase 1 smoke tests', () => {
     await expect(heading).toContainText('Relances');
   });
 
+  /**
+   * Scénario: Les seuils de relance sont affichés
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre les relances
+   *   Alors il voit un seuil d'alarme positif et un seuil critique plus élevé
+   */
   test('should display threshold fields', async ({ page }) => {
     await loginAs(page, TRESORIER);
     await page.goto(RELANCES_URL);
@@ -75,6 +89,12 @@ test.describe('Relances - Phase 1 smoke tests', () => {
     expect(parseInt(critique)).toBeGreaterThan(parseInt(alarme));
   });
 
+  /**
+   * Scénario: Les noms sont masqués par défaut
+   *   Étant donné un trésorier qui n'a pas encore choisi de mode d'affichage
+   *   Quand il ouvre les relances
+   *   Alors le mode anonyme est activé
+   */
   test('should show anonymous mode checkbox checked by default', async ({ page }) => {
     // Clear localStorage before test to reset to default state
     await page.goto(RELANCES_URL);
@@ -93,6 +113,12 @@ test.describe('Relances - Phase 1 smoke tests', () => {
     await expect(body).toHaveClass(/mode-anonyme/);
   });
 
+  /**
+   * Scénario: Le trésorier peut quitter le mode anonyme
+   *   Étant donné un trésorier sur la page des relances en mode anonyme
+   *   Quand il décoche le mode anonyme
+   *   Alors la page n'est plus en mode anonyme
+   */
   test('should toggle anonymous mode off when unchecking', async ({ page }) => {
     await loginAs(page, TRESORIER);
     await page.goto(RELANCES_URL);
@@ -110,6 +136,13 @@ test.describe('Relances - Phase 1 smoke tests', () => {
     await expect(page.locator('body')).not.toHaveClass(/mode-anonyme/);
   });
 
+  /**
+   * Scénario: Les débiteurs sont présentés avec l'ancienneté de leur dette
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre les relances
+   *   Alors il voit le total dû, la dette de plus de six mois et celle de plus d'un an
+   *   Et un message le lui indique s'il n'y a aucun débiteur
+   */
   test('should display debtor table with expected columns', async ({ page }) => {
     await loginAs(page, TRESORIER);
     await page.goto(RELANCES_URL);
@@ -171,6 +204,12 @@ test.describe('Relances - Phase 1 smoke tests', () => {
     }
   });
 
+  /**
+   * Scénario: Les relances sont accessibles depuis le menu
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre la page d'accueil
+   *   Alors un lien vers les relances est présent
+   */
   test('should show relances menu entry in Compta dropdown', async ({ page }) => {
     await loginAs(page, TRESORIER);
     await page.goto('/index.php/welcome');
@@ -181,6 +220,12 @@ test.describe('Relances - Phase 1 smoke tests', () => {
     expect(html).toContain('relances/index');
   });
 
+  /**
+   * Scénario: Les relances figurent dans l'espace trésorerie
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre l'espace trésorerie
+   *   Alors une carte lui propose les relances
+   */
   test('should show relances card in Trésorerie dashboard', async ({ page }) => {
     await loginAs(page, TRESORIER);
     await page.goto(DASHBOARD_URL);

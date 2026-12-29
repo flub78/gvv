@@ -8,6 +8,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/vols-sans-cotisation-smoke.spec.js --reporter=line
+ *
+ * @feature Cotisations et licences
  */
 
 const { test, expect } = require('@playwright/test');
@@ -30,6 +32,13 @@ test.describe('Contrôle vols sans cotisation', () => {
         await login(page, ADMIN_USER);
     });
 
+    /**
+     * Scénario: L'administrateur contrôle les vols sans cotisation depuis le tableau de bord
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre le contrôle des vols sans cotisation
+     *   Alors la page porte sur l'année en cours
+     *   Et elle liste les pilotes concernés ou indique qu'il n'y en a pas
+     */
     test('carte du dashboard et page du contrôle', async ({ page }) => {
         await page.goto('/index.php/welcome/section/admin_club');
         const card = page.locator('h5:has-text("Contrôles et vérifications") + div.row a[href*="licences/vols_sans_cotisation"]');
@@ -46,6 +55,12 @@ test.describe('Contrôle vols sans cotisation', () => {
         expect(await empty.count() + await table.count()).toBe(1);
     });
 
+    /**
+     * Scénario: Le contrôle peut porter sur une autre année
+     *   Étant donné un administrateur sur le contrôle des vols sans cotisation
+     *   Quand il choisit une autre année
+     *   Alors la page porte sur l'année choisie
+     */
     test('le sélecteur change l\'année contrôlée', async ({ page }) => {
         await page.goto('/index.php/licences/vols_sans_cotisation');
         const options = await page.locator('#vsc_year option').evaluateAll(opts => opts.map(o => o.value));
@@ -58,6 +73,12 @@ test.describe('Contrôle vols sans cotisation', () => {
         await expect(page.locator('h3')).toContainText(other);
     });
 
+    /**
+     * Scénario: Une année sans anomalie est clairement signalée
+     *   Étant donné une année sans aucun vol
+     *   Quand l'administrateur contrôle les vols sans cotisation de cette année
+     *   Alors un message indique qu'aucun pilote n'est concerné
+     */
     test('année sans vol : message explicite', async ({ page }) => {
         await page.goto('/index.php/licences/vols_sans_cotisation/1990');
         await expect(page.locator('.alert-success')).toContainText("Il n'y a pas de pilote ayant volé sans cotisation en 1990");

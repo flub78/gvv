@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Cotisations et licences
+ */
+
 require_once(__DIR__ . '/TransactionalTestCase.php');
 
 /**
@@ -159,6 +163,11 @@ class ComptaSaisieCotisationTest extends TransactionalTestCase
 
     /**
      * Test validation rejects double cotisation
+     *
+     * Scénario: Une cotisation déjà enregistrée est détectée
+     *   Étant donné un pilote dont la cotisation de l'année est enregistrée
+     *   Quand on vérifie s'il a déjà cotisé cette année
+     *   Alors l'application répond oui
      */
     public function test_validation_rejects_double_cotisation()
     {
@@ -238,6 +247,11 @@ class ComptaSaisieCotisationTest extends TransactionalTestCase
      * Test process_saisie_cotisation creates licence
      *
      * This test validates that a licence record is created
+     *
+     * Scénario: L'enregistrement d'une cotisation la rend visible pour l'année
+     *   Étant donné un pilote sans cotisation pour l'année
+     *   Quand sa cotisation est enregistrée
+     *   Alors il est reconnu à jour de cotisation pour cette année
      */
     public function test_process_saisie_cotisation_creates_licence()
     {
@@ -266,6 +280,11 @@ class ComptaSaisieCotisationTest extends TransactionalTestCase
      *
      * This test validates that if any part of the process fails,
      * the entire transaction is rolled back
+     *
+     * Scénario: Une saisie interrompue ne laisse aucune écriture
+     *   Étant donné une saisie de cotisation en cours, avec une première écriture
+     *   Quand la saisie est annulée à la suite d'une erreur
+     *   Alors aucune écriture n'est conservée
      */
     public function test_transaction_rollback_on_error()
     {

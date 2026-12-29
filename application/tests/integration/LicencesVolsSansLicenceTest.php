@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Cotisations et licences
+ */
+
 require_once(__DIR__ . '/TransactionalTestCase.php');
 
 /**
@@ -91,6 +95,13 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
         }
     }
 
+    /**
+     * Scénario: Un pilote est signalé pour chaque activité pratiquée sans licence
+     *   Étant donné un pilote sans licence ayant volé en planeur, en avion et en ULM
+     *   Quand on recherche les vols sans licence
+     *   Alors il est signalé une fois par activité
+     *   Et chaque ligne indique la section et le nombre de vols, avec la date du dernier
+     */
     public function test_one_row_per_activity_without_licence()
     {
         $this->requireSections();
@@ -111,6 +122,12 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
         $this->assertSame(self::YEAR . '-05-10', $rows[3]['dernier_vol']);
     }
 
+    /**
+     * Scénario: Une licence ne couvre que son activité
+     *   Étant donné un pilote ayant volé en planeur et en avion, avec une licence planeur
+     *   Quand on recherche les vols sans licence
+     *   Alors seule la licence avion est signalée manquante
+     */
     public function test_licence_of_the_activity_removes_the_row()
     {
         $this->requireSections();
@@ -122,6 +139,13 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
         $this->assertSame(array(2), array_keys($this->rows($pilote)), 'Licence planeur : reste la licence avion');
     }
 
+    /**
+     * Scénario: Un remorqueur de la section planeur doit avoir une licence planeur
+     *   Étant donné un pilote ayant fait un remorquage dans la section planeur
+     *   Quand il n'a qu'une licence avion
+     *   Alors la licence planeur est signalée manquante
+     *   Et plus rien n'est signalé dès qu'il a sa licence planeur
+     */
     public function test_tow_flight_in_glider_section_requires_glider_licence()
     {
         $this->requireSections();
@@ -137,6 +161,13 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
         $this->assertSame(array(), $this->rows($pilote));
     }
 
+    /**
+     * Scénario: Une section qui n'exige pas de licence n'est pas contrôlée
+     *   Étant donné une section pour laquelle aucune licence n'est exigée
+     *   Et un pilote sans licence y ayant volé
+     *   Quand on recherche les vols sans licence
+     *   Alors il n'est pas signalé
+     */
     public function test_section_without_required_licence_is_not_checked()
     {
         $this->requireSections();
@@ -147,6 +178,12 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
         $this->assertSame(array(), $this->rows($pilote));
     }
 
+    /**
+     * Scénario: La cotisation ou la licence d'une autre activité ne suffit pas
+     *   Étant donné un pilote ayant volé en planeur, avec une cotisation et des licences avion et ULM
+     *   Quand on recherche les vols sans licence
+     *   Alors la licence planeur est signalée manquante
+     */
     public function test_licence_of_another_activity_or_cotisation_does_not_count()
     {
         $this->requireSections();
@@ -159,6 +196,12 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
         $this->assertSame(array(1), array_keys($this->rows($pilote)));
     }
 
+    /**
+     * Scénario: La licence d'une autre année ne suffit pas
+     *   Étant donné un pilote ayant volé cette année avec la licence de l'année précédente
+     *   Quand on recherche les vols sans licence
+     *   Alors sa licence est signalée manquante
+     */
     public function test_licence_of_another_year_does_not_count()
     {
         $this->requireSections();
@@ -169,6 +212,13 @@ class LicencesVolsSansLicenceTest extends TransactionalTestCase
         $this->assertSame(array(1), array_keys($this->rows($pilote)));
     }
 
+    /**
+     * Scénario: Les pilotes extérieurs et les vols des autres années sont ignorés
+     *   Étant donné un pilote extérieur au club ayant volé cette année
+     *   Et un pilote ayant volé seulement l'année précédente
+     *   Quand on recherche les vols sans licence de cette année
+     *   Alors aucun des deux n'est signalé
+     */
     public function test_external_pilot_and_other_years_are_ignored()
     {
         $external = 'tst_vsl_' . uniqid();

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Cotisations et licences
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -178,6 +182,12 @@ class LicencesActifRoleTest extends TestCase
         $this->assertArrayHasKey('sections', $result);
     }
 
+    /**
+     * Scénario: Le détail des licences limité aux actifs ne montre que des membres actifs
+     *   Étant donné des membres actifs et des membres inactifs
+     *   Quand on demande le détail des licences de l'année pour les membres actifs
+     *   Alors tous les membres présentés ont un accès actif à une section
+     */
     public function testPerYearDetailActiveOnlyContainsMembersWithUserRole()
     {
         $year = (int)date('Y');
@@ -197,6 +207,12 @@ class LicencesActifRoleTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Le détail des licences limité aux inactifs ne montre aucun membre actif
+     *   Étant donné des membres actifs et des membres inactifs
+     *   Quand on demande le détail des licences de l'année pour les membres inactifs
+     *   Alors aucun membre présenté n'a d'accès actif à une section
+     */
     public function testPerYearDetailInactiveExcludesMembersWithUserRole()
     {
         $year = (int)date('Y');
@@ -212,6 +228,12 @@ class LicencesActifRoleTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Le détail des licences de tous les membres comprend au moins les actifs
+     *   Étant donné des membres actifs et des membres inactifs
+     *   Quand on demande le détail des licences de l'année pour tous les membres
+     *   Alors il y a au moins autant de membres que dans le détail des seuls actifs
+     */
     public function testPerYearDetailAllReturnsBothActiveAndInactive()
     {
         $inactiveLogins = $this->getInactiveLogins();
