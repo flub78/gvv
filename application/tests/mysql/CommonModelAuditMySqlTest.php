@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -33,6 +37,12 @@ class CommonModelAuditMySqlTest extends TransactionalTestCase
         }
     }
 
+    /**
+     * Scénario: L'auteur et la date de création sont enregistrés
+     *   Étant donné un utilisateur connecté
+     *   Quand il crée une réservation
+     *   Alors son nom et la date sont enregistrés comme création et dernière modification
+     */
     public function testCreateInjectsAuditFieldsWhenColumnsExist(): void
     {
         $aircraft = $this->findActiveAircraft();
@@ -70,6 +80,11 @@ class CommonModelAuditMySqlTest extends TransactionalTestCase
      * in every generic gvvmetadata form. Gvv_Controller::form2database() then puts that
      * FALSE straight into the data array passed to create()/update(). A plain isset()
      * check treats FALSE as "present" and silently skips the auto-population.
+     *
+     * Scénario: L'auteur d'une création est enregistré même si le formulaire ne l'indique pas
+     *   Étant donné un formulaire de réservation qui n'indique ni auteur ni date
+     *   Quand un utilisateur l'enregistre
+     *   Alors son nom et la date sont tout de même enregistrés
      */
     public function testCreateInjectsAuditFieldsWhenFalseValuesPresent(): void
     {
@@ -108,6 +123,12 @@ class CommonModelAuditMySqlTest extends TransactionalTestCase
         $this->assertEquals('test_user', $row['updated_by']);
     }
 
+    /**
+     * Scénario: L'auteur d'une modification est enregistré même si le formulaire ne l'indique pas
+     *   Étant donné une réservation modifiée autrefois par une autre personne
+     *   Quand un utilisateur la modifie avec un formulaire qui n'indique ni auteur ni date
+     *   Alors son nom et la nouvelle date remplacent les précédents
+     */
     public function testUpdateInjectsAuditFieldsWhenFalseValuesPresent(): void
     {
         $aircraft = $this->findActiveAircraft();
@@ -156,6 +177,12 @@ class CommonModelAuditMySqlTest extends TransactionalTestCase
      * silently wiping the real creation record on every single edit of any row
      * (found in production: editing vols_avion vaid=16631 reset its created_by
      * from 'fpeignot' back to '0' and created_at back to the zero-date).
+     *
+     * Scénario: Modifier un enregistrement ne change pas son auteur d'origine
+     *   Étant donné une réservation créée par un utilisateur
+     *   Quand on la modifie
+     *   Alors l'auteur et la date de création sont inchangés
+     *   Et la modification est enregistrée
      */
     public function testUpdateNeverOverwritesCreatedFieldsWhenFalseValuesPresent(): void
     {
@@ -196,6 +223,12 @@ class CommonModelAuditMySqlTest extends TransactionalTestCase
         $this->assertEquals('Lot5 regression: edited', $after['purpose']);
     }
 
+    /**
+     * Scénario: La date et l'auteur de la dernière modification sont mis à jour
+     *   Étant donné une réservation modifiée autrefois par une autre personne
+     *   Quand un utilisateur change son objet
+     *   Alors son nom et la nouvelle date remplacent les précédents
+     */
     public function testUpdateInjectsUpdatedAtWhenMissing(): void
     {
         $aircraft = $this->findActiveAircraft();
@@ -235,6 +268,12 @@ class CommonModelAuditMySqlTest extends TransactionalTestCase
         $this->assertEquals('Lot0 update audit test changed', $row['purpose']);
     }
 
+    /**
+     * Scénario: Les informations sans suivi d'auteur se gèrent normalement
+     *   Étant donné un réglage de l'application, dont l'auteur n'est pas suivi
+     *   Quand on le crée, on le modifie puis on le supprime
+     *   Alors chaque opération est effectuée
+     */
     public function testCreateUpdateDeleteStillWorkOnTableWithoutAuditColumns(): void
     {
         $key = 'lot0_common_model_' . uniqid();

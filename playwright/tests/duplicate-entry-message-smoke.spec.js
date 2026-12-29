@@ -10,6 +10,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/duplicate-entry-message-smoke.spec.js --reporter=line
+ *
+ * @feature Socle technique
  */
 
 const { test, expect } = require('@playwright/test');
@@ -59,6 +61,13 @@ test.describe('Message de doublon', () => {
         await db.end();
     });
 
+    /**
+     * Scénario: Un doublon refusé est expliqué à l'utilisateur
+     *   Étant donné deux produits qui ont chacun leur référence
+     *   Quand un administrateur veut donner au premier la référence du second
+     *   Alors un message indique la valeur en double
+     *   Et le premier produit garde sa référence
+     */
     test('le message indique les champs et la valeur en doublon', async ({ page }) => {
         await login(page, ADMIN_USER);
         await csrfPost(page, '/index.php/user_roles_per_section/set_section', {

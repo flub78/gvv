@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,6 +52,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test anchor_compte with base_url without trailing slash (DEV config)
+     *
+     * Scénario: Le lien vers un compte est correct
+     *   Étant donné une adresse de site enregistrée sans barre finale
+     *   Quand on affiche le lien vers le journal d'un compte
+     *   Alors le lien mène au bon compte
      */
     public function testAnchorCompteWithoutTrailingSlash()
     {
@@ -66,6 +75,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test anchor_compte with base_url with trailing slash (PROD config)
+     *
+     * Scénario: Le lien vers un compte est correct quand l'adresse du site finit par une barre
+     *   Étant donné une adresse de site enregistrée avec une barre finale
+     *   Quand on affiche le lien vers le journal d'un compte
+     *   Alors le lien mène au bon compte
      */
     public function testAnchorCompteWithTrailingSlash()
     {
@@ -84,6 +98,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test anchor_ecriture with base_url without trailing slash (DEV config)
+     *
+     * Scénario: Le lien vers une écriture est correct
+     *   Étant donné une adresse de site enregistrée sans barre finale
+     *   Quand on affiche le lien vers une écriture
+     *   Alors le lien mène à la bonne écriture
      */
     public function testAnchorEcritureWithoutTrailingSlash()
     {
@@ -102,6 +121,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test anchor_ecriture with base_url with trailing slash (PROD config)
+     *
+     * Scénario: Le lien vers une écriture est correct quand l'adresse du site finit par une barre
+     *   Étant donné une adresse de site enregistrée avec une barre finale
+     *   Quand on affiche le lien vers une écriture
+     *   Alors le lien mène à la bonne écriture
      */
     public function testAnchorEcritureWithTrailingSlash()
     {
@@ -120,6 +144,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test anchor_ecriture_edit with base_url without trailing slash (DEV config)
+     *
+     * Scénario: Le lien de modification d'une écriture est correct
+     *   Étant donné une adresse de site enregistrée sans barre finale
+     *   Quand on affiche le lien de modification d'une écriture
+     *   Alors le lien mène à la modification de la bonne écriture
      */
     public function testAnchorEcritureEditWithoutTrailingSlash()
     {
@@ -138,6 +167,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test anchor_ecriture_delete with base_url without trailing slash (DEV config)
+     *
+     * Scénario: Le lien de suppression d'une écriture est correct
+     *   Étant donné une adresse de site enregistrée sans barre finale
+     *   Quand on affiche le lien de suppression d'une écriture
+     *   Alors le lien mène à la suppression de la bonne écriture
      */
     public function testAnchorEcritureDeleteWithoutTrailingSlash()
     {
@@ -156,6 +190,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test all URL functions with PROD configuration
+     *
+     * Scénario: Tous les liens comptables sont corrects sur un site en service
+     *   Étant donné l'adresse d'un site en service
+     *   Quand on affiche les liens vers un compte et vers une écriture
+     *   Alors chaque lien mène au bon endroit
      */
     public function testAllUrlFunctionsWithProdConfig()
     {
@@ -184,6 +223,11 @@ class UrlHelperTest extends TestCase
 
     /**
      * Test that URLs don't have double slashes or missing slashes
+     *
+     * Scénario: Les liens comptables sont toujours bien formés
+     *   Étant donné une adresse de site enregistrée sans barre finale
+     *   Quand on affiche les liens vers un compte et vers une écriture
+     *   Alors aucun lien n'a de séparateur en trop ni manquant
      */
     public function testUrlsDoNotHaveSlashIssues()
     {

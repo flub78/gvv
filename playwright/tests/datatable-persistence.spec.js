@@ -2,6 +2,8 @@
  * DataTables State Persistence Tests
  *
  * Tests that pagination and search state are persisted across page reloads
+ *
+ * @feature Socle technique
  */
 
 const { test, expect } = require('@playwright/test');
@@ -22,6 +24,12 @@ test.describe('DataTables State Persistence', () => {
         await page.waitForLoadState('networkidle');
     });
 
+    /**
+     * Scénario: Le nombre de lignes affichées est conservé
+     *   Étant donné un utilisateur qui consulte le journal d'un compte
+     *   Quand il choisit d'afficher 50 lignes puis recharge la page
+     *   Alors 50 lignes sont toujours demandées
+     */
     test('should persist page length across reloads', async ({ page }) => {
         // Navigate to journal page
         await page.goto(`/index.php/compta/journal_compte/23`);
@@ -53,6 +61,12 @@ test.describe('DataTables State Persistence', () => {
         expect(selectedValue).toBe('50');
     });
 
+    /**
+     * Scénario: La recherche dans un tableau est conservée
+     *   Étant donné un utilisateur qui consulte le journal d'un compte
+     *   Quand il recherche un mot puis recharge la page
+     *   Alors le mot recherché est toujours présent
+     */
     test('should persist search term across reloads', async ({ page }) => {
         // Navigate to journal page
         await page.goto(`/index.php/compta/journal_compte/23`);
@@ -88,6 +102,12 @@ test.describe('DataTables State Persistence', () => {
         expect(searchValue).toBe('2023');
     });
 
+    /**
+     * Scénario: La page consultée dans un tableau est conservée
+     *   Étant donné un journal de compte qui occupe plusieurs pages
+     *   Quand l'utilisateur passe à la page suivante du tableau puis recharge
+     *   Alors il retrouve la même page du tableau
+     */
     test('should persist current page across reloads', async ({ page }) => {
         // Navigate to journal page
         await page.goto(`/index.php/compta/journal_compte/23`);
@@ -146,6 +166,12 @@ test.describe('DataTables State Persistence', () => {
         }
     });
 
+    /**
+     * Scénario: Un tableau devenu plus court s'ouvre sur sa première page
+     *   Étant donné un utilisateur qui avait quitté la liste des vols sur une page très avancée
+     *   Quand il y revient alors que cette page n'existe plus
+     *   Alors la première page de la liste est affichée
+     */
     test('should fall back to the first page when the persisted page no longer exists after filtering', async ({ page }) => {
         // vols_planeur uses a server-side DataTable (bServerSide: true). For
         // server-side tables, DataTables 1.9.4 restores the persisted iStart from
@@ -184,6 +210,13 @@ test.describe('DataTables State Persistence', () => {
         expect(infoText).toMatch(/l'élement 1 à|1 to/);
     });
 
+    /**
+     * Scénario: La recherche faite dans une liste ne s'applique pas à une autre
+     *   Étant donné un utilisateur qui a fait une recherche dans la liste des planeurs
+     *   Quand il ouvre la liste des avions puis revient aux planeurs
+     *   Alors aucune recherche n'est appliquée aux avions
+     *   Et sa recherche est conservée dans la liste des planeurs
+     */
     test('should not leak a search term from one datatable page to another', async ({ page }) => {
         // bs_footer.php's ".datatable" DataTables init (used by planeur, avion,
         // and ~22 other listing pages) used to save its state to a localStorage

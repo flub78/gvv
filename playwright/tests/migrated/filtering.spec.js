@@ -11,6 +11,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/filtering.spec.js
+ *
+ * @feature Socle technique
  */
 
 const { test, expect } = require('@playwright/test');
@@ -30,6 +32,12 @@ const ALL = '5';
 
 test.describe('GVV Filtering Tests (Migrated from Dusk)', () => {
 
+  /**
+   * Scénario: La balance de la section planeur présente ses comptes
+   *   Étant donné un utilisateur habilité connecté dans la section planeur
+   *   Quand il ouvre la balance générale
+   *   Alors les comptes de la section sont présentés
+   */
   test('should test balance filtering with Planeur section', async ({ page }) => {
     test.skip(...await sansSections('Planeur'));
     const loginPage = new LoginPage(page);
@@ -81,6 +89,12 @@ test.describe('GVV Filtering Tests (Migrated from Dusk)', () => {
     console.log('✓ Test completed successfully');
   });
 
+  /**
+   * Scénario: La balance générale peut être filtrée
+   *   Étant donné un utilisateur habilité connecté dans la section planeur
+   *   Quand il ouvre la balance générale
+   *   Alors un filtre lui est proposé
+   */
   test('should verify filter button exists and is clickable', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

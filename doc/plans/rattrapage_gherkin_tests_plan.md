@@ -84,7 +84,7 @@ Ces tests ne décrivent pas une fonction du club. Le scénario se place au nivea
 - [x] **4.2 Éléments de formulaire et boutons** (91) : `FormElementsHelperTest`, `ButtonSubclassesTest`, `ButtonNewTest`, `ButtonTest`, `ButtonLibraryTest`
 - [x] **4.3 Journaux et sécurité** (94) : `LogHelperIntegrationTest`, `LogHelperTest`, `LogLibraryTest`, `CryptoHelperTest`, `WsseHelperTest`
 - [x] **4.4 Validation et composants** (112) : `ValidationHelperTest`, `AssetsHelperTest` (2 fichiers), `AssetsHelperIntegrationTest`, `WidgetTest`, `WidgetLibraryTest`, `CsvHelperTest` (2 fichiers), `BitfieldsHelperTest`, `BitfieldTest`
-- [ ] **4.5 Reste du socle** (85) : tous les fichiers restants de la feature
+- [x] **4.5 Reste du socle** (85) : tous les fichiers restants de la feature
 
 ## Phase 5 — Migrations de base de données
 
@@ -159,6 +159,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 4.3 | `LogHelperTest`, `WsseHelperTest` ; 6 tests de `LogLibraryTest` ; 10 tests de `LogHelperIntegrationTest` ; `CryptoHelperTest` : `testModInverse*`, `testOutputWithinModuloRange` | interne |
 | 4.4 | `WidgetTest`, `WidgetLibraryTest`, `AssetsHelperTest` (2 fichiers), `BitfieldTest`, `BitfieldsHelperTest` ; 12 tests de `AssetsHelperIntegrationTest` ; `CsvHelperTest::testCsvFileWithEmptyTable` | interne |
 | 4.4 | `ValidationHelperTest` : `testEmailValidation`, `testMinuteToTimeWithNegativeValues` | sans contrôle |
+| 4.5 | `CommonModelQueryFailureTest` ; 5 tests de `DatabaseHelperTest` | interne |
+| 4.5 | `LanguageCompletenessTest` ; `migrated/filtering` : `should verify section filtering works…` ; `migrated/smoke` : `should handle form interactions…`, `should handle different screen sizes` | sans contrôle |
 
 ## Anomalies relevées
 
@@ -207,3 +209,4 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 3.13 | `FinancialExportsTest`, `FlightDataExportsTest` | Le contenu exporté est fabriqué par les tests : aucun export réel n'est vérifié. | Les remplacer par des tests des exports réels. |
 | 3.13 | `AttachmentsControllerTest`, `AttachmentStorageFeatureTest` | Le dépôt, le remplacement et la suppression des fichiers sont refaits par les tests. | Passer par le vrai dépôt d'une pièce jointe. |
 | 4.4 | `ValidationHelperTest::testEmailValidation` | Vérifie une fonction définie pour les tests, pas celle de l'application. | Charger la vraie fonction. |
+| 4.5 | `LanguageCompletenessTest` | Une traduction manquante rend le test « incomplet », jamais en échec : elle passe inaperçue. | Le faire échouer, une fois les traductions complétées. |

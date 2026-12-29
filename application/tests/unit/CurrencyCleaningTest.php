@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,6 +24,11 @@ class CurrencyCleaningTest extends TestCase {
 
     /**
      * Test de la fonction clean_currency_input avec divers cas de copier-coller
+     *
+     * Scénario: Un montant peut être saisi ou collé sous différentes formes
+     *   Étant donné des montants avec un symbole monétaire, des espaces, une virgule ou un point
+     *   Quand on les saisit
+     *   Alors chacun est compris comme le bon montant
      */
     public function testCleanCurrencyInput() {
         // Cas simples
@@ -61,6 +70,12 @@ class CurrencyCleaningTest extends TestCase {
     /**
      * Test de l'intégration dans le workflow de validation
      * Simule le pré-traitement des champs decimal avant validation
+     *
+     * Scénario: Un montant collé avec des espaces et un symbole est accepté
+     *   Étant donné une saisie comptable dont le montant contient des espaces, une virgule et le symbole euro
+     *   Quand le montant est préparé pour l'enregistrement
+     *   Alors il devient un nombre utilisable
+     *   Et la description est inchangée
      */
     public function testValidationWorkflow() {
         // Simuler des données POST avec montants formatés
@@ -97,6 +112,11 @@ class CurrencyCleaningTest extends TestCase {
 
     /**
      * Test avec des valeurs null et vides
+     *
+     * Scénario: Un montant vide ou nul n'est pas transformé
+     *   Étant donné un montant laissé vide et un montant de zéro
+     *   Quand on les prépare pour l'enregistrement
+     *   Alors le premier reste vide et le second vaut zéro
      */
     public function testEdgeCases() {
         $this->assertEquals('', clean_currency_input(''));

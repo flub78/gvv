@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,6 +34,13 @@ class DuplicateEntryMessageMySqlTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une adresse email déjà utilisée est identifiée comme doublon
+     *   Étant donné un membre qui a une adresse email
+     *   Quand on crée un autre membre avec la même adresse
+     *   Alors la création est refusée
+     *   Et l'adresse en cause est identifiée
+     */
     public function testServerDuplicateMessageIsParsed()
     {
         $email = $this->logins[0] . '@example.com';

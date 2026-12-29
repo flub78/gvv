@@ -1,3 +1,7 @@
+/**
+ * @feature Socle technique
+ */
+
 import { test, expect } from '@playwright/test';
 
 /**
@@ -45,6 +49,13 @@ const PAGES = [
 
 for (const { name, url } of PAGES) {
     test.describe(`Largeur responsive — ${name}`, () => {
+        /**
+         * Scénario: Un tableau large reste utilisable sur un téléphone
+         *   Étant donné un utilisateur sur un petit écran
+         *   Quand il ouvre une page qui contient un tableau large
+         *   Alors la page s'étend à la largeur du tableau
+         *   Et le lien pour quitter reste accessible sans défiler
+         */
         test('écran étroit : #body suit la largeur du tableau, Quitter reste accessible', async ({ page }) => {
             await page.setViewportSize({ width: 375, height: 800 });
             const consoleErrors = [];
@@ -89,6 +100,12 @@ for (const { name, url } of PAGES) {
             expect(consoleErrors, `Erreurs console sur ${url}: ${consoleErrors.join(' | ')}`).toEqual([]);
         });
 
+        /**
+         * Scénario: Un tableau occupe la largeur d'un grand écran
+         *   Étant donné un utilisateur sur un grand écran
+         *   Quand il ouvre une page qui contient un tableau large
+         *   Alors le tableau occupe la plus grande partie de l'écran
+         */
         test('grand écran : le tableau remplit la largeur disponible', async ({ page }) => {
             await page.setViewportSize({ width: 1600, height: 1000 });
             await login(page);

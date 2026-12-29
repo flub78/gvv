@@ -1,3 +1,7 @@
+/**
+ * @feature Socle technique
+ */
+
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
@@ -296,6 +300,12 @@ function writeDevReport(results) {
 }
 
 test.describe('All GVV pages smoke test', () => {
+  /**
+   * Scénario: Toutes les pages de l'application s'ouvrent sans erreur
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre une à une toutes les pages de l'application
+   *   Alors aucune n'affiche d'erreur
+   */
   test(`every page/create/other action loads without error (mode: ${MODE})`, async ({ page }) => {
     test.setTimeout(15 * 60 * 1000);
 

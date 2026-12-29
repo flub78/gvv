@@ -7,6 +7,8 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * @feature Socle technique
  */
 
 class DatabaseHelperTest extends PHPUnit\Framework\TestCase {
@@ -18,6 +20,12 @@ class DatabaseHelperTest extends PHPUnit\Framework\TestCase {
         $this->CI->load->helper('database');
     }
 
+    /**
+     * Scénario: Une apostrophe dans une saisie ne perturbe pas l'enregistrement
+     *   Étant donné un nom qui contient une apostrophe
+     *   Quand on le prépare pour l'enregistrement
+     *   Alors l'apostrophe est neutralisée
+     */
     public function test_mysql_real_escape_string_escapes_single_quotes() {
         $input = "O'Reilly";
         $output = mysql_real_escape_string($input);
@@ -45,6 +53,12 @@ class DatabaseHelperTest extends PHPUnit\Framework\TestCase {
             'Empty string should remain empty');
     }
 
+    /**
+     * Scénario: Un texte ordinaire est enregistré tel quel
+     *   Étant donné un texte sans caractère particulier
+     *   Quand on le prépare pour l'enregistrement
+     *   Alors il est inchangé
+     */
     public function test_mysql_real_escape_string_handles_plain_text() {
         $input = 'Simple text without special characters';
         $output = mysql_real_escape_string($input);
@@ -59,6 +73,12 @@ class DatabaseHelperTest extends PHPUnit\Framework\TestCase {
         $this->assertNotEmpty($output);
     }
 
+    /**
+     * Scénario: Une saisie malveillante est neutralisée
+     *   Étant donné une saisie destinée à détourner une recherche de données
+     *   Quand on la prépare pour l'enregistrement
+     *   Alors elle est traitée comme un simple texte
+     */
     public function test_mysql_real_escape_string_handles_sql_injection_attempt() {
         $input = "' OR '1'='1";
         $output = mysql_real_escape_string($input);
