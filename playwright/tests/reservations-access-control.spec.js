@@ -17,6 +17,8 @@
  *
  * Usage :
  *   cd playwright && npx playwright test tests/reservations-access-control.spec.js --reporter=line
+ *
+ * @feature Réservations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -61,6 +63,12 @@ async function clickFreeSlot(page) {
 
 test.describe('auto_planchiste (goudurix) — restrictions UI', () => {
 
+    /**
+     * Scénario: Un pilote qui saisit ses propres vols ne gère que ses réservations
+     *   Étant donné un pilote autorisé à saisir ses propres vols
+     *   Quand il ouvre le planning des réservations
+     *   Alors il est reconnu comme ne pouvant pas modifier les réservations des autres
+     */
     test('CONFIG.isAutoPlanchiste=true, canEditOthers=false, currentUser=goudurix', async ({ page }) => {
         await loginAs(page, 'goudurix', AVION_SECTION);
         await page.goto(TIMELINE_URL);
@@ -78,6 +86,13 @@ test.describe('auto_planchiste (goudurix) — restrictions UI', () => {
         console.log('✓ auto_planchiste: CONFIG values correct');
     });
 
+    /**
+     * Scénario: Un pilote ne peut réserver que pour lui-même
+     *   Étant donné un pilote autorisé à saisir ses propres vols
+     *   Quand il crée une réservation
+     *   Alors il ne peut pas choisir un autre pilote
+     *   Et il peut enregistrer
+     */
     test('création : sélecteur pilote désactivé et pré-rempli avec son login', async ({ page }) => {
         await loginAs(page, 'goudurix', AVION_SECTION);
 
@@ -102,6 +117,12 @@ test.describe('auto_planchiste (goudurix) — restrictions UI', () => {
 
 test.describe('instructeur (abraracourcix) — accès complet', () => {
 
+    /**
+     * Scénario: Un instructeur gère les réservations de tous
+     *   Étant donné un instructeur connecté
+     *   Quand il ouvre le planning des réservations
+     *   Alors il est reconnu comme pouvant modifier les réservations des autres
+     */
     test('CONFIG.isAutoPlanchiste=false, canEditOthers=true', async ({ page }) => {
         await loginAs(page, 'abraracourcix', AVION_SECTION);
         await page.goto(TIMELINE_URL);
@@ -119,6 +140,13 @@ test.describe('instructeur (abraracourcix) — accès complet', () => {
         console.log('✓ instructeur: CONFIG values correct');
     });
 
+    /**
+     * Scénario: Un instructeur peut réserver pour un autre pilote
+     *   Étant donné un instructeur connecté
+     *   Quand il crée une réservation
+     *   Alors il peut choisir le pilote
+     *   Et il peut enregistrer
+     */
     test('création : sélecteur pilote libre (non désactivé)', async ({ page }) => {
         await loginAs(page, 'abraracourcix', AVION_SECTION);
 
@@ -135,6 +163,12 @@ test.describe('instructeur (abraracourcix) — accès complet', () => {
 
 test.describe('administrateur (panoramix) — accès complet', () => {
 
+    /**
+     * Scénario: Un administrateur gère les réservations de tous
+     *   Étant donné un administrateur du club connecté
+     *   Quand il ouvre le planning des réservations
+     *   Alors il est reconnu comme pouvant modifier les réservations des autres
+     */
     test('CONFIG.isAutoPlanchiste=false, canEditOthers=true', async ({ page }) => {
         await loginAs(page, 'panoramix', AVION_SECTION);
         await page.goto(TIMELINE_URL);
@@ -152,6 +186,13 @@ test.describe('administrateur (panoramix) — accès complet', () => {
         console.log('✓ admin: CONFIG values correct');
     });
 
+    /**
+     * Scénario: Un administrateur peut réserver pour un autre pilote
+     *   Étant donné un administrateur du club connecté
+     *   Quand il crée une réservation
+     *   Alors il peut choisir le pilote
+     *   Et il peut enregistrer
+     */
     test('création : sélecteur pilote libre (non désactivé)', async ({ page }) => {
         await loginAs(page, 'panoramix', AVION_SECTION);
         // Use tomorrow (like the auto_planchiste/instructeur variants of this test):
@@ -235,6 +276,13 @@ test.describe.serial('auto_planchiste — lecture seule sur réservation d\'un a
         await deleteReservations([createdReservationId]);
     });
 
+    /**
+     * Scénario: Un pilote consulte la réservation d'un autre sans pouvoir la modifier
+     *   Étant donné une réservation faite par un autre pilote
+     *   Quand un pilote l'ouvre dans le planning
+     *   Alors les informations sont affichées sans être modifiables
+     *   Et il ne peut ni l'enregistrer ni la supprimer
+     */
     test('goudurix voit la réservation de panoramix en lecture seule (pas de save/delete)', async ({ page }) => {
         test.skip(!createdReservationId, 'Réservation de test non créée dans beforeAll');
 
@@ -265,6 +313,12 @@ test.describe.serial('auto_planchiste — lecture seule sur réservation d\'un a
         console.log('✓ auto_planchiste: panoramix reservation shown read-only');
     });
 
+    /**
+     * Scénario: Un instructeur peut modifier la réservation d'un pilote
+     *   Étant donné une réservation faite par un pilote
+     *   Quand un instructeur l'ouvre dans le planning
+     *   Alors il peut la modifier, l'enregistrer ou la supprimer
+     */
     test('instructeur peut modifier la réservation de panoramix (save/delete visibles)', async ({ page }) => {
         test.skip(!createdReservationId, 'Réservation de test non créée dans beforeAll');
 

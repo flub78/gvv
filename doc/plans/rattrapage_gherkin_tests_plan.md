@@ -49,7 +49,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **1.7 Saisie des vols avion** (100) : `VolsAvionValidationTest`, `HorametreHelperTest`, `VolsAvionHorametreTest`, `VolsAvionCategoriesTest`, `vols-avion-horametre-widget`, `bugfix-vols-avion-form-validation`, `VolsAvionSumRoundingTest`, `VolsAvionVolsPlaneurAuditMySqlTest`, `audit-fields-vols-avion-create`, `migrated/plane_flight`
 - [x] **1.8 Vols planeur et carnets de route** (61) : `migrated/glider-flights`, `migrated/planeur`, `VolsPlaneurDernierVolTest`, `PreparationCardsModelTest`, feature « Carnets de route »
 - [x] **1.9 Vols de découverte et briefing passager** (99) : les deux features, sauf `VolsDecouverteMigrationTest` et `VolsDecouverteLooksMigrationTest`
-- [ ] **1.10 Réservations** (111) : toute la feature
+- [x] **1.10 Réservations** (111) : toute la feature
 
 ## Phase 2 — Membres et droits
 
@@ -124,6 +124,9 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 1.7 | `plane_flight` : 3 tests d'accessibilité | sans contrôle |
 | 1.8 | `glider-flights` : 5 tests ignorés en permanence | sans contrôle |
 | 1.9 | `VolsDecouverteDateValiditeTest::testDateValiditeColumnExists` ; `VolsDecouverteLooksModelMySqlTest::testModelInstantiation` | structure |
+| 1.10 | `ReservationReminderTest` : `testIdempotencyKey*` ; `ReservationReminderModelTest::testLogAttemptInsertsRecord` | structure |
+| 1.10 | `ReservationSchedulerTest::testSchedulerSkipsReservationNotYetInReminderWindow` | autonome |
+| 1.10 | `timeline` : `should have timeline routes defined`, `should have timeline entry in Dev menu` | sans contrôle |
 
 ## Anomalies relevées
 
@@ -156,3 +159,4 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 1.8 | `migrated/glider-flights` | Conflit, modification, suppression, lancement et partage d'un vol planeur : 5 tests ignorés en permanence, donc aucune couverture. | Les réécrire ou les retirer. |
 | 1.9 | `vols-decouverte-public` | Un test contient une condition toujours vraie, un autre ne contrôle pas le bouton de partage annoncé par son nom. | Corriger les vérifications. |
 | 1.9 | `BriefingDateVolUpdateTest` | Un test accepte toutes les issues. | Fixer le résultat attendu. |
+| 1.10 | `ReservationSchedulerTest::testSchedulerSkipsReservationNotYetInReminderWindow` | N'appelle pas l'envoi des rappels : la règle annoncée n'est pas vérifiée. | Appeler l'envoi avec une réservation trop lointaine. |

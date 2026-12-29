@@ -13,6 +13,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/mes-reservations-smoke.spec.js --reporter=line
+ *
+ * @feature Réservations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -49,6 +51,12 @@ async function checkNoPhpErrors(page) {
 
 test.describe('Mes réservations — smoke tests', () => {
 
+  /**
+   * Scénario: Un utilisateur accède à ses réservations
+   *   Étant donné un utilisateur connecté
+   *   Quand il ouvre ses réservations
+   *   Alors la page s'affiche sans erreur
+   */
   test('page chargée sans erreur PHP', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(MES_RESA_URL);
@@ -59,6 +67,12 @@ test.describe('Mes réservations — smoke tests', () => {
     expect(title).toContain('réservations');
   });
 
+  /**
+   * Scénario: Une réservation peut être ajoutée depuis la liste personnelle
+   *   Étant donné un utilisateur sur ses réservations
+   *   Quand il consulte la page
+   *   Alors l'ajout d'une réservation est proposé
+   */
   test('bouton Ajouter une réservation présent', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(MES_RESA_URL);
@@ -68,6 +82,12 @@ test.describe('Mes réservations — smoke tests', () => {
     await expect(btn).toBeVisible();
   });
 
+  /**
+   * Scénario: Les préférences de rappel sont réglables depuis ses réservations
+   *   Étant donné un utilisateur sur ses réservations
+   *   Quand il consulte la page
+   *   Alors il peut choisir le moyen et le délai de rappel, puis les enregistrer
+   */
   test('formulaire préférences de rappel visible', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(MES_RESA_URL);
@@ -78,6 +98,12 @@ test.describe('Mes réservations — smoke tests', () => {
     await expect(page.locator('button:has-text("Enregistrer")')).toBeVisible();
   });
 
+  /**
+   * Scénario: Un utilisateur choisit un rappel par SMS 12 heures avant
+   *   Étant donné un utilisateur sur ses réservations
+   *   Quand il choisit le SMS et un délai de 12 heures, puis enregistre
+   *   Alors un message confirme l'enregistrement
+   */
   test('sauvegarde préférences canal sms et délai 12h', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(MES_RESA_URL);

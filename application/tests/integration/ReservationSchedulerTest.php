@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Réservations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -47,6 +51,12 @@ class ReservationSchedulerTest extends TestCase
     // get_pending_reservations — scheduler window
     // =========================================================================
 
+    /**
+     * Scénario: Un vol proche est retenu pour le rappel automatique
+     *   Étant donné une réservation de vol dans deux heures
+     *   Quand la recherche automatique des rappels a lieu
+     *   Alors cette réservation est retenue
+     */
     public function testSchedulerIncludesFlightReservationsInWindow()
     {
         $future = date('Y-m-d H:i:s', strtotime('+2 hours'));
@@ -68,6 +78,12 @@ class ReservationSchedulerTest extends TestCase
             'Vol local dans la fenêtre doit être retourné par le scheduler');
     }
 
+    /**
+     * Scénario: Un vol trop lointain n'est pas encore retenu
+     *   Étant donné une réservation de vol dans 200 heures
+     *   Quand la recherche automatique porte sur les 48 prochaines heures
+     *   Alors cette réservation n'est pas retenue
+     */
     public function testSchedulerExcludesReservationsOutsideWindow()
     {
         $far_future = date('Y-m-d H:i:s', strtotime('+200 hours'));
@@ -89,6 +105,12 @@ class ReservationSchedulerTest extends TestCase
             'Réservation hors fenêtre ne doit pas être retournée');
     }
 
+    /**
+     * Scénario: Les immobilisations d'appareil ne déclenchent pas de rappel
+     *   Étant donné un appareil en maintenance ou indisponible
+     *   Quand la recherche automatique des rappels a lieu
+     *   Alors ces périodes ne sont pas retenues
+     */
     public function testSchedulerExcludesMaintenanceAndUnavailable()
     {
         $future = date('Y-m-d H:i:s', strtotime('+1 hour'));
@@ -114,6 +136,12 @@ class ReservationSchedulerTest extends TestCase
     // Idempotency — no duplicate on double scheduler run
     // =========================================================================
 
+    /**
+     * Scénario: Deux recherches successives n'envoient pas deux fois le même rappel
+     *   Étant donné un rappel déjà envoyé par la recherche automatique
+     *   Quand la recherche a lieu une seconde fois
+     *   Alors le rappel n'est consigné qu'une fois
+     */
     public function testNoDuplicateOnDoubleSchedulerRun()
     {
         $key = 'test_sched_idem_' . uniqid();
@@ -149,6 +177,12 @@ class ReservationSchedulerTest extends TestCase
     // User reminder_period_hours preference
     // =========================================================================
 
+    /**
+     * Scénario: Un vol compris dans le délai choisi par le pilote est à rappeler
+     *   Étant donné un pilote ayant un vol dans dix heures
+     *   Quand la recherche automatique des rappels a lieu
+     *   Alors le vol est dans le délai de rappel du pilote
+     */
     public function testSchedulerRespectsUserReminderPeriod()
     {
         // Reservation starts in 10 hours → only within reminder window if period >= 10

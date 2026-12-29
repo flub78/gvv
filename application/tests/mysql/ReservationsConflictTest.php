@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Réservations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -100,6 +104,12 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test that a reservation can be created without conflicts
+     *
+     * Scénario: Un créneau libre peut être réservé
+     *   Étant donné un appareil, un pilote et un instructeur libres
+     *   Quand on réserve un créneau
+     *   Alors aucun conflit n'est signalé
+     *   Et la réservation est enregistrée
      */
     public function testCreateReservationWithoutConflict()
     {
@@ -131,6 +141,11 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test aircraft conflict detection
+     *
+     * Scénario: Un appareil ne peut pas être réservé deux fois en même temps
+     *   Étant donné un appareil réservé de 10 h à 12 h
+     *   Quand un autre pilote veut le réserver à 10 h 30
+     *   Alors un conflit d'appareil est signalé
      */
     public function testAircraftConflict()
     {
@@ -161,6 +176,11 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test that pilot conflicts are detected
+     *
+     * Scénario: Un pilote ne peut pas avoir deux réservations en même temps
+     *   Étant donné un pilote ayant réservé un appareil de 10 h à 11 h
+     *   Quand il veut réserver un autre appareil sur ce créneau
+     *   Alors un conflit de pilote est signalé
      */
     public function testPilotConflictDetection()
     {
@@ -206,6 +226,11 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test instructor conflict detection
+     *
+     * Scénario: Un instructeur ne peut pas avoir deux réservations en même temps
+     *   Étant donné un instructeur réservé de 14 h à 15 h
+     *   Quand un autre pilote veut le réserver sur ce créneau
+     *   Alors un conflit d'instructeur est signalé
      */
     public function testInstructorConflictDetection()
     {
@@ -250,6 +275,11 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test that reservations without conflicts are accepted
+     *
+     * Scénario: Deux créneaux distincts ne sont pas en conflit
+     *   Étant donné un équipage et un appareil réservés de 8 h à 9 h
+     *   Quand on les réserve à nouveau à midi
+     *   Alors aucun conflit n'est signalé
      */
     public function testNoConflictAllowed()
     {
@@ -279,6 +309,11 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test that updating own reservation does not cause conflict
+     *
+     * Scénario: Une réservation modifiée n'est pas en conflit avec elle-même
+     *   Étant donné une réservation de 16 h à 17 h
+     *   Quand on la décale d'un quart d'heure
+     *   Alors aucun conflit n'est signalé
      */
     public function testUpdateOwnReservationNoConflict()
     {
@@ -308,6 +343,11 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test deleted reservations are ignored in conflict detection
+     *
+     * Scénario: Une réservation supprimée libère son créneau
+     *   Étant donné une réservation qui a été supprimée
+     *   Quand on réserve le même créneau
+     *   Alors aucun conflit n'est signalé
      */
     public function testDeletedReservationsIgnored()
     {
@@ -341,6 +381,11 @@ class ReservationsConflictTest extends TestCase
 
     /**
      * Test multiple conflicts are all reported
+     *
+     * Scénario: Tous les conflits d'une réservation sont signalés
+     *   Étant donné un appareil, un pilote et un instructeur déjà réservés ensemble
+     *   Quand on les réserve à nouveau sur le même créneau
+     *   Alors les conflits d'appareil, de pilote et d'instructeur sont tous signalés
      */
     public function testMultipleConflictsReported()
     {

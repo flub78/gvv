@@ -6,6 +6,8 @@
  * @author GVV Development Team
  * @version 1.0.0
  * @since 2024
+ *
+ * @feature Réservations
  */
 
 /**
@@ -43,6 +45,12 @@ export const TimelineFeatureTests = {
 import { test, expect } from '@playwright/test';
 
 test.describe('Timeline Feature', () => {
+    /**
+     * Scénario: Le planning des réservations n'est pas public
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre le planning des réservations
+     *   Alors il est renvoyé vers la page de connexion
+     */
     test('should access timeline page and show GVV header/menu', async ({ page }) => {
         // Navigate to timeline (will redirect to login)
         await page.goto(`${process.env.BASE_URL}/reservations/timeline`);

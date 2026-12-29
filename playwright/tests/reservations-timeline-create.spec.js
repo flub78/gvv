@@ -9,6 +9,8 @@
  *
  * Usage:
  *   cd playwright && npx playwright test tests/reservations-timeline-create.spec.js
+ *
+ * @feature Réservations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -31,6 +33,12 @@ test.describe('Reservations Timeline - Create Reservation', () => {
     }
   });
 
+  /**
+   * Scénario: Le planning des réservations est accessible
+   *   Étant donné un utilisateur connecté
+   *   Quand il ouvre le planning des réservations
+   *   Alors le planning s'affiche
+   */
   test('should access timeline page successfully', async ({ page }) => {
     // Navigate to reservations timeline
     await page.goto('/index.php/reservations/timeline');
@@ -49,6 +57,13 @@ test.describe('Reservations Timeline - Create Reservation', () => {
     console.log('✓ Timeline page loaded successfully');
   });
 
+  /**
+   * Scénario: Un clic sur un créneau libre ouvre une nouvelle réservation
+   *   Étant donné un utilisateur sur le planning des réservations
+   *   Quand il clique sur un créneau libre
+   *   Alors le formulaire permet de choisir l'appareil, l'équipage, les heures et le type de vol
+   *   Et il peut enregistrer ou annuler
+   */
   test('should open create modal when clicking empty slot', async ({ page }) => {
     // Navigate to timeline
     await page.goto('/index.php/reservations/timeline');
@@ -84,6 +99,12 @@ test.describe('Reservations Timeline - Create Reservation', () => {
     console.log('✓ Create modal opened successfully with all fields');
   });
 
+  /**
+   * Scénario: Une réservation en cours de saisie peut être abandonnée
+   *   Étant donné un formulaire de nouvelle réservation ouvert
+   *   Quand l'utilisateur annule
+   *   Alors le formulaire se ferme
+   */
   test('should close modal when clicking cancel', async ({ page }) => {
     // Navigate to timeline
     await page.goto('/index.php/reservations/timeline');
@@ -110,6 +131,12 @@ test.describe('Reservations Timeline - Create Reservation', () => {
     console.log('✓ Modal closes on cancel without creating reservation');
   });
 
+  /**
+   * Scénario: Le créneau choisi détermine l'appareil réservé
+   *   Étant donné un utilisateur sur le planning des réservations
+   *   Quand il clique sur un créneau libre d'un appareil
+   *   Alors cet appareil est déjà choisi dans le formulaire
+   */
   test('should have aircraft pre-selected from clicked slot', async ({ page }) => {
     // Navigate to timeline
     await page.goto('/index.php/reservations/timeline');
