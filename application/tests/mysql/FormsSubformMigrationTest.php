@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -104,6 +108,13 @@ class FormsSubformMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('form_submissions', 'link_token'));
     }
 
+    /**
+     * Scénario: Retrouver la réponse donnée à un formulaire complémentaire
+     *   Étant donné un formulaire complémentaire rempli depuis un autre formulaire
+     *   Quand on cherche la réponse liée à cette demande
+     *   Alors la réponse est trouvée
+     *   Et une autre demande ne donne aucune réponse
+     */
     public function testGetByLinkTokenReturnsLatestSubmittedSubmission()
     {
         $this->runMigrationUp();
@@ -139,6 +150,13 @@ class FormsSubformMigrationTest extends TestCase
         $this->db->where('id', $form_id)->delete('forms');
     }
 
+    /**
+     * Scénario: Une réponse déjà rattachée n'est pas rattachée ailleurs
+     *   Étant donné une réponse sans rattachement et une réponse déjà rattachée à un vol de découverte
+     *   Quand on veut les rattacher à un formulaire principal
+     *   Alors la première est rattachée
+     *   Et la seconde garde son rattachement d'origine
+     */
     public function testBackfillSubjectFromLinkTokenSkipsWhenAlreadySet()
     {
         $this->runMigrationUp();
@@ -191,6 +209,13 @@ class FormsSubformMigrationTest extends TestCase
         $this->db->where('id', $form_id)->delete('forms');
     }
 
+    /**
+     * Scénario: Le résumé d'une réponse ne contient pas les fichiers joints
+     *   Étant donné une réponse à un formulaire avec un nom et un fichier joint
+     *   Quand on affiche son résumé
+     *   Alors le nom est présent
+     *   Mais pas le fichier joint
+     */
     public function testGetSubmissionSummaryExcludesFileSignatureAndSubformFields()
     {
         $this->runMigrationUp();

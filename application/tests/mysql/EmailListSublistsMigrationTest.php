@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Listes de diffusion
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -256,6 +260,11 @@ class EmailListSublistsMigrationTest extends TestCase
 
     /**
      * Test CASCADE behavior: deleting parent list should delete sublist references
+     *
+     * Scénario: Supprimer une liste de diffusion oublie ses sous-listes
+     *   Étant donné une liste de diffusion qui contient une sous-liste
+     *   Quand on supprime la liste
+     *   Alors il ne reste aucun lien vers la sous-liste
      */
     public function testCascade_DeleteParent_RemovesSublistReferences()
     {
