@@ -33,6 +33,8 @@
  * 177 to 180, gestion_documentaire enabled.
  * The test creates its own document type, alarm and documents; every
  * subscription, setting and document created here is removed in afterAll.
+ *
+ * @feature Alarmes et notifications
  */
 
 const { test, expect } = require('@playwright/test');
@@ -150,6 +152,13 @@ test.describe('Alarmes – Lot 1', () => {
         }
     });
 
+    /**
+     * Scénario: Le rappel par SMS demande un numéro de mobile
+     *   Étant donné un membre sans numéro de mobile
+     *   Quand il tente malgré tout d'activer le rappel par SMS
+     *   Alors un message lui explique qu'il manque un numéro de mobile
+     *   Et son réglage n'est pas enregistré
+     */
     test('le rappel SMS est refusé sans numéro de mobile', async ({ page }) => {
         const db = await mysql.createConnection(DB_CONFIG);
         try {
@@ -172,6 +181,14 @@ test.describe('Alarmes – Lot 1', () => {
         }
     });
 
+    /**
+     * Scénario: Un membre voit ses propres alarmes sans s'abonner
+     *   Étant donné un membre dont un document est à signaler
+     *   Quand il ouvre la page de ses alarmes
+     *   Alors son alarme est affichée
+     *   Mais il ne voit ni celles des autres membres ni les abonnements réservés aux responsables
+     *   Et il peut choisir d'être prévenu par email
+     */
     test('un simple membre voit ses propres alarmes sans abonnement', async ({ page }) => {
         await login(page, MEMBER);
         await page.goto('/index.php/mes_alarmes');
@@ -250,6 +267,13 @@ test.describe('Alarmes – Lot 1', () => {
             .toHaveAttribute('title', new RegExp(`, ${activeRows} au total`));
     });
 
+    /**
+     * Scénario: Un superviseur abonné voit les vols sans licence de sa section
+     *   Étant donné un membre de la section avion qui a volé sans licence
+     *   Quand un superviseur de cette section s'abonne à l'alarme des vols sans licence
+     *   Alors ce membre figure dans ses alarmes avec un lien vers les licences
+     *   Mais l'alarme des comptes débiteurs ne lui est pas proposée
+     */
     test('un superviseur abonné voit les vols sans licence de sa section (Lot 2)', async ({ page }) => {
         await login(page, SUPERVISOR);
         await page.goto('/index.php/mes_alarmes');
@@ -271,6 +295,13 @@ test.describe('Alarmes – Lot 1', () => {
         await expect(row.locator('a.btn')).toHaveAttribute('href', /licences\/per_year/);
     });
 
+    /**
+     * Scénario: Un administrateur règle les alarmes d'un autre membre
+     *   Étant donné un administrateur qui voit les alarmes de toutes les sections
+     *   Quand il choisit un autre membre et l'abonne à une alarme
+     *   Alors seules les sections de ce membre sont proposées
+     *   Et l'abonnement est enregistré pour ce membre, avec l'indication de qui l'a réglé
+     */
     test('un administrateur configure les alarmes d\'un autre membre', async ({ page }) => {
         await login(page, ADMIN);
         await page.goto('/index.php/mes_alarmes');
@@ -306,6 +337,13 @@ test.describe('Alarmes – Lot 1', () => {
         await expect(origin).toHaveAttribute('title', /anoramix/i);
     });
 
+    /**
+     * Scénario: Cocher toutes les alarmes d'une section ou une alarme pour toutes les sections
+     *   Étant donné un administrateur sur la grille de ses abonnements aux alarmes
+     *   Quand il coche puis décoche une ligne ou une colonne entière
+     *   Alors toutes les cases concernées suivent
+     *   Et une ligne ou une colonne en partie cochée est signalée comme telle
+     */
     test('une ligne ou une colonne entière se coche ou se décoche en un clic', async ({ page }) => {
         await login(page, ADMIN);
         await page.goto('/index.php/mes_alarmes');
@@ -356,6 +394,13 @@ test.describe('Alarmes – Lot 1', () => {
         await expect(columnToggle).not.toBeChecked();
     });
 
+    /**
+     * Scénario: Un administrateur gère les abonnements automatiques par rôle
+     *   Étant donné un administrateur sur la page de gestion des alarmes
+     *   Quand il ajoute les instructeurs de la section avion, puis les retire
+     *   Alors un message confirme chaque opération
+     *   Et les instructeurs figurent dans la liste après leur ajout
+     */
     test('un administrateur gère les abonnements de catégories', async ({ page }) => {
         await login(page, ADMIN);
         await page.goto('/index.php/alarmes_admin');
@@ -372,12 +417,24 @@ test.describe('Alarmes – Lot 1', () => {
         await expect(page.locator('.alert-success')).toBeVisible();
     });
 
+    /**
+     * Scénario: Un simple membre n'accède pas à la gestion des alarmes
+     *   Étant donné un membre sans responsabilité
+     *   Quand il tente d'ouvrir la gestion des alarmes
+     *   Alors l'accès lui est refusé
+     */
     test('un simple membre n\'accède pas à l\'administration', async ({ page }) => {
         await login(page, MEMBER);
         const response = await page.goto('/index.php/alarmes_admin');
         expect(response.status()).toBe(403);
     });
 
+    /**
+     * Scénario: L'envoi automatique des alarmes est protégé
+     *   Étant donné un visiteur qui ne connaît pas le code secret
+     *   Quand il tente de déclencher l'envoi des alarmes
+     *   Alors l'accès lui est refusé
+     */
     test('le déclencheur refuse un mauvais secret', async ({ request }) => {
         const response = await request.get('/index.php/alarm_scheduler/run/mauvais-secret');
         expect(response.status()).toBe(403);
@@ -442,6 +499,14 @@ test.describe('Alarmes – Lot 4', () => {
         }
     });
 
+    /**
+     * Scénario: Un superviseur désactive une alarme pour lui-même puis la réactive
+     *   Étant donné un superviseur qui voit une alarme
+     *   Quand il la désactive pour lui, puis la réactive
+     *   Alors l'alarme quitte sa liste et figure parmi ses alarmes désactivées
+     *   Et elle revient dans sa liste après sa réactivation
+     *   Et il ne lui est pas proposé de la désactiver pour tout le monde
+     */
     test('un superviseur désactive une alarme pour lui puis la réactive', async ({ page }) => {
         await login(page, SUPERVISOR);
         await page.goto('/index.php/mes_alarmes?section=');
@@ -464,6 +529,14 @@ test.describe('Alarmes – Lot 4', () => {
         expect(await page.textContent('body')).not.toMatch(/PHP Error|Fatal error|A Database Error/);
     });
 
+    /**
+     * Scénario: Un administrateur désactive une alarme pour tout le monde puis la réactive
+     *   Étant donné une alarme visible par un superviseur
+     *   Quand un administrateur la désactive pour tous, avec un motif et une date de fin
+     *   Alors le superviseur ne la voit plus que parmi les alarmes désactivées, avec le motif
+     *   Et il ne peut pas la réactiver lui-même
+     *   Et l'administrateur la réactive depuis la gestion des alarmes
+     */
     test('un administrateur désactive une alarme pour tout le monde et la réactive depuis l\'administration', async ({ page }) => {
         await login(page, ADMIN);
         await page.goto(`/index.php/mes_alarmes?membre=${SUPERVISOR.username}&section=`);

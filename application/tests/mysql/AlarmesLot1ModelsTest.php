@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Alarmes et notifications
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -162,6 +166,13 @@ class AlarmesLot1ModelsTest extends TestCase
 
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Chaque type de document qui expire a son alarme
+     *   Étant donné un type de document qui a une date d'expiration
+     *   Quand on lui retire cette date d'expiration
+     *   Alors son alarme existait auparavant
+     *   Et elle est ensuite désactivée
+     */
     public function test_catalogue_suit_le_type_de_document(): void
     {
         $this->assertNotNull($this->definition(), 'Une alarme par type de document');
@@ -172,6 +183,13 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertEquals(0, (int) $this->definition()['active'], 'Désactivée sans expiration');
     }
 
+    /**
+     * Scénario: Un type de document peut être exclu des alarmes
+     *   Étant donné un type de document qui a une alarme
+     *   Quand un administrateur indique qu'il ne doit pas en avoir, puis revient sur ce choix
+     *   Alors l'alarme est désactivée et n'est plus proposée aux superviseurs
+     *   Et elle est réactivée ensuite
+     */
     public function test_type_sans_alarmes_possibles(): void
     {
         $this->CI->db->where('id', $this->type_id)->update('document_types', array('alarm_enabled' => 0));
@@ -185,6 +203,12 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertEquals(1, (int) $this->definition()['active'], 'Réactivée');
     }
 
+    /**
+     * Scénario: Réactiver un type de document réactive aussi l'alarme réservée aux élèves
+     *   Étant donné un type de document avec une alarme générale et une alarme réservée aux élèves
+     *   Quand le type est désactivé puis réactivé
+     *   Alors les deux alarmes sont désactivées puis réactivées avec lui
+     */
     public function test_reactivation_du_type_reactive_l_alarme_des_eleves(): void
     {
         $eleve_def = $this->eleveDefinition();
@@ -201,6 +225,13 @@ class AlarmesLot1ModelsTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Le choix de désactiver une alarme est respecté
+     *   Étant donné une alarme désactivée par un administrateur
+     *   Quand le type de document correspondant est désactivé puis réactivé
+     *   Alors l'alarme reste désactivée
+     *   Et l'autre alarme du même type est réactivée
+     */
     public function test_desactivation_dans_le_catalogue_respectee_par_la_synchronisation(): void
     {
         $eleve_def = $this->eleveDefinition();
@@ -217,12 +248,26 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertEquals(1, (int) $this->definition()['active']);
     }
 
+    /**
+     * Scénario: Personne n'est abonné aux alarmes des autres par défaut
+     *   Étant donné un pilote et un superviseur qui n'ont rien réglé
+     *   Quand on cherche leurs abonnements
+     *   Alors ils n'en ont aucun
+     */
     public function test_aucun_abonnement_par_defaut(): void
     {
         $this->assertEmpty($this->CI->alarm_subscriptions_model->effective_for(self::PILOT));
         $this->assertEmpty($this->CI->alarm_subscriptions_model->effective_for(self::SUPERVISOR));
     }
 
+    /**
+     * Scénario: Les abonnements possibles dépendent des responsabilités
+     *   Étant donné un simple membre, un membre du conseil d'administration et un instructeur
+     *   Quand on cherche les alarmes auxquelles chacun peut s'abonner
+     *   Alors le simple membre ne peut s'abonner à aucune
+     *   Et le membre du conseil peut s'abonner pour les sections qu'il supervise
+     *   Et un abonnement hors de ces droits est refusé avec une explication
+     */
     public function test_cases_autorisees(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
@@ -251,6 +296,14 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertEquals(array($this->other_section_id), array_keys($model->effective_for(self::SUPERVISOR)[$this->definition()['id']]));
     }
 
+    /**
+     * Scénario: Un abonnement donné par le rôle peut être retiré par chacun
+     *   Étant donné tous les membres du conseil d'une section abonnés à une alarme par leur rôle
+     *   Quand l'un d'eux retire cette alarme de ses choix, puis la remet
+     *   Alors il n'est plus abonné, alors que les autres le restent
+     *   Et il l'est de nouveau ensuite
+     *   Et un abonnement rendu obligatoire ne peut pas être retiré
+     */
     public function test_abonnement_par_categorie_retrait_et_obligatoire(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
@@ -278,6 +331,13 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertArrayHasKey($def['id'], $model->effective_for(self::SUPERVISOR));
     }
 
+    /**
+     * Scénario: Un abonnement par rôle suit les sections où le rôle est exercé
+     *   Étant donné les membres du conseil abonnés à une alarme, toutes sections confondues
+     *   Quand l'un d'eux perd ce rôle
+     *   Alors il était abonné pour sa section et pour le club
+     *   Et il n'est plus abonné
+     */
     public function test_categorie_sans_section_couvre_les_sections_du_role_et_club(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
@@ -290,6 +350,13 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertArrayNotHasKey($def['id'], $model->effective_for(self::SUPERVISOR), 'Perte du rôle');
     }
 
+    /**
+     * Scénario: Seuls les documents périmés ou bientôt périmés sont signalés
+     *   Étant donné un document qui expire bientôt, un document périmé, un document encore longtemps valable et un document dont l'alerte est coupée
+     *   Quand on cherche les alarmes
+     *   Alors les deux premiers sont signalés, chacun avec son état
+     *   Mais pas les deux autres
+     */
     public function test_detection_des_documents_qui_expirent(): void
     {
         $upcoming = $this->addDocument(self::PILOT, 10);
@@ -307,6 +374,13 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertEquals(array($this->section_id), $items['document:' . $upcoming]['section_ids']);
     }
 
+    /**
+     * Scénario: Un superviseur ne voit les documents des autres que s'il est abonné
+     *   Étant donné un pilote et un superviseur ayant chacun un document bientôt périmé
+     *   Quand chacun consulte ses alarmes, puis le superviseur s'abonne à sa section
+     *   Alors chacun ne voit d'abord que son propre document
+     *   Et le superviseur voit ensuite aussi celui du pilote
+     */
     public function test_alarmes_propres_sans_abonnement(): void
     {
         $pilot_doc = $this->addDocument(self::PILOT, 10);
@@ -323,6 +397,14 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertEquals($expected, $this->visible(self::SUPERVISOR, $def), 'Abonné à sa section : aussi ceux des autres');
     }
 
+    /**
+     * Scénario: Un abonnement ne concerne que les pilotes actifs de la section choisie
+     *   Étant donné un superviseur abonné aux alarmes d'une section
+     *   Et un pilote d'une autre section dont un document est périmé
+     *   Quand ce pilote devient actif dans la section, puis le superviseur perd ses droits
+     *   Alors son document n'est signalé au superviseur qu'une fois le pilote actif dans la section
+     *   Et il ne l'est plus après la perte des droits
+     */
     public function test_abonnement_limite_aux_pilotes_actifs_de_la_section(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
@@ -340,6 +422,12 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertNotContains($doc, $this->visible(self::SUPERVISOR, $def), 'Droit retiré');
     }
 
+    /**
+     * Scénario: Les documents communs au club ont leur propre abonnement
+     *   Étant donné un document du club bientôt périmé, rattaché à aucune section
+     *   Quand un superviseur s'abonne à sa section, puis au club
+     *   Alors le document ne lui est signalé qu'après son abonnement au club
+     */
     public function test_colonne_club_pour_les_documents_sans_section(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
@@ -353,6 +441,14 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertContains($doc, $this->visible(self::SUPERVISOR, $def), 'Colonne Club');
     }
 
+    /**
+     * Scénario: Une alarme peut être réservée aux élèves
+     *   Étant donné une alarme qui ne concerne que les élèves
+     *   Et un pilote dont un document va expirer
+     *   Quand ce pilote devient élève
+     *   Alors son document n'est signalé qu'à partir de ce moment
+     *   Et un instructeur abonné de sa section le voit
+     */
     public function test_alarme_restreinte_aux_eleves(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
@@ -369,6 +465,12 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertEquals(array($doc), $this->visible(self::INSTRUCTOR, $def));
     }
 
+    /**
+     * Scénario: Un pilote qui n'est plus actif n'a plus d'alarme
+     *   Étant donné un pilote dont un document va expirer
+     *   Quand il n'est plus actif dans aucune section
+     *   Alors son document n'est pas signalé
+     */
     public function test_pilote_inactif_sans_alarme(): void
     {
         $doc = $this->addDocument(self::PILOT, 10);
@@ -377,6 +479,13 @@ class AlarmesLot1ModelsTest extends TestCase
         $this->assertNotContains('document:' . $doc, $keys);
     }
 
+    /**
+     * Scénario: Un document peut être obligatoire pour les seuls titulaires d'un rôle
+     *   Étant donné un document obligatoire pour les élèves
+     *   Quand un pilote sans ce document devient élève, puis fournit le document
+     *   Alors l'absence du document lui est signalée, ainsi qu'à son superviseur abonné, dès qu'il est élève
+     *   Et elle ne l'est plus une fois le document fourni
+     */
     public function test_document_obligatoire_pour_un_role(): void
     {
         $eleve = $this->roleId('eleve');

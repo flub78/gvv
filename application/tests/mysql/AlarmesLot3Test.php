@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Alarmes et notifications
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -177,6 +181,14 @@ class AlarmesLot3Test extends TestCase
         $this->assertFalse(Computed_alarm_provider::has_deadline('compte_debiteur'));
     }
 
+    /**
+     * Scénario: Emporter un passager demande trois atterrissages en 90 jours
+     *   Étant donné un pilote de planeur autorisé à emporter des passagers
+     *   Quand on examine ses atterrissages récents
+     *   Alors il est signalé s'il en compte moins de trois
+     *   Et il est prévenu à l'avance quand le troisième va dater de plus de 90 jours
+     *   Et un pilote sans cette autorisation n'est jamais signalé
+     */
     public function test_emport_passager_fenetre_de_90_jours(): void
     {
         $this->assertNull($this->item('emport_passager', self::PILOT, $this->pla), 'Sans le rôle');
@@ -197,6 +209,13 @@ class AlarmesLot3Test extends TestCase
         $this->assertNull($this->item('emport_passager', self::PILOT, $this->pla), 'Rien avant le délai d\'anticipation');
     }
 
+    /**
+     * Scénario: Seuls les atterrissages comme commandant de bord comptent
+     *   Étant donné un pilote autorisé à emporter des passagers, élève sur un vol et instructeur sur d'autres
+     *   Quand on compte ses atterrissages récents
+     *   Alors ses vols comme élève ne comptent pas
+     *   Et ses vols comme instructeur comptent
+     */
     public function test_emport_passager_double_commande_et_instructeur(): void
     {
         $this->grant(self::PILOT, 'emport_passager', $this->pla);
@@ -208,6 +227,13 @@ class AlarmesLot3Test extends TestCase
         $this->assertNull($this->item('emport_passager', self::PILOT, $this->pla), '3 atterrissages CDB');
     }
 
+    /**
+     * Scénario: Un vol avion compte pour autant d'atterrissages qu'il en comporte
+     *   Étant donné un pilote d'avion autorisé à emporter des passagers
+     *   Quand il totalise trois atterrissages en deux vols
+     *   Alors il n'est plus signalé
+     *   Et il ne l'est pas non plus en planeur, où il n'a pas cette autorisation
+     */
     public function test_emport_passager_avion_compte_les_atterrissages(): void
     {
         $this->grant(self::PILOT, 'emport_passager', $this->avi);
@@ -218,6 +244,14 @@ class AlarmesLot3Test extends TestCase
         $this->assertNull($this->item('emport_passager', self::PILOT, $this->pla), 'Pas le rôle en planeur');
     }
 
+    /**
+     * Scénario: Un pilote remorqueur doit faire dix remorquages en douze mois
+     *   Étant donné un pilote remorqueur
+     *   Quand on examine ses remorquages des douze derniers mois
+     *   Alors il est signalé s'il en compte moins de dix
+     *   Et il est prévenu à l'avance quand le dixième va dater de plus de douze mois
+     *   Et un pilote qui n'est pas remorqueur n'est jamais signalé
+     */
     public function test_remorquages_10_en_12_mois(): void
     {
         $this->tows(range(-10, -18));        // 9 remorqués
@@ -238,6 +272,12 @@ class AlarmesLot3Test extends TestCase
         $this->assertNull($this->item('remorquages', self::PILOT, $this->pla));
     }
 
+    /**
+     * Scénario: Les pilotes extérieurs ou inactifs ne sont pas signalés pour les remorquages
+     *   Étant donné un pilote remorqueur qui manque de remorquages récents
+     *   Quand il devient pilote extérieur, ou n'est plus actif en section planeur
+     *   Alors il n'est plus signalé
+     */
     public function test_remorquages_pilotes_exterieurs_et_inactifs_exclus(): void
     {
         $this->CI->load->library('Alarm_aggregator');
@@ -265,12 +305,26 @@ class AlarmesLot3Test extends TestCase
         $this->assertNotContains($key, $keys(), 'Non actif en section planeur');
     }
 
+    /**
+     * Scénario: Les remorquages ne concernent que la section planeur
+     *   Étant donné un pilote remorqueur déclaré dans la section avion
+     *   Quand on cherche ses alarmes de remorquage
+     *   Alors il n'est pas signalé
+     */
     public function test_remorquages_seulement_en_section_planeur(): void
     {
         $this->grant(self::PILOT, 'pilote_rem', $this->avi);
         $this->assertNull($this->item('remorquages', self::PILOT, $this->avi), 'Pas de remorqués enregistrés hors section planeur');
     }
 
+    /**
+     * Scénario: Un pilote qui n'a pas volé depuis 120 jours est signalé
+     *   Étant donné un pilote dont le dernier vol en planeur date de plus de 120 jours
+     *   Quand il vole de nouveau
+     *   Alors il était signalé en planeur, mais pas en avion où il n'a jamais volé
+     *   Et il est prévenu à l'avance quand l'échéance approche
+     *   Et il n'est plus signalé après un vol récent
+     */
     public function test_inactivite_120_jours(): void
     {
         $this->glider(self::PILOT, -125);
@@ -287,6 +341,13 @@ class AlarmesLot3Test extends TestCase
         $this->assertNull($this->item('inactivite', self::PILOT, $this->pla));
     }
 
+    /**
+     * Scénario: Les élèves et les pilotes partis depuis longtemps ne sont pas signalés pour inactivité
+     *   Étant donné un élève qui n'a pas volé depuis longtemps
+     *   Et un pilote dont le dernier vol date de plus de deux ans
+     *   Quand on cherche les pilotes inactifs
+     *   Alors aucun des deux n'est signalé
+     */
     public function test_inactivite_eleves_et_fenetre_de_24_mois(): void
     {
         $this->glider(self::STUDENT, -200);
@@ -313,6 +374,13 @@ class AlarmesLot3Test extends TestCase
             'saisie_par' => 'zztest', 'club' => $this->pla));
     }
 
+    /**
+     * Scénario: Un pilote parti avec une dette reste signalé
+     *   Étant donné un pilote dont le compte est fortement débiteur
+     *   Quand il n'est plus actif dans aucune section
+     *   Alors sa dette est toujours signalée
+     *   Mais celle d'un pilote extérieur ne l'est pas
+     */
     public function test_compte_debiteur_pilote_parti_toujours_signale(): void
     {
         $this->CI->load->library('Alarm_aggregator');
@@ -335,6 +403,13 @@ class AlarmesLot3Test extends TestCase
         $this->assertNotContains($key, $keys(), 'Pilote extérieur');
     }
 
+    /**
+     * Scénario: Un trésorier général suit les dettes de toutes les sections
+     *   Étant donné un membre du conseil d'une section qui est aussi trésorier général
+     *   Quand on cherche les alarmes auxquelles il peut s'abonner
+     *   Alors il peut suivre les comptes débiteurs de toutes les sections
+     *   Et il ne suit l'inactivité que dans sa section
+     */
     public function test_compte_debiteur_super_tresorier_toutes_sections(): void
     {
         $role_id = $this->CI->db->get_where('types_roles', array('nom' => 'super-tresorier'))->row_array()['id'];
@@ -350,6 +425,13 @@ class AlarmesLot3Test extends TestCase
             'Le rôle global ne s\'étend pas aux règles qui ne le citent pas');
     }
 
+    /**
+     * Scénario: Une dette n'est signalée qu'au-delà du seuil fixé par le club
+     *   Étant donné un pilote dont la dette est inférieure au seuil
+     *   Quand sa dette dépasse le seuil
+     *   Alors elle n'est signalée qu'à partir de ce moment
+     *   Et un lien mène le pilote à son compte
+     */
     public function test_compte_debiteur_au_dela_du_seuil(): void
     {
         $this->CI->load->model('configuration_model');
@@ -367,6 +449,13 @@ class AlarmesLot3Test extends TestCase
         $this->assertEquals('compta/mon_compte/' . $this->pla, $item['link_own']);
     }
 
+    /**
+     * Scénario: Un pilote n'est signalé que pour les sections où il est actif
+     *   Étant donné un pilote qui vole dans deux sections sans cotisation ni vol récent
+     *   Quand il quitte la section planeur, puis devient pilote extérieur
+     *   Alors il n'est plus signalé que pour la section avion
+     *   Et il n'est plus signalé du tout une fois extérieur
+     */
     public function test_pilotes_exterieurs_et_inactifs_exclus(): void
     {
         $this->CI->load->library('Alarm_aggregator');
@@ -405,6 +494,13 @@ class AlarmesLot3Test extends TestCase
         $this->assertEquals(array(), $keys());
     }
 
+    /**
+     * Scénario: Les alarmes sont classées par catégorie
+     *   Étant donné les alarmes proposées par l'application
+     *   Quand on les consulte
+     *   Alors chacune appartient aux documents, aux adhésions, aux comptes ou à l'expérience récente
+     *   Et elles sont présentées dans cet ordre
+     */
     public function test_categories_d_alarmes(): void
     {
         $categories = array();
@@ -426,6 +522,13 @@ class AlarmesLot3Test extends TestCase
         }
     }
 
+    /**
+     * Scénario: Les alarmes accessibles dépendent de la fonction
+     *   Étant donné un membre du conseil, un trésorier et un instructeur
+     *   Quand on cherche les alarmes auxquelles chacun peut s'abonner
+     *   Alors seul le trésorier accède aux comptes débiteurs
+     *   Et le membre du conseil et l'instructeur accèdent à l'expérience récente dans leur section
+     */
     public function test_droits_par_regle(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
