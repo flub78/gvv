@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,6 +28,12 @@ class FormsRendererSignaturePrefillTest extends TestCase
         $this->renderer = new Forms_renderer();
     }
 
+    /**
+     * Scénario: Une signature dessinée est préremplie
+     *   Étant donné une signature dessinée à l'écran et enregistrée
+     *   Quand on affiche une zone de signature avec cette signature
+     *   Alors la zone est préremplie avec la signature, au format PNG
+     */
     public function test_bare_base64_prefill_defaults_to_png()
     {
         $html = $this->renderer->render_signature_widget('sig', 'Signature', false, 'QUJD');
@@ -33,6 +43,12 @@ class FormsRendererSignaturePrefillTest extends TestCase
         $this->assertStringContainsString('value="QUJD"', $html);
     }
 
+    /**
+     * Scénario: Une signature issue d'une photo est préremplie dans son format
+     *   Étant donné une signature enregistrée sous forme de photo JPEG
+     *   Quand on affiche une zone de signature avec cette signature
+     *   Alors la zone est préremplie avec la signature, au format JPEG
+     */
     public function test_data_uri_prefill_splits_mime_and_payload()
     {
         $html = $this->renderer->render_signature_widget('sig', 'Signature', false, 'data:image/jpeg;base64,QUJD');
@@ -44,6 +60,12 @@ class FormsRendererSignaturePrefillTest extends TestCase
         $this->assertStringNotContainsString('value="data:image/jpeg', $html);
     }
 
+    /**
+     * Scénario: Sans signature enregistrée, la zone de signature est vide
+     *   Étant donné une personne qui n'a pas enregistré de signature
+     *   Quand on affiche une zone de signature
+     *   Alors la zone n'est pas préremplie
+     */
     public function test_no_prefill_emits_no_prefill_attributes()
     {
         $html = $this->renderer->render_signature_widget('sig', 'Signature', false, '');

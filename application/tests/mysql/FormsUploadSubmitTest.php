@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -90,6 +94,13 @@ class FormsUploadSubmitTest extends TestCase
         return null;
     }
 
+    /**
+     * Scénario: Répondre à un formulaire en envoyant le document rempli
+     *   Étant donné un formulaire qui accepte les réponses sous forme de document
+     *   Quand une personne envoie le document PDF rempli avec un commentaire
+     *   Alors une réponse est enregistrée avec le commentaire
+     *   Et le document est conservé avec cette réponse
+     */
     public function testValidUploadCreatesSubmissionAndFile()
     {
         $pdf_path = APPPATH . 'tests/data/attachments/documents/small_invoice_90kb.pdf';
@@ -157,6 +168,13 @@ class FormsUploadSubmitTest extends TestCase
         $this->assertSame(array(), $files, 'Aucun fichier ne doit subsister.');
     }
 
+    /**
+     * Scénario: Un document de type refusé ne crée pas de réponse
+     *   Étant donné un formulaire qui accepte les réponses sous forme de document
+     *   Quand une personne envoie un fichier d'un type non autorisé
+     *   Alors l'envoi est refusé
+     *   Et aucune réponse n'est enregistrée
+     */
     public function testRejectedFileTypeDoesNotLeaveOrphanSubmission()
     {
         $before = (int) $this->db->where('form_id', $this->enabled_form_id)->count_all_results('form_submissions');
@@ -183,6 +201,13 @@ class FormsUploadSubmitTest extends TestCase
         $this->assertSame($before, $after, 'Aucune soumission ne doit rester en base après un type de fichier refusé.');
     }
 
+    /**
+     * Scénario: Un formulaire qui n'accepte pas les documents refuse leur envoi
+     *   Étant donné un formulaire qui n'accepte que les réponses en ligne
+     *   Quand une personne lui envoie un document rempli
+     *   Alors l'envoi est refusé
+     *   Et aucune réponse n'est enregistrée
+     */
     public function testDisabledFormRejectsUpload()
     {
         $before = (int) $this->db->where('form_id', $this->disabled_form_id)->count_all_results('form_submissions');

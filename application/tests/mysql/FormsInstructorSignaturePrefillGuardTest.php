@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -94,6 +98,13 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
         return GvvTestHttp::base_url() . 'forms/' . $this->slug . '?instructor_login=' . $this->instructor_login;
     }
 
+    /**
+     * Scénario: La signature d'un instructeur n'est pas dévoilée à un visiteur
+     *   Étant donné un instructeur qui a enregistré sa signature
+     *   Et un formulaire préparé pour lui
+     *   Quand un visiteur non connecté ouvre ce formulaire
+     *   Alors la signature de l'instructeur n'est pas préremplie
+     */
     public function testSignatureNotPrefilledWhenNobodyIsLoggedIn()
     {
         $result = GvvTestHttp::get($this->form_url());
@@ -101,6 +112,13 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
         $this->assertStringNotContainsString('data-sig-prefill="1"', $result['body']);
     }
 
+    /**
+     * Scénario: La signature d'un instructeur n'est pas utilisable par un autre utilisateur
+     *   Étant donné un instructeur qui a enregistré sa signature
+     *   Et un formulaire préparé pour lui
+     *   Quand un autre utilisateur connecté ouvre ce formulaire
+     *   Alors la signature de l'instructeur n'est pas préremplie
+     */
     public function testSignatureNotPrefilledForADifferentLoggedInUser()
     {
         $cookie = GvvTestHttp::login('testadmin');
@@ -110,6 +128,13 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
         $this->assertStringNotContainsString('data-sig-prefill="1"', $result['body']);
     }
 
+    /**
+     * Scénario: L'instructeur connecté retrouve sa signature préremplie
+     *   Étant donné un instructeur qui a enregistré sa signature
+     *   Et un formulaire préparé pour lui
+     *   Quand il se connecte et ouvre ce formulaire
+     *   Alors sa signature est préremplie
+     */
     public function testSignaturePrefilledWhenTheInstructorIsLoggedInAsThemselves()
     {
         $cookie = GvvTestHttp::login($this->instructor_login);
@@ -125,6 +150,11 @@ class FormsInstructorSignaturePrefillGuardTest extends TestCase
      * widget JS builds the data URI from that attribute instead of assuming PNG.
      * Regression: JPEG signatures rendered blank because the pipeline hard-coded
      * "data:image/png;base64,".
+     *
+     * Scénario: Une signature déposée sous forme de photo est préremplie elle aussi
+     *   Étant donné un instructeur dont la signature est une image au format JPEG
+     *   Quand il se connecte et ouvre un formulaire préparé pour lui
+     *   Alors sa signature est préremplie dans son format d'origine
      */
     public function testJpegReferenceSignatureCarriesItsRealMimeType()
     {

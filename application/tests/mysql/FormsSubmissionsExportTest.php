@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,6 +75,13 @@ class FormsSubmissionsExportTest extends TestCase
 
     // ---- CSV ----
 
+    /**
+     * Scénario: Exporter les réponses d'un formulaire vers un tableur
+     *   Étant donné un formulaire qui a reçu deux réponses
+     *   Quand un administrateur exporte les réponses au format CSV
+     *   Alors le fichier contient une ligne de titres
+     *   Et chaque réponse y figure avec son auteur et sa date d'envoi
+     */
     public function testCsvExportHasHeaderAndAllRows()
     {
         $cookie = GvvTestHttp::login();
@@ -85,6 +96,12 @@ class FormsSubmissionsExportTest extends TestCase
         $this->assertStringContainsString('Bob Durand;Bob Durand <bob@example.org>;2021-11-20 16:00:00', $body);
     }
 
+    /**
+     * Scénario: L'export vers un tableur respecte la période choisie
+     *   Étant donné une réponse reçue en février et une autre en novembre
+     *   Quand un administrateur exporte les réponses du premier semestre
+     *   Alors seule la réponse de février figure dans le fichier
+     */
     public function testCsvExportRespectsDateFilter()
     {
         $cookie = GvvTestHttp::login();
@@ -99,6 +116,12 @@ class FormsSubmissionsExportTest extends TestCase
 
     // ---- PDF ----
 
+    /**
+     * Scénario: Exporter les réponses d'un formulaire en PDF
+     *   Étant donné un formulaire qui a reçu des réponses
+     *   Quand un administrateur exporte les réponses au format PDF
+     *   Alors il obtient un document PDF
+     */
     public function testPdfExportReturnsPdfDocument()
     {
         $cookie = GvvTestHttp::login();

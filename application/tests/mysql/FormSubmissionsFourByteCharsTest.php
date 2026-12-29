@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -45,6 +49,13 @@ class FormSubmissionsFourByteCharsTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une réponse contenant des émojis est enregistrée sans les émojis
+     *   Étant donné un formulaire publié
+     *   Quand une personne envoie une réponse dont le nom et les champs contiennent des émojis
+     *   Alors la réponse est enregistrée
+     *   Et le texte saisi est conservé sans les émojis que l'application ne sait pas stocker
+     */
     public function testSubmissionWithEmojiIsSavedWithoutTheEmoji()
     {
         $submission_id = $this->model->create_submission(array(

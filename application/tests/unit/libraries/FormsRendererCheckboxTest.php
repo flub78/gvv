@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,6 +34,12 @@ class FormsRendererCheckboxTest extends TestCase
         return $this->renderer->repopulate_html_fields($html, $fields, $old_values);
     }
 
+    /**
+     * Scénario: Une case cochée le reste quand on rouvre la réponse
+     *   Étant donné une réponse où une case a été cochée
+     *   Quand on affiche de nouveau le formulaire avec cette réponse
+     *   Alors la case est cochée
+     */
     public function test_single_checkbox_checked_when_value_is_non_empty_string()
     {
         $fields = array(array('name' => 'rp_masculin', 'field_type' => 'checkbox'));
@@ -40,6 +50,12 @@ class FormsRendererCheckboxTest extends TestCase
         $this->assertStringContainsString('checked', $out);
     }
 
+    /**
+     * Scénario: Une case non cochée le reste quand on rouvre la réponse
+     *   Étant donné une réponse où une case n'a pas été cochée
+     *   Quand on affiche de nouveau le formulaire avec cette réponse
+     *   Alors la case n'est pas cochée
+     */
     public function test_single_checkbox_not_checked_when_value_is_empty_string()
     {
         $fields = array(array('name' => 'candidat_male', 'field_type' => 'checkbox'));
@@ -50,6 +66,12 @@ class FormsRendererCheckboxTest extends TestCase
         $this->assertStringNotContainsString('checked', $out);
     }
 
+    /**
+     * Scénario: Chaque case d'une page retrouve son propre état
+     *   Étant donné une réponse où deux cases sur trois ont été cochées
+     *   Quand on affiche de nouveau le formulaire avec cette réponse
+     *   Alors seules les deux cases choisies sont cochées
+     */
     public function test_multiple_independently_named_checkboxes_are_each_repopulated_correctly()
     {
         // Reproduces the real attestation_de_fin_de_formation_spl-planeur shape: several
@@ -70,6 +92,12 @@ class FormsRendererCheckboxTest extends TestCase
         $this->assertNotRegExp('/name="treuil"[^>]*checked/', $out);
     }
 
+    /**
+     * Scénario: Une question à plusieurs réponses retrouve les réponses choisies
+     *   Étant donné une question à deux réponses possibles dont une seule a été choisie
+     *   Quand on affiche de nouveau le formulaire avec cette réponse
+     *   Alors seule la réponse choisie est cochée
+     */
     public function test_checkbox_group_with_array_value_still_works()
     {
         // Theoretical multi-value case (kept for backward compatibility): $value is an

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -67,6 +71,13 @@ class FormsPdfTemplateTest extends TestCase
         return null;
     }
 
+    /**
+     * Scénario: Un administrateur dépose la version PDF vierge d'un formulaire
+     *   Étant donné un formulaire sans version PDF
+     *   Quand un administrateur dépose un fichier PDF
+     *   Alors il revient à la page de modification du formulaire
+     *   Et le fichier déposé est conservé à l'identique
+     */
     public function testAuthenticatedAdminCanUploadPdfTemplate()
     {
         $cookie = GvvTestHttp::login();
@@ -98,6 +109,12 @@ class FormsPdfTemplateTest extends TestCase
         $this->assertTrue($meta['pdf_template'], 'meta.json doit refléter la présence du template PDF.');
     }
 
+    /**
+     * Scénario: Un nouveau dépôt remplace la version PDF précédente
+     *   Étant donné un formulaire qui a déjà une version PDF
+     *   Quand un administrateur en dépose une nouvelle
+     *   Alors seule la nouvelle version est conservée
+     */
     public function testUploadingAgainReplacesThePreviousFileRatherThanAccumulating()
     {
         $cookie = GvvTestHttp::login();
@@ -133,6 +150,12 @@ class FormsPdfTemplateTest extends TestCase
         $this->assertCount(1, $pdf_files, 'Un seul fichier PDF doit subsister après remplacement (pas de fichier orphelin).');
     }
 
+    /**
+     * Scénario: Un fichier qui n'est pas un PDF est refusé
+     *   Étant donné un formulaire sans version PDF
+     *   Quand un administrateur dépose un fichier texte
+     *   Alors le fichier n'est pas conservé
+     */
     public function testRejectedFileTypeDoesNotWritePdfTemplate()
     {
         $cookie = GvvTestHttp::login();
@@ -152,6 +175,13 @@ class FormsPdfTemplateTest extends TestCase
         $this->assertFalse($this->storage->has_pdf_template($this->code), 'Aucun template ne doit être écrit pour un type refusé.');
     }
 
+    /**
+     * Scénario: Un visiteur ne peut pas déposer de version PDF
+     *   Étant donné un visiteur non connecté
+     *   Quand il tente de déposer la version PDF d'un formulaire
+     *   Alors il est invité à se connecter
+     *   Et aucun fichier n'est conservé
+     */
     public function testUnauthenticatedUploadRedirectsToLoginAndDoesNotWrite()
     {
         $pdf_path = APPPATH . 'tests/data/attachments/documents/small_invoice_90kb.pdf';
@@ -169,6 +199,12 @@ class FormsPdfTemplateTest extends TestCase
         $this->assertFalse($this->storage->has_pdf_template($this->code));
     }
 
+    /**
+     * Scénario: Un administrateur supprime la version PDF d'un formulaire
+     *   Étant donné un formulaire qui a une version PDF
+     *   Quand un administrateur la supprime
+     *   Alors le formulaire n'a plus de version PDF
+     */
     public function testDeletePdfTemplateRemovesFile()
     {
         $cookie = GvvTestHttp::login();
@@ -189,6 +225,13 @@ class FormsPdfTemplateTest extends TestCase
         $this->assertFalse($meta['pdf_template']);
     }
 
+    /**
+     * Scénario: Supprimer une version PDF absente ne provoque pas d'erreur
+     *   Étant donné un formulaire sans version PDF
+     *   Quand un administrateur demande la suppression de sa version PDF
+     *   Alors l'opération se termine sans erreur
+     *   Et le formulaire n'a toujours pas de version PDF
+     */
     public function testDeleteIsNoOpWhenNoTemplateExists()
     {
         $cookie = GvvTestHttp::login();

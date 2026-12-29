@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -98,6 +102,13 @@ class FormsMultiPageSubmitTest extends TestCase
         return $response;
     }
 
+    /**
+     * Scénario: Les réponses de toutes les pages sont réunies dans un seul envoi
+     *   Étant donné un formulaire de trois pages
+     *   Quand une personne remplit les pages l'une après l'autre puis envoie le formulaire
+     *   Alors une seule réponse est enregistrée
+     *   Et elle contient les valeurs saisies sur les trois pages
+     */
     public function testNextThenFinalizeMergesAllThreePages()
     {
         $cookies = array();
@@ -144,6 +155,12 @@ class FormsMultiPageSubmitTest extends TestCase
         $this->assertSame('valeur-page-3', isset($by_name['f3']) ? $by_name['f3'] : null);
     }
 
+    /**
+     * Scénario: Revenir à la page précédente n'oblige pas à remplir la page en cours
+     *   Étant donné une personne sur la deuxième page d'un formulaire, avec un champ obligatoire vide
+     *   Quand elle revient à la page précédente
+     *   Alors la première page s'affiche sans erreur de saisie
+     */
     public function testPrevSkipsValidationOfTheCurrentPage()
     {
         $cookies = array();
@@ -158,6 +175,13 @@ class FormsMultiPageSubmitTest extends TestCase
         $this->assertStringContainsString('page=1', $r['location']);
     }
 
+    /**
+     * Scénario: Un formulaire ne peut pas être envoyé si ses premières pages n'ont pas été remplies
+     *   Étant donné un formulaire dont les deux premières pages ont des champs obligatoires
+     *   Quand une personne va directement à la dernière page et envoie le formulaire
+     *   Alors aucune réponse n'est enregistrée
+     *   Et la personne est ramenée à la première page pour la compléter
+     */
     public function testFinalizeDirectlyOnLastPageWithoutVisitingEarlierPagesFailsValidation()
     {
         $cookies = array();

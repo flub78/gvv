@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -81,6 +85,12 @@ class FormsPublicPdfTemplateTest extends TestCase
         return null;
     }
 
+    /**
+     * Scénario: Le public télécharge la version PDF d'un formulaire
+     *   Étant donné un formulaire qui a une version PDF
+     *   Quand un visiteur la télécharge
+     *   Alors il reçoit le document PDF déposé par l'administrateur
+     */
     public function testDownloadsExistingTemplateWithPdfContentType()
     {
         $this->storage->write_pdf_template($this->code, '%PDF-1.4 fake content');
@@ -92,6 +102,12 @@ class FormsPublicPdfTemplateTest extends TestCase
         $this->assertSame('%PDF-1.4 fake content', $result['body']);
     }
 
+    /**
+     * Scénario: Un formulaire sans version PDF n'a rien à télécharger
+     *   Étant donné un formulaire sans version PDF
+     *   Quand un visiteur tente de la télécharger
+     *   Alors il est informé que le document est introuvable
+     */
     public function test404WhenNoTemplateUploaded()
     {
         $result = $this->http_get(GvvTestHttp::base_url() . 'forms_public/pdf_template/' . $this->code);
@@ -99,6 +115,12 @@ class FormsPublicPdfTemplateTest extends TestCase
         $this->assertSame(404, $this->status_code($result['headers']));
     }
 
+    /**
+     * Scénario: Le téléchargement est refusé pour un formulaire inconnu
+     *   Étant donné un visiteur non connecté
+     *   Quand un visiteur demande la version PDF d'un formulaire qui n'existe pas
+     *   Alors il est informé que le document est introuvable
+     */
     public function test404ForUnknownFormCode()
     {
         $result = $this->http_get(GvvTestHttp::base_url() . 'forms_public/pdf_template/does-not-exist-' . uniqid());
@@ -106,6 +128,12 @@ class FormsPublicPdfTemplateTest extends TestCase
         $this->assertSame(404, $this->status_code($result['headers']));
     }
 
+    /**
+     * Scénario: Le téléchargement public ne donne accès à aucun autre fichier du serveur
+     *   Étant donné un visiteur non connecté
+     *   Quand un visiteur détourne l'adresse de téléchargement pour atteindre un fichier interne
+     *   Alors il est informé que le document est introuvable
+     */
     public function test404ForPathTraversalAttempt()
     {
         $result = $this->http_get(GvvTestHttp::base_url() . 'forms_public/pdf_template/' . rawurlencode('../../application/config/database'));
@@ -113,6 +141,13 @@ class FormsPublicPdfTemplateTest extends TestCase
         $this->assertSame(404, $this->status_code($result['headers']));
     }
 
+    /**
+     * Scénario: Le lien de téléchargement est proposé quand la version PDF existe
+     *   Étant donné un formulaire qui accepte les réponses sur papier
+     *   Et une version PDF déposée pour ce formulaire
+     *   Quand un visiteur ouvre le formulaire
+     *   Alors un lien lui permet de télécharger la version PDF
+     */
     public function testDownloadLinkVisibleOnPublicPageWhenEnabledAndTemplatePresent()
     {
         $this->storage->write_pdf_template($this->code, '%PDF-1.4 fake');
@@ -122,6 +157,12 @@ class FormsPublicPdfTemplateTest extends TestCase
         $this->assertStringContainsString('forms_public/pdf_template/' . $this->code, $result['body']);
     }
 
+    /**
+     * Scénario: Aucun lien de téléchargement sans version PDF
+     *   Étant donné un formulaire sans version PDF
+     *   Quand un visiteur ouvre le formulaire
+     *   Alors aucun lien de téléchargement ne lui est proposé
+     */
     public function testDownloadLinkAbsentWhenNoTemplateUploaded()
     {
         $result = $this->http_get(GvvTestHttp::base_url() . 'forms/' . $this->slug);
@@ -129,6 +170,13 @@ class FormsPublicPdfTemplateTest extends TestCase
         $this->assertStringNotContainsString('forms_public/pdf_template/' . $this->code, $result['body']);
     }
 
+    /**
+     * Scénario: Aucun lien de téléchargement si les réponses sur papier ne sont pas acceptées
+     *   Étant donné un formulaire qui a une version PDF
+     *   Mais qui n'accepte pas les réponses sur papier
+     *   Quand un visiteur ouvre le formulaire
+     *   Alors aucun lien de téléchargement ne lui est proposé
+     */
     public function testDownloadLinkAbsentWhenUploadResponseDisabledEvenIfTemplatePresent()
     {
         $this->storage->write_pdf_template($this->code, '%PDF-1.4 fake');
