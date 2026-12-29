@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,6 +23,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() function generates non-empty CSV content
+     *
+     * Scénario: Un export pour tableur contient toutes les données
+     *   Étant donné un tableau de noms et d'âges
+     *   Quand on l'exporte
+     *   Alors les titres et toutes les valeurs sont présents
      */
     public function testCsvFileFunction()
     {
@@ -64,6 +73,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() with single row
+     *
+     * Scénario: Exporter un tableau réduit à ses titres
+     *   Étant donné un tableau qui ne contient que des titres de colonnes
+     *   Quand on l'exporte
+     *   Alors tous les titres sont présents
      */
     public function testCsvFileWithSingleRow()
     {
@@ -108,6 +122,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() with numeric values uses comma as decimal separator
+     *
+     * Scénario: Les nombres exportés utilisent la virgule décimale
+     *   Étant donné un tableau de prix avec des décimales
+     *   Quand on l'exporte
+     *   Alors les décimales sont précédées d'une virgule
      */
     public function testCsvFileNumericConversion()
     {
@@ -132,6 +151,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() with header flag
+     *
+     * Scénario: Exporter un tableau dont les colonnes sont nommées
+     *   Étant donné un tableau de personnes dont les colonnes ont un nom
+     *   Quand on l'exporte avec une ligne de titres
+     *   Alors toutes les personnes sont présentes
      */
     public function testCsvFileWithHeaderFlag()
     {
@@ -153,6 +177,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() with special characters
+     *
+     * Scénario: Les accents sont conservés dans un export
+     *   Étant donné un tableau de noms et de communes accentués
+     *   Quand on l'exporte
+     *   Alors les accents sont conservés
      */
     public function testCsvFileWithSpecialCharacters()
     {
@@ -177,6 +206,12 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() with multiple rows and complex structure
+     *
+     * Scénario: Un export commence par son titre
+     *   Étant donné un tableau de plusieurs lignes et un titre
+     *   Quand on l'exporte
+     *   Alors le titre et toutes les lignes sont présents
+     *   Et les décimales sont précédées d'une virgule
      */
     public function testCsvFileMultipleRowsComplex()
     {
@@ -212,6 +247,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() produces valid CSV format (semicolon-delimited)
+     *
+     * Scénario: Les colonnes d'un export sont séparées par des points-virgules
+     *   Étant donné un tableau de trois colonnes
+     *   Quand on l'exporte
+     *   Alors chaque ligne contient des points-virgules
      */
     public function testCsvFileFormatValidation()
     {
@@ -244,6 +284,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test csv_file() with empty strings and null values
+     *
+     * Scénario: Les cases vides n'empêchent pas l'export
+     *   Étant donné un tableau dont certaines cases sont vides
+     *   Quand on l'exporte
+     *   Alors les lignes concernées sont tout de même présentes
      */
     public function testCsvFileWithEmptyAndNullValues()
     {

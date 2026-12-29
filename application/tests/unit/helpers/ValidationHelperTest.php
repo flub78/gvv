@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,6 +16,12 @@ class ValidationHelperTest extends TestCase
 {
     /**
      * Test date conversion from database format (YYYY-MM-DD) to human format (DD/MM/YYYY)
+     *
+     * Scénario: Les dates sont affichées au format français
+     *   Étant donné des dates enregistrées
+     *   Quand on les affiche
+     *   Alors elles sont écrites jour, mois, année
+     *   Et une date absente n'affiche rien
      */
     public function testDateDb2Ht()
     {
@@ -30,6 +40,12 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test date conversion from human format (DD/MM/YYYY) to database format (YYYY-MM-DD)
+     *
+     * Scénario: Les dates saisies au format français sont comprises
+     *   Étant donné des dates écrites jour, mois, année, avec ou sans zéro devant
+     *   Quand on les enregistre
+     *   Alors elles correspondent aux bons jours
+     *   Et une saisie vide reste vide
      */
     public function testDateHt2Db()
     {
@@ -51,6 +67,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test French date comparison function
+     *
+     * Scénario: Deux dates peuvent être comparées
+     *   Étant donné des dates écrites au format français
+     *   Quand on les compare
+     *   Alors l'ordre obtenu est celui du calendrier
      */
     public function testFrenchDateCompare()
     {
@@ -77,6 +98,12 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test minute to time conversion
+     *
+     * Scénario: Une durée en minutes est affichée en heures et minutes
+     *   Étant donné des durées en minutes
+     *   Quand on les affiche
+     *   Alors elles sont écrites en heures et minutes
+     *   Et une durée déjà écrite ainsi est inchangée
      */
     public function testMinuteToTime()
     {
@@ -94,6 +121,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test decimal to time conversion
+     *
+     * Scénario: Une durée saisie avec un point est affichée en heures et minutes
+     *   Étant donné des durées où un point sépare les heures des minutes
+     *   Quand on les affiche
+     *   Alors elles sont écrites en heures et minutes
      */
     public function testDecimalToTime()
     {
@@ -107,6 +139,13 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test euro formatting function
+     *
+     * Scénario: Les montants sont affichés en euros
+     *   Étant donné des montants
+     *   Quand on les affiche à l'écran, en PDF, dans un export texte ou dans un tableur
+     *   Alors ils ont deux décimales, une virgule et le symbole euro à l'écran et en PDF
+     *   Et ils n'ont pas de symbole dans l'export texte
+     *   Et ils restent des nombres dans le tableur
      */
     public function testEuro()
     {
@@ -157,6 +196,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test date comparison edge cases
+     *
+     * Scénario: La comparaison de dates tient compte des mois et des années
+     *   Étant donné des dates en fin de mois et en fin d'année
+     *   Quand on les compare
+     *   Alors l'ordre obtenu est celui du calendrier
      */
     public function testFrenchDateCompareEdgeCases()
     {
@@ -175,6 +219,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test french_date_compare with invalid date format should throw exception
+     *
+     * Scénario: Une date mal écrite ne peut pas être comparée
+     *   Étant donné une date qui n'est pas au format français
+     *   Quand on la compare à une autre
+     *   Alors la comparaison est refusée avec une explication
      */
     public function testFrenchDateCompareWithInvalidFormat()
     {
@@ -185,6 +234,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test decimal_to_time edge cases
+     *
+     * Scénario: Les durées limites sont affichées correctement
+     *   Étant donné des durées de zéro, de vingt-quatre heures et à une minute près
+     *   Quand on les affiche
+     *   Alors elles sont écrites en heures et minutes
      */
     public function testDecimalToTimeEdgeCases()
     {
@@ -213,6 +267,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test euro with negative values
+     *
+     * Scénario: Les montants négatifs sont affichés en euros
+     *   Étant donné des montants négatifs
+     *   Quand on les affiche
+     *   Alors leur valeur est lisible avec deux décimales
      */
     public function testEuroWithNegativeValues()
     {
@@ -229,6 +288,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test euro with very large numbers
+     *
+     * Scénario: Les très grands montants restent lisibles
+     *   Étant donné un montant d'un million d'euros
+     *   Quand on l'affiche
+     *   Alors sa valeur est lisible, avec le symbole euro
      */
     public function testEuroWithLargeNumbers()
     {
@@ -243,6 +307,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test date_db2ht with edge dates
+     *
+     * Scénario: Les dates particulières sont bien affichées
+     *   Étant donné un 29 février, un premier janvier et un 31 décembre enregistrés
+     *   Quand on les affiche
+     *   Alors elles correspondent aux bons jours
      */
     public function testDateDb2HtEdgeCases()
     {
@@ -258,6 +327,11 @@ class ValidationHelperTest extends TestCase
     
     /**
      * Test date_ht2db with edge dates
+     *
+     * Scénario: Les dates particulières saisies sont bien comprises
+     *   Étant donné un 29 février, un premier janvier et un 31 décembre saisis au format français
+     *   Quand on les enregistre
+     *   Alors elles correspondent aux bons jours
      */
     public function testDateHt2DbEdgeCases()
     {
@@ -273,6 +347,12 @@ class ValidationHelperTest extends TestCase
 
     /**
      * Test parse_duplicate_entry() on MySQL/MariaDB duplicate key messages
+     *
+     * Scénario: La valeur en double est retrouvée quand un enregistrement est refusé
+     *   Étant donné des enregistrements refusés parce qu'une valeur existe déjà
+     *   Quand on cherche la cause du refus
+     *   Alors la valeur en double est trouvée
+     *   Et un refus pour une autre raison n'est pas pris pour un doublon
      */
     public function testParseDuplicateEntry()
     {

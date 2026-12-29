@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -39,6 +43,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test CSV generation with basic data (no download)
+     *
+     * Scénario: Un export contient son titre et ses données
+     *   Étant donné un tableau de personnes et un titre
+     *   Quand on l'exporte pour un tableur
+     *   Alors le titre et toutes les valeurs sont présents
      */
     public function testCsvFileBasicData()
     {
@@ -61,6 +70,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test CSV generation with header row
+     *
+     * Scénario: Un export peut commencer par le nom des colonnes
+     *   Étant donné un tableau de personnes
+     *   Quand on l'exporte en demandant le nom des colonnes
+     *   Alors les noms des colonnes et les données sont présents
      */
     public function testCsvFileWithHeader()
     {
@@ -82,6 +96,12 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test CSV generation with numeric values
+     *
+     * Scénario: Les prix exportés utilisent la virgule décimale
+     *   Étant donné un tableau de prix et de quantités
+     *   Quand on l'exporte pour un tableur
+     *   Alors les prix utilisent la virgule décimale
+     *   Et les quantités entières sont inchangées
      */
     public function testCsvFileNumericValues()
     {
@@ -103,6 +123,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test CSV generation with empty data
+     *
+     * Scénario: Exporter un tableau vide ne donne que le titre
+     *   Étant donné un tableau sans données et un titre
+     *   Quand on l'exporte pour un tableur
+     *   Alors le titre est présent
      */
     public function testCsvFileEmptyData()
     {
@@ -116,6 +141,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test CSV generation without title
+     *
+     * Scénario: Un export peut se passer de titre
+     *   Étant donné un tableau de personnes sans titre
+     *   Quand on l'exporte pour un tableur
+     *   Alors toutes les valeurs sont présentes
      */
     public function testCsvFileNoTitle()
     {
@@ -132,6 +162,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test CSV generation with mixed data types
+     *
+     * Scénario: Un export accepte des textes, des nombres et des décimales
+     *   Étant donné un tableau qui mélange des noms, des nombres et des prix
+     *   Quand on l'exporte pour un tableur
+     *   Alors chaque valeur est présente sous sa forme habituelle
      */
     public function testCsvFileMixedDataTypes()
     {
@@ -157,6 +192,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Test that lines end with newline characters
+     *
+     * Scénario: Chaque ligne du tableau occupe une ligne de l'export
+     *   Étant donné un tableau de deux personnes et un titre
+     *   Quand on l'exporte pour un tableur
+     *   Alors le titre et chaque personne sont sur des lignes différentes
      */
     public function testCsvFileLineEndings()
     {
@@ -190,6 +230,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * csv_escape_cell() quotes only values containing ; " or a line break
+     *
+     * Scénario: Seules les valeurs ambiguës sont mises entre guillemets
+     *   Étant donné des valeurs simples et d'autres qui contiennent un point-virgule, un guillemet ou un retour à la ligne
+     *   Quand on les exporte pour un tableur
+     *   Alors seules les secondes sont mises entre guillemets
      */
     public function testCsvEscapeCell()
     {
@@ -203,6 +248,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Plain values keep the historical "a; b; c; " layout byte for byte
+     *
+     * Scénario: La présentation habituelle des exports est conservée
+     *   Étant donné une ligne avec un numéro, une date et un montant
+     *   Quand on l'exporte pour un tableur
+     *   Alors elle garde exactement la présentation connue des utilisateurs
      */
     public function testCsvSpacedLineKeepsHistoricalLayout()
     {
@@ -213,6 +263,12 @@ class CsvHelperTest extends TestCase
      * Regression: a multi-line value (bank transfer motive) must not split
      * the record; the space following the separator stays inside the quotes
      * so that the quote opens the field.
+     *
+     * Scénario: Un texte sur plusieurs lignes ne coupe pas une ligne de l'export
+     *   Étant donné une opération bancaire dont le motif occupe plusieurs lignes
+     *   Quand on l'exporte et on relit le fichier
+     *   Alors l'opération occupe une seule ligne du tableau
+     *   Et son motif est complet
      */
     public function testCsvSpacedLineMultiLineValueParsesAsOneRecord()
     {
@@ -227,6 +283,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * A special character in the first cell is quoted without a leading space
+     *
+     * Scénario: Une valeur ambiguë en première colonne reste lisible
+     *   Étant donné une ligne dont la première valeur contient un point-virgule
+     *   Quand on l'exporte pour un tableur
+     *   Alors cette valeur est mise entre guillemets, sans espace devant
      */
     public function testCsvSpacedLineFirstCellHasNoLeadingSpace()
     {
@@ -235,6 +296,11 @@ class CsvHelperTest extends TestCase
 
     /**
      * Regression: csv_file() quotes multi-line / semicolon values
+     *
+     * Scénario: Un libellé sur plusieurs lignes est relu en entier
+     *   Étant donné un tableau dont un libellé contient un retour à la ligne et un point-virgule
+     *   Quand on l'exporte et on relit le fichier
+     *   Alors le libellé et le montant sont intacts
      */
     public function testCsvFileQuotesSpecialValues()
     {

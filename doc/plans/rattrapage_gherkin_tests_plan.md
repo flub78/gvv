@@ -83,7 +83,7 @@ Ces tests ne décrivent pas une fonction du club. Le scénario se place au nivea
 - [x] **4.1 Affichage** (92) : `MyHtmlHelperIntegrationTest`, `FormElementsIntegrationTest`, `GvvmetadataTest`
 - [x] **4.2 Éléments de formulaire et boutons** (91) : `FormElementsHelperTest`, `ButtonSubclassesTest`, `ButtonNewTest`, `ButtonTest`, `ButtonLibraryTest`
 - [x] **4.3 Journaux et sécurité** (94) : `LogHelperIntegrationTest`, `LogHelperTest`, `LogLibraryTest`, `CryptoHelperTest`, `WsseHelperTest`
-- [ ] **4.4 Validation et composants** (112) : `ValidationHelperTest`, `AssetsHelperTest` (2 fichiers), `AssetsHelperIntegrationTest`, `WidgetTest`, `WidgetLibraryTest`, `CsvHelperTest` (2 fichiers), `BitfieldsHelperTest`, `BitfieldTest`
+- [x] **4.4 Validation et composants** (112) : `ValidationHelperTest`, `AssetsHelperTest` (2 fichiers), `AssetsHelperIntegrationTest`, `WidgetTest`, `WidgetLibraryTest`, `CsvHelperTest` (2 fichiers), `BitfieldsHelperTest`, `BitfieldTest`
 - [ ] **4.5 Reste du socle** (85) : tous les fichiers restants de la feature
 
 ## Phase 5 — Migrations de base de données
@@ -157,6 +157,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 4.1 | `GvvmetadataTest`, sauf le dernier test | structure |
 | 4.2 | `ButtonTest`, `ButtonNewTest`, `ButtonLibraryTest` ; `ButtonSubclassesTest`, sauf la confirmation de suppression ; 31 tests de `FormElementsHelperTest` | interne |
 | 4.3 | `LogHelperTest`, `WsseHelperTest` ; 6 tests de `LogLibraryTest` ; 10 tests de `LogHelperIntegrationTest` ; `CryptoHelperTest` : `testModInverse*`, `testOutputWithinModuloRange` | interne |
+| 4.4 | `WidgetTest`, `WidgetLibraryTest`, `AssetsHelperTest` (2 fichiers), `BitfieldTest`, `BitfieldsHelperTest` ; 12 tests de `AssetsHelperIntegrationTest` ; `CsvHelperTest::testCsvFileWithEmptyTable` | interne |
+| 4.4 | `ValidationHelperTest` : `testEmailValidation`, `testMinuteToTimeWithNegativeValues` | sans contrôle |
 
 ## Anomalies relevées
 
@@ -204,3 +206,4 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 3.12 | `EventsTypesModelMySqlTest` | Un test accepte toutes les issues pour un type d'événement inconnu, et signale en commentaire un défaut dans ce cas. | Corriger le défaut, puis le résultat attendu. |
 | 3.13 | `FinancialExportsTest`, `FlightDataExportsTest` | Le contenu exporté est fabriqué par les tests : aucun export réel n'est vérifié. | Les remplacer par des tests des exports réels. |
 | 3.13 | `AttachmentsControllerTest`, `AttachmentStorageFeatureTest` | Le dépôt, le remplacement et la suppression des fichiers sont refaits par les tests. | Passer par le vrai dépôt d'une pièce jointe. |
+| 4.4 | `ValidationHelperTest::testEmailValidation` | Vérifie une fonction définie pour les tests, pas celle de l'application. | Charger la vraie fonction. |
