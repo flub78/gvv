@@ -44,50 +44,60 @@ class Configuration_model extends Common_Model {
     }
 
     /**
-     * Retrieves configuration value with priority: club+lang > lang > global
+     * Réglage qui s'applique, du plus précis au plus général : section et
+     * langue, section, langue, puis valeur générale. Les valeurs d'une autre
+     * section ou d'une autre langue sont ignorées, sauf s'il n'existe qu'une
+     * seule valeur pour la clé.
      *
-     * Performs up to 3 queries to find most specific match.
+     * @param string $key Configuration key
+     * @param string|null $lang Language code (null = current language)
+     * @return object|null
+     */
+    private function find_row($key, $lang) {
+        if ($lang === null) {
+            $lang = $this->config->item('language');
+        }
+        $section = $this->section();
+        $club = $section ? (int) $section['id'] : 0;
+
+        $rows = $this->db->where('cle', $key)
+            ->get($this->table)->result();
+        if (count($rows) === 1) {
+            return $rows[0];
+        }
+
+        $found = null;
+        $best = -1;
+        foreach ($rows as $row) {
+            if (($row->club && (int) $row->club !== $club)
+                    || ($row->lang && $row->lang !== $lang)) {
+                continue;
+            }
+            $rank = ($row->club ? 2 : 0) + ($row->lang ? 1 : 0);
+            if ($rank > $best) {
+                $found = $row;
+                $best = $rank;
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * Retrieves configuration value
+     * Priority: club+lang > club > lang > global (see find_row)
      *
      * @param string $key Configuration key
      * @param string|null $lang Language code (null = current language)
      * @return mixed Configuration value or null
      */
     public function get_param($key, $lang = null) {
-
-        if ($lang === null) {
-            $lang = $this->config->item('language');
-        }
-
-        // Try global match first
-        $this->db->where('cle', $key);
-        $query = $this->db->get($this->table);
-
-        // Narrow by language if multiple results
-        if ($query->num_rows() > 1) {
-            $this->db->where('cle', $key);
-            $this->db->where('lang', $lang);
-            $query = $this->db->get($this->table);
-        }
-
-        // Narrow by section/club if still multiple
-        if ($query->num_rows() > 1) {
-            $this->db->where('cle', $key);
-            $section = $this->section();
-            $this->db->where('club', $section['id']);
-            $query = $this->db->get($this->table);
-        }
-
-        if ($query->num_rows() > 0) {
-            return $query->row()->valeur;
-        } else {
-            return null;
-        }
+        $row = $this->find_row($key, $lang);
+        return $row ? $row->valeur : null;
     }
 
     /**
-     * Retrieves configuration file path with priority: club+lang > lang > global
-     *
-     * Performs up to 3 queries to find most specific match.
+     * Retrieves configuration file path
+     * Priority: club+lang > club > lang > global (see find_row)
      *
      * @param string $key Configuration key
      * @param string|null $lang Language code (null = current language)
@@ -95,39 +105,10 @@ class Configuration_model extends Common_Model {
      *         en a pas ou s'il est absent du disque
      */
     public function get_file($key, $lang = null) {
-
-        if ($lang === null) {
-            $lang = $this->config->item('language');
-        }
-
-        // Try global match first
-        $this->db->where('cle', $key);
-        $query = $this->db->get($this->table);
-
-        // Narrow by language if multiple results
-        if ($query->num_rows() > 1) {
-            $this->db->where('cle', $key);
-            $this->db->where('lang', $lang);
-            $query = $this->db->get($this->table);
-        }
-
-        // Narrow by section/club if still multiple
-        if ($query->num_rows() > 1) {
-            $this->db->where('cle', $key);
-            $section = $this->section();
-            $this->db->where('club', $section['id']);
-            $query = $this->db->get($this->table);
-        }
-
-        if ($query->num_rows() > 0) {
-            $row = $query->row();
-            if (!empty($row->file)) {
-                // Référence relative aux fichiers déposés (ou forme historique)
-                return gvv_file_path('uploads', $row->file);
-            }
-        }
-
-        return null;
+        $row = $this->find_row($key, $lang);
+        // Référence relative aux fichiers déposés (ou forme historique)
+        return $row && !empty($row->file)
+            ? gvv_file_path('uploads', $row->file) : null;
     }
 }
 

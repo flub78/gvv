@@ -473,7 +473,9 @@ class Vols_avion extends Gvv_Controller {
             $mode = $this->get_horametre_mode($processed_data['vamacid']);
             $debut = round($this->horametre_to_decimal_hours($processed_data['vacdeb'], $mode), 4);
             $fin   = round($this->horametre_to_decimal_hours($processed_data['vacfin'], $mode), 4);
-            $processed_data['vaduree'] = round($fin - $debut, 2);
+            $processed_data['vaduree'] = $this->duree_horametre(
+                $processed_data['vamacid'], $processed_data['vacdeb'],
+                $processed_data['vacfin']);
             $processed_data['vacdeb'] = $debut;
             $processed_data['vacfin'] = $fin;
         }
@@ -536,21 +538,10 @@ class Vols_avion extends Gvv_Controller {
                 : 'callback_machine_au_sol';
         }
 
-        // Vérification durée maximale 8 heures
-        $vaduree = floatval($this->input->post('vaduree'));
-        if ($vaduree > 0) {
-            $this->rules['vaduree'] = isset($this->rules['vaduree'])
-                ? $this->rules['vaduree'] . '|callback_valid_vol_duration'
-                : 'callback_valid_vol_duration';
-        }
-
-        // Vérification autonomie machine
-        $vamacid = $this->input->post('vamacid');
-        if (!empty($vamacid) && $vaduree > 0) {
-            $this->rules['vaduree'] = isset($this->rules['vaduree'])
-                ? $this->rules['vaduree'] . '|callback_valid_vol_autonomie'
-                : 'callback_valid_vol_autonomie';
-        }
+        // Durée maximale de 8 heures et autonomie de la machine
+        $this->rules['vaduree'] = (isset($this->rules['vaduree'])
+            ? $this->rules['vaduree'] . '|' : '')
+            . 'callback_valid_vol_duration|callback_valid_vol_autonomie';
 
         return parent::formValidation($action, $return_on_success);
     }
@@ -722,11 +713,33 @@ class Vols_avion extends Gvv_Controller {
     }
 
     /**
+     * Durée d'un vol en heures décimales, d'après l'horamètre : c'est elle qui
+     * est enregistrée, quelle que soit la durée envoyée par le formulaire.
+     *
+     * @return float|null null si l'horamètre n'est pas renseigné
+     */
+    private function duree_horametre($machine, $debut, $fin) {
+        if (!is_numeric($debut) || !is_numeric($fin)) {
+            return null;
+        }
+        $mode = $this->get_horametre_mode($machine);
+        $debut = round($this->horametre_to_decimal_hours($debut, $mode), 4);
+        $fin = round($this->horametre_to_decimal_hours($fin, $mode), 4);
+        return round($fin - $debut, 2);
+    }
+
+    /** Durée à contrôler : celle de l'horamètre, à défaut celle du formulaire */
+    private function duree_a_controler($vaduree) {
+        $duree = $this->duree_horametre($this->input->post('vamacid'),
+            $this->input->post('vacdeb'), $this->input->post('vacfin'));
+        return $duree === null ? floatval($vaduree) : $duree;
+    }
+
+    /**
      * Callback CI : vérifie que la durée du vol ne dépasse pas 8 heures.
-     * vaduree est en centièmes d'heure (8.0 = 8h00).
      */
     public function valid_vol_duration($vaduree) {
-        $duration = floatval($vaduree);
+        $duration = $this->duree_a_controler($vaduree);
         if ($duration <= 0) {
             return true;
         }
@@ -741,10 +754,9 @@ class Vols_avion extends Gvv_Controller {
 
     /**
      * Callback CI : vérifie que la durée du vol ne dépasse pas l'autonomie de la machine.
-     * vaduree est en heures décimales (ex : 3.5 = 3h30).
      */
     public function valid_vol_autonomie($vaduree) {
-        $duration = floatval($vaduree);
+        $duration = $this->duree_a_controler($vaduree);
         if ($duration <= 0) {
             return true;
         }

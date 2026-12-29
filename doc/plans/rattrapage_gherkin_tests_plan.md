@@ -170,7 +170,7 @@ Des tests « autonome » ou « sans contrôle » dont le sujet est utile ont ét
 | Rôles présentés à l'administrateur | `RoleMembersPageTest` |
 | Cotisations des membres actifs et inactifs | `LicencesActifRoleTest` |
 | Délai de rappel d'une réservation | `ReservationReminderTest` |
-| Réglage propre à une langue | `ConfigurationModelMySqlTest` |
+| Priorité entre section, langue et valeur générale d'un réglage | `ConfigurationModelMySqlTest` |
 | Accès par le menu, compte du membre connecté | `email-lists-smoke`, `timeline`, `gaulois-users-accounts` |
 
 ## Anomalies relevées
@@ -199,9 +199,7 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 1.9 | `vols-decouverte-public` | Un test contient une condition toujours vraie, un autre ne contrôle pas le bouton de partage annoncé par son nom. | Corriger les vérifications. |
 | 1.9 | `BriefingDateVolUpdateTest` | Un test accepte toutes les issues. | Fixer le résultat attendu. |
 | 2.4 | `access-control` : test annoncé pour tous les types d'utilisateurs | Ne contrôle que l'accueil de l'administrateur. | Parcourir les autres profils, ou renommer le test. |
-| 1.7 | `SaisieVolsTest` | Défaut de l'application : les limites de huit heures et d'autonomie sont contrôlées sur la durée envoyée par le formulaire, pas sur celle que donne l'horamètre. Un vol de 10 h envoyé avec une durée nulle ou d'une heure est enregistré pour 10 h. | Contrôler la durée calculée à partir de l'horamètre, puis ajouter le cas au test. |
 | 2.4 | `legacy-users-accounts` | Instable : une connexion refusée une fois pendant la suite complète, puis 95 tests réussis en relançant le fichier seul. | Rechercher la cause de l'instabilité. |
-| 2.6 | `ConfigurationModelMySqlTest` | Défaut de l'application : une valeur générale n'est plus trouvée dès qu'il existe une valeur propre à une section ou à une autre langue, et la valeur propre à une langue l'emporte sur celle de la section, à l'inverse de la règle documentée. Seule la priorité de la langue sur la valeur générale est testée. | Corriger la recherche du réglage, puis tester toutes les priorités. |
 | 2.6 | `ConfigurationModelMySqlTest::testTransactionRollback` | L'annulation d'une modification est annoncée, mais pas vérifiée. | Fixer le résultat attendu. |
 | 3.2 | `archived-documents-smoke` | Trois tests passent aussi quand il n'y a aucun document. | Créer un document dans le test. |
 | 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` | Accepte toutes les issues. | Fixer le résultat attendu. |

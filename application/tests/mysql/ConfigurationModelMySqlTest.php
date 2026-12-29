@@ -428,21 +428,57 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
         }
     }
 
-    /**
-     * Scénario: Un réglage propre à une langue l'emporte sur le réglage général
-     *   Étant donné un réglage général
-     *   Quand on lui ajoute une valeur pour le français
-     *   Alors cette valeur est utilisée en français
-     */
-    public function testLanguageValueOverridesTheGeneralOne()
+    /** Valeurs enregistrées, et valeur attendue dans la section en français */
+    public static function priorites()
     {
+        return array(
+            'tout' => array('generale langue section section+langue', 'section+langue'),
+            'sans section et langue' => array('generale langue section', 'section'),
+            'générale et section' => array('generale section', 'section'),
+            'générale et langue' => array('generale langue', 'langue'),
+            'section et langue séparées' => array('langue section', 'section'),
+            'autre section' => array('generale autre_section', 'generale'),
+            'autre langue' => array('generale autre_langue', 'generale'),
+            'seulement ailleurs' => array('autre_section autre_langue', null),
+        );
+    }
+
+    /**
+     * Scénario: Le réglage le plus précis s'applique
+     *   Étant donné un réglage qui a plusieurs valeurs : générale, propre à une section ou à une langue
+     *   Quand on l'utilise dans une section, en français
+     *   Alors la valeur propre à la section l'emporte, d'abord celle en français
+     *   Puis la valeur en français, et à défaut la valeur générale
+     *   Mais la valeur d'une autre section ou d'une autre langue n'est pas utilisée
+     *
+     * @dataProvider priorites
+     */
+    public function testMostSpecificValueApplies($valeurs, $attendue)
+    {
+        $section = 990001;
+        $portees = array('generale' => array(null, null),
+            'langue' => array('fr', null), 'section' => array(null, $section),
+            'section+langue' => array('fr', $section),
+            'autre_section' => array(null, $section + 1),
+            'autre_langue' => array('en', null));
         $cle = 'test_priorite_' . uniqid();
-        foreach (array(null => 'generale', 'fr' => 'francaise') as $lang => $valeur) {
-            $this->created_ids[] = $this->configuration_model->create(array(
-                'cle' => $cle, 'valeur' => $valeur, 'lang' => $lang ?: null,
-                'categorie' => 'test', 'club' => null));
-            $this->assertSame($valeur,
-                $this->configuration_model->get_param($cle, 'fr'));
+        // Dans les deux ordres d'enregistrement
+        foreach (array(0, 1) as $inverse) {
+            $noms = explode(' ', $valeurs);
+            foreach ($inverse ? array_reverse($noms) : $noms as $nom) {
+                list($lang, $club) = $portees[$nom];
+                $this->CI->db->insert('configuration', array(
+                    'cle' => $cle . $inverse, 'valeur' => $nom,
+                    'lang' => $lang, 'club' => $club));
+            }
+            $modele = new class extends Configuration_model {
+                public function section()
+                {
+                    return array('id' => 990001);
+                }
+            };
+            $this->assertSame($attendue,
+                $modele->get_param($cle . $inverse, 'fr'));
         }
     }
 }
