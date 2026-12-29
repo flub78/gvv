@@ -74,7 +74,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **3.10 Formation, séances** (86) : le reste de la feature, hors migrations
 - [x] **3.11 Maintenance des aéronefs** (73) : toute la feature, hors migrations
 - [x] **3.12 Calendrier, terrains et événements** (101) : features « Calendrier et présences », « Terrains » et « Événements et qualifications », hors migrations
-- [ ] **3.13 Pièces jointes, exports et sauvegarde** (76) : features « Pièces jointes » et « Exports », `DatabaseRestoreTest`, `FileRotatorTest`
+- [x] **3.13 Pièces jointes, exports et sauvegarde** (76) : features « Pièces jointes » et « Exports », `DatabaseRestoreTest`, `FileRotatorTest`
 
 ## Phase 4 — Socle technique
 
@@ -151,6 +151,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 3.10 | `formation/seances` : `Step 10` | sans contrôle |
 | 3.12 | `EventsTypesMetadataTest` ; 15 tests de `EventsTypesModelMySqlTest` ; 11 tests de `TerrainsModelMySqlTest` ; `EventCreationAutoIncrementRegressionTest` : 2 tests ; `DeadlinesCalendarEventsTest::testGetDocumentsForCalendar_ReturnsArray` | structure |
 | 3.12 | `DeadlinesCalendarEventsTest` : `testColorMapping_*` | autonome |
+| 3.13 | `FinancialExportsTest`, `FlightDataExportsTest` ; 13 tests de `AttachmentsControllerTest` ; 4 tests de `AttachmentStorageFeatureTest` | autonome |
+| 3.13 | `migrated/attachments` : `should navigate accounting pages…` | sans contrôle |
 
 ## Anomalies relevées
 
@@ -196,3 +198,5 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 3.10 | `FormationSeancesAutonomieTest` | La règle est recopiée dans le test : la saisie réelle d'une séance n'est pas vérifiée. | Tester la saisie d'une séance au-delà de l'autonomie. |
 | 3.10 | `categorie-seance-test` : `should show category column in session list` | Instable : a échoué une fois sur `main`, avant tout rattrapage, puis réussi seul. | Rechercher la cause de l'instabilité. |
 | 3.12 | `EventsTypesModelMySqlTest` | Un test accepte toutes les issues pour un type d'événement inconnu, et signale en commentaire un défaut dans ce cas. | Corriger le défaut, puis le résultat attendu. |
+| 3.13 | `FinancialExportsTest`, `FlightDataExportsTest` | Le contenu exporté est fabriqué par les tests : aucun export réel n'est vérifié. | Les remplacer par des tests des exports réels. |
+| 3.13 | `AttachmentsControllerTest`, `AttachmentStorageFeatureTest` | Le dépôt, le remplacement et la suppression des fichiers sont refaits par les tests. | Passer par le vrai dépôt d'une pièce jointe. |

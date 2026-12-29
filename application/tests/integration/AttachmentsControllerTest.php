@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Pièces jointes
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -414,6 +418,11 @@ class AttachmentsControllerTest extends TestCase
 
     /**
      * Test: attachment() helper generates image tag for JPEG
+     *
+     * Scénario: Une photo jointe s'affiche en aperçu
+     *   Étant donné une photo jointe à une écriture comptable
+     *   Quand on affiche les pièces jointes de l'écriture
+     *   Alors un aperçu de la photo est visible
      */
     public function testAttachmentHelperGeneratesImageTagForJpeg()
     {
@@ -443,6 +452,11 @@ class AttachmentsControllerTest extends TestCase
 
     /**
      * Test: attachment() helper generates link for PDF
+     *
+     * Scénario: Un document PDF joint s'ouvre par un lien
+     *   Étant donné un document PDF joint à une écriture comptable
+     *   Quand on affiche les pièces jointes de l'écriture
+     *   Alors un lien permet d'ouvrir le document dans une nouvelle page
      */
     public function testAttachmentHelperGeneratesLinkForPdf()
     {

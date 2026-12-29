@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Pièces jointes
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -230,6 +234,12 @@ class AttachmentStorageFeatureTest extends TestCase
      *
      * Requirement: Check that the size of big images is significantly smaller than uploaded file
      * PRD AC2.7: Photos 3-8MB reduced to 500KB-1MB (80-90% reduction)
+     *
+     * Scénario: Une grande photo jointe est fortement allégée
+     *   Étant donné une grande photo de plusieurs mégaoctets
+     *   Quand on la joint à une écriture comptable
+     *   Alors la photo conservée est nettement plus légère
+     *   Et ses dimensions sont réduites et elle reste lisible
      */
     public function testBigImageIsSignificantlyCompressed()
     {
@@ -291,6 +301,11 @@ class AttachmentStorageFeatureTest extends TestCase
      * Test: JPEG image is compressed in-place (PRD CA3.11)
      *
      * Requirement: Images should be compressed in original format, not gzipped
+     *
+     * Scénario: Une photo jointe reste une image après avoir été allégée
+     *   Étant donné une grande photo
+     *   Quand on la joint à une écriture comptable
+     *   Alors le fichier conservé est toujours une image, directement consultable
      */
     public function testJpegCompressedInPlace()
     {
@@ -331,6 +346,11 @@ class AttachmentStorageFeatureTest extends TestCase
 
     /**
      * Test: Small images (< 100KB) are not compressed (PRD AC2.3)
+     *
+     * Scénario: Une petite image jointe n'est pas dégradée
+     *   Étant donné une petite image de moins de cent kilooctets
+     *   Quand on la joint à une écriture comptable
+     *   Alors sa taille est pratiquement inchangée
      */
     public function testSmallImageNotCompressed()
     {

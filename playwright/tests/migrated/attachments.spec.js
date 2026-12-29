@@ -17,6 +17,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/attachments.spec.js
+ *
+ * @feature Pièces jointes
  */
 
 const { test, expect } = require('@playwright/test');
@@ -214,6 +216,12 @@ test.describe('GVV Attachments Tests (Migrated from Dusk)', () => {
     console.log('\n✓ Test completed successfully');
   });
 
+  /**
+   * Scénario: Consulter les justificatifs
+   *   Étant donné un utilisateur habilité connecté
+   *   Quand il ouvre la page des justificatifs
+   *   Alors la liste des justificatifs est affichée
+   */
   test('should verify attachments page is accessible', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -234,6 +242,12 @@ test.describe('GVV Attachments Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Consulter les comptes d'une catégorie
+   *   Étant donné un utilisateur habilité connecté
+   *   Quand il ouvre les comptes de charges, puis les comptes de banque
+   *   Alors la liste des comptes est affichée dans les deux cas
+   */
   test('should verify accounting pages navigation', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
