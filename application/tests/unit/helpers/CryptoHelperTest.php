@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,6 +16,11 @@ class CryptoHelperTest extends TestCase
 {
     /**
      * Test transformInteger with default keys on various inputs
+     *
+     * Scénario: Deux numéros différents donnent deux codes différents
+     *   Étant donné plusieurs numéros
+     *   Quand on les transforme en codes
+     *   Alors chaque numéro a un code différent
      */
     public function testTransformIntegerWithDefaultKeys()
     {
@@ -44,6 +53,12 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test transformInteger with custom keys
+     *
+     * Scénario: Le code d'un numéro dépend de la clé utilisée
+     *   Étant donné un numéro et deux clés différentes
+     *   Quand on le transforme en code avec chacune
+     *   Alors les codes sont différents
+     *   Et la même clé redonne toujours le même code
      */
     public function testTransformIntegerWithCustomKeys()
     {
@@ -62,6 +77,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test transformInteger with string input (numeric strings)
+     *
+     * Scénario: Un numéro saisi comme du texte donne le même code
+     *   Étant donné un même numéro écrit comme un nombre et comme un texte
+     *   Quand on les transforme en codes
+     *   Alors les codes sont identiques
      */
     public function testTransformIntegerWithStringInput()
     {
@@ -78,6 +98,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test transformInteger with invalid inputs (should throw exceptions)
+     *
+     * Scénario: Un numéro négatif ne peut pas être transformé en code
+     *   Étant donné un numéro négatif
+     *   Quand on le transforme en code
+     *   Alors l'opération est refusée avec une explication
      */
     public function testTransformIntegerWithInvalidInputs()
     {
@@ -89,6 +114,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test transformInteger with non-numeric string
+     *
+     * Scénario: Un texte ne peut pas être transformé en code
+     *   Étant donné un texte qui n'est pas un numéro
+     *   Quand on le transforme en code
+     *   Alors l'opération est refusée avec une explication
      */
     public function testTransformIntegerWithNonNumericString()
     {
@@ -99,6 +129,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test transformInteger with float (should throw exception)
+     *
+     * Scénario: Un nombre à virgule ne peut pas être transformé en code
+     *   Étant donné un nombre à virgule
+     *   Quand on le transforme en code
+     *   Alors l'opération est refusée avec une explication
      */
     public function testTransformIntegerWithFloat()
     {
@@ -109,6 +144,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test reverseTransform can decode encoded values with default keys
+     *
+     * Scénario: Un code permet de retrouver le numéro d'origine
+     *   Étant donné des numéros transformés en codes
+     *   Quand on effectue l'opération inverse
+     *   Alors chaque numéro d'origine est retrouvé
      */
     public function testReverseTransformWithDefaultKeys()
     {
@@ -126,6 +166,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test reverseTransform with custom keys
+     *
+     * Scénario: Un code créé avec une clé choisie se déchiffre avec la même clé
+     *   Étant donné des numéros transformés en codes avec une clé choisie
+     *   Quand on effectue l'opération inverse avec cette clé
+     *   Alors chaque numéro d'origine est retrouvé
      */
     public function testReverseTransformWithCustomKeys()
     {
@@ -145,6 +190,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test reverseTransform with wrong keys (should NOT recover original)
+     *
+     * Scénario: Un code ne se déchiffre pas avec une autre clé
+     *   Étant donné un numéro transformé en code avec une clé
+     *   Quand on effectue l'opération inverse avec une autre clé
+     *   Alors le numéro d'origine n'est pas retrouvé
      */
     public function testReverseTransformWithWrongKeys()
     {
@@ -213,6 +263,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test complete encode-decode cycle with edge cases
+     *
+     * Scénario: Les petits et les grands numéros se retrouvent à partir de leur code
+     *   Étant donné des numéros allant de zéro à cent mille
+     *   Quand on les transforme en codes puis on effectue l'opération inverse
+     *   Alors chaque numéro d'origine est retrouvé
      */
     public function testCompleteEncodeDeCodeCycle()
     {
@@ -239,6 +294,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test that same input always produces same output (determinism)
+     *
+     * Scénario: Un même numéro donne toujours le même code
+     *   Étant donné un numéro et une clé
+     *   Quand on le transforme en code plusieurs fois
+     *   Alors le code est toujours le même
      */
     public function testDeterministicBehavior()
     {
@@ -275,6 +335,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test is_encrypted_backup with encrypted filenames
+     *
+     * Scénario: Une sauvegarde chiffrée est reconnue à son nom
+     *   Étant donné des sauvegardes dont le nom indique qu'elles sont chiffrées
+     *   Quand on les examine
+     *   Alors elles sont toutes reconnues comme chiffrées, quelles que soient les majuscules
      */
     public function testIsEncryptedBackupWithEncryptedFilenames()
     {
@@ -294,6 +359,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test is_encrypted_backup with non-encrypted filenames
+     *
+     * Scénario: Une sauvegarde ordinaire n'est pas prise pour une sauvegarde chiffrée
+     *   Étant donné des sauvegardes ordinaires et d'autres sortes de fichiers
+     *   Quand on les examine
+     *   Alors aucun n'est reconnu comme une sauvegarde chiffrée
      */
     public function testIsEncryptedBackupWithNonEncryptedFilenames()
     {
@@ -314,6 +384,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test get_decrypted_filename with various encrypted filenames
+     *
+     * Scénario: Une sauvegarde déchiffrée retrouve son nom d'origine
+     *   Étant donné des sauvegardes chiffrées
+     *   Quand on cherche leur nom une fois déchiffrées
+     *   Alors la marque de chiffrement a disparu et le reste du nom est inchangé
      */
     public function testGetDecryptedFilename()
     {
@@ -338,6 +413,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test get_decrypted_filename with non-encrypted filenames (should not change)
+     *
+     * Scénario: Le nom d'un fichier non chiffré n'est pas modifié
+     *   Étant donné des fichiers qui ne sont pas des sauvegardes chiffrées
+     *   Quand on cherche leur nom une fois déchiffrés
+     *   Alors leur nom est inchangé
      */
     public function testGetDecryptedFilenameWithNonEncryptedFiles()
     {
@@ -349,6 +429,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test get_encrypted_filename with various filenames
+     *
+     * Scénario: Le nom d'une sauvegarde chiffrée indique qu'elle l'est
+     *   Étant donné des sauvegardes ordinaires
+     *   Quand on cherche leur nom une fois chiffrées
+     *   Alors une marque de chiffrement est ajoutée au nom
      */
     public function testGetEncryptedFilename()
     {
@@ -373,6 +458,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test get_encrypted_filename with non-archive files (should not change)
+     *
+     * Scénario: Seul le nom des sauvegardes reçoit la marque de chiffrement
+     *   Étant donné des fichiers qui ne sont pas des sauvegardes
+     *   Quand on cherche leur nom une fois chiffrés
+     *   Alors leur nom est inchangé
      */
     public function testGetEncryptedFilenameWithNonArchiveFiles()
     {
@@ -383,6 +473,12 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test encrypt_file with valid input
+     *
+     * Scénario: Un fichier chiffré n'est plus lisible
+     *   Étant donné un fichier de texte et un mot de passe
+     *   Quand on le chiffre
+     *   Alors un nouveau fichier est obtenu
+     *   Et son contenu ne laisse pas voir le texte d'origine
      */
     public function testEncryptFileWithValidInput()
     {
@@ -415,6 +511,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test encrypt_file with default output filename
+     *
+     * Scénario: Un fichier chiffré est rangé à côté de l'original par défaut
+     *   Étant donné un fichier de texte et un mot de passe
+     *   Quand on le chiffre sans préciser où ranger le résultat
+     *   Alors le fichier chiffré est placé à côté de l'original
      */
     public function testEncryptFileWithDefaultOutputFilename()
     {
@@ -440,6 +541,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test encrypt_file with non-existent input file
+     *
+     * Scénario: Chiffrer un fichier absent échoue
+     *   Étant donné un fichier qui n'existe pas
+     *   Quand on demande son chiffrement
+     *   Alors l'échec est signalé
      */
     public function testEncryptFileWithNonExistentFile()
     {
@@ -454,6 +560,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test decrypt_file with valid encrypted file
+     *
+     * Scénario: Un fichier chiffré se déchiffre avec le bon mot de passe
+     *   Étant donné un fichier chiffré avec un mot de passe
+     *   Quand on le déchiffre avec ce mot de passe
+     *   Alors le contenu d'origine est retrouvé
      */
     public function testDecryptFileWithValidInput()
     {
@@ -557,6 +668,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test decrypt_file with non-existent input file
+     *
+     * Scénario: Déchiffrer un fichier absent échoue
+     *   Étant donné un fichier chiffré qui n'existe pas
+     *   Quand on demande son déchiffrement
+     *   Alors l'échec est signalé
      */
     public function testDecryptFileWithNonExistentFile()
     {
@@ -571,6 +687,11 @@ class CryptoHelperTest extends TestCase
 
     /**
      * Test encrypt/decrypt round-trip with different file sizes
+     *
+     * Scénario: Le chiffrement fonctionne quelle que soit la taille du fichier
+     *   Étant donné des fichiers petits, moyens et grands, de texte ou non
+     *   Quand on les chiffre puis on les déchiffre
+     *   Alors chaque contenu d'origine est retrouvé
      */
     public function testEncryptDecryptRoundTripWithDifferentSizes()
     {

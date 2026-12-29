@@ -82,7 +82,7 @@ Ces tests ne décrivent pas une fonction du club. Le scénario se place au nivea
 
 - [x] **4.1 Affichage** (92) : `MyHtmlHelperIntegrationTest`, `FormElementsIntegrationTest`, `GvvmetadataTest`
 - [x] **4.2 Éléments de formulaire et boutons** (91) : `FormElementsHelperTest`, `ButtonSubclassesTest`, `ButtonNewTest`, `ButtonTest`, `ButtonLibraryTest`
-- [ ] **4.3 Journaux et sécurité** (94) : `LogHelperIntegrationTest`, `LogHelperTest`, `LogLibraryTest`, `CryptoHelperTest`, `WsseHelperTest`
+- [x] **4.3 Journaux et sécurité** (94) : `LogHelperIntegrationTest`, `LogHelperTest`, `LogLibraryTest`, `CryptoHelperTest`, `WsseHelperTest`
 - [ ] **4.4 Validation et composants** (112) : `ValidationHelperTest`, `AssetsHelperTest` (2 fichiers), `AssetsHelperIntegrationTest`, `WidgetTest`, `WidgetLibraryTest`, `CsvHelperTest` (2 fichiers), `BitfieldsHelperTest`, `BitfieldTest`
 - [ ] **4.5 Reste du socle** (85) : tous les fichiers restants de la feature
 
@@ -156,6 +156,7 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 4.1 | 65 tests de `MyHtmlHelperIntegrationTest` ; `FormElementsIntegrationTest` | interne |
 | 4.1 | `GvvmetadataTest`, sauf le dernier test | structure |
 | 4.2 | `ButtonTest`, `ButtonNewTest`, `ButtonLibraryTest` ; `ButtonSubclassesTest`, sauf la confirmation de suppression ; 31 tests de `FormElementsHelperTest` | interne |
+| 4.3 | `LogHelperTest`, `WsseHelperTest` ; 6 tests de `LogLibraryTest` ; 10 tests de `LogHelperIntegrationTest` ; `CryptoHelperTest` : `testModInverse*`, `testOutputWithinModuloRange` | interne |
 
 ## Anomalies relevées
 
