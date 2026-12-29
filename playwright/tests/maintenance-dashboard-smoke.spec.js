@@ -9,6 +9,8 @@
  *   - obelix user exists with mecano role in section Planeur (id=1)
  *   - asterix user exists WITHOUT mecano role (any section)
  *     See bin/create_test_users.sh
+ *
+ * @feature Maintenance des aéronefs
  */
 
 const { test, expect } = require('@playwright/test');
@@ -35,6 +37,13 @@ async function switchToPlaneurSection(page) {
 
 test.describe('Maintenance - Section a plat du tableau de bord principal (mecano)', () => {
 
+    /**
+     * Scénario: Un mécanicien accède à toute la maintenance depuis le tableau de bord
+     *   Étant donné un mécanicien de la section planeur
+     *   Quand il ouvre la rubrique maintenance du tableau de bord
+     *   Alors toutes les activités de maintenance lui sont proposées
+     *   Et chacune mène directement à sa page
+     */
     test('mecano sees all 7 maintenance cards directly on the main dashboard, each linking to its own controller', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -64,6 +73,13 @@ test.describe('Maintenance - Section a plat du tableau de bord principal (mecano
         }
     });
 
+    /**
+     * Scénario: Aller à une page de maintenance et en revenir
+     *   Étant donné un mécanicien dans la rubrique maintenance du tableau de bord
+     *   Quand il ouvre les équipements puis demande à revenir
+     *   Alors il arrive directement sur les équipements
+     *   Et il revient ensuite à la rubrique maintenance
+     */
     test('clicking a maintenance card lands directly on the target screen, and the back link returns to the main dashboard', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -84,6 +100,13 @@ test.describe('Maintenance - Section a plat du tableau de bord principal (mecano
         await expect(page.url()).toContain('/welcome/section/maintenance');
     });
 
+    /**
+     * Scénario: Un membre qui n'est pas mécanicien ne consulte que la synthèse
+     *   Étant donné un membre qui n'est pas mécanicien
+     *   Quand il veut ouvrir les équipements puis la synthèse
+     *   Alors les équipements lui sont refusés
+     *   Et la synthèse lui est accessible
+     */
     test('non-mecano user is denied access to write screens but keeps access to the read-only synthese', async ({ page }) => {
         await login(page, { username: 'asterix', password: 'password' });
 

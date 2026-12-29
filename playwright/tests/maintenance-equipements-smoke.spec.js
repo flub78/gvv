@@ -4,6 +4,8 @@
  * Prerequisites:
  *   - obelix user exists with mecano role in section Planeur (id=1)
  *     See bin/create_test_users.sh
+ *
+ * @feature Maintenance des aéronefs
  */
 
 const { test, expect } = require('@playwright/test');
@@ -128,6 +130,12 @@ test.describe('Maintenance - Equipements (mecano)', () => {
         await expect(rowAfterDeactivate).toContainText('Inactif');
     });
 
+    /**
+     * Scénario: Un membre qui n'est pas mécanicien n'accède pas aux équipements
+     *   Étant donné un membre qui n'est mécanicien d'aucune section
+     *   Quand il veut ouvrir les équipements
+     *   Alors l'accès lui est refusé
+     */
     test('non-mecano user is denied access', async ({ page }) => {
         // asterix has no mecano role in any section
         await login(page, { username: 'asterix', password: 'password' });

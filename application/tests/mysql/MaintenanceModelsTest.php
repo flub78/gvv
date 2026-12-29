@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Maintenance des aéronefs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,6 +52,13 @@ class MaintenanceModelsTest extends TestCase
     // maintenance_equipement_model
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Transférer un équipement d'un aéronef à un autre
+     *   Étant donné un moteur monté sur un aéronef
+     *   Quand on le transfère sur un autre aéronef
+     *   Alors il ne figure plus parmi les équipements du premier
+     *   Et il figure parmi ceux du second
+     */
     public function testEquipementCrudAndTransfer()
     {
         $id = $this->CI->maintenance_equipement_model->create(array(
@@ -78,6 +89,13 @@ class MaintenanceModelsTest extends TestCase
         $this->db->where('id', $id)->delete('maintenance_equipements');
     }
 
+    /**
+     * Scénario: Désactiver puis réactiver un équipement
+     *   Étant donné un équipement actif monté sur un aéronef
+     *   Quand on le désactive puis on le réactive
+     *   Alors une fois désactivé, il ne figure plus parmi les équipements actifs mais reste dans la liste complète
+     *   Et il figure de nouveau parmi les actifs après sa réactivation
+     */
     public function testEquipementModelListingsAndDeactivation()
     {
         if (!$this->macimmat) {
@@ -129,6 +147,14 @@ class MaintenanceModelsTest extends TestCase
     // maintenance_programme_model
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Un programme d'entretien de section n'est proposé que dans sa section
+     *   Étant donné un programme commun et un programme propre à chacune de deux sections
+     *   Quand on consulte les programmes d'une section, puis de toutes
+     *   Alors la section voit le programme commun et le sien
+     *   Mais pas celui de l'autre section
+     *   Et tous sont visibles quand aucune section n'est choisie
+     */
     public function testProgrammeModelGetBySectionMirrorsFormationLogic()
     {
         if (count($this->section_ids) < 2) {
@@ -179,6 +205,13 @@ class MaintenanceModelsTest extends TestCase
     // maintenance_programme_section_model / maintenance_tache_model
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Construire un programme d'entretien
+     *   Étant donné un programme d'entretien vide
+     *   Quand on y ajoute une partie puis une tâche dans cette partie
+     *   Alors chacune prend le premier rang disponible
+     *   Et la tâche est présentée avec le titre de sa partie
+     */
     public function testProgrammeSectionAndTacheModels()
     {
         $programme_id = $this->CI->maintenance_programme_model->create(array(
@@ -223,6 +256,13 @@ class MaintenanceModelsTest extends TestCase
     // maintenance_dossier_model
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Suivre un dossier d'entretien
+     *   Étant donné un dossier d'entretien ouvert pour un aéronef
+     *   Quand il est suspendu puis repris
+     *   Alors il est suspendu avec une date
+     *   Et il est de nouveau ouvert, sans date de suspension
+     */
     public function testDossierModelCrudEntiteExistsAndLifecycle()
     {
         if (!$this->macimmat) {
@@ -289,6 +329,13 @@ class MaintenanceModelsTest extends TestCase
     // maintenance_operation_model / maintenance_realisation_model
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Enregistrer une opération de maintenance et ses tâches
+     *   Étant donné un dossier d'entretien ouvert avec une tâche à faire
+     *   Quand un mécanicien enregistre une opération et la tâche réalisée
+     *   Alors l'opération figure dans le dossier
+     *   Et la tâche réalisée figure dans l'opération
+     */
     public function testOperationAndRealisationModels()
     {
         if (!$this->macimmat || !$this->membre_login) {
@@ -354,6 +401,13 @@ class MaintenanceModelsTest extends TestCase
     // maintenance_bulletin_model
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Suivre le traitement d'un bulletin de service
+     *   Étant donné un bulletin de service qui vient d'être déposé
+     *   Quand on le marque comme traité, puis comme non applicable
+     *   Alors il était à traiter au départ
+     *   Et son dernier état remplace le précédent
+     */
     public function testBulletinModelStatutLifecycle()
     {
         if (!$this->membre_login) {
@@ -397,6 +451,13 @@ class MaintenanceModelsTest extends TestCase
     // Tableau des potentiels : get_ouverts_aeronefs() / get_dernier_horametre()
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Le tableau des potentiels indique les heures restantes et l'horamètre
+     *   Étant donné un aéronef à entretenir toutes les cent heures
+     *   Quand on enregistre une opération avec le relevé de l'horamètre
+     *   Alors le tableau indique cent heures restantes
+     *   Et il indique le dernier relevé de l'horamètre
+     */
     public function testTableauPotentielsQueries()
     {
         if (!$this->macimmat || !$this->membre_login) {
