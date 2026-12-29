@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -25,6 +29,12 @@ class PdfFormsScriptTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Les champs d'un formulaire PDF officiel sont reconnus
+     *   Étant donné un formulaire PDF officiel à remplir
+     *   Quand on recherche ses champs
+     *   Alors les champs sont trouvés avec leur nom et leur type
+     */
     public function testExtractCommandReturnsJsonFields()
     {
         $cmd = 'python3 ' . escapeshellarg($this->script)
@@ -43,6 +53,13 @@ class PdfFormsScriptTest extends TestCase
         $this->assertArrayHasKey('type', $first);
     }
 
+    /**
+     * Scénario: Un formulaire PDF est rempli en respectant les accents
+     *   Étant donné un formulaire PDF officiel à remplir
+     *   Quand on y inscrit un nom et un prénom accentués et on coche une case
+     *   Alors un nouveau PDF est produit
+     *   Et le nom, le prénom et la case cochée s'y retrouvent à l'identique
+     */
     public function testFillCommandSupportsUtf8AndProducesReadablePdf()
     {
         $tmp_output = sys_get_temp_dir() . '/pdf_forms_test_' . uniqid() . '.pdf';
@@ -95,6 +112,12 @@ class PdfFormsScriptTest extends TestCase
         @unlink($tmp_data);
     }
 
+    /**
+     * Scénario: La liste des champs d'un formulaire PDF peut être enregistrée
+     *   Étant donné un formulaire PDF officiel à remplir
+     *   Quand on demande l'enregistrement de la liste de ses champs
+     *   Alors la liste est enregistrée à l'endroit demandé et contient des champs
+     */
     public function testExtractWithJsonFieldsUsesExclusiveFileOutput()
     {
         $tmp_fields = sys_get_temp_dir() . '/pdf_forms_fields_' . uniqid() . '.json';
@@ -116,6 +139,13 @@ class PdfFormsScriptTest extends TestCase
         @unlink($tmp_fields);
     }
 
+    /**
+     * Scénario: Une image peut être ajoutée à un formulaire PDF rempli
+     *   Étant donné un formulaire PDF officiel à remplir
+     *   Quand on le remplit en y ajoutant une image
+     *   Alors un nouveau PDF est produit
+     *   Et les champs remplis sont conservés
+     */
     public function testFillCommandSupportsImageOverlay()
     {
         $tmp_output = sys_get_temp_dir() . '/pdf_forms_img_test_' . uniqid() . '.pdf';
