@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-29
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (question 3)
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -21,7 +21,8 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 1 ✅ | Grilles et moteur avion, comparateur | 4 et 5, partie avion | 0 |
 | 2 ✅ | Écrans : versions, éditeur de grilles, activation | 4 (CU1) | 1 |
 | 3 ✅ | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
-| 4 | Types de vol et catégories de membre | 1 et 2 (CU3, CU4) | — |
+| 4a ✅ | Types de vol | 2 (CU4) | — |
+| 4b | Catégories de membre | 1 (CU3) | — |
 | 5 | Planeur : moteur, écrans, simulateur | 3, 4 et 5, partie planeur | 2, 3, 4 |
 | 6 | Reprise club par club, puis bascule | 5 (EF18 à EF20) | 5 |
 | 7 | Agent IA | 6 (CU6) | 6 |
@@ -115,9 +116,19 @@ La comparaison prend environ 45 secondes pour 59 000 facturations simulées, soi
 
 ## 6. Étape 4 : types de vol et catégories de membre
 
-- Écrans de gestion et suppression refusée si l'élément est utilisé (CU3, CU4, EF13, EF14).
-- Rôles système à la place des valeurs testées en dur (EF15).
-- La catégorie de facturation remplace la case « moins de 25 ans » (EF20, EF20a).
+L'étape est faite en deux fois : les deux sujets sont indépendants, et le second modifie la fiche des membres.
+
+### 4a – Types de vol (réalisée)
+
+- Table `types_vol`, reprise de la configuration du club par la migration 204, sans modifier les vols (EF13).
+- Écran « Types de vol » de la trésorerie. La suppression est refusée si un vol ou une version des grilles utilise le type, ou si GVV lui donne un sens particulier (EF14, EF15).
+- Un type peut ne plus être proposé à la saisie ; il reste lisible sur les vols passés.
+- « Remise en vol » (17 vols sur gvv.net) n'était plus dans la configuration : elle est reprise, non proposée, et ces vols affichent de nouveau leur type.
+
+### 4b – Catégories de membre
+
+- Écran de gestion, suppression refusée si la catégorie est utilisée (CU3, EF13, EF14).
+- La catégorie de facturation remplace la case « moins de 25 ans » (EF20, EF20a). C'est un champ distinct de la catégorie actuelle du membre (Membre, Extérieur…), qui sert aux statistiques : des membres portent les deux.
 
 **Validation :** le comparateur ne montre aucun écart avant et après, et les vols existants gardent leur type.
 

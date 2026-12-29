@@ -258,13 +258,16 @@ Une version s'exporte en **CSV**, qu'un tableur ouvre et enregistre et que GVV r
 
 Ils passent de `config/program.php` à des tables de référence gérées depuis l'interface. Les types planeur et avion restent deux listes distinctes : le même numéro n'y a pas le même sens (3 = Concours en planeur, Remorquage en avion). Les identifiants existants sont conservés dans chaque domaine, pour que les vols et les membres restent valides sans migration de données.
 
-Le code qui teste aujourd'hui une valeur en dur s'appuie désormais sur un **rôle système** porté par le type, et non sur son identifiant (EF15). Les tests concernés sont :
+**Types de vol.** Le numéro d'un type est enregistré dans les vols et ne change jamais. Certains numéros ont un sens pour GVV (EF15) :
 
-* le vol d'essai modifiable par un mécanicien ;
-* le vol de découverte ;
-* le remorquage avion, reconnu aujourd'hui par coïncidence avec la constante de lancement `REM` ;
-* le vol propriétaire (`4` en dur) ;
-* les vols porte ouverte et BIA.
+* le vol d'essai, modifiable par un mécanicien ;
+* le vol de découverte, le vol propriétaire, les vols porte ouverte et BIA ;
+* le remorquage avion ;
+* les types connus des modules de facturation historiques (convoyage, remise en vol…).
+
+Ces **types système** peuvent être renommés ou ne plus être proposés, mais pas supprimés. Le numéro suffit donc à les reconnaître, sans attribut supplémentaire. La nouvelle facturation n'en teste aucun : seules ses grilles citent des types. Un type ajouté par le club reçoit un numéro jamais utilisé et suit les droits de saisie du vol standard.
+
+La table remplace, au début de chaque requête, les listes lues par les écrans de vols. Tant que la migration n'est pas faite, les listes du fichier de configuration restent en place.
 
 La suppression d'un type ou d'une catégorie déjà utilisé est refusée (EF14). Le contrôle porte sur les membres, les vols, toutes les versions de configuration et les achats. Pour ne plus proposer un élément qui ne sert plus, le trésorier le désactive : il disparaît des sélecteurs et reste lisible dans l'historique.
 

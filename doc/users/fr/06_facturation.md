@@ -133,6 +133,14 @@ Le bouton **Exporter** télécharge une version dans un fichier CSV, modifiable 
 
 L'administrateur du club peut **charger** ce fichier, dans le même club ou dans un autre. GVV montre les différences avec les grilles en place et signale ce qui n'existe pas dans le club (produit, type de vol, machine). Après confirmation, un brouillon est créé ; il reste à l'activer.
 
+## Types de vol {#types-vol}
+
+Menu **Compta**, **Types de vol**, pour les trésoriers. Cet écran définit les types proposés à la saisie des vols avion, ULM et planeur, sur lesquels s'appuie la facturation.
+
+- **Ajouter un type** : donnez un nom et un abrégé, utilisé dans les tableaux. Pensez ensuite à vérifier que vos grilles tarifaires prévoient ce type.
+- **Ne plus proposer un type** : décochez « Proposé à la saisie ». Il disparaît des nouveaux vols et reste visible sur les vols passés.
+- **Supprimer un type** : possible seulement s'il n'est porté par aucun vol et cité dans aucune version des grilles. Les types marqués « type de GVV » ne se suppriment pas.
+
 ## Génération de factures {#factures}
 
 ### Facturation périodique

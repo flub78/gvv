@@ -257,11 +257,10 @@ class Grilles_tarifaires_model extends Common_Model {
             ->result_array();
         $sections = $this->db->select('id')->get('sections')
             ->result_array();
-        // La remise en vol n'est plus proposée à la saisie, mais des vols
-        // existants portent ce type
+        $this->load->model('types_vol_model');
         return array(
-            'types_vol' => $this->config->item('categories_vol_' . $domaine)
-                + array(REMISE_EN_VOL => 'Remise en vol'),
+            // Même ceux qui ne sont plus proposés : des vols les portent
+            'types_vol' => $this->types_vol_model->noms($domaine),
             'machines' => array_column($machines, 'macimmat'),
             'produits' => array_column($produits, 'reference'),
             'sections' => array_map('intval',

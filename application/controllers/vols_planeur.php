@@ -78,6 +78,28 @@ class Vols_planeur extends Gvv_Controller {
     }
 
     /**
+     * Types proposés par le formulaire : ceux que le trésorier laisse à la
+     * saisie, et celui du vol modifié même s'il ne l'est plus
+     */
+    private function proposer_types_vol($action) {
+        $types = $this->types_vol_model->actifs('planeur');
+        $actuel = isset($this->data['vpcategorie'])
+            ? $this->data['vpcategorie'] : '';
+        if ((string) $actuel !== '' && !isset($types[$actuel])) {
+            $noms = $this->types_vol_model->noms('planeur');
+            if ($action == CREATION) {
+                // Valeur reprise du dernier vol saisi
+                $this->data['vpcategorie'] = STANDARD;
+            } elseif (isset($noms[$actuel])) {
+                $types[$actuel] = $noms[$actuel];
+                ksort($types);
+            }
+        }
+        $this->gvvmetadata->field['volsp']['vpcategorie']['Enumerate'] =
+            $types;
+    }
+
+    /**
      * Génération des éléments à passer au formulaire en cas de création,
      * modification ou réaffichage après erreur.
      */
@@ -171,6 +193,8 @@ class Vols_planeur extends Gvv_Controller {
         if ($is_mecano) {
             $all_categories = $this->config->item('categories_vol_planeur');
             $this->gvvmetadata->field['volsp']['vpcategorie']['Enumerate'] = array(2 => $all_categories[2]);
+        } else {
+            $this->proposer_types_vol($action);
         }
 
         // Avec les méta-données

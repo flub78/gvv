@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 203.
+-- Schéma initial de GVV, niveau de migration 204.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -2148,7 +2148,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (203);
+INSERT INTO `migrations` VALUES (204);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -3159,6 +3159,48 @@ INSERT INTO `types_roles` VALUES (18,'treuillard','Opérateur de treuil','sectio
 INSERT INTO `types_roles` VALUES (19,'eleve','Élève (formation en cours)','section',1,99,'role_eleve');
 INSERT INTO `types_roles` VALUES (20,'emport_passager','Emport de passagers','section',1,98,'role_emport_passager');
 /*!40000 ALTER TABLE `types_roles` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `types_vol`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `types_vol` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `domaine` varchar(16) NOT NULL COMMENT 'avion ou planeur',
+  `numero` tinyint(4) NOT NULL COMMENT 'Valeur enregistrée dans les vols, immuable',
+  `nom` varchar(64) NOT NULL,
+  `abrege` varchar(10) NOT NULL COMMENT 'Nom dans les tableaux',
+  `actif` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Proposé à la saisie d''un vol',
+  `created_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_types_vol_numero` (`domaine`,`numero`),
+  UNIQUE KEY `uk_types_vol_nom` (`domaine`,`nom`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `types_vol` WRITE;
+/*!40000 ALTER TABLE `types_vol` DISABLE KEYS */;
+INSERT INTO `types_vol` VALUES (1,'avion',0,'Standard pilote breveté','Std',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (2,'avion',1,'Vol de découverte','VD',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (3,'avion',2,'Vol d\'essai','VE',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (4,'avion',3,'Remorquage','R',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (5,'avion',4,'Vol propriétaire','PROP',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (6,'avion',5,'Vol porte ouverte','PO',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (7,'avion',6,'Vol BIA','BIA',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (8,'avion',7,'Convoyage','Conv',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (9,'avion',9,'Vol de standardisation','Stdz',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (10,'avion',10,'Vol solo supervisé','SoloSup',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (11,'avion',11,'Vol DC','DC',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (12,'avion',8,'Remise en vol','REV',0,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (13,'planeur',0,'Standard','Std',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (14,'planeur',1,'Vol de découverte','VI',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (15,'planeur',2,'Vol d\'essai','VE',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (16,'planeur',3,'Concours','CONC',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (17,'planeur',4,'Vol Porte Ouverte','PO',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (18,'planeur',5,'Vol BIA','BIA',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+/*!40000 ALTER TABLE `types_vol` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_autologin`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

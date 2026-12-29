@@ -340,7 +340,7 @@ class Vols_avion extends Gvv_Controller {
      * - auto_planchiste seul : Standard uniquement
      */
     public function get_allowed_categories() {
-        $all = $this->config->item('categories_vol_avion');
+        $all = $this->types_vol_model->actifs('avion');
 
         $is_admin = $this->user_has_role('club-admin') || $this->user_has_role('ca')
                  || $this->user_has_role('bureau')     || $this->user_has_role('admin');
