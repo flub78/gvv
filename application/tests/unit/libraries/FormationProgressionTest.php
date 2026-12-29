@@ -30,25 +30,7 @@ class FormationProgressionTest extends TestCase
         
         $this->formation_progression = $this->CI->formation_progression;
     }
-    
-    /**
-     * Test calculer() returns expected data structure
-     * SKIP: Requires real database - move to integration tests
-     */
-    public function testCalculerReturnStructure()
-    {
-        $this->markTestSkipped('Requires real database - should be in integration tests');
-    }
-    
-    /**
-     * Test percentage calculation
-     * SKIP: Requires real database - move to integration tests
-     */
-    public function testPourcentageAcquisCalculation()
-    {
-        $this->markTestSkipped('Requires real database - should be in integration tests');
-    }
-    
+            
     /**
      * Test get_progress_bar_class() returns correct colors
      */
@@ -98,25 +80,7 @@ class FormationProgressionTest extends TestCase
         $this->assertNotEmpty($label_acquis);
         $this->assertEquals('', $this->formation_progression->get_niveau_label('invalid'));
     }
-    
-    /**
-     * Test with no séances (empty progression)
-     * SKIP: Requires real database - move to integration tests
-     */
-    public function testCalculerWithNoSeances()
-    {
-        $this->markTestSkipped('Requires real database - should be in integration tests');
-    }
-    
-    /**
-     * Test derniere_evaluation is correctly identified
-     * SKIP: Requires real database - move to integration tests
-     */
-    public function testDerniereEvaluationSelection()
-    {
-        $this->markTestSkipped('Requires real database - should be in integration tests');
-    }
-    
+            
     /**
      * Helper: Create minimal test inscription with optional séances
      */
@@ -173,107 +137,7 @@ class FormationProgressionTest extends TestCase
         
         return $result;
     }
-    
-    /**
-     * Helper: Create inscription with specific evaluations
-     */
-    private function createTestInscriptionWithEvaluations($evaluations)
-    {
-        $test_data = $this->createTestInscription(false);
-        if (!$test_data) {
-            return null;
-        }
-        
-        // Get programme sujets
-        $programme = $this->CI->formation_programme_model->get($test_data['programme_id']);
-        $lecons = json_decode($programme->contenu, true);
-        
-        if (empty($lecons)) {
-            return null;
-        }
-        
-        $sujet_index = 0;
-        foreach ($lecons as $lecon) {
-            if (!isset($lecon['sujets'])) continue;
             
-            foreach ($lecon['sujets'] as $sujet) {
-                if ($sujet_index >= count($evaluations)) {
-                    break 2;
-                }
-                
-                // Create séance for this evaluation
-                $seance_data = [
-                    'inscription_id' => $test_data['inscription_id'],
-                    'date_seance' => date('Y-m-d', strtotime("+{$sujet_index} days")),
-                    'duree' => '01:00:00',
-                    'atterrissages' => 2
-                ];
-                
-                $seance_id = $this->CI->formation_seance_model->insert($seance_data);
-                $test_data['seance_ids'][] = $seance_id;
-                
-                // Create evaluation
-                $eval_data = [
-                    'seance_id' => $seance_id,
-                    'sujet_numero' => $sujet['numero'],
-                    'niveau' => $evaluations[$sujet_index]['niveau']
-                ];
-                
-                $this->CI->formation_evaluation_model->insert($eval_data);
-                
-                $sujet_index++;
-            }
-        }
-        
-        return $test_data;
-    }
-    
-    /**
-     * Helper: Create inscription with multiple evaluations on same subject
-     */
-    private function createTestInscriptionWithMultipleEvaluations()
-    {
-        $test_data = $this->createTestInscription(false);
-        if (!$test_data) {
-            return null;
-        }
-        
-        // Get first sujet from programme
-        $programme = $this->CI->formation_programme_model->get($test_data['programme_id']);
-        $lecons = json_decode($programme->contenu, true);
-        
-        if (empty($lecons) || empty($lecons[0]['sujets'])) {
-            return null;
-        }
-        
-        $sujet_numero = $lecons[0]['sujets'][0]['numero'];
-        
-        // Create 3 séances with progressive evaluations
-        $niveaux = ['A', 'R', 'Q'];
-        foreach ($niveaux as $index => $niveau) {
-            $seance_data = [
-                'inscription_id' => $test_data['inscription_id'],
-                'date_seance' => date('Y-m-d', strtotime("+{$index} days")),
-                'duree' => '01:00:00',
-                'atterrissages' => 2
-            ];
-            
-            $seance_id = $this->CI->formation_seance_model->insert($seance_data);
-            $test_data['seance_ids'][] = $seance_id;
-            
-            // Create evaluation
-            $eval_data = [
-                'seance_id' => $seance_id,
-                'sujet_numero' => $sujet_numero,
-                'niveau' => $niveau
-            ];
-            
-            $this->CI->formation_evaluation_model->insert($eval_data);
-        }
-        
-        return $test_data;
-    }
-    
     /**
      * Helper: Get or create test pilot
      */
@@ -341,31 +205,4 @@ class FormationProgressionTest extends TestCase
         
         return $this->CI->formation_programme_model->insert($programme_data);
     }
-    
-    /**
-     * Helper: Cleanup test data
-     */
-    private function cleanupTestData($test_data)
-    {
-        if (!$test_data) {
-            return;
-        }
-        
-        // Delete evaluations (cascade from séances)
-        if (!empty($test_data['seance_ids'])) {
-            foreach ($test_data['seance_ids'] as $seance_id) {
-                $this->CI->db->where('seance_id', $seance_id);
-                $this->CI->db->delete('formation_evaluations');
-                
-                $this->CI->formation_seance_model->delete($seance_id);
-            }
-        }
-        
-        // Delete inscription
-        if (!empty($test_data['inscription_id'])) {
-            $this->CI->formation_inscription_model->delete($test_data['inscription_id']);
-        }
-        
-        // Note: We keep test pilot and programme for reuse in other tests
     }
-}

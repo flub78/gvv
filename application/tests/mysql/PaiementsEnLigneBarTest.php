@@ -178,41 +178,6 @@ class PaiementsEnLigneBarTest extends TestCase {
             "Le solde pilote doit avoir diminué de $montant €");
     }
 
-    public function testBarPaymentRefusedWhenInsufficientBalance() {
-        $compte_pilote = $this->getPilotAccount();
-        $compte_bar    = $this->getBarAccount();
-
-        if (!$compte_pilote || !$compte_bar) {
-            $this->markTestSkipped('Données de test insuffisantes');
-        }
-
-        $solde = $this->ecritures_model->solde_compte($compte_pilote['id']);
-        $montant_excessif = $solde + 1000.00;
-
-        // La vérification de solde insuffisant est faite dans le contrôleur,
-        // pas dans create_ecriture. On teste ici que la logique de comparaison est correcte.
-        $this->assertGreaterThan($solde, $montant_excessif,
-            "Le montant excessif doit dépasser le solde disponible");
-        $this->assertTrue($montant_excessif > $solde,
-            "Un paiement supérieur au solde doit être refusé");
-    }
-
-    public function testBarPaymentValidationMontantMin() {
-        // Le bar n'accepte que des montants entiers >= 1 €
-        $montant_invalide = 0;
-        $this->assertLessThan(1, $montant_invalide,
-            "Un montant de 0 est inférieur au minimum de 1 €");
-    }
-
-    public function testBarPaymentValidationDescriptionRequired() {
-        // La description vide doit être rejetée
-        $description_vide = '';
-        $this->assertEmpty($description_vide,
-            "Une description vide doit être détectée et rejetée");
-        $this->assertFalse((bool) trim($description_vide),
-            "trim() d'une description vide retourne falsy");
-    }
-
     // -------------------------------------------------------------------------
     // Tests du flag has_bar
     // -------------------------------------------------------------------------
@@ -242,28 +207,6 @@ class PaiementsEnLigneBarTest extends TestCase {
 
         // Restaurer
         $this->db->where('id', $section['id'])->update('sections', ['has_bar' => $original_has_bar]);
-    }
-
-    public function testSectionWithoutBarDoesNotShowBarOption() {
-        // Une section avec has_bar=0 ne doit pas proposer le paiement bar
-        // Logique : $has_bar = $section['has_bar'] && $section['bar_account_id']
-        $section_sans_bar = ['has_bar' => 0, 'bar_account_id' => null];
-        $has_bar = !empty($section_sans_bar['has_bar']) && !empty($section_sans_bar['bar_account_id']);
-        $this->assertFalse($has_bar, "Une section sans bar ne doit pas afficher l'option de paiement bar");
-    }
-
-    public function testSectionWithBarButNoAccountDoesNotShowBarOption() {
-        // has_bar=1 mais bar_account_id non configuré → pas d'option bar
-        $section_sans_compte = ['has_bar' => 1, 'bar_account_id' => null];
-        $has_bar = !empty($section_sans_compte['has_bar']) && !empty($section_sans_compte['bar_account_id']);
-        $this->assertFalse($has_bar, "has_bar=1 sans bar_account_id ne doit pas afficher l'option bar");
-    }
-
-    public function testSectionWithBarAndAccountShowsBarOption() {
-        // has_bar=1 et bar_account_id configuré → option bar visible
-        $section_avec_bar = ['has_bar' => 1, 'bar_account_id' => 42];
-        $has_bar = !empty($section_avec_bar['has_bar']) && !empty($section_avec_bar['bar_account_id']);
-        $this->assertTrue($has_bar, "Une section avec has_bar=1 et bar_account_id doit afficher l'option bar");
     }
 
 }

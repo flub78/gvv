@@ -348,24 +348,6 @@ class PaiementsEnLigneCotisationPiloteTest extends TestCase
     }
 
     /**
-     * Solde insuffisant : la garde doit rejeter le paiement.
-     */
-    public function testCotisationDebitSoldeInsuffisant()
-    {
-        $cpilote = $this->_get_compte_pilote();
-        if (!$cpilote) {
-            $this->markTestSkipped('Compte 411 asterix introuvable dans la section ' . self::$club_id);
-        }
-
-        $solde = (float) $this->ecritures_model->solde_compte($cpilote['id']);
-        $montant_depasse = $solde + 10000.00;  // Montant forcément supérieur au solde
-
-        $guard_ok = ($solde >= $montant_depasse);
-        $this->assertFalse($guard_ok,
-            'La garde doit refuser si montant > solde (solde=' . $solde . ', montant=' . $montant_depasse . ')');
-    }
-
-    /**
      * Doublon cotisation : la garde doit rejeter si la cotisation de l'année existe déjà.
      *
      * Scénario: Une cotisation déjà réglée pour l'année est détectée

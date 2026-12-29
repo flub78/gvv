@@ -222,39 +222,4 @@ class ReservationSchedulerTest extends TestCase
         $this->assertTrue($in_window,
             'Avec period=' . $period . 'h, la réservation dans 10h doit être dans la fenêtre de rappel');
     }
-
-    public function testSchedulerSkipsReservationNotYetInReminderWindow()
-    {
-        // Reservation starts in 36 hours, user wants reminder 24h before → NOT yet in window
-        $this->CI->db->update('membres',
-            array('reminder_period_hours' => 24),
-            array('mlogin' => $this->pilot_login));
-
-        $future = date('Y-m-d H:i:s', strtotime('+36 hours'));
-        $this->CI->db->insert('reservations', array(
-            'aircraft_id'     => 'F-GSRP',
-            'start_datetime'  => $future,
-            'end_datetime'    => date('Y-m-d H:i:s', strtotime('+37 hours')),
-            'pilot_member_id' => $this->pilot_login,
-            'status'          => 'vol_local',
-            'section_id'      => 1,
-            'created_by'      => 'test',
-        ));
-
-        $row = $this->CI->db
-            ->select('start_datetime')
-            ->from('reservations')
-            ->where('pilot_member_id', $this->pilot_login)
-            ->order_by('id', 'DESC')
-            ->limit(1)
-            ->get()->row_array();
-
-        $start_ts    = strtotime($row['start_datetime']);
-        $period      = 24; // hours
-        $send_after  = $start_ts - ($period * 3600);
-
-        // 36h from now − 24h = 12h from now → time() < send_after → NOT in window
-        $this->assertGreaterThan(time(), $send_after,
-            'Avec 36h jusqu\'au départ et 24h de période, le rappel ne doit pas encore être envoyé');
-    }
 }

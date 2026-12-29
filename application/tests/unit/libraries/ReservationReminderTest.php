@@ -37,6 +37,30 @@ class ReservationReminderTestable extends Reservation_reminder
         return true;
     }
 
+    /** Réservations à venir examinées par l'envoi automatique */
+    public function examiner(array $reservations)
+    {
+        $modele = new class {
+            public $reservations;
+            public function get_pending_reservations($heures)
+            {
+                return $this->reservations;
+            }
+        };
+        $modele->reservations = $reservations;
+        $p = new ReflectionProperty('Reservation_reminder', 'model');
+        $p->setAccessible(true);
+        $p->setValue($this, $modele);
+        return $this->run_scheduler();
+    }
+
+    protected function _dispatch_daily_summary($recipient, $date, $reservations, $source)
+    {
+        $this->dispatch_calls[] = array('login' => $recipient['login'],
+            'ids' => array_column($reservations, 'id'));
+        return true;
+    }
+
     protected function _load_reservation($reservation_id)
     {
         return $this->fake_reservation;
@@ -518,5 +542,30 @@ class ReservationReminderTest extends TestCase
         $logins = array_column(array_column($this->lib->dispatch_calls, 'recipient'), 'login');
         $this->assertContains('pilote1', $logins);
         $this->assertContains('instr1',  $logins);
+    }
+
+    /**
+     * Scénario: Chacun reçoit son rappel dans le délai qu'il a choisi
+     *   Étant donné un vol dans 36 heures, avec un pilote et un instructeur
+     *   Et un pilote qui veut être prévenu 24 heures avant, et l'instructeur 48 heures avant
+     *   Quand les rappels automatiques sont envoyés
+     *   Alors seul l'instructeur est prévenu
+     *   Quand le vol n'est plus que dans 23 heures
+     *   Alors le pilote et l'instructeur sont prévenus
+     */
+    public function testReminderWaitsForThePeriodChosenByEachPerson()
+    {
+        foreach (array(36 => array('instr1'), 23 => array('pilote1', 'instr1'))
+                as $heures => $attendus) {
+            $this->lib->dispatch_calls = array();
+            $envoyes = $this->lib->examiner(array(array_merge(
+                $this->reservation_with_instructor, array(
+                    'start_datetime' => date('Y-m-d H:i:s', time() + $heures * 3600),
+                    'end_datetime' => date('Y-m-d H:i:s', time() + ($heures + 1) * 3600),
+                    'instructor_reminder_period_hours' => 48))));
+            $this->assertSame($attendus,
+                array_column($this->lib->dispatch_calls, 'login'), "$heures h");
+            $this->assertSame(count($attendus), $envoyes);
+        }
     }
 }

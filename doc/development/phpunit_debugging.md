@@ -121,5 +121,4 @@ Your GVV project already has:
 
 You can now debug any of your tests:
 - Helper tests: ValidationHelperTest.php
-- Model tests: ConfigurationModelTest.php  
 - Library tests: BitfieldTest.php

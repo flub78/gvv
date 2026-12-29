@@ -232,48 +232,4 @@ class FormationSeanceAttachmentsTest extends TestCase
     }
 
     // ── 4. Referential integrity ─────────────────────────────────────────────
-
-    public function testAttachmentReferencesValidSeance()
-    {
-        $seance_id = $this->_seance();
-
-        // Verify the seance actually exists
-        $found = $this->CI->db->where('id', $seance_id)->get('formation_seances')->row_array();
-        $this->assertNotEmpty($found, 'La séance référencée doit exister en base');
-        $this->assertEquals($seance_id, (int)$found['id']);
-
-        // Insert an attachment referencing that seance
-        $this->CI->db->insert('attachments', [
-            'referenced_table' => 'formation_seances',
-            'referenced_id'    => $seance_id,
-            'user_id'          => 'testuser',
-            'description'      => 'Test référence',
-            'file'             => './uploads/formation/test_ref.txt',
-            'club'             => 1,
-        ]);
-        $id = $this->CI->db->insert_id();
-        $this->assertGreaterThan(0, $id);
-
-        // The referenced_id in the attachment must match a real row in formation_seances
-        $attachment = $this->CI->db->where('id', $id)->get('attachments')->row_array();
-        $linked_seance = $this->CI->db
-            ->where('id', (int)$attachment['referenced_id'])
-            ->get('formation_seances')->row_array();
-
-        $this->assertNotEmpty($linked_seance,
-            'La séance liée à la pièce jointe doit exister dans formation_seances');
-    }
-
-    public function testNonExistentSeanceIdCanBeDetected()
-    {
-        // Find a seance_id that does not exist
-        $row = $this->CI->db->query('SELECT MAX(id) AS max_id FROM formation_seances')->row_array();
-        $nonexistent_id = (int)$row['max_id'] + 99999;
-
-        $found = $this->CI->db->where('id', $nonexistent_id)
-            ->get('formation_seances')->row_array();
-
-        $this->assertEmpty($found,
-            'Un seance_id inexistant ne doit correspondre à aucune séance');
-    }
 }

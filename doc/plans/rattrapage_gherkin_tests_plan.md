@@ -111,30 +111,21 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | Étape | Tests | Motif |
 |---|---|---|
 | 1.2 | `PaiementsEnLignePublicVdTest` : `testMigration101_*`, `testMigration102_*` ; `PaiementsEnLigneBarTest` : `testMigration096*` | structure |
-| 1.2 | `PaiementsEnLigneBarTest` : `testBarPayment*`, `testSection*BarOption` ; `PaiementsEnLigneCotisationPiloteTest::testCotisationDebitSoldeInsuffisant` ; `PaiementsEnLigneHistoriqueTest::testNumCheque*` | autonome |
 | 1.3 | `AchatsTest` : `testSelectRecords`, `testAchatsDeFunction`, `testTableStructure`, `testInitialCountTracking` ; `ProduitsModelMySqlTest::testModelInstantiation` ; 10 tests de `TypesTicketModelMySqlTest` ; `FacturationDateGelTest::test_date_achat_controlee_*` | structure |
-| 1.4 | `ComptaSaisieCotisationTest` : `test_validation_*`, `test_process_saisie_cotisation_creates_two_ecritures`, `test_date_format_conversion` ; `LicencesActifRoleTest` : `testPerYearActiveOnly*`, `testPerYearInactive*`, `testPerYearAll*` | autonome |
 | 1.4 | `RelancesTest::testGetDebiteursCategoryStructure` ; `LicencesActifRoleTest` : `testPerYearActiveReturnsArray`, `testPerYearDetailActiveReturnsArray` | structure |
-| 1.4 | `saisie-cotisation` : `should reject double membership…` | sans contrôle |
 | 1.5 | `EcritureUpdateFreezeDateTest::test_freeze_date_is_the_test_one` | autonome |
 | 1.5 | `EcrituresModelSoldeCompteGestionMySqlTest::testSoldeCompteGestionBasicExecution` | sans contrôle |
 | 1.6 | `BalanceHelperTest` : `testBalanceAccordionItemWithDotsInCodec`, `testBalanceDetailDatatableUniqueIds` ; 8 tests de `CategorieModelMySqlTest` ; 10 tests de `ReportsModelMySqlTest` | structure |
 | 1.6 | `CategorieModelIntegrationTest` : `testDatabaseConstraints`, `testTransactionRollback` | sans contrôle |
-| 1.6 | `SmartAdjustorCorrelationIntegrationTest`, `ComptesResultatPdfExportTest` | autonome |
-| 1.7 | `HorametreHelperTest` : `testToHundredth*` (3), `testStorageIsNotMinutesFormatInDb`, `testAllModesStoreOneHour30AsDecimal` ; 10 tests de `VolsAvionHorametreTest` ; `VolsAvionValidationTest` : `testFlightDuration*` (2), `testFlight*Autonomie*` (3), `testNoAutonomieSetSkipsCheck`, `testAutonomieFieldIsReadable` | autonome |
-| 1.7 | `plane_flight` : 3 tests d'accessibilité | sans contrôle |
-| 1.8 | `glider-flights` : 5 tests ignorés en permanence | sans contrôle |
+| 1.6 | `SmartAdjustorCorrelationIntegrationTest` | autonome |
+| 1.7 | 4 tests de `VolsAvionHorametreTest` | autonome |
 | 1.9 | `VolsDecouverteDateValiditeTest::testDateValiditeColumnExists` ; `VolsDecouverteLooksModelMySqlTest::testModelInstantiation` | structure |
 | 1.10 | `ReservationReminderTest` : `testIdempotencyKey*` ; `ReservationReminderModelTest::testLogAttemptInsertsRecord` | structure |
-| 1.10 | `ReservationSchedulerTest::testSchedulerSkipsReservationNotYetInReminderWindow` | autonome |
-| 1.10 | `timeline` : `should have timeline routes defined`, `should have timeline entry in Dev menu` | sans contrôle |
+| 1.10 | `timeline` : `should have timeline routes defined` | sans contrôle |
 | 2.1 | `MembresSelectorActifTest::testSelectorWithActifReturnsArray` | structure |
 | 2.2 | `CartesMemberModelTest` : `testGetYears*`, `testGetMembresActifsAnneeReturnsArray`, `testGetAllMembresActifsReturnsOnlyActive` | structure |
 | 2.3 | `AuthorizationHelperTest` : `test_logged_username_*` (3 sur 4) ; `Gvv_AuthorizationTest` : `test_library_loads_successfully`, `test_get_user_roles_caches_results`, `test_require_roles_accepts_string_or_array` ; `AuthorizationIntegrationTest::testDataAccessRulesWithScopes` ; 16 tests de `TypesRolesModelMySqlTest` | structure |
-| 2.3 | `AuthorizationControllerTest` | autonome |
-| 2.4 | `gaulois-users-accounts` : `should display account information on mon_compte page` | sans contrôle |
-| 2.6 | `ConfigurationModelTest` | autonome |
-| 2.6 | `ConfigurationModelMySqlTest` : `testLanguageAndClubPriority`, `testTransactionRollback` | sans contrôle |
+| 2.6 | `ConfigurationModelMySqlTest::testTransactionRollback` | sans contrôle |
 | 2.6 | `SectionMenuFlagsTest` ; `Dashboard_shortcuts_test`, `Form_config_params_test` : `test_migration_*` | structure |
 | 3.1 | `AcceptanceRecordsModelTest`, `AcceptanceSignaturesModelTest`, `AcceptanceTokensModelTest` : `testImage_EmptyKey` | structure |
 | 3.1 | `migrated/motd` : `should show MOTD on first login…` | sans contrôle |
@@ -143,28 +134,44 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 3.3 | `AlarmesLot4Test::test_sans_la_table_rien_n_est_desactive` | interne |
 | 3.4 | `Email_lists_model_smoke_test` | structure |
 | 3.5 | `EmailListsModelTest` : `testGetAvailable*` (4), `testTextualList_ResolvesAllSources`, `testMultiRoleSelection_ReturnsUniqueUsers` | structure |
-| 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` ; `email-lists-smoke` : `should check menu entry…` ; `email_lists_sublists_smoke` : `sublists tab shows appropriate message…` | sans contrôle |
-| 3.9 | `FormationProgressionTest` | sans contrôle (4 ignorés en permanence) et interne (3) |
-| 3.9 | `formation/inscriptions` : `Step 9` ; `formation/progressions` : `should access progressions from dashboard` | sans contrôle |
-| 3.10 | `FormationSeancesAutonomieTest` ; `FormationSeanceAttachmentsTest` : `testAttachmentReferencesValidSeance`, `testNonExistentSeanceIdCanBeDetected` | autonome |
+| 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` ; `email_lists_sublists_smoke` : `sublists tab shows appropriate message…` | sans contrôle |
+| 3.9 | `FormationProgressionTest` | interne |
+| 3.9 | `formation/progressions` : `should access progressions from dashboard` | sans contrôle |
 | 3.10 | `FormationSeanceTheoriqueModelTest` : `testMigration079TableExists`, `testGetStatsAnnuelsParProgrammeReturnsArray` ; `categorie-seance-test` : `should have migration at version 64 or higher` | structure |
-| 3.10 | `formation/seances` : `Step 10` | sans contrôle |
 | 3.12 | `EventsTypesMetadataTest` ; 15 tests de `EventsTypesModelMySqlTest` ; 11 tests de `TerrainsModelMySqlTest` ; `EventCreationAutoIncrementRegressionTest` : 2 tests ; `DeadlinesCalendarEventsTest::testGetDocumentsForCalendar_ReturnsArray` | structure |
 | 3.12 | `DeadlinesCalendarEventsTest` : `testColorMapping_*` | autonome |
-| 3.13 | `FinancialExportsTest`, `FlightDataExportsTest` ; 13 tests de `AttachmentsControllerTest` ; 4 tests de `AttachmentStorageFeatureTest` | autonome |
 | 3.13 | `migrated/attachments` : `should navigate accounting pages…` | sans contrôle |
 | 4.1 | 65 tests de `MyHtmlHelperIntegrationTest` ; `FormElementsIntegrationTest` | interne |
 | 4.1 | `GvvmetadataTest`, sauf le dernier test | structure |
 | 4.2 | `ButtonTest`, `ButtonNewTest`, `ButtonLibraryTest` ; `ButtonSubclassesTest`, sauf la confirmation de suppression ; 31 tests de `FormElementsHelperTest` | interne |
 | 4.3 | `LogHelperTest`, `WsseHelperTest` ; 6 tests de `LogLibraryTest` ; 10 tests de `LogHelperIntegrationTest` ; `CryptoHelperTest` : `testModInverse*`, `testOutputWithinModuloRange` | interne |
 | 4.4 | `WidgetTest`, `WidgetLibraryTest`, `AssetsHelperTest` (2 fichiers), `BitfieldTest`, `BitfieldsHelperTest` ; 12 tests de `AssetsHelperIntegrationTest` ; `CsvHelperTest::testCsvFileWithEmptyTable` | interne |
-| 4.4 | `ValidationHelperTest` : `testEmailValidation`, `testMinuteToTimeWithNegativeValues` | sans contrôle |
+| 4.4 | `ValidationHelperTest::testMinuteToTimeWithNegativeValues` | sans contrôle |
 | 4.5 | `CommonModelQueryFailureTest` ; 5 tests de `DatabaseHelperTest` | interne |
-| 4.5 | `LanguageCompletenessTest` ; `migrated/filtering` : `should verify section filtering works…` ; `migrated/smoke` : `should handle form interactions…`, `should handle different screen sizes` | sans contrôle |
+| 4.5 | `LanguageCompletenessTest` ; `migrated/smoke` : `should handle form interactions…`, `should handle different screen sizes` | sans contrôle |
 | 5.1 | `AcceptanceSystemMigrationTest`, `ArchivedDocumentsMigrationTest`, `NewsletterMigrationTest` ; tests de création et de répétition des autres fichiers de l'étape | structure |
 | 5.2 | `PaiementsEnLigneMigrationTest` ; 12 tests de `EmailListSublistsMigrationTest`, 16 de `MaintenanceMigrationsTest`, 5 de `FlagsCbParUsageMigrationTest` ; tests de création, de répétition et de retour arrière des migrations de formulaires | structure |
 | 5.3 | `Calendar_migration_test`, `VolsDecouverteMigrationTest`, `PreparationCardsMigrationTest`, `TarifsIsCotisationMigrationTest` ; tests de création, de répétition et de retour arrière des autres fichiers de l'étape | structure |
 | 5.3 | `MyMigrationCoreCompatibilityTest` | garde d'architecture |
+
+## Tests remplacés
+
+Des tests « autonome » ou « sans contrôle » dont le sujet est utile ont été remplacés par des tests qui passent par l'application. Ceux dont le sujet était déjà testé ailleurs ont été supprimés.
+
+| Sujet | Tests réels |
+|---|---|
+| Horamètre, durée et autonomie d'un vol ; lancement, correction et suppression d'un vol planeur | `SaisieVolsTest` |
+| Autonomie et durée d'une séance | `FormationSeancesAutonomieTest` |
+| Progression d'un élève | `FormationProgressionCalculTest` |
+| Dépôt, remplacement et suppression d'un justificatif | `JustificatifsDepotTest` |
+| Bar et cotisation payés avec le solde, repérage des paiements HelloAsso | `PaiementParSoldeTest` |
+| Saisie d'une cotisation, refus de la seconde | `SaisieCotisationTest` |
+| Exports CSV et PDF des comptes et des vols | `ExportsDonneesTest` |
+| Rôles présentés à l'administrateur | `RoleMembersPageTest` |
+| Cotisations des membres actifs et inactifs | `LicencesActifRoleTest` |
+| Délai de rappel d'une réservation | `ReservationReminderTest` |
+| Réglage propre à une langue | `ConfigurationModelMySqlTest` |
+| Accès par le menu, compte du membre connecté | `email-lists-smoke`, `timeline`, `gaulois-users-accounts` |
 
 ## Anomalies relevées
 
@@ -185,32 +192,21 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 1.1 | `[SKIP SI SANDBOX] Soumission valide → page QR affichée` | Passe aussi quand la page affiche une erreur HelloAsso. | Séparer le cas nominal du cas d'erreur. |
 | 1.1 | `PaiementGeneriqueTest` | Le réglage du compte de passage est modifié dans la préparation et n'est pas restauré, contrairement à `PaiementsEnLigneWebhookTest`. | Restaurer le réglage en fin de test (règle « Database state »). |
 | 1.1 | `PaiementsEnLigneWebhookTest` | Dépend d'identifiants fixes présents en base et s'ignore s'ils manquent. | Créer ses propres données (règle « Database state »). |
-| 1.2 | `PaiementsEnLigneBarTest`, `PaiementsEnLigneHistoriqueTest` | Les règles de paiement du bar (solde, montant minimal, libellé, affichage du choix) et la reconnaissance des paiements HelloAsso sont recalculées dans les tests : le code réel n'est pas exercé. | Tester la demande de paiement et l'écran réels. |
 | 1.2 | `paiements-en-ligne-ef1-demande`, `paiements-en-ligne-uc2-bar-externe` | Un test de chaque fichier passe aussi quand le paiement échoue ou n'est pas configuré. | Séparer le cas nominal du cas d'erreur. |
-| 1.4 | `ComptaSaisieCotisationTest` | La validation, la conversion de date et les écritures sont refaites dans le test : la saisie réelle d'une cotisation n'est pas vérifiée. | Passer par le vrai formulaire de saisie. |
-| 1.4 | `saisie-cotisation` : `should reject double membership…` | Vérifie seulement que le formulaire est affiché, pas le refus de la seconde cotisation. | Saisir deux fois la même cotisation et contrôler le refus. |
-| 1.6 | `ComptesResultatPdfExportTest` | Entièrement simulé : aucun export réel n'est produit. | Le remplacer par un test de l'export PDF réel, ou le retirer. |
 | 1.6 | `SmartAdjustorCorrelationIntegrationTest` | Vérifie seulement que la corrélation est comprise entre 0 et 1. | Contrôler le classement des rapprochements proposés. |
 | 1.6 | `CategorieModelIntegrationTest` | `testDatabaseConstraints` accepte les deux issues, `testTransactionRollback` ne vérifie pas l'annulation. | Fixer le résultat attendu. |
 | 1.6 | `rapprochements-search` | Se termine sans rien vérifier s'il n'y a pas d'opération à rapprocher. | Créer ses propres opérations. |
-| 1.7 | `VolsAvionValidationTest`, `VolsAvionHorametreTest` | Les limites de durée et d'autonomie et la conversion des horamètres sont recalculées dans les tests. | Tester la saisie réelle d'un vol au-delà des limites. |
-| 1.8 | `migrated/glider-flights` | Conflit, modification, suppression, lancement et partage d'un vol planeur : 5 tests ignorés en permanence, donc aucune couverture. | Les réécrire ou les retirer. |
 | 1.9 | `vols-decouverte-public` | Un test contient une condition toujours vraie, un autre ne contrôle pas le bouton de partage annoncé par son nom. | Corriger les vérifications. |
 | 1.9 | `BriefingDateVolUpdateTest` | Un test accepte toutes les issues. | Fixer le résultat attendu. |
-| 1.10 | `ReservationSchedulerTest::testSchedulerSkipsReservationNotYetInReminderWindow` | N'appelle pas l'envoi des rappels : la règle annoncée n'est pas vérifiée. | Appeler l'envoi avec une réservation trop lointaine. |
-| 2.3 | `AuthorizationControllerTest` | Exécute ses propres requêtes : les écrans de gestion des droits ne sont pas exercés. | Le remplacer par des tests des écrans réels. |
 | 2.4 | `access-control` : test annoncé pour tous les types d'utilisateurs | Ne contrôle que l'accueil de l'administrateur. | Parcourir les autres profils, ou renommer le test. |
-| 2.4 | `gaulois-users-accounts` : `should display account information on mon_compte page` | Ne contrôle rien. | Vérifier le compte affiché. |
-| 2.6 | `ConfigurationModelTest` | Entièrement simulé : le code réel n'est pas exercé. | S'appuyer sur les vrais réglages, ou retirer les tests. |
-| 2.6 | `ConfigurationModelMySqlTest` | La priorité entre langue et club et l'annulation d'une modification sont annoncées, mais pas vérifiées. | Fixer le résultat attendu. |
+| 1.7 | `SaisieVolsTest` | Défaut de l'application : les limites de huit heures et d'autonomie sont contrôlées sur la durée envoyée par le formulaire, pas sur celle que donne l'horamètre. Un vol de 10 h envoyé avec une durée nulle ou d'une heure est enregistré pour 10 h. | Contrôler la durée calculée à partir de l'horamètre, puis ajouter le cas au test. |
+| 2.4 | `legacy-users-accounts` | Instable : une connexion refusée une fois pendant la suite complète, puis 95 tests réussis en relançant le fichier seul. | Rechercher la cause de l'instabilité. |
+| 2.6 | `ConfigurationModelMySqlTest` | Défaut de l'application : une valeur générale n'est plus trouvée dès qu'il existe une valeur propre à une section ou à une autre langue, et la valeur propre à une langue l'emporte sur celle de la section, à l'inverse de la règle documentée. Seule la priorité de la langue sur la valeur générale est testée. | Corriger la recherche du réglage, puis tester toutes les priorités. |
+| 2.6 | `ConfigurationModelMySqlTest::testTransactionRollback` | L'annulation d'une modification est annoncée, mais pas vérifiée. | Fixer le résultat attendu. |
 | 3.2 | `archived-documents-smoke` | Trois tests passent aussi quand il n'y a aucun document. | Créer un document dans le test. |
 | 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` | Accepte toutes les issues. | Fixer le résultat attendu. |
 | 3.5 | `EmailListsModelTest` | Sept tests dépendent des membres présents en base. | Créer ses propres membres (règle « Database state »). |
-| 3.9 | `FormationProgressionTest` | 4 tests ignorés en permanence. | Les réécrire ou les retirer. |
-| 3.10 | `FormationSeancesAutonomieTest` | La règle est recopiée dans le test : la saisie réelle d'une séance n'est pas vérifiée. | Tester la saisie d'une séance au-delà de l'autonomie. |
+| 3.10 | `formation/seances` : `Step 7` | Utilise la première inscription ouverte trouvée : ignoré s'il n'y en a pas, et en échec s'il prend celle que `formation/inscriptions` crée et ferme au même moment. | Créer sa propre inscription (règle « Database state »). |
 | 3.10 | `categorie-seance-test` : `should show category column in session list` | Instable : a échoué une fois sur `main`, avant tout rattrapage, puis réussi seul. | Rechercher la cause de l'instabilité. |
 | 3.12 | `EventsTypesModelMySqlTest` | Un test accepte toutes les issues pour un type d'événement inconnu, et signale en commentaire un défaut dans ce cas. | Corriger le défaut, puis le résultat attendu. |
-| 3.13 | `FinancialExportsTest`, `FlightDataExportsTest` | Le contenu exporté est fabriqué par les tests : aucun export réel n'est vérifié. | Les remplacer par des tests des exports réels. |
-| 3.13 | `AttachmentsControllerTest`, `AttachmentStorageFeatureTest` | Le dépôt, le remplacement et la suppression des fichiers sont refaits par les tests. | Passer par le vrai dépôt d'une pièce jointe. |
-| 4.4 | `ValidationHelperTest::testEmailValidation` | Vérifie une fonction définie pour les tests, pas celle de l'application. | Charger la vraie fonction. |
 | 4.5 | `LanguageCompletenessTest` | Une traduction manquante rend le test « incomplet », jamais en échec : elle passe inaperçue. | Le faire échouer, une fois les traductions complétées. |

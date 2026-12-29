@@ -272,4 +272,175 @@ class SaisieVolsTest extends TestCase
             $this->assertSame('', $this->champs($r['body'])['payeur'], $page);
         }
     }
+
+    /** Envoie la saisie d'un vol avion ; la réponse du serveur */
+    private function saisir_vol_avion($debut, $fin, $duree)
+    {
+        $page = $this->ouvrir('vols_avion/create', $this->cookie);
+        return GvvTestHttp::post($this->url('vols_avion/formValidation/1'),
+            array_merge($this->champs($page['body']), array(
+                'vadate' => date('d/m/Y', strtotime('-20 days')),
+                'vamacid' => $this->avion, 'vapilid' => $this->pilote,
+                'vacdeb' => $debut, 'vacfin' => $fin, 'vaduree' => $duree,
+                'vacategorie' => '5', 'valieudeco' => $this->depart,
+                'valieuatt' => $this->arrivee, 'button' => 'Créer')),
+            $this->cookie);
+    }
+
+    private function vols_avion()
+    {
+        return $this->db->where('vamacid', $this->avion)
+            ->get('volsa')->result_array();
+    }
+
+    private function regler_avion(array $champs)
+    {
+        $this->db->where('macimmat', $this->avion)
+            ->update('machinesa', $champs);
+    }
+
+    /** Mode d'affichage, début et fin saisis, début, fin et durée en heures */
+    public static function horametres()
+    {
+        return array(
+            'centièmes' => array(0, '100.25', '101.75', 100.25, 101.75, 1.5),
+            'heures et minutes' => array(1, '100.30', '102.15', 100.5, 102.25, 1.75),
+            'minutes, 59' => array(1, '100.00', '100.59', 100, 100.98, 0.98),
+            'dixièmes' => array(2, '100.5', '101.2', 100.5, 101.2, 0.7),
+        );
+    }
+
+    /**
+     * Scénario: La durée d'un vol se déduit de l'horamètre de l'avion
+     *   Étant donné un avion dont l'horamètre affiche des centièmes, des dixièmes ou des minutes
+     *   Quand un planchiste saisit un vol en recopiant l'horamètre
+     *   Alors le vol est enregistré avec sa durée réelle
+     *
+     * @dataProvider horametres
+     */
+    public function testFlightTimeComesFromTheHourMeter($mode, $debut, $fin,
+        $debut_attendu, $fin_attendue, $duree)
+    {
+        $this->regler_avion(array('horametre_mode' => $mode));
+        $this->saisir_vol_avion($debut, $fin, (string) $duree);
+
+        $vols = $this->vols_avion();
+        $this->assertCount(1, $vols, 'vol enregistré');
+        $this->assertEqualsWithDelta($debut_attendu, $vols[0]['vacdeb'], 0.006);
+        $this->assertEqualsWithDelta($fin_attendue, $vols[0]['vacfin'], 0.006);
+        $this->assertEqualsWithDelta($duree, $vols[0]['vaduree'], 0.006);
+    }
+
+    /** Autonomie de l'avion (NULL : non renseignée), durée, motif de refus */
+    public static function durees()
+    {
+        return array(
+            'sans autonomie connue' => array(null, 7.5, null),
+            'huit heures' => array(null, 8, null),
+            'plus de huit heures' => array(null, 8.5, '8 heures'),
+            'moins que l\'autonomie' => array(3, 2.5, null),
+            'autant que l\'autonomie' => array(3, 3, null),
+            'plus que l\'autonomie' => array(3, 3.25, 'autonomie'),
+        );
+    }
+
+    /**
+     * Scénario: Un vol avion trop long est refusé
+     *   Étant donné un avion dont l'autonomie est connue ou non
+     *   Quand un planchiste saisit un vol
+     *   Alors le vol est enregistré s'il ne dépasse ni huit heures ni l'autonomie de l'avion
+     *   Mais un vol plus long est refusé et le motif est affiché
+     *
+     * @dataProvider durees
+     */
+    public function testTooLongAFlightIsRefused($autonomie, $duree, $motif)
+    {
+        $this->regler_avion(array('autonomie_en_heures' => $autonomie));
+        $r = $this->saisir_vol_avion('100', (string) (100 + $duree),
+            (string) $duree);
+
+        $this->assertCount($motif ? 0 : 1, $this->vols_avion());
+        if ($motif) {
+            $this->assertStringContainsString($motif, $r['body']);
+        }
+    }
+
+    /**
+     * Scénario: Corriger puis supprimer un vol planeur
+     *   Étant donné un vol planeur enregistré
+     *   Quand un planchiste corrige son heure de fin et ses observations
+     *   Alors la correction est enregistrée
+     *   Quand il supprime le vol
+     *   Alors le vol n'existe plus
+     */
+    public function testGliderFlightIsCorrectedThenDeleted()
+    {
+        $this->saisir_puis_continuer('vols_planeur', array(
+            'vpdate' => date('d/m/Y'), 'vpmacid' => $this->planeur,
+            'vppilid' => $this->pilote, 'vpcdeb' => '23:40',
+            'vpcfin' => '23:45', 'vpduree' => '0:05', 'vpautonome' => '1',
+            'vpcategorie' => '0', 'vpobs' => 'Avant',
+            'vplieudeco' => $this->depart, 'vplieuatt' => $this->depart));
+        $vols = $this->db->where('vpmacid', $this->planeur)
+            ->get('volsp')->result_array();
+        $this->assertCount(1, $vols, 'vol enregistré');
+        $id = $vols[0]['vpid'];
+
+        $page = $this->ouvrir("vols_planeur/edit/$id", $this->cookie);
+        $champs = $this->champs($page['body']);
+        $this->assertSame('Avant', $champs['vpobs']);
+        GvvTestHttp::post($this->url('vols_planeur/formValidation/2'),
+            array_merge($champs, array('vpcfin' => '23:55',
+                'vpduree' => '0:15', 'vpobs' => 'Après',
+                'button' => 'Valider')), $this->cookie);
+        $vol = $this->db->where('vpid', $id)->get('volsp')->row_array();
+        $this->assertSame('Après', $vol['vpobs']);
+        $this->assertEquals(15, $vol['vpduree']);
+
+        GvvTestHttp::post($this->url("vols_planeur/delete/$id"), array(),
+            $this->cookie);
+        $this->assertSame(0, $this->db->where('vpid', $id)
+            ->count_all_results('volsp'));
+    }
+
+    /** Mode de lancement et altitude du remorqué */
+    public static function lancements()
+    {
+        return array('treuil' => array('1', null), 'autonome' => array('2', null),
+            'remorqué' => array('3', '700'), 'extérieur' => array('4', null));
+    }
+
+    /**
+     * Scénario: Saisir un vol planeur selon son lancement
+     *   Étant donné un planeur lancé au treuil, remorqué, autonome ou à l'extérieur
+     *   Quand un planchiste saisit son vol
+     *   Alors le vol est enregistré avec ce lancement
+     *   Et un vol remorqué garde l'avion, son pilote et l'altitude
+     *
+     * @dataProvider lancements
+     */
+    public function testGliderFlightKeepsItsLaunch($mode, $altitude)
+    {
+        $vol = array('vpdate' => date('d/m/Y'), 'vpmacid' => $this->planeur,
+            'vppilid' => $this->pilote, 'vpcdeb' => '23:40',
+            'vpcfin' => '23:45', 'vpduree' => '0:05', 'vpautonome' => $mode,
+            'vpcategorie' => '0', 'vplieudeco' => $this->depart,
+            'vplieuatt' => $this->depart);
+        if ($altitude) {
+            $vol += array('vpaltrem' => $altitude,
+                'remorqueur' => $this->avion,
+                'pilote_remorqueur' => $this->pilote);
+        }
+        $this->saisir_puis_continuer('vols_planeur', $vol);
+
+        $vols = $this->db->where('vpmacid', $this->planeur)
+            ->get('volsp')->result_array();
+        $this->assertCount(1, $vols, 'vol enregistré');
+        $this->assertSame($mode, (string) $vols[0]['vpautonome']);
+        if ($altitude) {
+            $this->assertEquals($altitude, $vols[0]['vpaltrem']);
+            $this->assertSame($this->avion, $vols[0]['remorqueur']);
+            $this->assertSame($this->pilote, $vols[0]['pilote_remorqueur']);
+        }
+    }
 }

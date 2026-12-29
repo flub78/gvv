@@ -529,15 +529,4 @@ test.describe('Formation Seances Workflow', () => {
     console.log(`Libre session (id=${libreSeanceId}) deleted`);
     libreSeanceId = null;
   });
-
-  test('Step 10: Complete workflow validation', async ({ page }) => {
-    console.log('Complete seances workflow validated:');
-    console.log('  - Accessed seances list page');
-    console.log('  - Created libre (free) session');
-    console.log('  - Viewed session detail');
-    console.log('  - Edited session');
-    console.log('  - Filtered by type (libre/formation)');
-    console.log('  - Created inscription session (if available)');
-    console.log('  - Deleted test sessions');
-  });
 });

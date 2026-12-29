@@ -247,26 +247,6 @@ test.describe('Membership Fee Entry (Saisie Cotisation)', () => {
         }
     });
 
-    test('should reject double membership for same pilot and year', async ({ page }) => {
-        // This test verifies that attempting to create a duplicate membership shows an error
-        // For this to work, we'd need to:
-        // 1. Create a membership
-        // 2. Try to create the same membership again
-        // 3. Verify error message
-
-        // Navigate to membership fee entry page
-        await page.goto('/index.php/compta/saisie_cotisation');
-
-        // For this test, we'll just verify that the error message mechanism exists
-        // Full test would require database setup/teardown
-
-        // Verify form has validation and can show errors
-        const form = page.locator('form[name="saisie_cotisation"]');
-        await expect(form).toBeVisible();
-
-        console.log('↓ Double membership validation test requires specific database state');
-    });
-
     /**
      * Scénario: Le trésorier accède à l'enregistrement d'une cotisation
      *   Étant donné un trésorier connecté

@@ -71,11 +71,11 @@ class RoleMembersPageTest extends TestCase
         return strpos($body, 'data-user-id="' . $this->user_id . '"') !== false;
     }
 
-    private function modifier($role_id, $action)
+    private function modifier($role_id, $action, $section = 0)
     {
         $r = GvvTestHttp::post(GvvTestHttp::base_url() . 'authorization/edit_user_roles', array(
             'user_id' => $this->user_id, 'types_roles_id' => $role_id,
-            'section_id' => 0, 'action' => $action), $this->cookie,
+            'section_id' => $section, 'action' => $action), $this->cookie,
             array('headers' => "X-Requested-With: XMLHttpRequest\r\n"));
         $json = json_decode($r['body'], true);
         $this->assertTrue($json['success'] ?? null, $action . ' : ' . substr($r['body'], 0, 300));
@@ -164,5 +164,50 @@ class RoleMembersPageTest extends TestCase
         $lignes = $this->lignes_attributions();
         $this->assertCount(1, $lignes);
         $this->assertStringContainsString('Global', $lignes[0]);
+    }
+
+    /**
+     * Scénario: L'administrateur voit les rôles d'une personne dans chaque section
+     *   Étant donné une personne sans aucun rôle
+     *   Quand l'administrateur lui donne un rôle dans une section et un autre pour tout le club
+     *   Alors la liste des utilisateurs présente ces deux rôles, et la section du premier
+     *   Quand il retire le rôle de section
+     *   Alors seul le rôle valable pour tout le club est encore présenté
+     */
+    public function testUserListShowsRolesOfEachSection()
+    {
+        $this->assertSame(array(), $this->roles_affiches());
+
+        $this->modifier($this->role_id('planchiste'), 'grant',
+            $this->section_id);
+        $this->modifier($this->role_id('backup_db'), 'grant');
+        $this->assertSame(array('backup_db' => null,
+            'planchiste' => $this->username), $this->roles_affiches());
+
+        $this->modifier($this->role_id('planchiste'), 'revoke',
+            $this->section_id);
+        $this->assertSame(array('backup_db' => null),
+            $this->roles_affiches());
+    }
+
+    /** Rôles de la personne sur la page des utilisateurs : nom => section */
+    private function roles_affiches()
+    {
+        $page = GvvTestHttp::get(
+            GvvTestHttp::base_url() . 'authorization/user_roles', $this->cookie);
+        $this->assertSame(200, $page['status']);
+        $dom = new DOMDocument();
+        @$dom->loadHTML('<?xml encoding="utf-8"?>' . $page['body']);
+        $x = new DOMXPath($dom);
+        $bouton = $x->query("//button[@data-user-id='{$this->user_id}']");
+        $this->assertSame(1, $bouton->length, 'personne présentée');
+        $roles = array_column(json_decode(
+            $bouton->item(0)->getAttribute('data-user-roles'), true),
+            'section_name', 'role_name');
+        ksort($roles);
+        // Chaque rôle a son étiquette sur la ligne de la personne
+        $this->assertSame(count($roles), $x->query(
+            "ancestor::tr//span[@data-role-id]", $bouton->item(0))->length);
+        return $roles;
     }
 }
