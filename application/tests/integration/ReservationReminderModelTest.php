@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Réservations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -73,6 +77,12 @@ class ReservationReminderModelTest extends TestCase
         $this->assertGreaterThan(0, $id);
     }
 
+    /**
+     * Scénario: Un rappel jamais envoyé est reconnu comme tel
+     *   Étant donné un rappel qui n'a pas encore été envoyé
+     *   Quand on vérifie s'il l'a été
+     *   Alors la réponse est non
+     */
     public function testAlreadySentReturnsFalseForUnknownKey()
     {
         $this->assertFalse(
@@ -81,6 +91,12 @@ class ReservationReminderModelTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Un rappel envoyé est mémorisé
+     *   Étant donné un rappel envoyé avec succès
+     *   Quand on vérifie s'il l'a été
+     *   Alors la réponse est oui
+     */
     public function testAlreadySentReturnsTrueAfterSuccessInsert()
     {
         $key = 'test_sent_' . uniqid();
@@ -100,6 +116,12 @@ class ReservationReminderModelTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Un rappel non parti ne compte pas comme envoyé
+     *   Étant donné un rappel qui a été ignoré
+     *   Quand on vérifie s'il a été envoyé
+     *   Alors la réponse est non
+     */
     public function testAlreadySentIgnoresSkippedStatus()
     {
         $key = 'test_skipped_' . uniqid();
@@ -119,6 +141,12 @@ class ReservationReminderModelTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Un même rappel n'est consigné qu'une fois
+     *   Étant donné un rappel déjà consigné
+     *   Quand on tente de le consigner à nouveau
+     *   Alors il n'est pas ajouté une seconde fois
+     */
     public function testUniqueConstraintOnIdempotencyKey()
     {
         $key = 'test_unique_' . uniqid();
@@ -150,6 +178,12 @@ class ReservationReminderModelTest extends TestCase
     // get_pending_reservations
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Une réservation de vol à venir donne lieu à un rappel
+     *   Étant donné une réservation de vol dans deux heures
+     *   Quand on recherche les rappels à envoyer
+     *   Alors cette réservation est présente
+     */
     public function testGetPendingReservationsReturnsActiveFutureReservations()
     {
         // Insérer une réservation de vol dans la section du test (section_id=1)
@@ -182,6 +216,12 @@ class ReservationReminderModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une immobilisation pour maintenance ne donne pas lieu à un rappel
+     *   Étant donné un appareil réservé pour maintenance dans deux heures
+     *   Quand on recherche les rappels à envoyer
+     *   Alors cette réservation n'est pas présente
+     */
     public function testGetPendingReservationsExcludesNonFlightStatus()
     {
         // Les statuts maintenance et unavailable ne doivent pas déclencher de rappels
@@ -210,6 +250,12 @@ class ReservationReminderModelTest extends TestCase
     // get_log_for_reservation
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: L'historique des rappels est propre à chaque réservation
+     *   Étant donné une réservation ayant fait l'objet d'un rappel
+     *   Quand on consulte son historique
+     *   Alors tous les rappels présentés la concernent
+     */
     public function testGetLogForReservationReturnsEntriesForThatReservation()
     {
         $key = 'test_log_res_' . uniqid();
@@ -234,6 +280,12 @@ class ReservationReminderModelTest extends TestCase
     // Member preferences
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Par défaut, les rappels arrivent par courriel 24 heures avant
+     *   Étant donné un membre qui n'a rien choisi
+     *   Quand on consulte ses préférences de rappel
+     *   Alors elles prévoient un courriel 24 heures avant le vol
+     */
     public function testGetMemberPreferencesReturnsDefaults()
     {
         $prefs = $this->model->get_member_preferences('nonexistent_login_xyz');
@@ -241,6 +293,12 @@ class ReservationReminderModelTest extends TestCase
         $this->assertEquals(24,      $prefs['reminder_period_hours']);
     }
 
+    /**
+     * Scénario: Un membre peut choisir ses rappels
+     *   Étant donné un membre du club
+     *   Quand il choisit le courriel et le SMS, 12 heures avant le vol
+     *   Alors ses préférences sont conservées
+     */
     public function testSaveAndReloadMemberPreferences()
     {
         $ok = $this->model->save_member_preferences($this->test_member_login, 'email+sms', 12);
@@ -251,6 +309,12 @@ class ReservationReminderModelTest extends TestCase
         $this->assertEquals(12,          $prefs['reminder_period_hours']);
     }
 
+    /**
+     * Scénario: Un moyen de rappel inconnu est refusé
+     *   Étant donné un membre du club
+     *   Quand il demande un moyen de rappel qui n'est pas proposé
+     *   Alors sa demande est refusée
+     */
     public function testSavePreferencesRejectsInvalidChannel()
     {
         $ok = $this->model->save_member_preferences($this->test_member_login, 'telegram', 24);

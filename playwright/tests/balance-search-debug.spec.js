@@ -1,3 +1,7 @@
+/**
+ * @feature Comptabilité
+ */
+
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
@@ -116,6 +120,12 @@ test.describe('Balance Search Bug Fix', () => {
         await requete('DELETE FROM comptes WHERE nom LIKE ?', [`%${marque}`]);
     });
 
+    /**
+     * Scénario: La balance se filtre par le nom d'un membre
+     *   Étant donné une balance contenant des comptes de membres
+     *   Quand on saisit une partie du nom d'un membre
+     *   Alors seuls les comptes correspondants restent affichés
+     */
     test('should filter balance using users from current database', async ({ page }) => {
         await loginAndOpenBalance(page);
 
@@ -157,6 +167,12 @@ test.describe('Balance Search Bug Fix', () => {
         expect(validatedTerms).toBeGreaterThan(0);
     });
 
+    /**
+     * Scénario: Effacer la recherche rétablit toute la balance
+     *   Étant donné une balance filtrée par une recherche
+     *   Quand on efface la recherche
+     *   Alors tous les comptes sont de nouveau affichés
+     */
     test('should clear search results when input is empty', async ({ page }) => {
         await loginAndOpenBalance(page);
 

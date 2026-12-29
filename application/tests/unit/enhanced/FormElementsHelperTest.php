@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -52,6 +56,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test add_first_row() function
+     *
+     * Scénario: Ajouter une ligne de titres à un tableau
+     *   Étant donné un tableau de deux lignes de nombres
+     *   Quand on lui ajoute les noms des mois
+     *   Alors les noms des mois occupent la première ligne
      */
     public function testAddFirstRowFunction()
     {
@@ -76,6 +85,12 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test add_first_col() function
+     *
+     * Scénario: Ajouter une colonne de titres à un tableau
+     *   Étant donné un tableau dont la première ligne contient les noms des mois
+     *   Quand on lui ajoute les années
+     *   Alors chaque année est en début de ligne
+     *   Et les nombres restent sur la bonne ligne
      */
     public function testAddFirstColFunction()
     {
@@ -240,6 +255,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test radio_field() function
+     *
+     * Scénario: Choisir une réponse parmi plusieurs
+     *   Étant donné une question à trois réponses possibles
+     *   Quand on affiche la question
+     *   Alors les trois réponses sont proposées
      */
     public function testRadioFieldFunction()
     {
@@ -279,6 +299,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test enumerate_radio_fields() function
+     *
+     * Scénario: Un filtre propose toutes ses valeurs
+     *   Étant donné un filtre sur le propriétaire d'un aéronef
+     *   Quand on l'affiche
+     *   Alors toutes les sortes de propriétaires sont proposées
      */
     public function testEnumerateRadioFieldsFunction()
     {
@@ -299,6 +324,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test enumerate_radio_fields() with different selected value
+     *
+     * Scénario: Un filtre indique la valeur déjà choisie
+     *   Étant donné un filtre réglé sur une valeur
+     *   Quand on l'affiche
+     *   Alors une valeur y est déjà choisie
      */
     public function testEnumerateRadioFieldsWithSelection()
     {
@@ -585,6 +615,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test translation() with non-existent key
+     *
+     * Scénario: Un texte sans traduction s'affiche tel quel
+     *   Étant donné un texte qui n'a pas de traduction
+     *   Quand on l'affiche
+     *   Alors il apparaît sans modification
      */
     public function testTranslationNonExistent()
     {
@@ -614,6 +649,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test checkalert() function with popup message
+     *
+     * Scénario: Un message d'alerte est montré à l'utilisateur
+     *   Étant donné une action qui se termine par un message
+     *   Quand la page s'affiche
+     *   Alors le message est présenté à l'utilisateur
      */
     public function testCheckalertWithPopup()
     {
@@ -639,6 +679,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test checkalert() function without popup
+     *
+     * Scénario: Sans message, aucune alerte n'est montrée
+     *   Étant donné une action qui se termine sans message
+     *   Quand la page s'affiche
+     *   Alors aucune alerte n'apparaît
      */
     public function testCheckalertNoPopup()
     {
@@ -736,6 +781,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test validation_button() for creation mode
+     *
+     * Scénario: Un formulaire de création peut être validé
+     *   Étant donné un utilisateur qui crée une fiche
+     *   Quand il arrive au bas du formulaire
+     *   Alors un bouton lui permet de valider
      */
     public function testValidationButtonCreation()
     {
@@ -752,6 +802,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test validation_button() for modification mode
+     *
+     * Scénario: Un formulaire de modification peut proposer la suppression
+     *   Étant donné un utilisateur qui modifie une fiche qu'il a le droit de supprimer
+     *   Quand il arrive au bas du formulaire
+     *   Alors un bouton lui permet de valider et un autre de supprimer
      */
     public function testValidationButtonModification()
     {
@@ -769,6 +824,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test validation_button() for visualization mode (no buttons)
+     *
+     * Scénario: Une fiche en consultation ne propose aucune action
+     *   Étant donné un utilisateur qui consulte une fiche sans pouvoir la modifier
+     *   Quand il arrive au bas de la fiche
+     *   Alors aucun bouton de validation ni de suppression n'apparaît
      */
     public function testValidationButtonVisualization()
     {
@@ -784,6 +844,11 @@ class FormElementsHelperTest extends TestCase
 
     /**
      * Test year_selector() function
+     *
+     * Scénario: Choisir l'année affichée
+     *   Étant donné une page qui présente des données par année
+     *   Quand un utilisateur l'ouvre
+     *   Alors il peut choisir l'année parmi celles disponibles
      */
     public function testYearSelectorFunction()
     {

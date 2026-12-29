@@ -36,6 +36,8 @@
  *
  * Usage:
  *   npx playwright test tests/abraracourcix-authorization.spec.js --reporter=line
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -95,26 +97,56 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Allowed routes (role: user)', () => {
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir la page d'accueil
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la page d'accueil
+         *   Alors l'accès lui est accordé
+         */
         test('welcome dashboard', async ({ page }) => {
             await loginAndGoto(page, 'welcome');
             await expectAccessGranted(page, 'welcome');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les vols planeur
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les vols planeur
+         *   Alors l'accès lui est accordé
+         */
         test('vols_planeur/page - flight log viewing', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/page');
             await expectAccessGranted(page, 'vols_planeur/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir la liste des membres
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la liste des membres
+         *   Alors l'accès lui est accordé
+         */
         test('membre/page - member list', async ({ page }) => {
             await loginAndGoto(page, 'membre/page');
             await expectAccessGranted(page, 'membre/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir la liste des planeurs
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la liste des planeurs
+         *   Alors l'accès lui est accordé
+         */
         test('planeur/page - glider fleet', async ({ page }) => {
             await loginAndGoto(page, 'planeur/page');
             await expectAccessGranted(page, 'planeur/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir la liste des avions
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la liste des avions
+         *   Alors l'accès lui est accordé
+         */
         test('avion/page - aircraft fleet', async ({ page }) => {
             await loginAndGoto(page, 'avion/page');
             await expectAccessGranted(page, 'avion/page');
@@ -122,32 +154,68 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
 
         // vols_planeur/statistic no longer requires the planchiste role since
         // commit a3ea57af ("accès au statistiques planeur") — open to any user.
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les statistiques de vol planeur
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les statistiques de vol planeur
+         *   Alors l'accès lui est accordé
+         */
         test('vols_planeur/statistic - flight statistics', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/statistic', '1');
             await expectAccessGranted(page, 'vols_planeur/statistic');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir la liste des sections
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la liste des sections
+         *   Alors l'accès lui est accordé
+         */
         test('sections/page - sections list', async ({ page }) => {
             await loginAndGoto(page, 'sections/page');
             await expectAccessGranted(page, 'sections/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les tarifs
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les tarifs
+         *   Alors l'accès lui est accordé
+         */
         test('tarifs/page - tariffs list', async ({ page }) => {
             await loginAndGoto(page, 'tarifs/page');
             await expectAccessGranted(page, 'tarifs/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les vols avion
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les vols avion
+         *   Alors l'accès lui est accordé
+         */
         test('vols_avion/page - aircraft flights', async ({ page }) => {
             await loginAndGoto(page, 'vols_avion/page');
             await expectAccessGranted(page, 'vols_avion/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les tickets
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les tickets
+         *   Alors l'accès lui est accordé
+         */
         test('tickets/page - flight tickets', async ({ page }) => {
             await loginAndGoto(page, 'tickets/page');
             await expectAccessGranted(page, 'tickets/page');
         });
 
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les conditions de vol des pilotes
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les conditions de vol des pilotes
+         *   Alors l'accès lui est accordé
+         */
         test('alarmes - pilot conditions', async ({ page }) => {
             await loginAndGoto(page, 'alarmes');
             await expectAccessGranted(page, 'alarmes');
@@ -159,32 +227,68 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Allowed routes (role: CA, section avion)', () => {
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les achats
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les achats
+         *   Alors l'accès lui est accordé
+         */
         test('achats/page - purchases', async ({ page }) => {
             await loginAndGoto(page, 'achats/page', '3');
             await expectAccessGranted(page, 'achats/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les terrains
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les terrains
+         *   Alors l'accès lui est accordé
+         */
         test('terrains/page - airfields', async ({ page }) => {
             await loginAndGoto(page, 'terrains/page', '3');
             await expectAccessGranted(page, 'terrains/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les rapports fédéraux
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les rapports fédéraux
+         *   Alors l'accès lui est accordé
+         */
         test('rapports/ffvv - FFVV reports', async ({ page }) => {
             await loginAndGoto(page, 'rapports/ffvv', '3');
             await expectAccessGranted(page, 'rapports/ffvv');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir l'espace du conseil
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre l'espace du conseil
+         *   Alors l'accès lui est accordé
+         */
         test('welcome/ca - CA dashboard', async ({ page }) => {
             await loginAndGoto(page, 'welcome/ca', '3');
             await page.waitForTimeout(1000);
             await expectAccessGranted(page, 'welcome/ca');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir la gestion des licences
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la gestion des licences
+         *   Alors l'accès lui est accordé
+         */
         test('licences/page - licences management', async ({ page }) => {
             await loginAndGoto(page, 'licences/page', '3');
             await expectAccessGranted(page, 'licences/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les programmes de formation
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les programmes de formation
+         *   Alors l'accès lui est accordé
+         */
         test('programmes - training programs (CA can manage)', async ({ page }) => {
             await loginAndGoto(page, 'programmes', '3');
             await expectAccessGranted(page, 'programmes');
@@ -201,6 +305,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Instruction section (role: instructeur en section avion)', () => {
 
+        /**
+         * Scénario: Un instructeur voit l'accès à la formation
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la page d'accueil de la section avion
+         *   Alors l'accès à la formation est présenté
+         */
         test('dashboard section avion - carte Formation visible pour instructeur avion', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '3'); // section 3 = avion
             const formationTile = page.locator('a.section-tile.formation');
@@ -210,6 +320,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
             ).toBeVisible();
         });
 
+        /**
+         * Scénario: Un instructeur ouvre l'espace de formation depuis l'accueil
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il choisit la formation sur la page d'accueil
+         *   Alors l'espace de formation s'ouvre
+         */
         test('dashboard section avion - clic sur la carte Formation', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '3');
             await page.locator('a.section-tile.formation').click();
@@ -217,26 +333,56 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
             await expectAccessGranted(page, 'welcome/section/formation');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les inscriptions en formation
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les inscriptions en formation
+         *   Alors l'accès lui est accordé
+         */
         test('formation_inscriptions - gestion des inscriptions (instructeur avion)', async ({ page }) => {
             await loginAndGoto(page, 'formation_inscriptions', '3');
             await expectAccessGranted(page, 'formation_inscriptions');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les séances de formation
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les séances de formation
+         *   Alors l'accès lui est accordé
+         */
         test('formation_seances - séances de formation (instructeur avion)', async ({ page }) => {
             await loginAndGoto(page, 'formation_seances', '3');
             await expectAccessGranted(page, 'formation_seances');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les autorisations de vol solo
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les autorisations de vol solo
+         *   Alors l'accès lui est accordé
+         */
         test('formation_autorisations_solo - autorisations solo (instructeur avion)', async ({ page }) => {
             await loginAndGoto(page, 'formation_autorisations_solo', '3');
             await expectAccessGranted(page, 'formation_autorisations_solo');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les séances théoriques
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les séances théoriques
+         *   Alors l'accès lui est accordé
+         */
         test('formation_seances_theoriques - séances théoriques (instructeur avion)', async ({ page }) => {
             await loginAndGoto(page, 'formation_seances_theoriques', '3');
             await expectAccessGranted(page, 'formation_seances_theoriques');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion peut ouvrir les rapports de formation
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les rapports de formation
+         *   Alors l'accès lui est accordé
+         */
         test('formation_rapports - rapports de formation (instructeur avion)', async ({ page }) => {
             await loginAndGoto(page, 'formation_rapports', '3');
             await expectAccessGranted(page, 'formation_rapports');
@@ -253,6 +399,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Dashboard - section Administration du club (CA dans au moins une section)', () => {
 
+        /**
+         * Scénario: Un membre du conseil voit l'administration du club dans sa section
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la page d'accueil de la section avion
+         *   Alors l'administration du club est présentée
+         */
         test('section avion (3) - Administration du club visible', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '3');
             const content = await page.content();
@@ -262,6 +414,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
             ).toContain('Administration du club');
         });
 
+        /**
+         * Scénario: Un membre du conseil garde l'administration du club en section planeur
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la page d'accueil de la section planeur
+         *   Alors l'administration du club est présentée
+         */
         test('section planeur (1) - Administration du club visible (CA dans une autre section)', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '1');
             const content = await page.content();
@@ -271,6 +429,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
             ).toContain('Administration du club');
         });
 
+        /**
+         * Scénario: Un membre du conseil garde l'administration du club en section ULM
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la page d'accueil de la section ULM
+         *   Alors l'administration du club est présentée
+         */
         test('section ULM (2) - Administration du club visible (CA dans une autre section)', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '2');
             const content = await page.content();
@@ -280,6 +444,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
             ).toContain('Administration du club');
         });
 
+        /**
+         * Scénario: Un membre du conseil garde l'administration du club en section générale
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la page d'accueil de la section générale
+         *   Alors l'administration du club est présentée
+         */
         test('section générale (4) - Administration du club visible (CA dans une autre section)', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '4');
             const content = await page.content();
@@ -296,6 +466,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Dashboard - section Maintenance non visible (pas mecano)', () => {
 
+        /**
+         * Scénario: La maintenance est masquée à qui n'est pas mécanicien
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la page d'accueil de la section avion
+         *   Alors la maintenance n'est pas présentée
+         */
         test('section avion (3) - Maintenance non visible (pas mecano)', async ({ page }) => {
             await loginAndGoto(page, 'welcome', '3');
             const content = await page.content();
@@ -312,21 +488,45 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - planchiste stats pages', () => {
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir les cumuls de vol planeur
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les cumuls de vol planeur
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/cumuls - cumulative stats', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/cumuls', '1');
             await expectAccessDenied(page, 'vols_planeur/cumuls');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir l'historique des vols planeur
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre l'historique des vols planeur
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/histo - history', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/histo', '1');
             await expectAccessDenied(page, 'vols_planeur/histo');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir les statistiques de vol par âge
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les statistiques de vol par âge
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/age - age statistics', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/age', '1');
             await expectAccessDenied(page, 'vols_planeur/age');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir les jours de vol planeur
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre les jours de vol planeur
+         *   Alors l'accès lui est refusé
+         */
         test('vols_planeur/jours_de_vol - flying days', async ({ page }) => {
             await loginAndGoto(page, 'vols_planeur/jours_de_vol', '1');
             await expectAccessDenied(page, 'vols_planeur/jours_de_vol');
@@ -339,16 +539,34 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - accounting (tresorier)', () => {
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir le journal comptable
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre le journal comptable
+         *   Alors l'accès lui est refusé
+         */
         test('compta/page - accounting entries', async ({ page }) => {
             await loginAndGoto(page, 'compta/page');
             await expectAccessDenied(page, 'compta/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir le plan comptable
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre le plan comptable
+         *   Alors l'accès lui est refusé
+         */
         test('comptes/page - chart of accounts', async ({ page }) => {
             await loginAndGoto(page, 'comptes/page');
             await expectAccessDenied(page, 'comptes/page');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir l'espace comptable
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre l'espace comptable
+         *   Alors l'accès lui est refusé
+         */
         test('welcome/compta - accounting dashboard', async ({ page }) => {
             await loginAndGoto(page, 'welcome/compta');
             await page.waitForTimeout(1000);
@@ -362,6 +580,12 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - bureau', () => {
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir la configuration du club
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la configuration du club
+         *   Alors l'accès lui est refusé
+         */
         test('configuration - club config (requires bureau)', async ({ page }) => {
             await loginAndGoto(page, 'configuration/page');
             await expectAccessDenied(page, 'configuration/page');
@@ -373,16 +597,34 @@ test.describe('Abraracourcix Authorization - New Auth System', () => {
     // ============================================================
     test.describe('Denied routes - admin', () => {
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir la sauvegarde du système
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la sauvegarde du système
+         *   Alors l'accès lui est refusé
+         */
         test('admin/backup - system backup', async ({ page }) => {
             await loginAndGoto(page, 'admin/backup');
             await expectAccessDenied(page, 'admin/backup');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir la gestion des droits
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la gestion des droits
+         *   Alors l'accès lui est refusé
+         */
         test('authorization - authorization management', async ({ page }) => {
             await loginAndGoto(page, 'authorization');
             await expectAccessDenied(page, 'authorization');
         });
 
+        /**
+         * Scénario: Un membre du conseil, instructeur avion ne peut pas ouvrir la connexion au nom d'un autre utilisateur
+         *   Étant donné un instructeur avion membre du conseil dans la section avion
+         *   Quand il ouvre la connexion au nom d'un autre utilisateur
+         *   Alors l'accès lui est refusé
+         */
         test('login_as - user impersonation', async ({ page }) => {
             await loginAndGoto(page, 'login_as');
             await expectAccessDenied(page, 'login_as');

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -46,6 +50,11 @@ class LogLibraryTest extends TestCase
 
     /**
      * Test log directory permissions
+     *
+     * Scénario: Les journaux de l'application peuvent être écrits
+     *   Étant donné une application installée
+     *   Quand on contrôle l'emplacement des journaux
+     *   Alors il existe et l'application peut y écrire
      */
     public function testLogDirectoryPermissions()
     {
@@ -102,6 +111,11 @@ class LogLibraryTest extends TestCase
 
     /**
      * Test gvv_error logging function with line counting
+     *
+     * Scénario: Une erreur est consignée dans le journal
+     *   Étant donné une application en fonctionnement
+     *   Quand une erreur se produit
+     *   Alors le journal compte une erreur de plus
      */
     public function testGvvErrorLogging()
     {

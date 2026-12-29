@@ -18,6 +18,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/forms-test-en-vol-spl-smoke.spec.js --reporter=line
+ *
+ * @feature Formulaires
  */
 
 const { test, expect } = require('@playwright/test');
@@ -55,6 +57,14 @@ test.beforeAll(async () => {
     test.skip(...await sansFormulaire('test_en_vol_spl'));
 });
 
+/**
+ * Scénario: Remplir et envoyer le formulaire de test en vol planeur
+ *   Étant donné le formulaire de test en vol planeur publié
+ *   Et un candidat et un instructeur connus du club
+ *   Quand on remplit ses sept pages l'une après l'autre puis on l'envoie
+ *   Alors les informations du candidat et du club sont préremplies
+ *   Et la réponse est enregistrée
+ */
 test('walk the 7-page test-en-vol-spl form end to end and submit it', async ({ page }) => {
     const connection = await mysql.createConnection(DB_CONFIG);
     let submissionId = null;

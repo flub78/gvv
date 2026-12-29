@@ -18,6 +18,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/upload.spec.js
+ *
+ * @feature Pièces jointes
  */
 
 const { test, expect } = require('@playwright/test');
@@ -143,6 +145,12 @@ async function deleteMemberPhoto(loginPage, page) {
 
 test.describe('GVV Upload Image Tests (Migrated from Dusk)', () => {
 
+  /**
+   * Scénario: Pas de photo tant que la fiche du membre n'est pas créée
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre le formulaire de création d'un membre
+   *   Alors aucun envoi de photo ne lui est proposé
+   */
   test('should verify no upload field on membre create page', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -341,6 +349,12 @@ test.describe('GVV Upload Image Tests (Migrated from Dusk)', () => {
     }
   });
 
+  /**
+   * Scénario: La photo d'un membre se dépose depuis sa fiche
+   *   Étant donné un membre existant
+   *   Quand un administrateur ouvre sa fiche en modification
+   *   Alors l'envoi d'une photo lui est proposé
+   */
   test('should verify the upload interface is available on a member edit page', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

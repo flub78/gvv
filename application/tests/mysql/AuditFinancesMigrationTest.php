@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -69,6 +73,13 @@ class AuditFinancesMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('vols_decouverte', 'updated_at'), 'vols_decouverte.updated_at should still exist');
     }
 
+    /**
+     * Scénario: La mise à jour reprend l'auteur et la date des anciennes opérations comptables
+     *   Étant donné un achat et une écriture anciens, dont on connaît l'auteur de la saisie
+     *   Quand l'application est mise à jour
+     *   Alors l'auteur et une date de création sont enregistrés pour chacun
+     *   Et l'écriture garde sa date de création d'origine
+     */
     public function testMigration092BackfillsLegacyFields()
     {
         // Ensure columns exist before inserting fixtures with explicit NULL audit values.

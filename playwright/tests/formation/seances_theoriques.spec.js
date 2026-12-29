@@ -17,6 +17,8 @@
  *   - Feature flag gestion_formations must be enabled
  *
  * @see doc/plans/seances_theoriques_plan.md Phase 2 & 3
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -37,6 +39,12 @@ async function login(page, user) {
 
 test.describe('Formation – Types de séances', () => {
 
+    /**
+     * Scénario: Un administrateur consulte les types de séances
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la liste des types de séances
+     *   Alors la liste s'affiche
+     */
     test('La liste des types de séances est accessible', async ({ page }) => {
         await login(page, ADMIN_USER); // formation_types_seances requires is_admin()
         await page.goto('/index.php/formation_types_seances');
@@ -50,6 +58,12 @@ test.describe('Formation – Types de séances', () => {
 
 test.describe('Formation – Séances théoriques', () => {
 
+    /**
+     * Scénario: Un instructeur consulte les cours au sol
+     *   Étant donné un instructeur connecté
+     *   Quand il ouvre la liste des cours au sol
+     *   Alors la liste s'affiche
+     */
     test('La liste des séances théoriques est accessible', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await page.goto('/index.php/formation_seances_theoriques');
@@ -58,6 +72,12 @@ test.describe('Formation – Séances théoriques', () => {
         expect(body).toMatch(/[Ss]éance/);
     });
 
+    /**
+     * Scénario: Choisir les participants d'un cours au sol
+     *   Étant donné un instructeur connecté
+     *   Quand il ouvre le formulaire de création d'un cours au sol
+     *   Alors il peut choisir des participants et voir ceux qu'il a retenus
+     */
     test('Le formulaire de création charge le widget de participants', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await page.goto('/index.php/formation_seances_theoriques/create');
@@ -153,6 +173,12 @@ test.describe('Formation – Pièces jointes aux séances théoriques', () => {
         return seanceCreee;
     }
 
+    /**
+     * Scénario: Joindre un document à un cours au sol
+     *   Étant donné un cours au sol enregistré
+     *   Quand un administrateur y joint un support de cours avec une description
+     *   Alors le document figure parmi ceux du cours
+     */
     test('Peut attacher un document à une séance théorique', async ({ page }) => {
         await login(page, ADMIN_USER);
 
@@ -189,6 +215,12 @@ test.describe('Formation – Pièces jointes aux séances théoriques', () => {
         expect(tableText).toContain('Support de cours E2E test');
     });
 
+    /**
+     * Scénario: Supprimer un document joint à un cours au sol
+     *   Étant donné un cours au sol auquel un document est joint
+     *   Quand un administrateur supprime ce document
+     *   Alors le document ne figure plus parmi ceux du cours
+     */
     test('Peut supprimer un document d\'une séance théorique', async ({ page }) => {
         await login(page, ADMIN_USER);
 
@@ -234,6 +266,12 @@ test.describe('Formation – Pièces jointes aux séances théoriques', () => {
         await expect(targetRow).not.toBeVisible({ timeout: 3000 });
     });
 
+    /**
+     * Scénario: Enregistrer un cours au sol sans préciser l'instructeur
+     *   Étant donné un instructeur connecté
+     *   Quand il enregistre un cours au sol en laissant l'instructeur vide
+     *   Alors le cours est enregistré et un message le confirme
+     */
     test('La création sans instructeur fonctionne', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
 
@@ -287,6 +325,12 @@ test.describe('Formation – Pièces jointes aux séances théoriques', () => {
 
 test.describe('Formation – Rapports annuels (Phase 3)', () => {
 
+    /**
+     * Scénario: Consulter le rapport annuel de la formation
+     *   Étant donné un instructeur connecté
+     *   Quand il ouvre le rapport annuel
+     *   Alors le rapport s'affiche
+     */
     test('Le rapport annuel consolidé est accessible', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await page.goto('/index.php/formation_rapports/annuel');
@@ -297,6 +341,12 @@ test.describe('Formation – Rapports annuels (Phase 3)', () => {
         expect(body).toMatch(/instructeur|programme/i);
     });
 
+    /**
+     * Scénario: Le rapport annuel se lit par instructeur ou par programme
+     *   Étant donné un instructeur connecté
+     *   Quand il ouvre le rapport annuel
+     *   Alors une présentation par instructeur et une autre par programme sont proposées
+     */
     test('Le rapport annuel affiche les deux onglets', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await page.goto('/index.php/formation_rapports/annuel');
@@ -307,6 +357,12 @@ test.describe('Formation – Rapports annuels (Phase 3)', () => {
         await expect(page.locator('#tab-programmes-tab')).toBeVisible();
     });
 
+    /**
+     * Scénario: Exporter le rapport annuel de la formation
+     *   Étant donné un instructeur connecté
+     *   Quand il exporte le rapport de l'année en cours
+     *   Alors un fichier pour tableur est obtenu
+     */
     test("L'export CSV du rapport annuel est accessible", async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
 
@@ -320,6 +376,12 @@ test.describe('Formation – Rapports annuels (Phase 3)', () => {
         expect(contentType.toLowerCase()).toMatch(/csv|text/);
     });
 
+    /**
+     * Scénario: Consulter le rapport de conformité des cours au sol
+     *   Étant donné un instructeur connecté
+     *   Quand il ouvre le rapport de conformité
+     *   Alors le rapport s'affiche
+     */
     test('Le rapport de conformité est accessible', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await page.goto('/index.php/formation_rapports/conformite');

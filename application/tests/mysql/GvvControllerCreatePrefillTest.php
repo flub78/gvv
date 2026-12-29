@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,6 +22,12 @@ class GvvControllerCreatePrefillTest extends TestCase
         return GvvTestHttp::get($url, $cookie)['body'];
     }
 
+    /**
+     * Scénario: Un formulaire de création peut être prérempli par un lien
+     *   Étant donné un lien vers la création d'un membre qui indique son nom
+     *   Quand un administrateur suit ce lien
+     *   Alors le nom est déjà rempli
+     */
     public function testCreateIsPrefilledFromKnownColumnQueryParam()
     {
         $cookie = GvvTestHttp::login();
@@ -33,6 +43,12 @@ class GvvControllerCreatePrefillTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Un formulaire de création est vide par défaut
+     *   Étant donné un lien ordinaire vers la création d'un membre
+     *   Quand un administrateur suit ce lien
+     *   Alors le nom est vide
+     */
     public function testCreateWithoutQueryParamsIsUnchanged()
     {
         $cookie = GvvTestHttp::login();
@@ -41,6 +57,12 @@ class GvvControllerCreatePrefillTest extends TestCase
         $this->assertStringContainsString('name="mnom" value=""', $body);
     }
 
+    /**
+     * Scénario: Une information inconnue dans un lien est ignorée
+     *   Étant donné un lien vers la création d'un membre qui contient une information inconnue
+     *   Quand un administrateur suit ce lien
+     *   Alors cette information n'apparaît pas dans la page
+     */
     public function testCreateIgnoresUnknownQueryParam()
     {
         $cookie = GvvTestHttp::login();

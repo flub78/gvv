@@ -20,6 +20,8 @@
  * 
  * @note Tests require authentication as 'testadmin' user with 'tresorier' role
  * @note Some tests may be skipped depending on application state
+ *
+ * @feature Cotisations et licences
  */
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
@@ -115,6 +117,12 @@ test.describe('Membership Fee Entry (Saisie Cotisation)', () => {
         await loginPage.login('testadmin', 'password', section);
     });
 
+    /**
+     * Scénario: Le formulaire de cotisation présente toutes les informations à saisir
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre l'enregistrement d'une cotisation
+     *   Alors il peut saisir le membre, l'année, les comptes, le montant et les justificatifs
+     */
     test('should display membership fee entry form', async ({ page }) => {
         // Navigate to membership fee entry page
         await page.goto('/index.php/compta/saisie_cotisation');
@@ -205,6 +213,12 @@ test.describe('Membership Fee Entry (Saisie Cotisation)', () => {
         await expect(page.locator('button#btnValidate')).toBeDisabled();
     });
 
+    /**
+     * Scénario: Modifier la saisie permet d'enregistrer à nouveau
+     *   Étant donné un formulaire de cotisation dont la validation est bloquée après un enregistrement
+     *   Quand le trésorier change le montant
+     *   Alors il peut valider à nouveau
+     */
     test('should re-enable submit button when form is modified', async ({ page }) => {
         // This test assumes we're on the form page after a successful submission
         // We'll navigate fresh and submit first
@@ -253,6 +267,12 @@ test.describe('Membership Fee Entry (Saisie Cotisation)', () => {
         console.log('↓ Double membership validation test requires specific database state');
     });
 
+    /**
+     * Scénario: Le trésorier accède à l'enregistrement d'une cotisation
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre l'enregistrement d'une cotisation
+     *   Alors la page demandée s'affiche
+     */
     test('should be accessible from menu', async ({ page }) => {
         // PHASE 1 FIX: Navigate directly to URL instead of using dropdown menu
         // This avoids issues with Bootstrap dropdown visibility

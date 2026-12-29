@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Calendrier et présences
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -78,6 +82,12 @@ class DeadlinesCalendarEventsTest extends TestCase
         $this->assertIsArray($result);
     }
 
+    /**
+     * Scénario: Un document validé qui expire figure au calendrier des échéances
+     *   Étant donné un document validé qui expire dans deux mois
+     *   Quand on consulte le calendrier des échéances
+     *   Alors le document y figure
+     */
     public function testGetDocumentsForCalendar_IncludesApprovedDocWithExpiration()
     {
         $valid_until = date('Y-m-d', strtotime('+60 days'));
@@ -89,6 +99,12 @@ class DeadlinesCalendarEventsTest extends TestCase
             'Approved document with valid_until should appear in calendar');
     }
 
+    /**
+     * Scénario: Un document sans date limite ne figure pas au calendrier des échéances
+     *   Étant donné un document validé sans date d'expiration
+     *   Quand on consulte le calendrier des échéances
+     *   Alors le document n'y figure pas
+     */
     public function testGetDocumentsForCalendar_ExcludesNullValidUntil()
     {
         $id = $this->insert_test_doc(null, 'approved');
@@ -99,6 +115,12 @@ class DeadlinesCalendarEventsTest extends TestCase
             'Document without valid_until must not appear in calendar');
     }
 
+    /**
+     * Scénario: Un document en attente de validation ne figure pas au calendrier des échéances
+     *   Étant donné un document qui expire dans deux mois et attend sa validation
+     *   Quand on consulte le calendrier des échéances
+     *   Alors le document n'y figure pas
+     */
     public function testGetDocumentsForCalendar_ExcludesPendingDocument()
     {
         $valid_until = date('Y-m-d', strtotime('+60 days'));
@@ -110,6 +132,12 @@ class DeadlinesCalendarEventsTest extends TestCase
             'Pending document must not appear in calendar');
     }
 
+    /**
+     * Scénario: Un document refusé ne figure pas au calendrier des échéances
+     *   Étant donné un document qui expire dans deux mois et a été refusé
+     *   Quand on consulte le calendrier des échéances
+     *   Alors le document n'y figure pas
+     */
     public function testGetDocumentsForCalendar_ExcludesRejectedDocument()
     {
         $valid_until = date('Y-m-d', strtotime('+60 days'));
@@ -121,6 +149,13 @@ class DeadlinesCalendarEventsTest extends TestCase
             'Rejected document must not appear in calendar');
     }
 
+    /**
+     * Scénario: Le calendrier des échéances commence à la date choisie
+     *   Étant donné un document expiré depuis deux ans et un autre qui expire bientôt
+     *   Quand on consulte les échéances à partir d'aujourd'hui
+     *   Alors le second document y figure
+     *   Mais pas le premier
+     */
     public function testGetDocumentsForCalendar_DateRangeFilter_Start()
     {
         $far_past   = date('Y-m-d', strtotime('-2 years'));
@@ -137,6 +172,13 @@ class DeadlinesCalendarEventsTest extends TestCase
             'Future document must be included when start date is today');
     }
 
+    /**
+     * Scénario: Le calendrier des échéances s'arrête à la date choisie
+     *   Étant donné un document qui expire dans dix jours et un autre dans deux ans
+     *   Quand on consulte les échéances des trente prochains jours
+     *   Alors le premier document y figure
+     *   Mais pas le second
+     */
     public function testGetDocumentsForCalendar_DateRangeFilter_End()
     {
         $near_future = date('Y-m-d', strtotime('+10 days'));

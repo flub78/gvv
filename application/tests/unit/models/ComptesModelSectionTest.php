@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'models/comptes_model.php';
@@ -222,6 +226,12 @@ class ComptesModelSectionTest extends TestCase
         $this->assertContains(['actif', 1], $db->wheres, 'Should require active account');
     }
 
+    /**
+     * Scénario: Le compte d'un pilote est le sien, même s'il a un payeur
+     *   Étant donné un pilote dont une autre personne paie les vols
+     *   Quand on recherche son compte dans une section
+     *   Alors c'est son propre compte dans cette section qui est trouvé
+     */
     public function test_compte_pilote_filters_by_explicit_section_and_returns_first_match()
     {
         $rows = [

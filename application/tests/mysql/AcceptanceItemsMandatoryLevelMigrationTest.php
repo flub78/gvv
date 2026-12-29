@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -66,6 +70,13 @@ class AcceptanceItemsMandatoryLevelMigrationTest extends TestCase
         $this->assertFalse($this->columnExists('acceptance_items', 'mandatory'));
     }
 
+    /**
+     * Scénario: Un document à accepter est facultatif par défaut
+     *   Étant donné un nouveau document à accepter
+     *   Quand on le rend obligatoire
+     *   Alors il était facultatif au départ
+     *   Et son caractère obligatoire est enregistré
+     */
     public function testMigration171DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();

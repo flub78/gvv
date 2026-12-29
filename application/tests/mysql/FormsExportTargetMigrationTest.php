@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -105,6 +109,13 @@ class FormsExportTargetMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('forms', 'target_url'));
     }
 
+    /**
+     * Scénario: Seules les réponses simples d'un formulaire sont transmises à la fiche à créer
+     *   Étant donné une réponse à un formulaire avec un nom, un fichier joint et un choix multiple
+     *   Quand on prépare la création d'une fiche de membre à partir de cette réponse
+     *   Alors le nom est transmis
+     *   Mais ni le fichier joint ni le choix multiple ne le sont
+     */
     public function testGetExportQueryParamsExcludesFileSignatureSubformAndMultiValued()
     {
         $this->runMigrationUp();
@@ -157,6 +168,12 @@ class FormsExportTargetMigrationTest extends TestCase
         $this->db->where('id', $form_id)->delete('forms');
     }
 
+    /**
+     * Scénario: Une réponse vide ouvre une fiche à créer sans information
+     *   Étant donné une réponse à un formulaire sans aucune information
+     *   Quand on prépare la création d'une fiche de membre à partir de cette réponse
+     *   Alors la fiche à créer s'ouvre sans information préremplie
+     */
     public function testBuildExportUrlReturnsTargetUnchangedWhenNoParams()
     {
         $this->runMigrationUp();

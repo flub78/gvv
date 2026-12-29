@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 require_once(__DIR__ . '/TransactionalTestCase.php');
 
 /**
@@ -84,6 +88,14 @@ class AdherentsStatsIntegrationTest extends TransactionalTestCase
         return $login;
     }
 
+    /**
+     * Scénario: Les statistiques d'adhérents reflètent les cotisations enregistrées
+     *   Étant donné quatre adhérents d'âges différents, dont un d'âge inconnu et un sans compte de section
+     *   Et un ancien membre qui n'a pas renouvelé
+     *   Quand on demande les statistiques de l'année
+     *   Alors les quatre adhérents sont comptés dans leur classe d'âge
+     *   Et une cotisation enregistrée deux fois ne compte qu'une fois
+     */
     public function testDonneesBrutesEtRepartition()
     {
         $jeune = $this->create_member('1980-06-15', array(self::YEAR, self::YEAR));   // 14 ans, cotisation en double
@@ -123,6 +135,12 @@ class AdherentsStatsIntegrationTest extends TransactionalTestCase
         $this->assertSame(array(1994, self::YEAR), $members[$ancien]['years']);
     }
 
+    /**
+     * Scénario: Les cotisations postérieures à l'année étudiée sont ignorées
+     *   Étant donné un membre ayant cotisé en 1994 et l'année suivante
+     *   Quand on demande les statistiques de 1994
+     *   Alors seule sa cotisation de 1994 est prise en compte
+     */
     public function testCotisationsPosterieuresIgnorees()
     {
         $login = $this->create_member('1980-06-15', array(1994, self::YEAR));
@@ -130,6 +148,13 @@ class AdherentsStatsIntegrationTest extends TransactionalTestCase
         $this->assertSame(array(1994), $data['members'][$login]['years']);
     }
 
+    /**
+     * Scénario: Les indicateurs et l'évolution reflètent les membres enregistrés
+     *   Étant donné trois adhérentes, dont une d'âge inconnu et une déjà présente l'année précédente
+     *   Quand on demande les statistiques de l'année
+     *   Alors l'effectif, l'âge moyen et l'âge médian de la section sont exacts
+     *   Et l'évolution présente les deux années
+     */
     public function testIndicateursSexesEtEvolution()
     {
         $a = $this->create_member('1985-06-15', array(1994, self::YEAR));   // 8 ans en 1994, 9 ans en 1995
@@ -157,6 +182,13 @@ class AdherentsStatsIntegrationTest extends TransactionalTestCase
         $this->assertSame(1, $evolution[self::YEAR]['unknown']);
     }
 
+    /**
+     * Scénario: La fidélisation reflète les cotisations enregistrées
+     *   Étant donné un membre qui renouvelle, un nouveau et deux qui partent
+     *   Quand on demande la fidélisation
+     *   Alors chacun est compté et listé dans sa catégorie
+     *   Et le taux de rétention et l'ancienneté en tiennent compte
+     */
     public function testFidelisationEtAnciennete()
     {
         $renouvele = $this->create_member('1980-06-15', array(1994, self::YEAR));

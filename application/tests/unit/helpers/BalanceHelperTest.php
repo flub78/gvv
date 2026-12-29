@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -205,6 +209,12 @@ class BalanceHelperTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Scénario: Un compte général débiteur affiche son solde dans la balance
+     *   Étant donné un compte général de charges débiteur de 1500,50 €
+     *   Quand la balance est affichée
+     *   Alors son code, son nom et son solde en euros apparaissent
+     */
     public function testBalanceAccordionHeaderWithDebitBalance()
     {
         $row = [
@@ -223,6 +233,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('1&nbsp;500,50&nbsp;€', $html);
     }
 
+    /**
+     * Scénario: Un compte général créditeur affiche son solde dans la balance
+     *   Étant donné un compte général de produits créditeur de 2000,75 €
+     *   Quand la balance est affichée
+     *   Alors son nom et son solde en euros apparaissent
+     */
     public function testBalanceAccordionHeaderWithCreditBalance()
     {
         $row = [
@@ -238,6 +254,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('Produits', $html);
     }
 
+    /**
+     * Scénario: Un compte général soldé affiche zéro
+     *   Étant donné un compte général dont le solde est nul
+     *   Quand la balance est affichée
+     *   Alors son solde indique 0,00 €
+     */
     public function testBalanceAccordionHeaderWithZeroBalance()
     {
         $row = [
@@ -253,6 +275,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('Compte Vide', $html);
     }
 
+    /**
+     * Scénario: Un nom de compte contenant des caractères spéciaux est affiché tel quel
+     *   Étant donné un compte dont le nom contient les signes « & », « < » et « > »
+     *   Quand la balance est affichée
+     *   Alors ces signes apparaissent sans perturber la page
+     */
     public function testBalanceAccordionHeaderWithSpecialCharacters()
     {
         $row = [
@@ -268,6 +296,14 @@ class BalanceHelperTest extends TestCase
         $this->assertStringNotContainsString('Charges & <Frais>', $html);
     }
 
+    /**
+     * Scénario: Un compte général de peu de lignes montre son détail et son total
+     *   Étant donné un compte général regroupant deux comptes
+     *   Quand on affiche son détail
+     *   Alors les deux comptes apparaissent avec leur total
+     *   Et ils peuvent être modifiés
+     *   Et aucune recherche n'est proposée
+     */
     public function testBalanceDetailDatatableSmallDataset()
     {
         $details = [
@@ -306,6 +342,13 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('300,00&nbsp;€', $html);
     }
 
+    /**
+     * Scénario: Un compte général de nombreuses lignes propose une recherche
+     *   Étant donné un compte général regroupant quinze comptes
+     *   Quand on affiche son détail
+     *   Alors une recherche est proposée
+     *   Et le total des quinze comptes est affiché
+     */
     public function testBalanceDetailDatatableLargeDataset()
     {
         $details = [];
@@ -333,6 +376,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('12&nbsp;000,00&nbsp;€', $html);
     }
 
+    /**
+     * Scénario: Sans droit de modification, les comptes sont seulement consultables
+     *   Étant donné un utilisateur sans droit de modification
+     *   Quand il affiche le détail d'un compte général
+     *   Alors ni la modification ni la suppression ne lui sont proposées
+     */
     public function testBalanceDetailDatatableWithoutModificationRights()
     {
         $details = [
@@ -359,6 +408,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringNotContainsString('fa-trash', $html);
     }
 
+    /**
+     * Scénario: Un compte général d'une seule ligne n'affiche pas de total
+     *   Étant donné un compte général regroupant un seul compte
+     *   Quand on affiche son détail
+     *   Alors aucun total n'est ajouté
+     */
     public function testBalanceDetailDatatableSingleAccount()
     {
         $details = [
@@ -384,6 +439,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringNotContainsString('Total', $html);
     }
 
+    /**
+     * Scénario: Le détail présente les comptes débiteurs, créditeurs et soldés
+     *   Étant donné un compte général regroupant un compte débiteur, un créditeur et un soldé
+     *   Quand on affiche son détail
+     *   Alors chacun apparaît avec son solde
+     */
     public function testBalanceDetailDatatableWithMixedBalances()
     {
         $details = [
@@ -428,6 +489,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('0,00&nbsp;€', $html);
     }
 
+    /**
+     * Scénario: Chaque compte de la balance mène à son journal
+     *   Étant donné un compte dans le détail de la balance
+     *   Quand on affiche ce détail
+     *   Alors un lien ouvre le journal de ce compte
+     */
     public function testBalanceDetailDatatableWithJournalLinks()
     {
         $details = [
@@ -454,6 +521,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('<a href=', $html);
     }
 
+    /**
+     * Scénario: Un compte général peut être présenté replié
+     *   Étant donné un compte général avec son détail
+     *   Quand il est affiché replié
+     *   Alors son détail est masqué
+     */
     public function testBalanceAccordionItemCollapsed()
     {
         $general_row = [
@@ -493,6 +566,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('id="datatable_6"', $html);
     }
 
+    /**
+     * Scénario: Un compte général peut être présenté déplié
+     *   Étant donné un compte général avec son détail
+     *   Quand il est affiché déplié
+     *   Alors son détail est visible
+     */
     public function testBalanceAccordionItemExpanded()
     {
         $general_row = [
@@ -530,6 +609,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('accordion-collapse collapse show', $html);
     }
 
+    /**
+     * Scénario: Un compte général sans détail l'indique
+     *   Étant donné un compte général qui ne regroupe aucun compte
+     *   Quand il est affiché
+     *   Alors un message indique qu'il n'y a aucune donnée
+     */
     public function testBalanceAccordionItemWithEmptyDetails()
     {
         $general_row = [
@@ -617,6 +702,12 @@ class BalanceHelperTest extends TestCase
         $this->assertStringContainsString('id="datatable_6_1_2"', $html);
     }
 
+    /**
+     * Scénario: La suppression d'un compte demande confirmation
+     *   Étant donné un utilisateur autorisé à supprimer un compte
+     *   Quand il demande la suppression depuis la balance
+     *   Alors une confirmation citant le nom du compte lui est demandée
+     */
     public function testBalanceDetailDatatableDeleteConfirmation()
     {
         $details = [

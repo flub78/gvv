@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Facturation et tarifs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -40,6 +44,13 @@ class ProduitsModelMySqlTest extends TestCase
         $this->assertEquals('id', $this->model->primary_key(), "Primary key should be 'id'");
     }
 
+    /**
+     * Scénario: Un produit peut être créé, consulté, modifié puis supprimé
+     *   Étant donné un nouveau produit
+     *   Quand on le crée, on change sa description, puis on le supprime
+     *   Alors chaque étape est prise en compte
+     *   Et son auteur et sa date de création sont conservés lors de la modification
+     */
     public function testCreateGetUpdateDeleteRoundtrip()
     {
         $reference = 'TEST_PRODUIT_' . uniqid();
@@ -74,6 +85,12 @@ class ProduitsModelMySqlTest extends TestCase
         $this->createdIds = array_diff($this->createdIds, array($id));
     }
 
+    /**
+     * Scénario: Un produit est désigné par sa description
+     *   Étant donné un produit ayant une description
+     *   Quand il est cité dans l'application
+     *   Alors c'est sa description qui apparaît
+     */
     public function testImageReturnsDescriptionWhenPresent()
     {
         $id = $this->model->create(array(
@@ -87,6 +104,12 @@ class ProduitsModelMySqlTest extends TestCase
         $this->assertEquals('Description visible', $this->model->image($id));
     }
 
+    /**
+     * Scénario: Un produit sans description est désigné par sa référence
+     *   Étant donné un produit sans description
+     *   Quand il est cité dans l'application
+     *   Alors c'est sa référence qui apparaît
+     */
     public function testImageFallsBackToReferenceWhenDescriptionEmpty()
     {
         $reference = 'TEST_IMG_REF_' . uniqid();

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -88,6 +92,12 @@ class AcceptanceSignaturesModelTest extends TestCase
 
     // ==================== create_tactile tests ====================
 
+    /**
+     * Scénario: Enregistrer une signature tracée à l'écran
+     *   Étant donné une demande d'acceptation
+     *   Quand une personne signe à l'écran
+     *   Alors sa signature est enregistrée
+     */
     public function testCreateTactile_ReturnsId()
     {
         $item_id = $this->createTestItem();
@@ -104,6 +114,12 @@ class AcceptanceSignaturesModelTest extends TestCase
         $this->assertGreaterThan(0, $sig_id);
     }
 
+    /**
+     * Scénario: Une signature est conservée avec l'identité du signataire
+     *   Étant donné une demande d'acceptation
+     *   Quand une personne signe à l'écran
+     *   Alors son prénom, son nom, son tracé et la date sont conservés
+     */
     public function testCreateTactile_StoresCorrectData()
     {
         $item_id = $this->createTestItem();
@@ -124,6 +140,13 @@ class AcceptanceSignaturesModelTest extends TestCase
         $this->assertNotNull($sig['signed_at']);
     }
 
+    /**
+     * Scénario: Un parent signe pour son enfant
+     *   Étant donné une demande d'acceptation concernant un mineur
+     *   Quand son père signe à l'écran
+     *   Alors la qualité de père est conservée
+     *   Et le nom de l'enfant est conservé
+     */
     public function testCreateTactile_WithParentalAuthorization()
     {
         $item_id = $this->createTestItem();
@@ -147,6 +170,13 @@ class AcceptanceSignaturesModelTest extends TestCase
 
     // ==================== create_upload tests ====================
 
+    /**
+     * Scénario: Un document signé sur papier est joint
+     *   Étant donné une demande d'acceptation
+     *   Quand un pilote dépose le document signé et atteste de la signature
+     *   Alors le document déposé est conservé avec son nom et sa taille
+     *   Et l'attestation du pilote est conservée
+     */
     public function testCreateUpload_StoresFileInfo()
     {
         $item_id = $this->createTestItem();
@@ -177,6 +207,12 @@ class AcceptanceSignaturesModelTest extends TestCase
 
     // ==================== get_by_record tests ====================
 
+    /**
+     * Scénario: Une demande peut recevoir plusieurs signatures
+     *   Étant donné une demande d'acceptation signée par deux personnes
+     *   Quand on consulte ses signatures
+     *   Alors les deux signatures sont présentes
+     */
     public function testGetByRecord_ReturnsSignatures()
     {
         $item_id = $this->createTestItem();
@@ -197,6 +233,12 @@ class AcceptanceSignaturesModelTest extends TestCase
 
     // ==================== select_page tests ====================
 
+    /**
+     * Scénario: Les signatures sont listées avec le document concerné
+     *   Étant donné une signature enregistrée
+     *   Quand on consulte la liste des signatures
+     *   Alors la signature y figure avec le titre du document et l'état de la demande
+     */
     public function testSelectPage_IncludesJoinedFields()
     {
         $item_id = $this->createTestItem();
@@ -221,6 +263,12 @@ class AcceptanceSignaturesModelTest extends TestCase
 
     // ==================== image tests ====================
 
+    /**
+     * Scénario: Une signature est désignée par le nom du signataire
+     *   Étant donné une signature enregistrée
+     *   Quand on affiche sa désignation
+     *   Alors le prénom et le nom du signataire apparaissent
+     */
     public function testImage_ReturnsSignerName()
     {
         $item_id = $this->createTestItem();

@@ -1,3 +1,7 @@
+/**
+ * @feature Comptabilité
+ */
+
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 
@@ -22,6 +26,12 @@ test.describe('Journal Compte - Soldes avec Pagination', () => {
         await page.waitForLoadState('networkidle');
     });
 
+    /**
+     * Scénario: Changer le nombre de lignes par page ne change pas les soldes
+     *   Étant donné le journal d'un compte ayant au moins 30 écritures
+     *   Quand on passe de 10 à 25 lignes par page
+     *   Alors une même écriture garde sa date, sa description et son solde
+     */
     test('Les soldes sont indépendants de la taille de la pagination', async ({ page }) => {
         // PHASE 1 FIX: Navigate directly to balance page
         await page.goto('/index.php/comptes/balance');
@@ -121,6 +131,12 @@ test.describe('Journal Compte - Soldes avec Pagination', () => {
         console.log('✓ Les soldes sont identiques quelle que soit la pagination');
     });
 
+    /**
+     * Scénario: Le solde affiché suit les montants des écritures
+     *   Étant donné le journal d'un compte
+     *   Quand on parcourt les lignes affichées
+     *   Alors chaque solde est cohérent avec le précédent et le montant de l'écriture
+     */
     test('Les incréments de solde sont cohérents', async ({ page }) => {
         // PHASE 1 FIX: Navigate directly to balance page
         await page.goto('/index.php/comptes/balance');
@@ -189,6 +205,12 @@ test.describe('Journal Compte - Soldes avec Pagination', () => {
         console.log('✓ Tous les incréments de solde sont cohérents');
     });
 
+    /**
+     * Scénario: L'export CSV du journal contient les soldes
+     *   Étant donné le journal d'un compte
+     *   Quand on l'exporte en CSV
+     *   Alors le fichier contient une colonne des soldes renseignée
+     */
     test('Les exports CSV contiennent les soldes', async ({ page, context }) => {
         // PHASE 1 FIX: Navigate directly to balance page
         await page.goto('/index.php/comptes/balance');
@@ -254,6 +276,12 @@ test.describe('Journal Compte - Soldes avec Pagination', () => {
         console.log('✓ Les soldes sont présents dans l\'export CSV');
     });
 
+    /**
+     * Scénario: Le journal d'un compte s'exporte en PDF
+     *   Étant donné le journal d'un compte
+     *   Quand on l'exporte en PDF
+     *   Alors un fichier PDF est téléchargé
+     */
     test('Les exports PDF sont générés en paysage', async ({ page }) => {
         // PHASE 1 FIX: Navigate directly to balance page
         await page.goto('/index.php/comptes/balance');

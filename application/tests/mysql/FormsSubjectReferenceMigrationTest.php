@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -107,6 +111,13 @@ class FormsSubjectReferenceMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('form_submissions', 'subject_type'));
     }
 
+    /**
+     * Scénario: La réponse la plus récente concernant un vol de découverte est retenue
+     *   Étant donné un vol de découverte pour lequel un formulaire a été rempli deux fois
+     *   Quand on cherche la réponse qui le concerne
+     *   Alors la plus récente est trouvée
+     *   Et aucune réponse n'est trouvée pour un autre vol
+     */
     public function testGetCurrentForSubjectReturnsLatestSubmittedSubmission()
     {
         $this->runMigrationUp();

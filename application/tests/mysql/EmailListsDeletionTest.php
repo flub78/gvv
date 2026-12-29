@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Listes de diffusion
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -79,6 +83,12 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test FK ON DELETE CASCADE: Deleting parent list removes sublist relationships
+     *
+     * Scénario: Supprimer une liste conserve ses sous-listes
+     *   Étant donné une liste de diffusion qui contient une sous-liste
+     *   Quand on supprime la liste
+     *   Alors la sous-liste existe toujours
+     *   Et elle n'est plus rattachée à la liste supprimée
      */
     public function testDeleteParentList_CascadesSublistRelationships()
     {
@@ -152,6 +162,11 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test can_delete_list() returns true when list has no parents
+     *
+     * Scénario: Une liste qui n'est utilisée nulle part peut être supprimée
+     *   Étant donné une liste de diffusion qui n'est incluse dans aucune autre
+     *   Quand on demande si elle peut être supprimée
+     *   Alors la réponse est oui
      */
     public function testCanDeleteList_NoParents_ReturnsTrue()
     {
@@ -165,6 +180,12 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test can_delete_list() returns false when list is used as sublist
+     *
+     * Scénario: Une liste incluse dans une autre ne peut pas être supprimée directement
+     *   Étant donné une liste de diffusion incluse dans une autre
+     *   Quand on demande si elle peut être supprimée
+     *   Alors la réponse est non
+     *   Et la liste qui l'utilise est indiquée
      */
     public function testCanDeleteList_HasParents_ReturnsFalse()
     {
@@ -186,6 +207,12 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test can_delete_list() with multiple parents
+     *
+     * Scénario: Toutes les listes qui empêchent une suppression sont indiquées
+     *   Étant donné une liste de diffusion incluse dans trois autres
+     *   Quand on demande si elle peut être supprimée
+     *   Alors la réponse est non
+     *   Et les trois listes qui l'utilisent sont indiquées
      */
     public function testCanDeleteList_MultipleParents_ReturnsAllParents()
     {
@@ -209,6 +236,11 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test can_delete_list() with invalid ID
+     *
+     * Scénario: Une liste non précisée ne peut pas être supprimée
+     *   Étant donné une demande qui ne désigne aucune liste
+     *   Quand on demande si la liste peut être supprimée
+     *   Alors la réponse est non, avec une explication
      */
     public function testCanDeleteList_InvalidId_ReturnsError()
     {
@@ -220,6 +252,12 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test remove_from_all_parents_and_delete() with single parent
+     *
+     * Scénario: Retirer une liste de celle qui l'utilise puis la supprimer
+     *   Étant donné une liste de diffusion incluse dans une autre
+     *   Quand on demande de la retirer partout et de la supprimer
+     *   Alors elle n'existe plus
+     *   Et la liste qui l'utilisait existe toujours, sans sous-liste
      */
     public function testRemoveFromAllParentsAndDelete_SingleParent_Success()
     {
@@ -252,6 +290,12 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test remove_from_all_parents_and_delete() with multiple parents
+     *
+     * Scénario: Retirer une liste de toutes celles qui l'utilisent puis la supprimer
+     *   Étant donné une liste de diffusion incluse dans trois autres
+     *   Quand on demande de la retirer partout et de la supprimer
+     *   Alors elle n'existe plus
+     *   Et aucune des trois listes ne la contient encore
      */
     public function testRemoveFromAllParentsAndDelete_MultipleParents_Success()
     {
@@ -284,6 +328,11 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test remove_from_all_parents_and_delete() with no parents (normal delete)
+     *
+     * Scénario: Supprimer une liste qui n'est utilisée nulle part
+     *   Étant donné une liste de diffusion qui n'est incluse dans aucune autre
+     *   Quand on demande de la retirer partout et de la supprimer
+     *   Alors elle n'existe plus
      */
     public function testRemoveFromAllParentsAndDelete_NoParents_DeletesNormally()
     {
@@ -302,6 +351,11 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test remove_from_all_parents_and_delete() with invalid ID
+     *
+     * Scénario: Supprimer une liste non précisée est refusé
+     *   Étant donné une demande qui ne désigne aucune liste
+     *   Quand on demande de la retirer partout et de la supprimer
+     *   Alors la demande est refusée, avec une explication
      */
     public function testRemoveFromAllParentsAndDelete_InvalidId_ReturnsError()
     {
@@ -314,6 +368,12 @@ class EmailListsDeletionTest extends TestCase
 
     /**
      * Test cascade deletion preserves data integrity
+     *
+     * Scénario: Supprimer une liste ne touche pas aux autres listes
+     *   Étant donné deux listes qui partagent une même sous-liste, dont l'une en a aussi une seconde
+     *   Quand on supprime la liste qui a deux sous-listes
+     *   Alors la sous-liste partagée reste incluse dans l'autre liste
+     *   Et la seconde sous-liste existe toujours mais n'est plus incluse nulle part
      */
     public function testCascadeDeletion_PreservesDataIntegrity()
     {

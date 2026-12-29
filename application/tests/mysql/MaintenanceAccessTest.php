@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Maintenance des aéronefs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -81,6 +85,13 @@ class MaintenanceAccessTest extends TestCase
         $this->CI->session->set_userdata('section', 1);
     }
 
+    /**
+     * Scénario: Un pilote ne voit que la synthèse de la maintenance
+     *   Étant donné un pilote sans responsabilité particulière
+     *   Quand il accède à la maintenance
+     *   Alors il peut consulter la synthèse
+     *   Mais ni l'historique ni la saisie ne lui sont ouverts
+     */
     public function testAucunRoleNiEcritureNiHistoriqueMaisSynthese()
     {
         $this->assertFalse($this->access->is_mecano());
@@ -90,6 +101,13 @@ class MaintenanceAccessTest extends TestCase
         $this->assertTrue($this->access->can_view_synthese());
     }
 
+    /**
+     * Scénario: Un mécanicien gère la maintenance de sa section
+     *   Étant donné un mécanicien de la section
+     *   Quand il accède à la maintenance
+     *   Alors il peut saisir des opérations
+     *   Et il peut consulter l'historique et la synthèse
+     */
     public function testMecanoEcritureEtHistoriqueDansSaSection()
     {
         $this->auth->grant_role($this->user_id, self::TR_MECANO, $this->section_id, $this->user_id);
@@ -104,6 +122,13 @@ class MaintenanceAccessTest extends TestCase
         $this->assertTrue(true);
     }
 
+    /**
+     * Scénario: Un membre du conseil consulte la maintenance sans la modifier
+     *   Étant donné un membre du conseil d'administration de la section
+     *   Quand il accède à la maintenance
+     *   Alors il peut consulter l'historique et la synthèse
+     *   Mais il ne peut rien saisir
+     */
     public function testCaHistoriqueSeulLectureSansEcriture()
     {
         $this->auth->grant_role($this->user_id, self::TR_CA, $this->section_id, $this->user_id);
@@ -114,6 +139,13 @@ class MaintenanceAccessTest extends TestCase
         $this->assertTrue($this->access->can_view_synthese());
     }
 
+    /**
+     * Scénario: Un trésorier consulte la maintenance sans la modifier
+     *   Étant donné un trésorier de la section
+     *   Quand il accède à la maintenance
+     *   Alors il peut consulter l'historique
+     *   Mais il ne peut rien saisir
+     */
     public function testTresorierHistoriqueSeulLectureSansEcriture()
     {
         $this->auth->grant_role($this->user_id, self::TR_TRESORIER, $this->section_id, $this->user_id);
@@ -122,6 +154,13 @@ class MaintenanceAccessTest extends TestCase
         $this->assertTrue($this->access->can_view_historique());
     }
 
+    /**
+     * Scénario: Un mécanicien n'a aucun droit particulier dans une autre section
+     *   Étant donné un mécanicien d'une autre section
+     *   Quand il accède à la maintenance de la section
+     *   Alors il n'y est pas reconnu comme mécanicien
+     *   Et l'historique ne lui est pas ouvert
+     */
     public function testRoleScopeSurUneAutreSectionNeDonneAucunDroitIci()
     {
         $this->CI->db->insert('sections', array('nom' => 'Test Maintenance_access autre ' . uniqid(), 'acronyme' => 'TMB'));

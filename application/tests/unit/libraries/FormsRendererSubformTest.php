@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -16,6 +20,12 @@ class FormsRendererSubformTest extends TestCase
         $this->renderer = new Forms_renderer();
     }
 
+    /**
+     * Scénario: Un formulaire complémentaire inconnu ne modifie pas la page
+     *   Étant donné un formulaire qui demande un formulaire complémentaire dont on ne sait rien
+     *   Quand on l'affiche
+     *   Alors son contenu est inchangé
+     */
     public function test_widget_without_matching_state_is_left_untouched()
     {
         $html = '<div data-gvv-type="subform" data-gvv-name="briefing">Briefing</div>';
@@ -27,6 +37,13 @@ class FormsRendererSubformTest extends TestCase
         $this->assertSame($html, $out);
     }
 
+    /**
+     * Scénario: Un formulaire complémentaire non rempli est proposé
+     *   Étant donné un formulaire qui demande un briefing passager pas encore rempli
+     *   Quand on l'affiche
+     *   Alors un lien permet de remplir le briefing
+     *   Et il est signalé comme obligatoire
+     */
     public function test_empty_state_renders_open_link_and_hides_filled_block()
     {
         $html = '<div data-gvv-type="subform" data-gvv-name="briefing" data-gvv-required="true">Briefing passager</div>';
@@ -50,6 +67,13 @@ class FormsRendererSubformTest extends TestCase
         $this->assertStringNotContainsString('gvv-subform-empty d-none', $out);
     }
 
+    /**
+     * Scénario: Un formulaire complémentaire rempli affiche son résumé
+     *   Étant donné un formulaire qui demande un briefing passager déjà rempli
+     *   Quand on l'affiche
+     *   Alors les réponses principales du briefing sont résumées
+     *   Et il est possible de le remplir à nouveau
+     */
     public function test_submitted_state_shows_summary_and_reveals_filled_block()
     {
         $html = '<div data-gvv-type="subform" data-gvv-name="briefing">Briefing passager</div>';
@@ -74,6 +98,13 @@ class FormsRendererSubformTest extends TestCase
         $this->assertStringContainsString('Remplir à nouveau', $out);
     }
 
+    /**
+     * Scénario: Plusieurs formulaires complémentaires gardent chacun leur état
+     *   Étant donné un formulaire qui en demande deux autres, l'un rempli et l'autre non
+     *   Quand on l'affiche
+     *   Alors le premier peut être rempli
+     *   Et le second peut être recommencé
+     */
     public function test_two_widgets_on_the_same_page_are_each_rendered_from_their_own_state()
     {
         $html = '<div data-gvv-type="subform" data-gvv-name="a">A</div>'

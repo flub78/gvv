@@ -1,3 +1,7 @@
+/**
+ * @feature Listes de diffusion
+ */
+
 // End-to-end test: importing txt/csv files that carry informal info (name,
 // phone number) on the same line/row as the email address must preserve
 // that info instead of silently dropping it, and the recipients list must
@@ -67,6 +71,13 @@ test.describe('Email Lists Import - Phone Numbers and Names', () => {
         await page.waitForLoadState('networkidle');
     }
 
+    /**
+     * Scénario: Les noms et numéros de téléphone d'un fichier texte sont conservés
+     *   Étant donné un fichier texte dont chaque ligne contient une adresse, avec parfois un nom ou un numéro de téléphone
+     *   Quand on l'importe dans une liste de diffusion
+     *   Alors un message indique le nombre d'adresses importées
+     *   Et chaque adresse figure dans la liste avec le nom ou le numéro qui l'accompagnait
+     */
     test('preserves name and phone number found on the same line when importing a text file', async ({ page }) => {
         const listName = 'Test Import Phone TXT ' + Date.now();
         const listId = await createList(page, listName);
@@ -130,6 +141,13 @@ test.describe('Email Lists Import - Phone Numbers and Names', () => {
         await expect(page.locator('#email_list_display')).toContainText('Marie Curie');
     });
 
+    /**
+     * Scénario: Les numéros de téléphone d'un fichier de tableur sont conservés
+     *   Étant donné un fichier CSV avec prénom, nom, adresse et numéro de téléphone
+     *   Quand on l'importe dans une liste de diffusion
+     *   Alors un message indique le nombre d'adresses importées
+     *   Et chaque adresse figure dans la liste avec le nom et le numéro
+     */
     test('preserves phone number from an extra CSV column beyond firstname/lastname', async ({ page }) => {
         const listName = 'Test Import Phone CSV ' + Date.now();
         const listId = await createList(page, listName);

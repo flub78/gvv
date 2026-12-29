@@ -4,6 +4,8 @@
  * Prerequisites:
  *   - obelix user exists with mecano role in section Planeur (id=1)
  *     See bin/create_test_users.sh
+ *
+ * @feature Maintenance des aéronefs
  */
 
 const { test, expect } = require('@playwright/test');
@@ -30,6 +32,14 @@ async function switchToPlaneurSection(page) {
 
 test.describe('Maintenance - Synthese navigabilite (mecano)', () => {
 
+    /**
+     * Scénario: Consulter la navigabilité de la flotte
+     *   Étant donné un mécanicien de la section planeur
+     *   Quand il consulte la synthèse de navigabilité, puis un aéronef
+     *   Alors seuls les aéronefs de sa section sont présentés
+     *   Et le détail de l'aéronef est affiché
+     *   Et la synthèse peut être obtenue en PDF
+     */
     test('fleet view lists aircraft with a status, aircraft view shows entity detail, PDF export works', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);
@@ -63,6 +73,13 @@ test.describe('Maintenance - Synthese navigabilite (mecano)', () => {
         expect(pdfResponse.headers()['content-type']).toContain('application/pdf');
     });
 
+    /**
+     * Scénario: Consulter le tableau des potentiels de la flotte
+     *   Étant donné un mécanicien de la section planeur
+     *   Quand il ouvre le tableau des potentiels
+     *   Alors seuls les aéronefs de sa section sont présentés
+     *   Et ce tableau est accessible depuis la rubrique maintenance du tableau de bord
+     */
     test('tableau des potentiels lists aircraft and program columns', async ({ page }) => {
         await login(page, MECANO_USER);
         await switchToPlaneurSection(page);

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Saisie des vols
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -325,6 +329,11 @@ class VolsAvionHorametreTest extends TestCase
     /**
      * Après insertion d'un vol, latest_horametre() retourne son vacfin.
      * C'est cette valeur qui pré-remplit le vacdeb du vol suivant.
+     *
+     * Scénario: Le vol suivant est prérempli avec le dernier horamètre
+     *   Étant donné un avion dont le dernier vol s'est terminé à 1,75
+     *   Quand on saisit le vol suivant
+     *   Alors l'horamètre de début proposé est 1,75
      */
     public function testPrefillUsesLastFlightVacfin()
     {
@@ -338,6 +347,11 @@ class VolsAvionHorametreTest extends TestCase
 
     /**
      * Sans vol pour la machine, latest_horametre() retourne 0.
+     *
+     * Scénario: Le premier vol d'un avion est prérempli à zéro
+     *   Étant donné un avion sans aucun vol
+     *   Quand on saisit son premier vol
+     *   Alors l'horamètre de début proposé est zéro
      */
     public function testPrefillReturnsZeroWhenNoFlightExists()
     {
@@ -349,6 +363,11 @@ class VolsAvionHorametreTest extends TestCase
     /**
      * Avec plusieurs vols sur la même machine, latest_horametre() retourne
      * le vacfin le plus élevé (dernier vol de l'avion).
+     *
+     * Scénario: Le préremplissage retient l'horamètre le plus élevé
+     *   Étant donné un avion dont les vols n'ont pas été saisis dans l'ordre
+     *   Quand on saisit un nouveau vol
+     *   Alors l'horamètre de début proposé est le plus élevé déjà atteint
      */
     public function testPrefillReturnsHighestVacfin()
     {
@@ -364,6 +383,11 @@ class VolsAvionHorametreTest extends TestCase
     /**
      * Le pré-remplissage est par machine : latest_horametre() avec filtre machine
      * ne retourne que les vols de cette machine.
+     *
+     * Scénario: Le préremplissage de l'horamètre est propre à chaque avion
+     *   Étant donné deux avions ayant des horamètres différents
+     *   Quand on saisit un vol sur chacun
+     *   Alors chaque vol part de l'horamètre de son avion
      */
     public function testPrefillIsPerMachine()
     {
@@ -529,6 +553,11 @@ class VolsAvionHorametreTest extends TestCase
      * le serveur calcule to_hundredth → 10634.72 ≠ 10634.71 → faux positif « next_overlap ».
      *
      * Ce test ÉCHOUE avant le correctif.
+     *
+     * Scénario: Un vol en minutes peut être enregistré à nouveau sans modification
+     *   Étant donné deux vols qui s'enchaînent à la même minute d'horamètre
+     *   Quand on enregistre à nouveau le premier sans le modifier
+     *   Alors il est accepté malgré l'arrondi des minutes
      */
     public function testBugPrecisionLossModeMinutes_NextFlightFalsePositive()
     {
@@ -555,6 +584,11 @@ class VolsAvionHorametreTest extends TestCase
      * n'est que d'une unité.
      *
      * Ce test RÉUSSIT avant ET après le correctif.
+     *
+     * Scénario: Un vrai chevauchement d'horamètre est refusé
+     *   Étant donné un vol qui commence une minute avant la fin d'un autre
+     *   Quand on enregistre le premier
+     *   Alors le chevauchement avec le vol suivant est signalé
      */
     public function testConstraintGenuineOverlapIsAlwaysRejected()
     {
@@ -580,6 +614,11 @@ class VolsAvionHorametreTest extends TestCase
      *   B.vacfin = C.vacdeb = 10635.31 (0.31×60=18.6→19 min, 19/60=0.317→0.32≠0.31)
      *
      * Ce test ÉCHOUE avant le correctif (next_overlap sur la jonction B–C).
+     *
+     * Scénario: Un vol encadré par deux autres peut être enregistré à nouveau
+     *   Étant donné trois vols qui s'enchaînent exactement sur un horamètre en minutes
+     *   Quand on enregistre à nouveau celui du milieu sans le modifier
+     *   Alors il est accepté
      */
     public function testSurroundedFlightEditIsAccepted()
     {

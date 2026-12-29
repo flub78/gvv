@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * @feature Paiements en ligne
+ */
+
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -228,6 +233,12 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->db->where('endpoint', $endpoint)->delete('public_rate_limit');
     }
 
+    /**
+     * Scénario: Un premier achat public est accepté
+     *   Étant donné un visiteur qui n'a encore fait aucune demande
+     *   Quand il fait une demande
+     *   Alors elle est acceptée
+     */
     public function testRateLimit_FirstCallReturnsTrue()
     {
         if (!$this->tableExists('public_rate_limit')) {
@@ -239,6 +250,12 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->cleanRateLimit($ep);
     }
 
+    /**
+     * Scénario: Un visiteur peut répéter sa demande tant que la limite n'est pas atteinte
+     *   Étant donné une limite de cinq demandes par heure
+     *   Quand un visiteur fait sa troisième demande
+     *   Alors elle est acceptée
+     */
     public function testRateLimit_UnderLimitReturnsTrue()
     {
         if (!$this->tableExists('public_rate_limit')) {
@@ -252,6 +269,13 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->cleanRateLimit($ep);
     }
 
+    /**
+     * Scénario: Un visiteur qui dépasse la limite de demandes est bloqué
+     *   Étant donné une limite de trois demandes par heure
+     *   Et un visiteur qui a déjà fait trois demandes
+     *   Quand il en fait une quatrième
+     *   Alors elle est refusée
+     */
     public function testRateLimit_AtMaxReturnsFalse()
     {
         if (!$this->tableExists('public_rate_limit')) {
@@ -266,6 +290,12 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->cleanRateLimit($ep);
     }
 
+    /**
+     * Scénario: Un visiteur bloqué peut recommencer après le délai
+     *   Étant donné un visiteur qui a largement dépassé la limite il y a deux heures
+     *   Quand il fait une nouvelle demande
+     *   Alors elle est acceptée
+     */
     public function testRateLimit_ExpiredWindowResetsCounter()
     {
         if (!$this->tableExists('public_rate_limit')) {
@@ -419,6 +449,13 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->quota_original = null;
     }
 
+    /**
+     * Scénario: Un quota de vols de découverte à zéro signifie sans limite
+     *   Étant donné une section dont le quota de vols de découverte est zéro
+     *   Quand on consulte l'état du quota
+     *   Alors il n'est pas atteint
+     *   Et aucun délai d'attente n'est annoncé
+     */
     public function testQuota_ZeroMeansUnlimited()
     {
         $this->setQuotaConfig('0');
@@ -433,6 +470,13 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->restoreQuotaConfig();
     }
 
+    /**
+     * Scénario: La vente de bons reste ouverte sous le quota
+     *   Étant donné une section dont le quota dépasse le nombre de bons vendus sur 30 jours
+     *   Quand quatre nouveaux bons sont vendus sans atteindre le quota
+     *   Alors les bons vendus sont tous comptés
+     *   Et le quota n'est pas atteint
+     */
     public function testQuota_UnderLimitNotReached()
     {
         // Set quota high enough that existing real bons won't trigger it
@@ -462,6 +506,13 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->restoreQuotaConfig();
     }
 
+    /**
+     * Scénario: Le quota est atteint dès que le dernier bon autorisé est vendu
+     *   Étant donné une section qui peut encore vendre trois bons
+     *   Quand trois bons sont vendus
+     *   Alors le quota est atteint
+     *   Et un délai d'attente est annoncé
+     */
     public function testQuota_ExactlyAtLimit()
     {
         $existing = (int) $this->db->query(
@@ -489,6 +540,13 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->restoreQuotaConfig();
     }
 
+    /**
+     * Scénario: Le délai avant la reprise des ventes ne dépasse pas 30 jours
+     *   Étant donné une section dont le quota est atteint
+     *   Et un bon vendu il y a quinze jours
+     *   Quand on consulte l'état du quota
+     *   Alors le délai annoncé est compris entre 1 et 30 jours
+     */
     public function testQuota_JoursResetCalculation()
     {
         // Use quota = 1 and insert 1 bon that is 15 days old
@@ -518,6 +576,12 @@ class PaiementsEnLignePublicVdTest extends TestCase
         $this->restoreQuotaConfig();
     }
 
+    /**
+     * Scénario: Les bons vendus il y a plus de 30 jours ne comptent pas dans le quota
+     *   Étant donné un bon vendu il y a cinq jours et un autre il y a trente-cinq jours
+     *   Quand on consulte l'état du quota
+     *   Alors seul le bon le plus récent des deux est compté
+     */
     public function testQuota_OldBonsOutsideWindowNotCounted()
     {
         $existing_in_window = (int) $this->db->query(

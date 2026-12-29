@@ -45,6 +45,12 @@ test.describe('Fusion membres — accès dev_user', () => {
         await loginAs(page, DEV_USER);
     });
 
+    /**
+     * Scénario: Un développeur accède à la fusion de membres
+     *   Étant donné un utilisateur autorisé aux outils de développement
+     *   Quand il ouvre la fusion de membres
+     *   Alors la page s'affiche sans erreur
+     */
     test('should access membres_fusion index page', async ({ page }) => {
         await page.goto(FUSION_URL);
         await page.waitForLoadState('networkidle');
@@ -56,6 +62,12 @@ test.describe('Fusion membres — accès dev_user', () => {
         expect(url).not.toContain('403');
     });
 
+    /**
+     * Scénario: La fusion demande la fiche en double et la fiche à garder
+     *   Étant donné un utilisateur autorisé aux outils de développement
+     *   Quand il ouvre la fusion de membres
+     *   Alors il peut choisir les deux fiches
+     */
     test('should display source and destination selects', async ({ page }) => {
         await page.goto(FUSION_URL);
         await page.waitForLoadState('networkidle');
@@ -64,6 +76,12 @@ test.describe('Fusion membres — accès dev_user', () => {
         await expect(page.locator('select[name="destination"]')).toBeAttached();
     });
 
+    /**
+     * Scénario: La fusion de membres peut être demandée
+     *   Étant donné un utilisateur autorisé aux outils de développement
+     *   Quand il ouvre la fusion de membres
+     *   Alors un bouton lui permet de poursuivre
+     */
     test('should display submit button', async ({ page }) => {
         await page.goto(FUSION_URL);
         await page.waitForLoadState('networkidle');
@@ -72,6 +90,13 @@ test.describe('Fusion membres — accès dev_user', () => {
         await expect(btn).toBeVisible();
     });
 
+    /**
+     * Scénario: Un aperçu précède la fusion
+     *   Étant donné deux membres choisis
+     *   Quand on poursuit
+     *   Alors un aperçu présente les deux membres
+     *   Et une confirmation est demandée
+     */
     test('should show preview page after selecting source and destination', async ({ page }) => {
         await page.goto(FUSION_URL);
         await page.waitForLoadState('networkidle');
@@ -114,6 +139,13 @@ test.describe('Fusion membres — accès dev_user', () => {
         await expect(confirmBtn).toBeVisible();
     });
 
+    /**
+     * Scénario: L'aperçu de la fusion compare les fiches et peut être abandonné
+     *   Étant donné deux membres choisis
+     *   Quand on poursuit
+     *   Alors l'aperçu compare les informations des deux fiches
+     *   Et l'abandon est proposé
+     */
     test('should display four preview sections', async ({ page }) => {
         await page.goto(FUSION_URL);
         await page.waitForLoadState('networkidle');
@@ -187,6 +219,12 @@ test.describe('Fusion membres — accès dev_user', () => {
 // ---------------------------------------------------------------------------
 test.describe('Fusion membres — accès refusé hors dev_user', () => {
 
+    /**
+     * Scénario: La fusion de membres est réservée aux développeurs
+     *   Étant donné un utilisateur sans accès aux outils de développement
+     *   Quand il ouvre la fusion de membres
+     *   Alors l'accès lui est refusé
+     */
     test('should deny access for non-dev_user', async ({ page }) => {
         await loginAs(page, NON_DEV_USER);
         await page.goto(FUSION_URL);

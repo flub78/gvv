@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Listes de diffusion
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -76,6 +80,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - nominal case
+     *
+     * Scénario: Inclure une liste dans une autre
+     *   Étant donné deux listes de diffusion publiques
+     *   Quand on ajoute la seconde comme sous-liste de la première
+     *   Alors l'ajout est accepté et enregistré
      */
     public function testAddSublist_Nominal_Success()
     {
@@ -98,6 +107,12 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - self-reference (should fail)
+     *
+     * Scénario: Une liste ne peut pas s'inclure elle-même
+     *   Étant donné une liste de diffusion
+     *   Quand on veut l'ajouter à ses propres sous-listes
+     *   Alors l'ajout est refusé
+     *   Et un message indique qu'une liste ne peut pas s'inclure elle-même
      */
     public function testAddSublist_SelfReference_Fails()
     {
@@ -113,6 +128,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - depth > 1 (should fail)
+     *
+     * Scénario: Une sous-liste ne peut pas avoir ses propres sous-listes
+     *   Étant donné une liste déjà incluse dans une autre
+     *   Quand on veut lui ajouter une sous-liste
+     *   Alors l'ajout est refusé avec une explication
      */
     public function testAddSublist_DepthGreaterThanOne_Fails()
     {
@@ -134,6 +154,12 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - duplicate (should fail)
+     *
+     * Scénario: Une sous-liste ne peut pas être ajoutée deux fois
+     *   Étant donné une liste qui contient déjà une sous-liste
+     *   Quand on ajoute de nouveau cette sous-liste
+     *   Alors l'ajout est refusé
+     *   Et un message indique qu'elle est déjà incluse
      */
     public function testAddSublist_Duplicate_Fails()
     {
@@ -154,6 +180,12 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - visibility incoherence (should fail)
+     *
+     * Scénario: Une liste publique ne peut pas inclure une liste privée
+     *   Étant donné une liste publique et une liste privée
+     *   Quand on veut inclure la liste privée dans la liste publique
+     *   Alors l'ajout est refusé
+     *   Et un message explique que l'une est privée et l'autre publique
      */
     public function testAddSublist_VisibilityIncoherence_Fails()
     {
@@ -171,6 +203,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - private parent with public child (should succeed)
+     *
+     * Scénario: Une liste privée peut inclure une liste publique
+     *   Étant donné une liste de diffusion privée et une liste publique
+     *   Quand on ajoute la liste publique comme sous-liste de la liste privée
+     *   Alors l'ajout est accepté
      */
     public function testAddSublist_PrivateParentPublicChild_Success()
     {
@@ -187,6 +224,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - private parent with private child (should succeed)
+     *
+     * Scénario: Une liste privée peut inclure une autre liste privée
+     *   Étant donné deux listes de diffusion privées
+     *   Quand on ajoute l'une comme sous-liste de l'autre
+     *   Alors l'ajout est accepté
      */
     public function testAddSublist_PrivateParentPrivateChild_Success()
     {
@@ -203,6 +245,12 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - nonexistent parent (should fail)
+     *
+     * Scénario: Une sous-liste ne peut pas être ajoutée à une liste inexistante
+     *   Étant donné une liste de diffusion existante
+     *   Quand on veut l'ajouter à une liste qui n'existe pas
+     *   Alors l'ajout est refusé
+     *   Et le message indique que la liste est introuvable
      */
     public function testAddSublist_NonexistentParent_Fails()
     {
@@ -217,6 +265,12 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test add_sublist() - nonexistent child (should fail)
+     *
+     * Scénario: Une liste inexistante ne peut pas devenir une sous-liste
+     *   Étant donné une liste de diffusion existante
+     *   Quand on veut lui ajouter une sous-liste qui n'existe pas
+     *   Alors l'ajout est refusé
+     *   Et le message indique que la liste est introuvable
      */
     public function testAddSublist_NonexistentChild_Fails()
     {
@@ -231,6 +285,12 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test remove_sublist() - nominal case
+     *
+     * Scénario: Retirer une sous-liste
+     *   Étant donné une liste de diffusion qui contient une sous-liste
+     *   Quand on retire cette sous-liste
+     *   Alors le retrait est accepté
+     *   Et la liste ne contient plus cette sous-liste
      */
     public function testRemoveSublist_Nominal_Success()
     {
@@ -254,6 +314,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test remove_sublist() - nonexistent relationship
+     *
+     * Scénario: Retirer une sous-liste absente ne provoque pas d'erreur
+     *   Étant donné deux listes de diffusion sans lien entre elles
+     *   Quand on retire l'une des sous-listes de l'autre
+     *   Alors l'opération se termine sans erreur
      */
     public function testRemoveSublist_NonexistentRelationship_Success()
     {
@@ -269,6 +334,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test get_sublists() - list with sublists
+     *
+     * Scénario: Consulter les sous-listes d'une liste
+     *   Étant donné une liste de diffusion qui contient deux sous-listes
+     *   Quand on consulte ses sous-listes
+     *   Alors les deux sous-listes sont présentées avec leur nom, leur visibilité et leur nombre de destinataires
      */
     public function testGetSublists_WithSublists_ReturnsData()
     {
@@ -303,6 +373,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test get_sublists() - list without sublists
+     *
+     * Scénario: Une liste sans sous-liste n'en présente aucune
+     *   Étant donné une liste de diffusion sans sous-liste
+     *   Quand on consulte ses sous-listes
+     *   Alors aucune sous-liste n'est présentée
      */
     public function testGetSublists_WithoutSublists_ReturnsEmptyArray()
     {
@@ -318,6 +393,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test has_sublists() - list with sublists returns TRUE
+     *
+     * Scénario: Une liste qui contient des sous-listes est reconnue comme telle
+     *   Étant donné une liste de diffusion qui contient une sous-liste
+     *   Quand on demande si elle a des sous-listes
+     *   Alors la réponse est oui
      */
     public function testHasSublists_WithSublists_ReturnsTrue()
     {
@@ -334,6 +414,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test has_sublists() - list without sublists returns FALSE
+     *
+     * Scénario: Une liste sans sous-liste est reconnue comme telle
+     *   Étant donné une liste de diffusion sans sous-liste
+     *   Quand on demande si elle a des sous-listes
+     *   Alors la réponse est non
      */
     public function testHasSublists_WithoutSublists_ReturnsFalse()
     {
@@ -348,6 +433,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test get_parent_lists() - list used as sublist
+     *
+     * Scénario: Retrouver les listes qui utilisent une sous-liste
+     *   Étant donné une liste incluse dans deux autres listes de diffusion
+     *   Quand on cherche les listes qui l'utilisent
+     *   Alors les deux listes sont trouvées
      */
     public function testGetParentLists_UsedAsSublist_ReturnsParents()
     {
@@ -373,6 +463,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test get_parent_lists() - list not used as sublist
+     *
+     * Scénario: Une liste qui n'est incluse nulle part n'a pas de liste parente
+     *   Étant donné une liste de diffusion qui n'est incluse dans aucune autre
+     *   Quand on cherche les listes qui l'utilisent
+     *   Alors aucune liste n'est trouvée
      */
     public function testGetParentLists_NotUsedAsSublist_ReturnsEmptyArray()
     {
@@ -388,6 +483,13 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test get_available_sublists() - correct filtering
+     *
+     * Scénario: Seules les listes utilisables sont proposées comme sous-listes
+     *   Étant donné une liste publique et une liste en cours de modification
+     *   Et une liste qui contient déjà une sous-liste
+     *   Quand un utilisateur cherche les listes à inclure dans la liste en cours de modification
+     *   Alors la liste publique est proposée
+     *   Mais ni la liste en cours de modification ni celle qui a déjà des sous-listes ne le sont
      */
     public function testGetAvailableSublists_CorrectFiltering()
     {
@@ -419,6 +521,11 @@ class EmailListsSublistsModelTest extends TestCase
 
     /**
      * Test get_available_sublists() - admin sees all
+     *
+     * Scénario: Un administrateur peut choisir toute liste comme sous-liste
+     *   Étant donné une liste publique et une liste privée
+     *   Quand un administrateur cherche les listes à inclure dans une autre
+     *   Alors les deux listes lui sont proposées
      */
     public function testGetAvailableSublists_AdminSeesAll()
     {

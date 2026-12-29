@@ -9,6 +9,8 @@
  *
  * @group mysql
  * @group formation
+ *
+ * @feature Formation
  */
 
 class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCase
@@ -104,6 +106,11 @@ class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCas
 
     /**
      * Test that global programmes (section_id = NULL) are visible to all sections
+     *
+     * Scénario: Un programme commun est proposé dans toutes les sections
+     *   Étant donné un programme de formation qui n'est rattaché à aucune section
+     *   Quand on consulte les programmes de deux sections différentes
+     *   Alors il est présent dans les deux
      */
     public function test_global_programmes_visible_to_all_sections()
     {
@@ -118,6 +125,12 @@ class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCas
 
     /**
      * Test that section-specific programmes are only visible to their section
+     *
+     * Scénario: Un programme de section n'est proposé que dans sa section
+     *   Étant donné un programme commun et un programme propre à chacune de deux sections
+     *   Quand on consulte les programmes d'une section
+     *   Alors le programme commun et celui de la section sont présents
+     *   Mais pas celui de l'autre section
      */
     public function test_section_specific_programmes_filtered()
     {
@@ -136,6 +149,11 @@ class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCas
 
     /**
      * Test that when no section is specified (null), all programmes are visible
+     *
+     * Scénario: Tous les programmes sont visibles sans choix de section
+     *   Étant donné un programme commun et des programmes propres à deux sections
+     *   Quand on consulte les programmes sans préciser de section
+     *   Alors tous sont présents
      */
     public function test_all_programmes_visible_when_section_null()
     {
@@ -147,6 +165,11 @@ class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCas
 
     /**
      * Test that when section is empty string, all programmes are visible
+     *
+     * Scénario: Tous les programmes sont visibles quand la section est laissée vide
+     *   Étant donné un programme commun et des programmes propres à deux sections
+     *   Quand on consulte les programmes en laissant la section vide
+     *   Alors tous sont présents
      */
     public function test_all_programmes_visible_when_section_empty()
     {
@@ -158,6 +181,11 @@ class FormationProgrammeSectionFilterMySqlTest extends PHPUnit\Framework\TestCas
 
     /**
      * Test that when section is 'toutes', all programmes are visible
+     *
+     * Scénario: Tous les programmes sont visibles quand on choisit toutes les sections
+     *   Étant donné un programme commun et des programmes propres à deux sections
+     *   Quand on consulte les programmes de toutes les sections
+     *   Alors tous sont présents
      */
     public function test_all_programmes_visible_when_section_toutes()
     {

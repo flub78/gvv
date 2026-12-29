@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Alarmes et notifications
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -58,6 +62,12 @@ class AlarmesLot1MigrationTest extends TestCase
         $this->assertTrue($this->db->field_exists('alarm_enabled', 'document_types'));
     }
 
+    /**
+     * Scénario: Les types de documents existants peuvent avoir des alarmes
+     *   Étant donné des types de documents créés avant l'arrivée des alarmes
+     *   Quand l'application est mise à jour
+     *   Alors les alarmes sont permises pour chacun d'eux
+     */
     public function testExistingDocumentTypesAllowAlarms()
     {
         $this->up();
@@ -67,6 +77,13 @@ class AlarmesLot1MigrationTest extends TestCase
         $this->assertEquals('1', $column['Default'], 'Alarmes possibles par défaut');
     }
 
+    /**
+     * Scénario: Refaire la mise à jour des alarmes ne crée pas de doublon
+     *   Étant donné une application où les alarmes sont déjà installées
+     *   Quand la même mise à jour est appliquée de nouveau
+     *   Alors le nombre d'alarmes est inchangé
+     *   Et le rôle d'élève n'existe qu'une fois
+     */
     public function testUpIsIdempotent()
     {
         $this->up();
@@ -80,6 +97,13 @@ class AlarmesLot1MigrationTest extends TestCase
         $this->assertEquals(1, $this->countSql("SELECT COUNT(*) FROM types_roles WHERE nom = 'eleve'"));
     }
 
+    /**
+     * Scénario: Chaque type de document qui expire reçoit une alarme à la mise à jour
+     *   Étant donné des types de documents qui ont une date d'expiration
+     *   Quand l'application est mise à jour
+     *   Alors chacun a une alarme et une seule
+     *   Et personne n'est abonné d'office
+     */
     public function testCatalogueCoversExpiringDocumentTypes()
     {
         $subscriptions = $this->db->table_exists('alarm_subscriptions')
@@ -107,6 +131,12 @@ class AlarmesLot1MigrationTest extends TestCase
             'Aucun abonnement créé par la migration');
     }
 
+    /**
+     * Scénario: La visite médicale n'est obligatoire que pour les élèves
+     *   Étant donné les types de documents demandés aux pilotes
+     *   Quand l'application est mise à jour
+     *   Alors la visite médicale est obligatoire pour les élèves seulement
+     */
     public function testMedicalRequiredForStudentsOnly()
     {
         $this->up();
@@ -121,6 +151,13 @@ class AlarmesLot1MigrationTest extends TestCase
         $this->assertEquals($this->eleveRoleId(), (int) $medical['required_role_id'], 'Pour les élèves seulement');
     }
 
+    /**
+     * Scénario: Retirer puis remettre les alarmes conserve les réglages des documents
+     *   Étant donné une application où personne n'utilise encore les alarmes
+     *   Quand on retire la mise à jour puis on l'applique de nouveau
+     *   Alors les types de documents gardent les mêmes réglages qu'avant
+     *   Et la liste des alarmes est la même qu'avant
+     */
     public function testDownUpRoundtrip()
     {
         $this->up();

@@ -1,3 +1,7 @@
+/**
+ * @feature Membres
+ */
+
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
@@ -40,6 +44,12 @@ test.describe('Renommer membre — accès dev_user', () => {
         await loginAs(page, DEV_USER);
     });
 
+    /**
+     * Scénario: Un développeur accède au changement d'identifiant
+     *   Étant donné un utilisateur autorisé aux outils de développement
+     *   Quand il ouvre le changement d'identifiant d'un membre
+     *   Alors la page s'affiche sans erreur
+     */
     test('should access membre/renommer page', async ({ page }) => {
         await page.goto(RENAME_URL);
         await page.waitForLoadState('networkidle');
@@ -51,6 +61,12 @@ test.describe('Renommer membre — accès dev_user', () => {
         expect(url).not.toContain('403');
     });
 
+    /**
+     * Scénario: Le changement d'identifiant demande le membre et son nouvel identifiant
+     *   Étant donné un utilisateur autorisé aux outils de développement
+     *   Quand il ouvre le changement d'identifiant d'un membre
+     *   Alors il peut choisir un membre et saisir le nouvel identifiant
+     */
     test('should display member selector and new login input', async ({ page }) => {
         await page.goto(RENAME_URL);
         await page.waitForLoadState('networkidle');
@@ -59,6 +75,12 @@ test.describe('Renommer membre — accès dev_user', () => {
         await expect(page.locator('input[name="new_mlogin"]')).toBeAttached();
     });
 
+    /**
+     * Scénario: Le changement d'identifiant peut être demandé
+     *   Étant donné un utilisateur autorisé aux outils de développement
+     *   Quand il ouvre le changement d'identifiant d'un membre
+     *   Alors un bouton lui permet de poursuivre
+     */
     test('should display submit button', async ({ page }) => {
         await page.goto(RENAME_URL);
         await page.waitForLoadState('networkidle');
@@ -67,6 +89,12 @@ test.describe('Renommer membre — accès dev_user', () => {
         await expect(btn).toBeVisible();
     });
 
+    /**
+     * Scénario: Un aperçu précède le changement d'identifiant
+     *   Étant donné un membre et un nouvel identifiant choisis
+     *   Quand on poursuit
+     *   Alors un aperçu rappelle l'ancien et le nouvel identifiant
+     */
     test('should show preview page after selecting member and entering new login', async ({ page }) => {
         await page.goto(RENAME_URL);
         await page.waitForLoadState('networkidle');
@@ -106,6 +134,13 @@ test.describe('Renommer membre — accès dev_user', () => {
         expect(body).toContain(newLogin);
     });
 
+    /**
+     * Scénario: L'aperçu montre l'effet du changement avant confirmation
+     *   Étant donné un membre et un nouvel identifiant choisis
+     *   Quand on poursuit
+     *   Alors les données concernées sont présentées
+     *   Et une confirmation est demandée
+     */
     test('should display affected tables in preview', async ({ page }) => {
         await page.goto(RENAME_URL);
         await page.waitForLoadState('networkidle');
@@ -141,6 +176,12 @@ test.describe('Renommer membre — accès dev_user', () => {
         await expect(confirmBtn).toBeVisible();
     });
 
+    /**
+     * Scénario: Le changement d'identifiant peut être abandonné
+     *   Étant donné un aperçu de changement d'identifiant
+     *   Quand on consulte la page
+     *   Alors l'abandon est proposé
+     */
     test('should show cancel button in preview', async ({ page }) => {
         await page.goto(RENAME_URL);
         await page.waitForLoadState('networkidle');
@@ -172,6 +213,12 @@ test.describe('Renommer membre — accès dev_user', () => {
         await expect(cancelBtn).toBeVisible();
     });
 
+    /**
+     * Scénario: Un identifiant uniquement numérique est refusé dès la saisie
+     *   Étant donné un membre choisi
+     *   Quand on saisit un nouvel identifiant composé de chiffres et on poursuit
+     *   Alors un message explique le refus
+     */
     test('should prevent purely numeric login via client-side validation', async ({ page }) => {
         await page.goto(RENAME_URL);
         await page.waitForLoadState('networkidle');
@@ -217,6 +264,12 @@ test.describe('Renommer membre — accès dev_user', () => {
 // ---------------------------------------------------------------------------
 test.describe('Renommer membre — accès refusé', () => {
 
+    /**
+     * Scénario: Le changement d'identifiant est réservé aux développeurs
+     *   Étant donné un utilisateur sans accès aux outils de développement
+     *   Quand il ouvre le changement d'identifiant
+     *   Alors l'accès lui est refusé
+     */
     test('should deny access to non-dev_user with 403', async ({ page }) => {
         await loginAs(page, NON_DEV_USER);
 

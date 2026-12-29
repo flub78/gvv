@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -101,6 +105,14 @@ class FormsSubmissionsIdentifierColumnsTest extends TestCase
 
     // ---- model ----
 
+    /**
+     * Scénario: Les champs qui identifient une réponse sont retrouvés pour chacune
+     *   Étant donné un formulaire dont le nom du pilote et le numéro de licence identifient les réponses
+     *   Et deux réponses reçues
+     *   Quand on demande les valeurs qui identifient les réponses
+     *   Alors le nom et le numéro de licence de chaque réponse sont obtenus
+     *   Mais les autres champs ne le sont pas
+     */
     public function testGetIdentifierValuesReturnsPerFieldMapKeyedBySubmission()
     {
         $map = $this->model->get_identifier_values($this->form_id, array('nom_pilote', 'num_licence'));
@@ -114,6 +126,12 @@ class FormsSubmissionsIdentifierColumnsTest extends TestCase
         $this->assertArrayNotHasKey('commentaire', $map[$this->sub1]);
     }
 
+    /**
+     * Scénario: Sans champ d'identification, aucune valeur n'est renvoyée
+     *   Étant donné un formulaire qui a reçu des réponses
+     *   Quand on demande les valeurs d'identification sans désigner de champ
+     *   Alors aucune valeur n'est renvoyée
+     */
     public function testGetIdentifierValuesEmptyFieldListReturnsEmpty()
     {
         $this->assertSame(array(), $this->model->get_identifier_values($this->form_id, array()));
@@ -121,6 +139,13 @@ class FormsSubmissionsIdentifierColumnsTest extends TestCase
 
     // ---- HTTP render ----
 
+    /**
+     * Scénario: La liste des réponses a une colonne par champ d'identification
+     *   Étant donné un formulaire dont le nom du pilote et le numéro de licence identifient les réponses
+     *   Quand un administrateur consulte la liste des réponses
+     *   Alors le nom et le numéro de licence ont chacun leur colonne
+     *   Mais les autres champs n'apparaissent pas dans la liste
+     */
     public function testSubmissionsListShowsOneColumnPerIdentifierField()
     {
         $cookie = GvvTestHttp::login();
@@ -140,6 +165,12 @@ class FormsSubmissionsIdentifierColumnsTest extends TestCase
         $this->assertStringContainsString('FR-11111', $body);
     }
 
+    /**
+     * Scénario: Sans champ d'identification, la liste des réponses n'a pas de colonne supplémentaire
+     *   Étant donné un formulaire dont aucun champ n'identifie les réponses
+     *   Quand un administrateur consulte la liste des réponses
+     *   Alors la liste s'affiche sans colonne d'identification
+     */
     public function testSubmissionsListHasNoIdentifierColumnWhenFormHasNoIdentifierField()
     {
         $cookie = GvvTestHttp::login();

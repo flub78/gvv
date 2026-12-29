@@ -18,6 +18,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  * Integration tests for date_validite feature in vols_decouverte
+ *
+ * @feature Vols de découverte
  */
 
 use PHPUnit\Framework\TestCase;
@@ -87,6 +89,11 @@ class VolsDecouverteDateValiditeTest extends TestCase
 
     /**
      * Test that when date_validite is NULL, the system uses date_vente + 1 year
+     *
+     * Scénario: Un bon sans date de validité est valable un an
+     *   Étant donné un vol de découverte vendu sans date de validité
+     *   Quand on consulte la liste des vols de découverte
+     *   Alors il est valable un an après la vente
      */
     public function testValidityCalculationWithNullDateValidite()
     {
@@ -126,6 +133,11 @@ class VolsDecouverteDateValiditeTest extends TestCase
 
     /**
      * Test that when date_validite is set, the system uses it instead of calculating
+     *
+     * Scénario: La date de validité choisie l'emporte sur la durée d'un an
+     *   Étant donné un vol de découverte vendu avec une date de validité
+     *   Quand on consulte la liste des vols de découverte
+     *   Alors c'est cette date de validité qui est indiquée
      */
     public function testValidityUsesDateValiditeWhenSet()
     {
@@ -164,6 +176,11 @@ class VolsDecouverteDateValiditeTest extends TestCase
 
     /**
      * Test that filter 'todo' includes flights with date_validite >= today
+     *
+     * Scénario: Un bon encore valable figure parmi les vols à faire
+     *   Étant donné un vol de découverte valable jusqu'à demain
+     *   Quand on filtre la liste sur les vols à faire
+     *   Alors il est présent
      */
     public function testFilterTodoWithDateValidite()
     {
@@ -213,6 +230,11 @@ class VolsDecouverteDateValiditeTest extends TestCase
 
     /**
      * Test that filter 'expired' includes flights with date_validite < today
+     *
+     * Scénario: Un bon périmé figure parmi les bons expirés
+     *   Étant donné un vol de découverte valable jusqu'à hier
+     *   Quand on filtre la liste sur les bons expirés
+     *   Alors il est présent
      */
     public function testFilterExpiredWithDateValidite()
     {
@@ -261,6 +283,11 @@ class VolsDecouverteDateValiditeTest extends TestCase
 
     /**
      * Test that existing flights without date_validite still work correctly
+     *
+     * Scénario: Les bons vendus avant l'ajout de la validité restent utilisables
+     *   Étant donné un vol de découverte vendu il y a six mois sans date de validité
+     *   Quand on consulte la liste des vols de découverte
+     *   Alors il est présent et valable un an après la vente
      */
     public function testBackwardCompatibilityWithNullDateValidite()
     {

@@ -14,6 +14,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/dashboard-shortcuts-smoke.spec.js --reporter=line
+ *
+ * @feature Tableau de bord
  */
 
 const { test, expect } = require('@playwright/test');
@@ -44,6 +46,13 @@ async function switchToPlaneurSection(page) {
 
 test.describe('Lot 7 - Raccourcis de dashboard', () => {
 
+    /**
+     * Scénario: Un raccourci n'apparaît que s'il est actif et destiné à l'utilisateur
+     *   Étant donné un raccourci créé par un administrateur sur le tableau de bord de la formation
+     *   Quand on le désactive, on le réactive ou on le réserve à un rôle
+     *   Alors il n'est visible que lorsqu'il est actif et que l'utilisateur a le rôle voulu
+     *   Et une fois supprimé, il disparaît
+     */
     test('CRUD admin, affichage conditionnel (actif/rôle) dans le dashboard cible', async ({ page }) => {
         await login(page, ADMIN_USER);
         await switchToPlaneurSection(page);

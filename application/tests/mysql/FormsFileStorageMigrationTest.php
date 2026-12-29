@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -77,6 +81,12 @@ class FormsFileStorageMigrationTest extends TestCase
         return $form_id;
     }
 
+    /**
+     * Scénario: La mise à jour conserve le contenu des formulaires
+     *   Étant donné un formulaire créé avant la mise à jour, avec une page et une présentation
+     *   Quand l'application est mise à jour
+     *   Alors la page et la présentation sont identiques
+     */
     public function testUpWritesCssAndPagesToDiskForAFormNotYetMigrated()
     {
         $code = 'mig165_test_' . uniqid();
@@ -88,6 +98,12 @@ class FormsFileStorageMigrationTest extends TestCase
         $this->assertSame('<p>Contenu page 1</p>', $this->storage->read_page($code, 1));
     }
 
+    /**
+     * Scénario: Refaire la mise à jour n'écrase pas un formulaire modifié depuis
+     *   Étant donné un formulaire modifié par un administrateur après la mise à jour
+     *   Quand la même mise à jour est appliquée de nouveau
+     *   Alors les modifications de l'administrateur sont conservées
+     */
     public function testUpIsIdempotentAndDoesNotClobberAlreadyMigratedContent()
     {
         $code = 'mig165_test_' . uniqid();
@@ -108,6 +124,12 @@ class FormsFileStorageMigrationTest extends TestCase
         $this->assertSame('<p>Contenu édité depuis l\'admin</p>', $this->storage->read_page($code, 1));
     }
 
+    /**
+     * Scénario: La mise à jour ne crée rien pour un formulaire vide
+     *   Étant donné un formulaire sans contenu ni présentation
+     *   Quand l'application est mise à jour
+     *   Alors aucune page ni présentation n'est créée
+     */
     public function testUpSkipsFormsWithEmptyContent()
     {
         $code = 'mig165_test_' . uniqid();
@@ -119,6 +141,12 @@ class FormsFileStorageMigrationTest extends TestCase
         $this->assertNull($this->storage->read_page($code, 1));
     }
 
+    /**
+     * Scénario: La mise à jour conserve toutes les pages d'un formulaire
+     *   Étant donné un formulaire de deux pages créé avant la mise à jour
+     *   Quand l'application est mise à jour
+     *   Alors chaque page garde son propre contenu
+     */
     public function testUpHandlesMultiplePagesIndependently()
     {
         $code = 'mig165_test_' . uniqid();
@@ -133,6 +161,12 @@ class FormsFileStorageMigrationTest extends TestCase
         $this->assertSame('<p>Page deux</p>', $this->storage->read_page($code, 2));
     }
 
+    /**
+     * Scénario: Revenir à la version précédente ne supprime pas les formulaires
+     *   Étant donné un formulaire dont le contenu a été repris par la mise à jour
+     *   Quand on revient à la version précédente de l'application
+     *   Alors le contenu du formulaire est toujours présent
+     */
     public function testDownIsANoOpAndAlwaysSucceeds()
     {
         $code = 'mig165_test_' . uniqid();

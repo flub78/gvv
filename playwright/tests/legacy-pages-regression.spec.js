@@ -7,6 +7,8 @@
  *    (header, sidebar, menu) qui n'existent plus ;
  *  - l'ordre des comptes de même codec et même nom (un par section) variait
  *    d'un export de balance à l'autre.
+ *
+ * @feature Socle technique
  */
 
 const { test, expect } = require('@playwright/test');
@@ -49,6 +51,12 @@ test.describe('Legacy pages regression', () => {
   });
 
   for (const action of ['execute', 'csv', 'pdf']) {
+    /**
+     * Scénario: Un rapport mal défini affiche son erreur
+     *   Étant donné un rapport dont la définition contient une erreur
+     *   Quand un administrateur l'ouvre
+     *   Alors la page indique le rapport en cause et l'erreur
+     */
     test(`report with failing SQL: ${action} shows the error instead of a 500`, async ({ page }) => {
       const response = await page.goto(`/index.php/reports/${action}/${BROKEN_REPORT}`);
       expect(response.status()).toBe(200);
@@ -59,6 +67,12 @@ test.describe('Legacy pages regression', () => {
   }
 
   for (const url of ['/index.php/comptes/resultat_categorie', '/index.php/membre/licences']) {
+    /**
+     * Scénario: Les anciennes pages s'affichent toujours
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre une page ancienne de l'application
+     *   Alors son tableau s'affiche sans erreur
+     */
     test(`${url} renders`, async ({ page }) => {
       const response = await page.goto(url);
       expect(response.status()).toBe(200);
@@ -67,6 +81,12 @@ test.describe('Legacy pages regression', () => {
     });
   }
 
+  /**
+   * Scénario: Deux exports successifs de la balance sont identiques
+   *   Étant donné un administrateur qui consulte toutes les sections
+   *   Quand il exporte plusieurs fois la balance
+   *   Alors les fichiers obtenus sont identiques
+   */
   test('balance exports are identical from one call to the next (all sections)', async ({ page }) => {
     // Section "Toutes" : c'est là que coexistent les comptes de même codec et même nom
     const previous = await page.locator('select[name="section"]').inputValue().catch(() => null);

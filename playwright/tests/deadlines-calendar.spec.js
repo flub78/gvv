@@ -13,6 +13,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/deadlines-calendar.spec.js --reporter=line
+ *
+ * @feature Calendrier et présences
  */
 
 const { test, expect } = require('@playwright/test');
@@ -48,6 +50,12 @@ async function openCalendar(page) {
 
 test.describe('Deadlines Calendar Smoke Tests', () => {
 
+  /**
+   * Scénario: Le calendrier des échéances s'ouvre sur l'année entière
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre le calendrier des échéances
+   *   Alors les douze mois de l'année sont affichés
+   */
   test('landing page is the year view by default', async ({ page }) => {
     await login(page, ADMIN_USER);
     await openCalendar(page);
@@ -65,6 +73,12 @@ test.describe('Deadlines Calendar Smoke Tests', () => {
     expect(title).toMatch(/^\d{4}$/);
   });
 
+  /**
+   * Scénario: Changer d'année dans le calendrier des échéances
+   *   Étant donné un administrateur qui consulte le calendrier des échéances
+   *   Quand il passe à l'année précédente puis à la suivante
+   *   Alors l'année affichée diminue d'un an puis revient à l'année de départ
+   */
   test('year view prev/next year navigation works', async ({ page }) => {
     await login(page, ADMIN_USER);
     await openCalendar(page);
@@ -81,6 +95,13 @@ test.describe('Deadlines Calendar Smoke Tests', () => {
     expect(titleRestored).toBe(titleBefore);
   });
 
+  /**
+   * Scénario: Ouvrir un mois depuis le calendrier annuel
+   *   Étant donné un administrateur qui consulte l'année entière
+   *   Quand il choisit un mois
+   *   Alors le calendrier de ce mois remplace celui de l'année
+   *   Et il est possible de revenir à l'année
+   */
   test('clicking month title switches to FullCalendar month view', async ({ page }) => {
     await login(page, ADMIN_USER);
     await openCalendar(page);
@@ -98,6 +119,12 @@ test.describe('Deadlines Calendar Smoke Tests', () => {
     await expect(page.locator('#back-to-year-bar')).toBeVisible();
   });
 
+  /**
+   * Scénario: Revenir du mois à l'année entière
+   *   Étant donné un administrateur qui consulte un mois du calendrier des échéances
+   *   Quand il demande à revenir à l'année
+   *   Alors l'année entière est de nouveau affichée
+   */
   test('back-to-year button returns to year view from month view', async ({ page }) => {
     await login(page, ADMIN_USER);
     await openCalendar(page);
@@ -117,6 +144,13 @@ test.describe('Deadlines Calendar Smoke Tests', () => {
     await expect(page.locator('#back-to-year-bar')).toBeHidden();
   });
 
+  /**
+   * Scénario: Le calendrier mensuel se présente par mois ou en liste
+   *   Étant donné un administrateur qui consulte un mois du calendrier des échéances
+   *   Quand il regarde les choix d'affichage
+   *   Alors l'affichage par mois et l'affichage en liste sont proposés, traduits
+   *   Et il peut passer au mois précédent ou suivant
+   */
   test('FullCalendar toolbar has translated view buttons, no year button', async ({ page }) => {
     await login(page, ADMIN_USER);
     await openCalendar(page);
@@ -138,6 +172,12 @@ test.describe('Deadlines Calendar Smoke Tests', () => {
     expect(btnText).not.toBe('month');
   });
 
+  /**
+   * Scénario: Le calendrier reçoit la liste des échéances
+   *   Étant donné un administrateur connecté
+   *   Quand le calendrier demande les échéances
+   *   Alors une liste lui est fournie sans erreur
+   */
   test('get_events endpoint returns a JSON array', async ({ page }) => {
     await login(page, ADMIN_USER);
     const response = await page.request.get(EVENTS_URL);
@@ -146,6 +186,12 @@ test.describe('Deadlines Calendar Smoke Tests', () => {
     expect(Array.isArray(json)).toBeTruthy();
   });
 
+  /**
+   * Scénario: Un simple pilote n'accède pas au calendrier des échéances
+   *   Étant donné un pilote sans responsabilité particulière
+   *   Quand il veut ouvrir le calendrier des échéances
+   *   Alors il est dirigé vers une autre page
+   */
   test('non-admin pilot is redirected away from calendar', async ({ page }) => {
     await login(page, PILOT_USER);
     await page.goto(CALENDAR_URL);

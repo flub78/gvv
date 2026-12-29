@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -86,6 +90,12 @@ class AcceptanceTokensModelTest extends TestCase
 
     // ==================== generate_token tests ====================
 
+    /**
+     * Scénario: Un lien de signature ne peut pas être deviné
+     *   Étant donné un document à accepter
+     *   Quand on crée un lien de signature
+     *   Alors le lien contient un code long et aléatoire
+     */
     public function testGenerateToken_ReturnsHexString()
     {
         $item_id = $this->createTestItem();
@@ -96,6 +106,13 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertRegExp('/^[0-9a-f]+$/', $token, 'Token should be hexadecimal');
     }
 
+    /**
+     * Scénario: Un lien de signature est enregistré avec son usage
+     *   Étant donné un document à accepter
+     *   Quand un responsable crée un lien sous forme de QR code
+     *   Alors le lien est rattaché au document et à son auteur
+     *   Et il n'est pas encore utilisé
+     */
     public function testGenerateToken_StoresInDatabase()
     {
         $item_id = $this->createTestItem();
@@ -112,6 +129,12 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertEquals(0, $row['used']);
     }
 
+    /**
+     * Scénario: Chaque lien de signature est unique
+     *   Étant donné un document à accepter
+     *   Quand on crée deux liens de signature
+     *   Alors les deux liens sont différents
+     */
     public function testGenerateToken_UniqueTokens()
     {
         $item_id = $this->createTestItem();
@@ -121,6 +144,12 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertNotEquals($token1, $token2, 'Each token should be unique');
     }
 
+    /**
+     * Scénario: La durée de validité d'un lien de signature peut être choisie
+     *   Étant donné un document à accepter
+     *   Quand on crée un lien valable deux jours
+     *   Alors le lien expire deux jours après sa création
+     */
     public function testGenerateToken_CustomExpiration()
     {
         $item_id = $this->createTestItem();
@@ -140,6 +169,13 @@ class AcceptanceTokensModelTest extends TestCase
 
     // ==================== validate_token tests ====================
 
+    /**
+     * Scénario: Un lien de signature valable mène au document
+     *   Étant donné un lien de signature qui n'a pas expiré
+     *   Quand on l'utilise
+     *   Alors le lien est accepté
+     *   Et le document à signer est retrouvé avec son titre
+     */
     public function testValidateToken_ValidToken()
     {
         $item_id = $this->createTestItem();
@@ -152,6 +188,12 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertArrayHasKey('item_title', $result);
     }
 
+    /**
+     * Scénario: Un lien de signature expiré est refusé
+     *   Étant donné un lien de signature expiré
+     *   Quand on l'utilise
+     *   Alors le lien est refusé
+     */
     public function testValidateToken_ExpiredToken()
     {
         $item_id = $this->createTestItem();
@@ -174,6 +216,12 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertFalse($result, 'Expired token should be invalid');
     }
 
+    /**
+     * Scénario: Un lien de signature déjà utilisé est refusé
+     *   Étant donné un lien de signature déjà utilisé
+     *   Quand on l'utilise de nouveau
+     *   Alors le lien est refusé
+     */
     public function testValidateToken_UsedToken()
     {
         $item_id = $this->createTestItem();
@@ -187,6 +235,12 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertFalse($result, 'Used token should be invalid');
     }
 
+    /**
+     * Scénario: Un lien de signature inventé est refusé
+     *   Étant donné un lien de signature qui n'a jamais été créé
+     *   Quand on l'utilise
+     *   Alors le lien est refusé
+     */
     public function testValidateToken_NonExistentToken()
     {
         $result = $this->model->validate_token('nonexistent_token_12345');
@@ -195,6 +249,13 @@ class AcceptanceTokensModelTest extends TestCase
 
     // ==================== mark_used tests ====================
 
+    /**
+     * Scénario: L'utilisation d'un lien de signature est retenue
+     *   Étant donné un lien de signature valable
+     *   Quand une personne signe grâce à ce lien
+     *   Alors le lien est marqué comme utilisé, avec la date
+     *   Et il est rattaché à la réponse donnée
+     */
     public function testMarkUsed_SetsUsedFields()
     {
         $item_id = $this->createTestItem();
@@ -211,6 +272,12 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertEquals(999, $row['record_id']);
     }
 
+    /**
+     * Scénario: Un lien de signature ne sert qu'une fois
+     *   Étant donné un lien de signature valable
+     *   Quand une personne signe grâce à ce lien
+     *   Alors le lien n'est plus accepté ensuite
+     */
     public function testMarkUsed_TokenNoLongerValid()
     {
         $item_id = $this->createTestItem();
@@ -223,6 +290,13 @@ class AcceptanceTokensModelTest extends TestCase
 
     // ==================== cleanup_expired tests ====================
 
+    /**
+     * Scénario: Les anciens liens de signature sont effacés
+     *   Étant donné un lien expiré depuis dix jours et un lien valable
+     *   Quand on efface les liens expirés depuis plus d'une semaine
+     *   Alors le lien expiré n'existe plus
+     *   Et le lien valable fonctionne toujours
+     */
     public function testCleanupExpired_RemovesOldTokens()
     {
         $item_id = $this->createTestItem();
@@ -259,6 +333,12 @@ class AcceptanceTokensModelTest extends TestCase
 
     // ==================== get_by_item tests ====================
 
+    /**
+     * Scénario: Retrouver les liens de signature d'un document
+     *   Étant donné un document avec deux liens de signature
+     *   Quand on consulte ses liens
+     *   Alors les deux liens sont présents
+     */
     public function testGetByItem_ReturnsActiveTokens()
     {
         $item_id = $this->createTestItem();
@@ -270,6 +350,13 @@ class AcceptanceTokensModelTest extends TestCase
         $this->assertGreaterThanOrEqual(2, count($results));
     }
 
+    /**
+     * Scénario: Les liens déjà utilisés ne sont plus présentés
+     *   Étant donné un document avec un lien utilisé et un lien disponible
+     *   Quand on consulte ses liens
+     *   Alors le lien disponible est présent
+     *   Mais pas le lien utilisé
+     */
     public function testGetByItem_ExcludesUsedTokens()
     {
         $item_id = $this->createTestItem();
@@ -292,6 +379,13 @@ class AcceptanceTokensModelTest extends TestCase
 
     // ==================== image tests ====================
 
+    /**
+     * Scénario: Un lien de signature n'est jamais affiché en entier
+     *   Étant donné un lien de signature sous forme de QR code
+     *   Quand on affiche sa désignation
+     *   Alors son code est abrégé
+     *   Et sa forme est indiquée
+     */
     public function testImage_ReturnsTruncatedToken()
     {
         $item_id = $this->createTestItem();
@@ -312,6 +406,12 @@ class AcceptanceTokensModelTest extends TestCase
 
     // ==================== All modes tests ====================
 
+    /**
+     * Scénario: Un document se signe sur place, par lien ou par QR code
+     *   Étant donné un document à accepter
+     *   Quand on crée un accès à la signature sous chacune de ces formes
+     *   Alors chaque accès est enregistré sous la forme demandée
+     */
     public function testGenerateToken_AllModes()
     {
         $item_id = $this->createTestItem();

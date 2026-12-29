@@ -12,6 +12,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/glider-flights.spec.js
+ *
+ * @feature Saisie des vols
  */
 
 const { test, expect } = require('@playwright/test');
@@ -138,6 +140,12 @@ test.describe('GVV Glider Flight Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Un planchiste enregistre un vol planeur
+   *   Étant donné un planchiste sur la saisie des vols planeur
+   *   Quand il choisit un pilote, un planeur et un remorqueur, puis valide
+   *   Alors le vol est enregistré
+   */
   test('should create multiple glider flights successfully', async ({ page }) => {
     const flightDate = flightPage.getNextDate();
 
@@ -198,6 +206,13 @@ test.describe('GVV Glider Flight Tests (Migrated from Dusk)', () => {
     }
   });
 
+  /**
+   * Scénario: La saisie d'un vol planeur s'adapte à l'appareil
+   *   Étant donné un planchiste sur la saisie des vols planeur
+   *   Quand il choisit un planeur biplace
+   *   Alors la double commande lui est proposée
+   *   Et il peut indiquer l'instructeur
+   */
   test('should show correct fields based on aircraft selection', async ({ page }) => {
     test.setTimeout(120000);
 
@@ -542,6 +557,12 @@ test.describe('GVV Glider Flight Tests (Migrated from Dusk)', () => {
     }
   });
 
+  /**
+   * Scénario: Un vol planeur incomplet n'est pas enregistré
+   *   Étant donné un planchiste sur la saisie des vols planeur
+   *   Quand il valide sans remplir les champs obligatoires
+   *   Alors il reste sur le formulaire
+   */
   test('should validate required fields', async ({ page }) => {
     await flightPage.openCreateForm();
     

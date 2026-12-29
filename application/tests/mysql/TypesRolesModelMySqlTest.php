@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Authentification et autorisations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -118,6 +122,11 @@ class TypesRolesModelMySqlTest extends TestCase
 
     /**
      * Test image() method returns role name for valid ID
+     *
+     * Scénario: Un rôle est désigné par son nom
+     *   Étant donné un rôle existant
+     *   Quand on l'affiche
+     *   Alors son nom est présenté
      */
     public function testImageMethodReturnsRoleName()
     {

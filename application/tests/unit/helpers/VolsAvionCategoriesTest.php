@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Saisie des vols
+ */
+
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__, 3) . '/helpers/vols_avion_categories_helper.php';
@@ -61,6 +65,12 @@ class VolsAvionCategoriesTest extends TestCase
     // Aucun rôle
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Sans rôle, aucun type de vol n'est proposé
+     *   Étant donné un utilisateur sans aucun rôle
+     *   Quand il saisit un vol avion
+     *   Alors aucun type de vol ne lui est proposé
+     */
     public function test_no_roles_gets_empty_list()
     {
         $result = $this->compute($this->roles());
@@ -71,6 +81,12 @@ class VolsAvionCategoriesTest extends TestCase
     // auto_planchiste seul
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un pilote saisit ses vols standard, solo supervisé et en double commande
+     *   Étant donné un pilote autorisé à saisir ses propres vols
+     *   Quand il saisit un vol avion
+     *   Alors seuls ces trois types de vol lui sont proposés
+     */
     public function test_auto_planchiste_only_standard()
     {
         $result = $this->compute($this->roles(['auto_planchiste' => true]));
@@ -81,6 +97,13 @@ class VolsAvionCategoriesTest extends TestCase
     // instructeur
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un instructeur ne saisit ni vol d'essai ni remorquage
+     *   Étant donné un instructeur
+     *   Quand il saisit un vol avion
+     *   Alors les vols de découverte, porte ouverte, BIA, convoyage et standardisation lui sont proposés
+     *   Et le vol d'essai et le remorquage ne le sont pas
+     */
     public function test_instructeur_categories()
     {
         $result = $this->compute($this->roles(['instructeur' => true]));
@@ -101,6 +124,12 @@ class VolsAvionCategoriesTest extends TestCase
     // admin (ca, bureau) et club_admin
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un administrateur ne saisit pas de vol d'essai
+     *   Étant donné un administrateur
+     *   Quand il saisit un vol avion
+     *   Alors tous les types de vol lui sont proposés sauf le vol d'essai
+     */
     public function test_admin_gets_all_categories_except_essai()
     {
         $result = $this->compute($this->roles(['admin' => true]));
@@ -108,6 +137,12 @@ class VolsAvionCategoriesTest extends TestCase
         $this->assertSame($expected, array_keys($result));
     }
 
+    /**
+     * Scénario: Un administrateur du club saisit tous les types de vol
+     *   Étant donné un administrateur du club
+     *   Quand il saisit un vol avion
+     *   Alors tous les types de vol lui sont proposés
+     */
     public function test_club_admin_gets_all_categories()
     {
         $result = $this->compute($this->roles(['admin' => true, 'club_admin' => true]));
@@ -118,12 +153,24 @@ class VolsAvionCategoriesTest extends TestCase
     // mecano
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un mécanicien ne saisit que des vols d'essai
+     *   Étant donné un mécanicien sans autre rôle
+     *   Quand il saisit un vol avion
+     *   Alors seul le vol d'essai lui est proposé
+     */
     public function test_mecano_only_essai()
     {
         $result = $this->compute($this->roles(['mecano' => true]));
         $this->assertSame([2], array_keys($result));
     }
 
+    /**
+     * Scénario: Un planchiste mécanicien saisit tous les types de vol
+     *   Étant donné un utilisateur à la fois planchiste et mécanicien
+     *   Quand il saisit un vol avion
+     *   Alors tous les types de vol lui sont proposés
+     */
     public function test_planchiste_mecano_gets_all_categories()
     {
         $result = $this->compute($this->roles(['planchiste' => true, 'mecano' => true]));
@@ -134,6 +181,12 @@ class VolsAvionCategoriesTest extends TestCase
     // planchiste
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un planchiste ne saisit pas de vol d'essai
+     *   Étant donné un planchiste
+     *   Quand il saisit un vol avion
+     *   Alors tous les types de vol lui sont proposés sauf le vol d'essai
+     */
     public function test_planchiste_gets_all_categories_except_essai()
     {
         $result = $this->compute($this->roles(['planchiste' => true]));
@@ -145,6 +198,13 @@ class VolsAvionCategoriesTest extends TestCase
     // pilote_rem
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un pilote remorqueur saisit des remorquages et des convoyages
+     *   Étant donné un pilote remorqueur
+     *   Quand il saisit un vol avion
+     *   Alors le remorquage et le convoyage lui sont proposés en plus des vols ordinaires
+     *   Et les vols de découverte et d'essai ne le sont pas
+     */
     public function test_pilote_rem_categories()
     {
         $result = $this->compute($this->roles(['pilote_rem' => true]));
@@ -165,6 +225,13 @@ class VolsAvionCategoriesTest extends TestCase
     // pilote_vd
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Un pilote de vols de découverte saisit des vols de découverte
+     *   Étant donné un pilote habilité aux vols de découverte
+     *   Quand il saisit un vol avion
+     *   Alors les vols de découverte, porte ouverte et BIA lui sont proposés en plus des vols ordinaires
+     *   Et le remorquage et le vol d'essai ne le sont pas
+     */
     public function test_pilote_vd_categories()
     {
         $result = $this->compute($this->roles(['pilote_vd' => true]));
@@ -185,6 +252,13 @@ class VolsAvionCategoriesTest extends TestCase
     // Propriétaire de machine (sans rôle élevé)
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Le propriétaire d'un avion saisit des vols de propriétaire
+     *   Étant donné un pilote propriétaire d'un avion
+     *   Quand il saisit un vol avion
+     *   Alors le vol propriétaire lui est proposé en plus des vols ordinaires
+     *   Et les autres types de vol ne le sont pas
+     */
     public function test_proprietaire_machine_categories()
     {
         $result = $this->compute($this->roles(['auto_planchiste' => true, 'owns_machine' => true]));
@@ -200,6 +274,13 @@ class VolsAvionCategoriesTest extends TestCase
         $this->assertArrayNotHasKey(7, $result, 'Convoyage interdit');
     }
 
+    /**
+     * Scénario: Un propriétaire sans rôle de pilote ne saisit pas de vol standard
+     *   Étant donné un propriétaire d'avion sans aucun rôle de pilote
+     *   Quand il saisit un vol avion
+     *   Alors le vol propriétaire lui est proposé
+     *   Et le vol standard ne l'est pas
+     */
     public function test_owns_machine_without_auto_planchiste_no_standard()
     {
         // Un propriétaire sans aucun rôle pilote n'a pas Standard
@@ -212,6 +293,13 @@ class VolsAvionCategoriesTest extends TestCase
     // Cumul de rôles
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Les types de vol de plusieurs rôles se cumulent
+     *   Étant donné un pilote à la fois remorqueur et habilité aux vols de découverte
+     *   Quand il saisit un vol avion
+     *   Alors les types de vol des deux rôles lui sont proposés
+     *   Et les vols d'essai et de propriétaire ne le sont pas
+     */
     public function test_pilote_vd_and_pilote_rem()
     {
         $result = $this->compute($this->roles(['pilote_vd' => true, 'pilote_rem' => true]));
@@ -227,6 +315,12 @@ class VolsAvionCategoriesTest extends TestCase
         $this->assertArrayNotHasKey(4, $result);
     }
 
+    /**
+     * Scénario: Les types de vol sont toujours proposés dans le même ordre
+     *   Étant donné un instructeur
+     *   Quand il saisit un vol avion
+     *   Alors les types de vol suivent l'ordre défini par le club
+     */
     public function test_result_keys_are_sorted()
     {
         $result = $this->compute($this->roles(['instructeur' => true]));

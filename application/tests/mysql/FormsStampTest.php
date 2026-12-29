@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -140,6 +144,13 @@ class FormsStampTest extends TestCase
         return null;
     }
 
+    /**
+     * Scénario: Un administrateur dépose le tampon du club
+     *   Étant donné une image PNG à fond transparent
+     *   Quand un administrateur la dépose comme tampon du club
+     *   Alors un message confirme l'enregistrement, sans avertissement
+     *   Et un aperçu du tampon s'affiche
+     */
     public function testUploadTransparentPngStoresGlobalStampAndShowsPreview()
     {
         $cookie = GvvTestHttp::login();
@@ -157,6 +168,13 @@ class FormsStampTest extends TestCase
         $this->assertStringContainsString('data:image/png;base64,' . base64_encode(file_get_contents($png)), $page);
     }
 
+    /**
+     * Scénario: Un tampon à fond opaque est accepté avec un avertissement
+     *   Étant donné une image PNG sans transparence
+     *   Quand un administrateur la dépose comme tampon du club
+     *   Alors le tampon est enregistré
+     *   Et un avertissement s'affiche
+     */
     public function testOpaquePngIsAcceptedWithWarning()
     {
         $cookie = GvvTestHttp::login();
@@ -169,6 +187,13 @@ class FormsStampTest extends TestCase
         $this->assertStringContainsString('alert-warning', $page);
     }
 
+    /**
+     * Scénario: Un tampon qui n'est pas une image PNG est refusé
+     *   Étant donné une image au format JPEG
+     *   Quand un administrateur la dépose comme tampon du club
+     *   Alors le tampon n'est pas enregistré
+     *   Et un message indique que le tampon doit être une image PNG
+     */
     public function testNonPngIsRejected()
     {
         $cookie = GvvTestHttp::login();
@@ -185,6 +210,13 @@ class FormsStampTest extends TestCase
         $this->assertStringContainsString('Le tampon doit être une image PNG.', $page);
     }
 
+    /**
+     * Scénario: Un tampon ne peut pas être déposé pour une section inconnue
+     *   Étant donné un administrateur connecté
+     *   Quand il dépose un tampon pour une section qui n'existe pas
+     *   Alors le tampon n'est pas enregistré
+     *   Et un message signale que la destination du tampon est inconnue
+     */
     public function testUnknownScopeIsRejected()
     {
         $cookie = GvvTestHttp::login();
@@ -197,6 +229,13 @@ class FormsStampTest extends TestCase
         $this->assertStringContainsString('Portée de tampon inconnue.', $page);
     }
 
+    /**
+     * Scénario: Un visiteur ne peut pas déposer de tampon
+     *   Étant donné un visiteur non connecté
+     *   Quand il tente de déposer le tampon du club
+     *   Alors il est invité à se connecter
+     *   Et aucun tampon n'est enregistré
+     */
     public function testUnauthenticatedUploadRedirectsToLogin()
     {
         $headers = $this->upload_stamp('global', $this->png_file(true), 'image/png', null);
@@ -205,6 +244,12 @@ class FormsStampTest extends TestCase
         $this->assertFalse($this->storage->has_stamp(null));
     }
 
+    /**
+     * Scénario: Un administrateur supprime le tampon du club
+     *   Étant donné un tampon du club enregistré
+     *   Quand un administrateur le supprime
+     *   Alors le club n'a plus de tampon
+     */
     public function testDeleteRemovesGlobalStamp()
     {
         $cookie = GvvTestHttp::login();
@@ -215,6 +260,13 @@ class FormsStampTest extends TestCase
         $this->assertFalse($this->storage->has_stamp(null));
     }
 
+    /**
+     * Scénario: Le tampon n'apparaît que dans les réponses consultées par un administrateur
+     *   Étant donné un tampon du club et un formulaire qui le prévoit
+     *   Quand un visiteur ouvre le formulaire, puis un administrateur consulte une réponse
+     *   Alors le visiteur ne voit qu'un emplacement réservé, jamais le vrai tampon
+     *   Et l'administrateur voit le vrai tampon sur la réponse
+     */
     public function testStampShownInAdminAnswerViewButNeverOnPublicForm()
     {
         $cookie = GvvTestHttp::login();
@@ -235,6 +287,13 @@ class FormsStampTest extends TestCase
         $this->assertStringNotContainsString('stamp-placeholder.svg', $view);
     }
 
+    /**
+     * Scénario: Un autre site ne peut pas faire déposer un tampon à un administrateur
+     *   Étant donné un administrateur connecté
+     *   Quand une page d'un autre site déclenche un dépôt de tampon en son nom
+     *   Alors le tampon n'est pas enregistré
+     *   Et un message indique que la demande est refusée
+     */
     public function testUploadFromForeignOriginIsRefused()
     {
         $cookie = GvvTestHttp::login();
@@ -246,6 +305,12 @@ class FormsStampTest extends TestCase
         $this->assertStringContainsString('Requête refusée', $page);
     }
 
+    /**
+     * Scénario: Un dépôt de tampon dont la provenance est inconnue est refusé
+     *   Étant donné un administrateur connecté
+     *   Quand un dépôt de tampon arrive en son nom sans indiquer de quelle page il provient
+     *   Alors le tampon n'est pas enregistré
+     */
     public function testUploadWithoutOriginNorRefererIsRefused()
     {
         $cookie = GvvTestHttp::login();
@@ -255,6 +320,12 @@ class FormsStampTest extends TestCase
         $this->assertFalse($this->storage->has_stamp(null));
     }
 
+    /**
+     * Scénario: Un autre site ne peut pas faire supprimer le tampon par un administrateur
+     *   Étant donné un administrateur connecté et un tampon du club enregistré
+     *   Quand une page d'un autre site déclenche la suppression du tampon en son nom
+     *   Alors le tampon est conservé sans modification
+     */
     public function testDeleteFromForeignOriginIsRefused()
     {
         $cookie = GvvTestHttp::login();

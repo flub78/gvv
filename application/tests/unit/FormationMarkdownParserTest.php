@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -37,6 +41,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test parsing the SPL formation file
+     *
+     * Scénario: Importer un programme de formation
+     *   Étant donné un document décrivant un programme planeur de cinq leçons
+     *   Quand on l'importe
+     *   Alors le titre du programme et ses cinq leçons sont reconnus
      */
     public function testParseSPLFormation()
     {
@@ -54,6 +63,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test lesson structure
+     *
+     * Scénario: Une leçon importée garde son numéro et son titre
+     *   Étant donné un document décrivant un programme de formation
+     *   Quand on l'importe
+     *   Alors la première leçon a son numéro, son titre et ses sujets
      */
     public function testLeconStructure()
     {
@@ -71,6 +85,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test sujet structure
+     *
+     * Scénario: Un sujet importé garde son contenu
+     *   Étant donné un document décrivant un programme de formation
+     *   Quand on l'importe
+     *   Alors le premier sujet a son numéro, son titre, sa description et ses objectifs
      */
     public function testSujetStructure()
     {
@@ -87,6 +106,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test that all 5 lessons are parsed correctly
+     *
+     * Scénario: Toutes les leçons d'un programme sont importées dans l'ordre
+     *   Étant donné un document décrivant un programme de cinq leçons
+     *   Quand on l'importe
+     *   Alors les cinq leçons sont présentes dans l'ordre, chacune avec des sujets
      */
     public function testAllLessonsAreParsed()
     {
@@ -110,6 +134,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test lesson 1 sujets count
+     *
+     * Scénario: Les sujets de la première leçon sont importés
+     *   Étant donné un programme dont la première leçon a deux sujets
+     *   Quand on l'importe
+     *   Alors les deux sujets sont rattachés à cette leçon avec leur numéro
      */
     public function testLecon1Sujets()
     {
@@ -123,6 +152,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test lesson 5 (atterrissage) has 3 sujets
+     *
+     * Scénario: Les sujets de la dernière leçon sont importés
+     *   Étant donné un programme dont la leçon sur l'atterrissage a trois sujets
+     *   Quand on l'importe
+     *   Alors les trois sujets sont rattachés à cette leçon avec leur numéro
      */
     public function testLecon5Sujets()
     {
@@ -138,6 +172,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test parsing empty content throws exception
+     *
+     * Scénario: Importer un document vide est refusé
+     *   Étant donné un document vide
+     *   Quand on l'importe comme programme de formation
+     *   Alors l'import est refusé car le contenu est vide
      */
     public function testParseEmptyContentThrowsException()
     {
@@ -148,6 +187,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test parsing content without title throws exception
+     *
+     * Scénario: Importer un programme sans titre est refusé
+     *   Étant donné un document qui contient une leçon mais pas de titre de programme
+     *   Quand on l'importe
+     *   Alors l'import est refusé car le titre manque
      */
     public function testParseWithoutTitleThrowsException()
     {
@@ -160,6 +204,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test parsing content without lessons throws exception
+     *
+     * Scénario: Importer un programme sans leçon est refusé
+     *   Étant donné un document qui contient un titre mais aucune leçon
+     *   Quand on l'importe
+     *   Alors l'import est refusé car aucune leçon n'est trouvée
      */
     public function testParseWithoutLessonsThrowsException()
     {
@@ -172,6 +221,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test sujet without lecon throws exception
+     *
+     * Scénario: Un sujet placé avant toute leçon est refusé
+     *   Étant donné un document où un sujet n'appartient à aucune leçon
+     *   Quand on l'importe
+     *   Alors l'import est refusé avec une explication
      */
     public function testSujetBeforeLeconThrowsException()
     {
@@ -184,6 +238,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test validation of valid structure
+     *
+     * Scénario: Un programme complet est accepté
+     *   Étant donné un programme avec un titre, des leçons et des sujets
+     *   Quand on le contrôle
+     *   Alors il est accepté
      */
     public function testValidateValidStructure()
     {
@@ -195,6 +254,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test validation detects missing title
+     *
+     * Scénario: Le contrôle signale un titre de programme manquant
+     *   Étant donné un programme sans titre
+     *   Quand on le contrôle
+     *   Alors l'absence de titre est signalée
      */
     public function testValidateDetectsMissingTitle()
     {
@@ -207,6 +271,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test validation detects missing lessons
+     *
+     * Scénario: Le contrôle signale un programme sans leçon
+     *   Étant donné un programme avec un titre mais sans leçon
+     *   Quand on le contrôle
+     *   Alors l'absence de leçon est signalée
      */
     public function testValidateDetectsMissingLessons()
     {
@@ -219,6 +288,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test validation detects lesson without sujets
+     *
+     * Scénario: Le contrôle signale une leçon sans sujet
+     *   Étant donné un programme dont une leçon n'a aucun sujet
+     *   Quand on le contrôle
+     *   Alors l'absence de sujet est signalée
      */
     public function testValidateDetectsLeconWithoutSujets()
     {
@@ -236,6 +310,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test export to Markdown
+     *
+     * Scénario: Exporter un programme de formation
+     *   Étant donné un programme de formation importé
+     *   Quand on l'exporte
+     *   Alors le document obtenu contient le titre, les leçons et les sujets
      */
     public function testExportToMarkdown()
     {
@@ -254,6 +333,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test round-trip: parse -> export -> parse should yield same structure
+     *
+     * Scénario: Un programme exporté peut être réimporté sans perte
+     *   Étant donné un programme de formation importé
+     *   Quand on l'exporte puis on l'importe de nouveau
+     *   Alors le titre, les leçons et le nombre de sujets sont identiques
      */
     public function testRoundTripParsing()
     {
@@ -278,6 +362,11 @@ class FormationMarkdownParserTest extends TransactionalTestCase
 
     /**
      * Test parsing with description between lecon and sujets
+     *
+     * Scénario: Le texte de présentation d'une leçon est conservé
+     *   Étant donné une leçon qui a un texte de présentation avant son premier sujet
+     *   Quand on importe le programme
+     *   Alors ce texte est rattaché à la leçon
      */
     public function testLeconDescription()
     {
@@ -302,6 +391,11 @@ MD;
 
     /**
      * Test renumbering: lessons and subjects without numbers are auto-numbered
+     *
+     * Scénario: Les leçons et les sujets sans numéro sont numérotés
+     *   Étant donné un programme dont ni les leçons ni les sujets n'ont de numéro
+     *   Quand on l'importe
+     *   Alors les leçons et les sujets sont numérotés dans l'ordre du document
      */
     public function testRenumberUnnumberedContent()
     {
@@ -343,6 +437,12 @@ MD;
 
     /**
      * Test renumbering: concatenated programs with conflicting numbers are renumbered
+     *
+     * Scénario: Des programmes réunis dans un même document sont renumérotés
+     *   Étant donné un document où deux leçons portent le même numéro
+     *   Quand on l'importe
+     *   Alors les leçons sont renumérotées dans l'ordre du document
+     *   Et leurs sujets suivent la nouvelle numérotation
      */
     public function testRenumberConcatenatedPrograms()
     {
@@ -388,6 +488,12 @@ MD;
 
     /**
      * Test renumbering: mixed numbered and unnumbered content
+     *
+     * Scénario: Un programme en partie numéroté est renuméroté en entier
+     *   Étant donné un document où une leçon porte le numéro 5 et la suivante aucun
+     *   Quand on l'importe
+     *   Alors les deux leçons reçoivent les numéros 1 et 2
+     *   Et leurs sujets suivent cette numérotation
      */
     public function testRenumberMixedContent()
     {

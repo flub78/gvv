@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Vols de découverte
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,6 +41,13 @@ class VdBonPdfMySqlTest extends TestCase
         $this->assertStringStartsWith('%PDF', $output, 'Output must start with the PDF magic header');
     }
 
+    /**
+     * Scénario: Le bon par défaut garde le code à scanner à sa place historique
+     *   Étant donné un club qui n'a pas personnalisé son bon
+     *   Quand on consulte la présentation par défaut
+     *   Alors le code à scanner est au recto, à l'emplacement et à la taille habituels
+     *   Et il n'y en a pas au verso
+     */
     public function testDefaultLayoutQrPositionMatchesLegacyHardcodedValues()
     {
         $default = $this->looks->get_default_look();
@@ -51,6 +62,12 @@ class VdBonPdfMySqlTest extends TestCase
         $this->assertNull($layout['verso']['qr_field'], 'Legacy mechanism only places the QR code on the recto');
     }
 
+    /**
+     * Scénario: Le bon par défaut garde toutes ses informations historiques
+     *   Étant donné un club qui n'a pas personnalisé son bon
+     *   Quand on consulte la présentation par défaut
+     *   Alors elle affiche le numéro, le bénéficiaire, l'occasion, l'offrant, la validité et le type de vol
+     */
     public function testDefaultLayoutExposesAllLegacyVariableFields()
     {
         $default = $this->looks->get_default_look();
@@ -109,6 +126,12 @@ class VdBonPdfMySqlTest extends TestCase
         $this->assertSame(array(), array_values(array_diff($after, $before)), 'QR code PNG must not be left behind');
     }
 
+    /**
+     * Scénario: Une section sans présentation propre imprime quand même ses bons
+     *   Étant donné une section à laquelle aucune présentation n'est associée
+     *   Quand on génère un bon
+     *   Alors un PDF valide est produit
+     */
     public function testEngineRendersLookResolvedForSectionWithoutAssociation()
     {
         // Section sans association explicite (migration 153) : doit résoudre

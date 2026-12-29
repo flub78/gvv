@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -77,6 +81,12 @@ class AcceptanceItemsArchivedDocumentMigrationTest extends TestCase
         $this->assertTrue($this->foreignKeyExists('acceptance_items', 'fk_acceptance_items_archived_document'));
     }
 
+    /**
+     * Scénario: Un document à accepter peut être relié à un document archivé
+     *   Étant donné un document à accepter qui n'est relié à aucun document archivé
+     *   Quand on le relie à un document archivé existant
+     *   Alors le lien est enregistré
+     */
     public function testMigration169DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();

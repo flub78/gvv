@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Sauvegarde et migrations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -48,6 +52,12 @@ class FileRotatorTest extends TestCase
         return $path !== '' && file_exists($path);
     }
 
+    /**
+     * Scénario: Un sens de rotation inconnu est refusé
+     *   Étant donné un document à faire pivoter
+     *   Quand on demande un sens qui n'existe pas
+     *   Alors la rotation est refusée avec un motif
+     */
     public function test_invalid_direction_is_rejected()
     {
         $result = $this->rotator->rotate('/tmp/does-not-matter.pdf', 'application/pdf', 'sideways');
@@ -56,6 +66,12 @@ class FileRotatorTest extends TestCase
         $this->assertSame('invalid_direction', $result['error_code']);
     }
 
+    /**
+     * Scénario: Un document absent ne peut pas être pivoté
+     *   Étant donné un document dont le fichier n'existe pas
+     *   Quand on demande sa rotation
+     *   Alors la rotation est refusée avec un motif
+     */
     public function test_missing_file_is_not_supported()
     {
         $result = $this->rotator->rotate('/tmp/gvv_file_rotator_missing_' . uniqid() . '.pdf', 'application/pdf', 'cw');
@@ -64,6 +80,12 @@ class FileRotatorTest extends TestCase
         $this->assertSame('not_supported', $result['error_code']);
     }
 
+    /**
+     * Scénario: Un fichier qui n'est ni une image ni un PDF ne peut pas être pivoté
+     *   Étant donné un fichier de texte
+     *   Quand on demande sa rotation
+     *   Alors la rotation est refusée avec un motif
+     */
     public function test_unsupported_mime_type_is_rejected()
     {
         $tmp = $this->copy_fixture_to_tmp('images/small_invoice_photo_640x480.jpg', 'txt');
@@ -74,6 +96,12 @@ class FileRotatorTest extends TestCase
         $this->assertSame('not_supported', $result['error_code']);
     }
 
+    /**
+     * Scénario: Faire pivoter une image vers la droite
+     *   Étant donné une image plus large que haute
+     *   Quand on la fait pivoter vers la droite
+     *   Alors sa largeur et sa hauteur sont échangées
+     */
     public function test_rotate_image_cw_swaps_dimensions()
     {
         if (!$this->binary_available('convert')) {
@@ -91,6 +119,12 @@ class FileRotatorTest extends TestCase
         $this->assertSame($before[0], $after[1], 'La hauteur après rotation doit être l\'ancienne largeur');
     }
 
+    /**
+     * Scénario: Faire pivoter une image vers la gauche
+     *   Étant donné une image plus large que haute
+     *   Quand on la fait pivoter vers la gauche
+     *   Alors sa largeur et sa hauteur sont échangées
+     */
     public function test_rotate_image_ccw_swaps_dimensions()
     {
         if (!$this->binary_available('convert')) {
@@ -108,6 +142,13 @@ class FileRotatorTest extends TestCase
         $this->assertSame($before[0], $after[1]);
     }
 
+    /**
+     * Scénario: Faire pivoter un document PDF
+     *   Étant donné un document PDF
+     *   Quand on le fait pivoter
+     *   Alors la rotation est faite si le serveur en a les moyens
+     *   Et sinon l'outil manquant est indiqué
+     */
     public function test_rotate_pdf_reports_tool_missing_or_succeeds()
     {
         $tmp = $this->copy_fixture_to_tmp('documents/small_invoice_90kb.pdf', 'pdf');
@@ -130,6 +171,12 @@ class FileRotatorTest extends TestCase
      * Régression (Lot 9, étape 4) : rename() peut échouer silencieusement (permissions,
      * répertoire non inscriptible...) sans que le code le vérifie — le résultat était
      * alors 'success' alors que le fichier original n'avait jamais été remplacé.
+     *
+     * Scénario: Une rotation qui ne peut pas être enregistrée est signalée
+     *   Étant donné une image rangée à un endroit où rien ne peut être écrit
+     *   Quand on la fait pivoter
+     *   Alors l'échec est signalé
+     *   Et l'image d'origine est intacte
      */
     public function test_rotate_image_reports_failure_when_target_directory_is_not_writable()
     {

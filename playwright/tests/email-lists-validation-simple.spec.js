@@ -1,9 +1,19 @@
+/**
+ * @feature Listes de diffusion
+ */
+
 const { test, expect } = require('@playwright/test');
 
 /**
  * Simple test to verify validation errors display
  */
 test.describe('Email Lists - Simple Validation Test', () => {
+    /**
+     * Scénario: Un nom de liste trop long est signalé
+     *   Étant donné un responsable sur la page de création d'une liste de diffusion
+     *   Quand il valide avec un nom beaucoup trop long
+     *   Alors une erreur s'affiche
+     */
     test('should display validation error when name is too long', async ({ page }) => {
         // Login
         await page.goto('/index.php/auth/login');

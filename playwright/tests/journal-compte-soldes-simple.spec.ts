@@ -1,3 +1,7 @@
+/**
+ * @feature Comptabilité
+ */
+
 import { test, expect } from '@playwright/test';
 
 /**
@@ -8,6 +12,13 @@ import { test, expect } from '@playwright/test';
  */
 
 test.describe('Journal Compte - Soldes', () => {
+    /**
+     * Scénario: Les soldes d'un journal se suivent sans erreur
+     *   Étant donné le journal d'un compte ayant des écritures
+     *   Quand on vérifie les soldes de ligne en ligne
+     *   Alors aucun écart n'est constaté
+     *   Et le résultat ne dépend pas du nombre de lignes par page
+     */
     test('Les soldes sont corrects et cohérents', async ({ page }) => {
         // Login avec testadmin qui a accès à tous les comptes
         await page.goto('/');
@@ -171,6 +182,12 @@ test.describe('Journal Compte - Soldes', () => {
         console.log('✅ Le solde de la dernière ligne correspond au solde affiché');
     });
 
+    /**
+     * Scénario: Le journal d'un compte tient compte de son solde initial
+     *   Étant donné un compte ayant un solde initial
+     *   Quand on affiche son journal
+     *   Alors le solde de la première écriture part de ce solde initial
+     */
     test('Le solde initial (opening balance) est correctement pris en compte', async ({ page }) => {
         // Login avec testadmin
         await page.goto('/');

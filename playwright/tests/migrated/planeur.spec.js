@@ -10,6 +10,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/planeur.spec.js
+ *
+ * @feature Saisie des vols
  */
 
 const { test, expect } = require('@playwright/test');
@@ -166,6 +168,12 @@ async function deleteGlider(page, loginPage, immat) {
 
 test.describe('GVV Planeur (Glider) Tests (Migrated from Dusk)', () => {
 
+  /**
+   * Scénario: Un gestionnaire ajoute un planeur à la flotte
+   *   Étant donné un gestionnaire connecté
+   *   Quand il crée un planeur
+   *   Alors la liste des planeurs reste accessible et ne perd aucun appareil
+   */
   test('should verify basic access for connected users and create glider', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -229,6 +237,12 @@ test.describe('GVV Planeur (Glider) Tests (Migrated from Dusk)', () => {
     console.log('✓ Test completed successfully');
   });
 
+  /**
+   * Scénario: La liste des planeurs est accessible
+   *   Étant donné un utilisateur connecté
+   *   Quand il ouvre la liste des planeurs
+   *   Alors un tableau s'affiche
+   */
   test('should verify planeurs page is accessible and contains table', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -255,6 +269,12 @@ test.describe('GVV Planeur (Glider) Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Un planeur créé par erreur peut être supprimé
+   *   Étant donné un gestionnaire connecté
+   *   Quand il crée un planeur puis le supprime
+   *   Alors la flotte retrouve sa taille d'origine, à quelques appareils près
+   */
   test('should create and delete glider with minimal data', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

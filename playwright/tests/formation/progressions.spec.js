@@ -22,6 +22,8 @@
  *   npx playwright test tests/formation/progressions.spec.js --reporter=line
  *
  * @see doc/plans/suivi_formation_plan.md Phase 5
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -75,6 +77,12 @@ test.describe('Formation Progressions - Phase 5', () => {
   // ---------------------------------------------------------------------------
   // Test 1: Access Progressions List
   // ---------------------------------------------------------------------------
+  /**
+   * Scénario: Consulter la liste des fiches de progression
+   *   Étant donné un instructeur connecté
+   *   Quand il ouvre les fiches de progression
+   *   Alors les formations sont affichées, ou un message indique qu'il n'y en a pas
+   */
   test('should access progressions list page', async ({ page }) => {
     await goToProgressions(page);
 
@@ -92,6 +100,12 @@ test.describe('Formation Progressions - Phase 5', () => {
   // ---------------------------------------------------------------------------
   // Test 2: View Progression Sheet (Fiche)
   // ---------------------------------------------------------------------------
+  /**
+   * Scénario: Ouvrir la fiche de progression d'un pilote
+   *   Étant donné au moins une formation en cours
+   *   Quand l'instructeur ouvre la première fiche
+   *   Alors la fiche de progression s'affiche
+   */
   test('should view progression sheet if formations exist', async ({ page }) => {
     await goToProgressions(page);
 
@@ -121,6 +135,12 @@ test.describe('Formation Progressions - Phase 5', () => {
   // ---------------------------------------------------------------------------
   // Test 3: Verify Statistics Display
   // ---------------------------------------------------------------------------
+  /**
+   * Scénario: La fiche de progression présente un bilan
+   *   Étant donné la fiche de progression d'un pilote
+   *   Quand l'instructeur consulte son bilan
+   *   Alors les séances, les heures, les atterrissages et les sujets acquis sont indiqués
+   */
   test('should display statistics on progression sheet', async ({ page }) => {
     await goToProgressions(page);
     await page.waitForTimeout(2000);
@@ -151,6 +171,12 @@ test.describe('Formation Progressions - Phase 5', () => {
   // ---------------------------------------------------------------------------
   // Test 4: Verify Progress Bar
   // ---------------------------------------------------------------------------
+  /**
+   * Scénario: La fiche de progression montre l'avancement
+   *   Étant donné la fiche de progression d'un pilote
+   *   Quand l'instructeur la consulte
+   *   Alors une barre montre l'avancement de la formation
+   */
   test('should display progress bar on progression sheet', async ({ page }) => {
     await goToProgressions(page);
     await page.waitForTimeout(2000);
@@ -182,6 +208,12 @@ test.describe('Formation Progressions - Phase 5', () => {
   // ---------------------------------------------------------------------------
   // Test 5: Verify Lessons Accordion
   // ---------------------------------------------------------------------------
+  /**
+   * Scénario: La fiche de progression détaille les leçons
+   *   Étant donné la fiche de progression d'un pilote
+   *   Quand l'instructeur consulte les leçons
+   *   Alors les leçons sont présentes avec leurs sujets
+   */
   test('should display lessons accordion on progression sheet', async ({ page }) => {
     await goToProgressions(page);
     await page.waitForTimeout(2000);
@@ -220,6 +252,12 @@ test.describe('Formation Progressions - Phase 5', () => {
   // ---------------------------------------------------------------------------
   // Test 6: Verify Level Badges
   // ---------------------------------------------------------------------------
+  /**
+   * Scénario: La fiche de progression distingue les niveaux par des couleurs
+   *   Étant donné la fiche de progression d'un pilote
+   *   Quand l'instructeur consulte les niveaux atteints
+   *   Alors ils sont signalés par des couleurs
+   */
   test('should display level badges on progression sheet', async ({ page }) => {
     await goToProgressions(page);
     await page.waitForTimeout(2000);
@@ -256,6 +294,12 @@ test.describe('Formation Progressions - Phase 5', () => {
   // ---------------------------------------------------------------------------
   // Test 7: Verify PDF Export Link
   // ---------------------------------------------------------------------------
+  /**
+   * Scénario: Une fiche de progression peut être obtenue en PDF
+   *   Étant donné au moins une formation en cours
+   *   Quand l'instructeur consulte les fiches de progression
+   *   Alors un export en PDF est proposé
+   */
   test('should have PDF export link available', async ({ page }) => {
     await goToProgressions(page);
     await page.waitForTimeout(2000);

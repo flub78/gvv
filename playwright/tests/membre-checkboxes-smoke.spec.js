@@ -12,6 +12,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/membre-checkboxes-smoke.spec.js --reporter=line
+ *
+ * @feature Membres
  */
 
 const { test, expect } = require('@playwright/test');
@@ -69,6 +71,13 @@ test.describe('Fiche membre : cases à cocher', () => {
         await db.end();
     });
 
+    /**
+     * Scénario: Déclarer un pilote extérieur l'exclut du contrôle des cotisations
+     *   Étant donné un pilote ayant volé sans cotisation
+     *   Quand on coche la case « extérieur » de sa fiche
+     *   Alors la case reste cochée et il n'est plus signalé
+     *   Et il est de nouveau signalé si on la décoche
+     */
     test('la case est enregistrée et exclut le pilote du contrôle', async ({ page }) => {
         test.skip(!snapshot, `Membre de test ${MEMBER} absent`);
         const [res] = await db.query(
@@ -94,6 +103,12 @@ test.describe('Fiche membre : cases à cocher', () => {
         await expect(row).toHaveCount(1);
     });
 
+    /**
+     * Scénario: L'exemption de solde peut être retirée
+     *   Étant donné un membre exempté du contrôle de solde
+     *   Quand on décoche l'exemption sur sa fiche
+     *   Alors il n'est plus exempté
+     */
     test('le décochage de l\'exemption de solde est enregistré', async ({ page }) => {
         test.skip(!snapshot, `Membre de test ${MEMBER} absent`);
         await login(page, ADMIN_USER);

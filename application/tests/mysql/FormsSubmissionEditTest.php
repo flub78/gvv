@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -122,6 +126,12 @@ class FormsSubmissionEditTest extends TestCase
         return null;
     }
 
+    /**
+     * Scénario: Un visiteur ne peut pas modifier une réponse
+     *   Étant donné une réponse déjà envoyée à un formulaire
+     *   Quand un visiteur non connecté veut la modifier
+     *   Alors il est invité à se connecter
+     */
     public function testUnauthenticatedRequestRedirectsToLogin()
     {
         $result = GvvTestHttp::get(GvvTestHttp::base_url() . 'forms_admin/submission_edit/' . $this->form_id . '/' . $this->submission_id);
@@ -130,6 +140,13 @@ class FormsSubmissionEditTest extends TestCase
         $this->assertStringContainsString('auth/login', $location);
     }
 
+    /**
+     * Scénario: La modification d'une réponse part des valeurs déjà envoyées
+     *   Étant donné une réponse qui contient un nom, un fichier et une signature
+     *   Quand un administrateur ouvre cette réponse pour la modifier
+     *   Alors le nom déjà saisi est affiché
+     *   Et le fichier et la signature déjà fournis sont présentés
+     */
     public function testEditFormIsPrefilledWithExistingValueAndShowsExistingFileAndSignature()
     {
         $cookie = GvvTestHttp::login();
@@ -146,6 +163,12 @@ class FormsSubmissionEditTest extends TestCase
         $this->assertStringContainsString('gvv-sig-existing-preview', $result['body'], 'La signature existante doit être affichée en aperçu.');
     }
 
+    /**
+     * Scénario: Une réponse envoyée sous forme de document ne se modifie pas en ligne
+     *   Étant donné une réponse envoyée sous la forme d'un document numérisé
+     *   Quand un administrateur veut la modifier
+     *   Alors il revient à la liste des réponses du formulaire
+     */
     public function testUploadMethodSubmissionCannotBeEdited()
     {
         $this->db->where('id', $this->submission_id)->update('form_submissions', array('submission_method' => 'upload'));
@@ -161,6 +184,14 @@ class FormsSubmissionEditTest extends TestCase
         $this->assertStringContainsString('forms_admin/submissions/' . $this->form_id, $location);
     }
 
+    /**
+     * Scénario: Modifier un champ conserve le fichier et la signature déjà fournis
+     *   Étant donné une réponse qui contient un nom, un fichier et une signature
+     *   Quand un administrateur change seulement le nom
+     *   Alors le nouveau nom est enregistré
+     *   Et le fichier et la signature sont conservés
+     *   Et la réponse garde sa date d'envoi et l'auteur de la modification est retenu
+     */
     public function testResubmissionWithoutTouchingFileOrSignatureKeepsThemUnchanged()
     {
         $cookie = GvvTestHttp::login();
@@ -297,6 +328,12 @@ class FormsSubmissionEditTest extends TestCase
      * lost, because that link was a plain GET navigation and submission_edit_submit() only
      * ever saved the fields of whichever page was actually posted (i.e. only the last page,
      * the only one with a real submit button). See attestation_de_test_au_sol / classe_ulm.
+     *
+     * Scénario: Passer à la page suivante enregistre les modifications de la page en cours
+     *   Étant donné une réponse à un formulaire de deux pages
+     *   Quand un administrateur modifie la première page puis passe à la suivante
+     *   Alors la modification est enregistrée aussitôt
+     *   Et elle est toujours présente une fois la seconde page validée
      */
     public function testNextPageNavigationPersistsCurrentPageValuesImmediately()
     {

@@ -18,6 +18,8 @@
  * validé est positionné directement en base.
  * Le test crée ses propres données (période en 1990) et fichiers, et les
  * supprime en afterAll.
+ *
+ * @feature Newsletter
  */
 const { test, expect } = require('@playwright/test');
 const mysql = require('mysql2/promise');
@@ -87,6 +89,13 @@ test.afterAll(async () => {
     rmrf(tmpDir);
 });
 
+/**
+ * Scénario: L'administration de la newsletter donne accès aux éditions et à l'abonnement public
+ *   Étant donné un administrateur connecté
+ *   Quand il ouvre les éditions puis l'administration de la newsletter
+ *   Alors les éditions s'affichent
+ *   Et un lien mène à la page publique d'abonnement
+ */
 test('éditions et lien vers la page publique d\'abonnement', async ({ page }) => {
     await login(page, ADMIN);
     await page.goto('/index.php/newsletter_admin/editions');
@@ -98,6 +107,14 @@ test('éditions et lien vers la page publique d\'abonnement', async ({ page }) =
     expect((await page.request.get(await publicPage.getAttribute('href'))).status()).toBe(200);
 });
 
+/**
+ * Scénario: Importer un brouillon de newsletter avec ses images
+ *   Étant donné une archive contenant un brouillon et une image
+ *   Quand un administrateur l'importe
+ *   Alors l'édition est créée à l'état de brouillon, avec son titre et sa période
+ *   Et l'image s'affiche et les mentions à compléter sont signalées
+ *   Et un aperçu PDF du brouillon peut être téléchargé
+ */
 test('import d\'un brouillon en archive zip', async ({ page }) => {
     await login(page, ADMIN);
     await page.goto('/index.php/newsletter_admin/import');
@@ -122,6 +139,13 @@ test('import d\'un brouillon en archive zip', async ({ page }) => {
     expect(pdf.headers()['content-disposition']).toMatch(/brouillon_\d{8}-\d{8}_v1\.pdf/);
 });
 
+/**
+ * Scénario: Commenter un paragraphe du brouillon et obtenir les consignes de modification
+ *   Étant donné un brouillon de newsletter importé
+ *   Quand un administrateur commente l'un de ses paragraphes
+ *   Alors le commentaire apparaît sous le paragraphe
+ *   Et il figure dans les consignes de modification à télécharger
+ */
 test('commentaire du DTO et consignes de modification', async ({ page }) => {
     expect(newsletterId).not.toBeNull();
     await login(page, ADMIN);
@@ -147,6 +171,13 @@ test('commentaire du DTO et consignes de modification', async ({ page }) => {
     expect(directives).toContain('> **Commentaire du DTO :** ' + COMMENT);
 });
 
+/**
+ * Scénario: Reporter la remarque d'un relecteur, puis la retenir après modification
+ *   Étant donné la remarque d'un relecteur en attente sur un brouillon
+ *   Quand un administrateur la reporte, puis la retient avec un texte modifié
+ *   Alors les consignes la signalent d'abord comme reportée, puis comme à appliquer avec le nouveau texte
+ *   Et la retenir modifiée sans fournir de texte est refusé
+ */
 test('tri d\'une remarque : statuts REPORTER puis APPLIQUER', async ({ page }) => {
     expect(newsletterId).not.toBeNull();
     await db.query(
@@ -189,6 +220,14 @@ test('tri d\'une remarque : statuts REPORTER puis APPLIQUER', async ({ page }) =
     expect(rows[0].decision).toBe('modifiee');
 });
 
+/**
+ * Scénario: La publication d'une newsletter demande une confirmation
+ *   Étant donné un brouillon de newsletter
+ *   Quand un administrateur demande la publication puis refuse de confirmer
+ *   Alors il a été prévenu que la newsletter serait envoyée à tous les abonnés
+ *   Et l'édition reste un brouillon
+ *   Et une édition validée mais non publiée indique son valideur et propose de relancer la publication
+ */
 test('valider et publier : confirmation, puis état validé', async ({ page }) => {
     expect(newsletterId).not.toBeNull();
     await login(page, ADMIN);
@@ -215,6 +254,13 @@ test('valider et publier : confirmation, puis état validé', async ({ page }) =
     expect(pdf.headers()['content-type']).toContain('application/pdf');
 });
 
+/**
+ * Scénario: Seul un administrateur supprime une newsletter de l'archive
+ *   Étant donné une newsletter publiée
+ *   Quand un membre puis un administrateur consultent l'archive
+ *   Alors le membre voit la newsletter et ses dates, sans pouvoir la supprimer
+ *   Et l'administrateur la supprime et un message le confirme
+ */
 test('archive : dates locales et suppression par un club-admin', async ({ page }) => {
     // Newsletter publiée créée en base ; son PDF est hors de l'archive (non supprimé par l'application)
     const pdfPath = path.join(tmpDir, 'archivee.pdf');
@@ -245,6 +291,13 @@ test('archive : dates locales et suppression par un club-admin', async ({ page }
     expect(fs.existsSync(pdfPath)).toBe(true);
 });
 
+/**
+ * Scénario: Supprimer une édition depuis la liste des éditions
+ *   Étant donné une édition de newsletter
+ *   Quand un administrateur la supprime et confirme
+ *   Alors un message confirme la suppression
+ *   Et l'édition ne figure plus dans la liste
+ */
 test('suppression d\'une édition depuis la liste', async ({ page }) => {
     expect(newsletterId).not.toBeNull();
     await login(page, ADMIN);

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Sauvegarde et migrations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -72,6 +76,12 @@ class BackfillAuditHistoriqueMigrationTest extends TestCase
         return (int) $row['cnt'];
     }
 
+    /**
+     * Scénario: L'auteur des anciennes saisies est retrouvé
+     *   Étant donné d'anciennes saisies dont la personne qui les a faites est connue
+     *   Quand l'application est mise à jour
+     *   Alors cette personne est enregistrée comme auteur de chacune
+     */
     public function testMigration142BackfillsCreatedByFromSaisieParOnAllTables()
     {
         $this->runMigrationUp();
@@ -85,6 +95,12 @@ class BackfillAuditHistoriqueMigrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: La date des anciennes saisies est retrouvée
+     *   Étant donné d'anciens achats, écritures, tarifs et tickets qui ont une date
+     *   Quand l'application est mise à jour
+     *   Alors cette date est reprise comme date de création
+     */
     public function testMigration142BackfillsCreatedAtFromDateProxyColumns()
     {
         $date_proxy_by_table = array(
@@ -116,6 +132,13 @@ class BackfillAuditHistoriqueMigrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: La date de saisie d'un ancien vol avion est estimée
+     *   Étant donné un ancien vol avion dont on connaît le jour et l'heure de fin
+     *   Quand l'application est mise à jour
+     *   Alors sa saisie est datée de vingt minutes après la fin du vol
+     *   Et la personne qui l'a saisi est enregistrée comme auteur
+     */
     public function testMigration142ApproximatesVolsaCreatedAtFromVadateAndVahfin()
     {
         // Use a dedicated synthetic row with known inputs rather than relying on
@@ -155,6 +178,12 @@ class BackfillAuditHistoriqueMigrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Aucune date n'est inventée pour les anciens comptes
+     *   Étant donné d'anciens comptes dont ni l'auteur ni la date ne sont connus
+     *   Quand l'application est mise à jour
+     *   Alors leur date de création reste inconnue
+     */
     public function testMigration142DoesNotFabricateComptesCreatedAt()
     {
         // comptes has no usable business date column: rows without saisie_par
@@ -184,6 +213,12 @@ class BackfillAuditHistoriqueMigrationTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Refaire la mise à jour des anciennes saisies ne change rien
+     *   Étant donné une application dont les anciennes saisies sont déjà complétées
+     *   Quand la même mise à jour est appliquée de nouveau
+     *   Alors les saisies restent dans le même état
+     */
     public function testMigration142IsIdempotent()
     {
         $this->runMigrationUp();

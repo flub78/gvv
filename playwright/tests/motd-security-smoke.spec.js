@@ -16,6 +16,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/motd-security-smoke.spec.js --reporter=line
+ *
+ * @feature Messages du jour
  */
 
 const { test, expect } = require('@playwright/test');
@@ -126,6 +128,13 @@ test.describe.serial('MOTD Security Smoke Tests', () => {
     }
   });
 
+  /**
+   * Scénario: Un message ne peut pas exécuter de programme chez ses lecteurs
+   *   Étant donné un message dont le texte contient un programme malveillant
+   *   Quand un utilisateur ouvre ce message
+   *   Alors le programme s'affiche comme du simple texte
+   *   Et il n'est pas exécuté
+   */
   test('message content is rendered as escaped text, not live HTML', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto('/index.php/welcome');
@@ -143,6 +152,13 @@ test.describe.serial('MOTD Security Smoke Tests', () => {
     await expect(page.locator('text=window.__motdXss = true').first()).toBeVisible();
   });
 
+  /**
+   * Scénario: Un membre ne peut rien faire sur un message qui ne lui est pas destiné
+   *   Étant donné un message destiné à un autre membre
+   *   Quand il tente de le masquer, de l'accepter ou d'y répondre
+   *   Alors chaque tentative est refusée et aucune réponse n'est enregistrée
+   *   Et le message n'apparaît pas sur son tableau de bord
+   */
   test('an unrelated user cannot hide, read or reply to a message not addressed to them', async ({ page }) => {
     await login(page, OUTSIDER_USER);
 
@@ -171,6 +187,12 @@ test.describe.serial('MOTD Security Smoke Tests', () => {
     await expect(page.locator(`text=${privateTitle}`)).toHaveCount(0);
   });
 
+  /**
+   * Scénario: Une réponse vide ou à un message inconnu est refusée
+   *   Étant donné un administrateur connecté
+   *   Quand il envoie une réponse vide, puis une réponse à un message qui n'existe pas
+   *   Alors les deux réponses sont refusées
+   */
   test('reply endpoint rejects empty content and an unknown message id', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -189,6 +211,12 @@ test.describe.serial('MOTD Security Smoke Tests', () => {
     expect(unknownResponse.status()).toBe(404);
   });
 
+  /**
+   * Scénario: Un classement de messages inconnu est refusé
+   *   Étant donné un administrateur connecté
+   *   Quand il demande un classement qui n'existe pas
+   *   Alors la demande est refusée
+   */
   test('set_sort endpoint rejects an invalid sort value', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -199,18 +227,36 @@ test.describe.serial('MOTD Security Smoke Tests', () => {
     expect(response.status()).toBe(422);
   });
 
+  /**
+   * Scénario: L'image d'un message n'est pas accessible aux autres membres
+   *   Étant donné un message personnel qui contient une image
+   *   Quand un membre à qui il n'est pas destiné tente d'ouvrir l'image
+   *   Alors l'image lui est refusée
+   */
   test('an outsider cannot fetch the message image', async ({ page }) => {
     await login(page, OUTSIDER_USER);
     const deniedResponse = await page.request.get(`/index.php/motd/media/${mediaId}`);
     expect(deniedResponse.status()).toBe(404);
   });
 
+  /**
+   * Scénario: Le destinataire d'un message voit son image
+   *   Étant donné un message personnel qui contient une image
+   *   Quand son destinataire ouvre l'image
+   *   Alors l'image lui est présentée
+   */
   test('the message target can fetch the message image', async ({ page }) => {
     await login(page, TARGET_USER);
     const allowedResponse = await page.request.get(`/index.php/motd/media/${mediaId}`);
     expect(allowedResponse.status()).toBe(200);
   });
 
+  /**
+   * Scénario: Un fichier déguisé en image est refusé
+   *   Étant donné un administrateur qui rédige un message
+   *   Quand il ajoute un fichier texte renommé en image
+   *   Alors le fichier est refusé avec un message d'erreur
+   */
   test('image upload rejects a file whose content does not match its image extension', async ({ page }) => {
     await login(page, ADMIN_USER);
 

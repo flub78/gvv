@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -64,6 +68,11 @@ class MembreMnumeroModelTest extends TransactionalTestCase
     /**
      * When no mnumero is provided, the model assigns count + 1,
      * so mnumero must be >= the count of members that existed before creation.
+     *
+     * Scénario: Un nouveau membre reçoit un numéro de membre
+     *   Étant donné un club ayant des membres
+     *   Quand on crée un membre sans indiquer de numéro
+     *   Alors il reçoit un numéro au moins égal au nombre de membres existants
      */
     public function testCreateWithoutMnumeroAssignsValueAtLeastEqualToCountBefore()
     {
@@ -97,6 +106,11 @@ class MembreMnumeroModelTest extends TransactionalTestCase
      * AUTO_INCREMENT value, which diverges from COUNT(*)+1 when rows have been
      * inserted and rolled back (e.g. by TransactionalTestCase in other tests).
      * We read the expected next value from information_schema before the insert.
+     *
+     * Scénario: Les numéros de membre se suivent
+     *   Étant donné un prochain numéro de membre connu
+     *   Quand on crée un membre sans indiquer de numéro
+     *   Alors il reçoit ce numéro
      */
     public function testCreateWithoutMnumeroAssignsCountPlusOne()
     {
@@ -132,6 +146,11 @@ class MembreMnumeroModelTest extends TransactionalTestCase
     /**
      * When the form submits mnumero = 0 (integer), the model must replace it
      * with COUNT(*) + 1, not store 0 literally.
+     *
+     * Scénario: Le numéro zéro est remplacé par un vrai numéro
+     *   Étant donné la création d'un membre dont le numéro vaut zéro
+     *   Quand on l'enregistre
+     *   Alors il reçoit un numéro supérieur à zéro
      */
     public function testCreateWithMnumeroZeroIntegerAssignsPositiveValue()
     {
@@ -163,6 +182,11 @@ class MembreMnumeroModelTest extends TransactionalTestCase
     /**
      * When the form submits mnumero = '0' (string, typical from an empty
      * <input type="number">), the model must replace it with COUNT(*) + 1.
+     *
+     * Scénario: Un numéro laissé vide est remplacé par un vrai numéro
+     *   Étant donné la création d'un membre depuis le formulaire sans remplir le numéro
+     *   Quand on l'enregistre
+     *   Alors il reçoit un numéro supérieur à zéro
      */
     public function testCreateWithMnumeroZeroStringAssignsPositiveValue()
     {
@@ -197,6 +221,11 @@ class MembreMnumeroModelTest extends TransactionalTestCase
 
     /**
      * When updating only memail for a member, mnumero must not change.
+     *
+     * Scénario: Changer l'adresse d'un membre ne change pas son numéro
+     *   Étant donné un membre ayant un numéro
+     *   Quand on modifie son adresse électronique
+     *   Alors son numéro est inchangé
      */
     public function testUpdateEmailPreservesMnumero()
     {
@@ -238,6 +267,11 @@ class MembreMnumeroModelTest extends TransactionalTestCase
     /**
      * When update data contains mnumero explicitly (e.g., from a form field),
      * the stored value must still match what was sent — no silent override.
+     *
+     * Scénario: Enregistrer une fiche conserve le numéro affiché
+     *   Étant donné un membre ayant un numéro
+     *   Quand on enregistre sa fiche avec ce même numéro
+     *   Alors son numéro est inchangé
      */
     public function testUpdateWithExplicitMnumeroPreservesIt()
     {

@@ -12,6 +12,8 @@
  * 
  * Usage:
  *   npx playwright test tests/migrated/access-control.spec.js
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -86,6 +88,12 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
 
   test.describe('Admin User Access', () => {
     
+    /**
+     * Scénario: L'administrateur accède à toutes les pages d'administration
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre les pages de gestion du club
+     *   Alors chacune s'affiche avec le contenu attendu
+     */
     test('admin can access all administrative pages', async ({ page }) => {
       const loginPage = new LoginPage(page);
       const user = TEST_USERS.admin;
@@ -125,6 +133,12 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
       await loginPage.logout();
     });
     
+    /**
+     * Scénario: L'administrateur accède aux comptes et aux achats
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre les comptes puis les achats
+     *   Alors chaque page s'affiche avec le contenu attendu
+     */
     test('admin can access financial and accounting features', async ({ page }) => {
       const loginPage = new LoginPage(page);
       const user = TEST_USERS.admin;
@@ -154,6 +168,12 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
 
   test.describe('Regular User Access', () => {
 
+    /**
+     * Scénario: Un simple membre accède à l'accueil et aux conditions de vol
+     *   Étant donné un membre connecté sans autre droit
+     *   Quand il ouvre ces pages
+     *   Alors elles s'affichent sans erreur
+     */
     test('regular user has limited access to non-admin pages', async ({ page }) => {
       const loginPage = new LoginPage(page);
       const user = TEST_USERS.user;
@@ -205,6 +225,12 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
 
   test.describe('Bureau User Access', () => {
 
+    /**
+     * Scénario: Un membre du bureau accède aux vols, aux membres et aux tickets
+     *   Étant donné un membre du bureau connecté
+     *   Quand il ouvre ces pages
+     *   Alors chacune s'affiche avec le contenu attendu
+     */
     test('bureau user has intermediate access level', async ({ page }) => {
       const loginPage = new LoginPage(page);
       const user = TEST_USERS.bureau;
@@ -236,6 +262,12 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
 
   test.describe('CA (Board) User Access', () => {
 
+    /**
+     * Scénario: Un membre du conseil accède aux vols, aux membres et aux planeurs
+     *   Étant donné un membre du conseil connecté
+     *   Quand il ouvre ces pages
+     *   Alors chacune s'affiche avec le contenu attendu
+     */
     test('CA user has access to management and reports', async ({ page }) => {
       const loginPage = new LoginPage(page);
       const user = TEST_USERS.ca;
@@ -266,6 +298,12 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
 
   test.describe('Planchiste User Access', () => {
 
+    /**
+     * Scénario: Un planchiste accède à la saisie des vols
+     *   Étant donné un planchiste connecté
+     *   Quand il ouvre les vols, leur saisie, les planeurs et les membres
+     *   Alors chaque page s'affiche avec le contenu attendu
+     */
     test('planchiste user has access to flight operations', async ({ page }) => {
       const loginPage = new LoginPage(page);
       const user = TEST_USERS.planchiste;
@@ -297,6 +335,12 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
 
   test.describe('Cross-User Navigation Tests', () => {
 
+    /**
+     * Scénario: La page d'accueil s'affiche après la connexion
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la page d'accueil
+     *   Alors elle s'affiche sans erreur
+     */
     test('all user types can access basic flight pages', async ({ page }) => {
       const loginPage = new LoginPage(page);
       
@@ -319,6 +363,13 @@ test.describe('GVV Access Control Tests (Migrated from Dusk)', () => {
       await loginPage.logout();
     });
     
+    /**
+     * Scénario: Le menu dépend des droits de l'utilisateur
+     *   Étant donné un administrateur puis un simple membre
+     *   Quand chacun se connecte
+     *   Alors l'administrateur voit les rubriques de gestion
+     *   Et le membre voit un menu limité
+     */
     test('navigation elements reflect user permissions', async ({ page }) => {
       const loginPage = new LoginPage(page);
       

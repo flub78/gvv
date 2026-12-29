@@ -7,6 +7,8 @@
  *     See bin/create_test_users.sh
  *   - abraracourcix has instructor role only in section Avion (id=3)
  *     The test must switch to the Avion section before accessing instructor-only pages.
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -42,6 +44,13 @@ async function logout(page) {
 
 test.describe('Formation Autorisations Solo', () => {
 
+    /**
+     * Scénario: Un instructeur consulte les autorisations de vol solo
+     *   Étant donné un instructeur de la section avion
+     *   Quand il ouvre la liste des autorisations de vol solo
+     *   Alors la liste s'affiche
+     *   Et il peut créer une autorisation
+     */
     test('instructor can access autorisations solo list', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await switchToAvionSection(page);
@@ -59,6 +68,12 @@ test.describe('Formation Autorisations Solo', () => {
         await logout(page);
     });
 
+    /**
+     * Scénario: Un instructeur prépare une autorisation de vol solo
+     *   Étant donné un instructeur de la section avion
+     *   Quand il ouvre le formulaire d'autorisation
+     *   Alors la formation, la date et les consignes lui sont demandées
+     */
     test('instructor can access create form', async ({ page }) => {
         await login(page, INSTRUCTOR_USER);
         await switchToAvionSection(page);

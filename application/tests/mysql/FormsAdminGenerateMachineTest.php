@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -83,6 +87,13 @@ class FormsAdminGenerateMachineTest extends TestCase
         return null;
     }
 
+    /**
+     * Scénario: Un formulaire qui concerne une machine ne peut pas être préparé sans elle
+     *   Étant donné un formulaire qui demande une machine
+     *   Quand un administrateur choisit le pilote et l'instructeur mais oublie la machine
+     *   Alors il revient à la page de préparation
+     *   Et un message lui demande de sélectionner une machine
+     */
     public function testGenerateSubmitMissingMachineRedirectsBackWithError()
     {
         $cookie = GvvTestHttp::login();
@@ -101,6 +112,12 @@ class FormsAdminGenerateMachineTest extends TestCase
         $this->assertStringContainsString('Veuillez sélectionner une machine', $page['body']);
     }
 
+    /**
+     * Scénario: La machine choisie est transmise au formulaire préparé
+     *   Étant donné un formulaire qui demande une machine
+     *   Quand un administrateur choisit le pilote, l'instructeur et la machine
+     *   Alors le formulaire préparé concerne la machine choisie
+     */
     public function testGenerateSubmitWithMachineForwardsMachineImmatInUrl()
     {
         $cookie = GvvTestHttp::login();
@@ -116,6 +133,12 @@ class FormsAdminGenerateMachineTest extends TestCase
         $this->assertStringContainsString('machine_immat=' . rawurlencode($this->macimmat), $location);
     }
 
+    /**
+     * Scénario: Le numéro d'identification de la machine est prérempli
+     *   Étant donné une machine qui a un numéro d'identification
+     *   Quand on ouvre le formulaire préparé pour cette machine
+     *   Alors le champ correspondant contient déjà le numéro d'identification de la machine
+     */
     public function testPublicFormPrefillsMachineNumeroIdentification()
     {
         $cookie = GvvTestHttp::login();

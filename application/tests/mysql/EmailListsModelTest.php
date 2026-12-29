@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Listes de diffusion
+ */
+
 use PHPUnit\Framework\TestCase;
 
 
@@ -70,6 +74,12 @@ class EmailListsModelTest extends TestCase
     // CRUD Tests
     // ========================================================================
 
+    /**
+     * Scénario: Créer une liste de diffusion
+     *   Étant donné un utilisateur autorisé à gérer les listes
+     *   Quand il crée une liste avec un nom et une description
+     *   Alors la liste est enregistrée avec ces informations
+     */
     public function testCreateList_InsertsRecord()
     {
         $data = array(
@@ -91,6 +101,12 @@ class EmailListsModelTest extends TestCase
         $this->assertEquals('Test description', $list['description']);
     }
 
+    /**
+     * Scénario: Une liste de diffusion garde le nom de son auteur
+     *   Étant donné une liste de diffusion créée par un utilisateur
+     *   Quand on la consulte
+     *   Alors son nom et son auteur sont présents
+     */
     public function testGetList_ReturnsCorrectData()
     {
         // Create a test list
@@ -110,6 +126,12 @@ class EmailListsModelTest extends TestCase
         $this->assertEquals($this->test_user_id, $list['created_by']);
     }
 
+    /**
+     * Scénario: Modifier une liste de diffusion
+     *   Étant donné une liste de diffusion existante
+     *   Quand on change sa description et on la rend privée
+     *   Alors les deux changements sont enregistrés
+     */
     public function testUpdateList_ModifiesRecord()
     {
         // Create a test list
@@ -135,6 +157,12 @@ class EmailListsModelTest extends TestCase
         $this->assertEquals(0, $list['visible']);
     }
 
+    /**
+     * Scénario: Supprimer une liste de diffusion
+     *   Étant donné une liste de diffusion existante
+     *   Quand on la supprime
+     *   Alors elle n'existe plus
+     */
     public function testDeleteList_RemovesRecord()
     {
         // Create a test list
@@ -155,6 +183,12 @@ class EmailListsModelTest extends TestCase
         $this->assertEmpty($list);
     }
 
+    /**
+     * Scénario: Un utilisateur retrouve ses listes de diffusion
+     *   Étant donné un utilisateur qui a créé deux listes
+     *   Quand il consulte ses listes
+     *   Alors les deux listes sont présentes
+     */
     public function testGetUserLists_ReturnsUserLists()
     {
         // Create multiple test lists for the user
@@ -183,6 +217,12 @@ class EmailListsModelTest extends TestCase
     // Role Management Tests
     // ========================================================================
 
+    /**
+     * Scénario: Adresser une liste à ceux qui ont un rôle dans une section
+     *   Étant donné une liste de diffusion vide
+     *   Quand on y ajoute un rôle dans une section
+     *   Alors ce critère est enregistré avec la liste
+     */
     public function testAddRoleToList_InsertsRole()
     {
         // Create a test list
@@ -204,6 +244,12 @@ class EmailListsModelTest extends TestCase
         $this->assertEquals(1, $roles[0]['section_id']);
     }
 
+    /**
+     * Scénario: Retirer un rôle d'une liste de diffusion
+     *   Étant donné une liste de diffusion adressée à un rôle dans une section
+     *   Quand on retire ce critère
+     *   Alors la liste n'est plus adressée à aucun rôle
+     */
     public function testRemoveRoleFromList_DeletesRole()
     {
         // Create a test list
@@ -248,6 +294,12 @@ class EmailListsModelTest extends TestCase
     // Manual Member Tests
     // ========================================================================
 
+    /**
+     * Scénario: Ajouter un membre à la main dans une liste
+     *   Étant donné une liste de diffusion vide et un membre du club
+     *   Quand on ajoute ce membre
+     *   Alors il figure dans la liste
+     */
     public function testAddManualMember_InsertsMember()
     {
         // Skip if no members exist
@@ -281,6 +333,12 @@ class EmailListsModelTest extends TestCase
     // External Email Tests
     // ========================================================================
 
+    /**
+     * Scénario: Ajouter une adresse extérieure au club dans une liste
+     *   Étant donné une liste de diffusion vide
+     *   Quand on ajoute une adresse extérieure avec un nom
+     *   Alors l'adresse et le nom figurent dans la liste
+     */
     public function testAddExternalEmail_InsertsEmail()
     {
         // Create a test list
@@ -302,6 +360,12 @@ class EmailListsModelTest extends TestCase
         $this->assertEquals('External User', $emails[0]['name']);
     }
 
+    /**
+     * Scénario: Une adresse extérieure est enregistrée en minuscules
+     *   Étant donné une liste de diffusion vide
+     *   Quand on ajoute une adresse écrite en majuscules
+     *   Alors elle est enregistrée en minuscules
+     */
     public function testAddExternalEmail_NormalizesEmail()
     {
         // Create a test list
@@ -321,6 +385,12 @@ class EmailListsModelTest extends TestCase
         $this->assertEquals('test@example.com', $emails[0]['email']);
     }
 
+    /**
+     * Scénario: Une adresse extérieure incorrecte est refusée
+     *   Étant donné une liste de diffusion vide
+     *   Quand on ajoute une adresse incorrecte
+     *   Alors l'ajout est refusé
+     */
     public function testAddExternalEmail_InvalidEmail_ReturnsFalse()
     {
         // Create a test list
@@ -366,6 +436,12 @@ class EmailListsModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Compter les destinataires d'une liste
+     *   Étant donné une liste de diffusion avec deux adresses extérieures
+     *   Quand on compte ses destinataires
+     *   Alors le total est de deux
+     */
     public function testCountMembers_ReturnsCorrectCount()
     {
         // Create a test list
@@ -425,6 +501,12 @@ class EmailListsModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Un membre concerné à plusieurs titres ne reçoit le message qu'une fois
+     *   Étant donné une liste adressée à un rôle, où un titulaire de ce rôle est aussi ajouté à la main
+     *   Quand on établit la liste des adresses
+     *   Alors son adresse n'y figure qu'une fois
+     */
     public function testDeduplication_WithMultipleRoles()
     {
         // Get available roles and sections
@@ -480,6 +562,13 @@ class EmailListsModelTest extends TestCase
         $this->assertEquals(1, $occurrences, 'Email should be deduplicated across all sources');
     }
 
+    /**
+     * Scénario: Un critère peut être limité aux membres actifs ou inactifs
+     *   Étant donné des membres ayant un rôle dans une section
+     *   Quand on cherche les membres actifs, puis les inactifs
+     *   Alors les actifs ont tous accès à la section
+     *   Et aucun des inactifs n'y a accès
+     */
     public function testGetUsersByRoleAndSection_ActiveFilter()
     {
         $roles = $this->model->get_available_roles();
@@ -584,6 +673,12 @@ class EmailListsModelTest extends TestCase
     // Parent Email Tests (memailparent)
     // ========================================================================
 
+    /**
+     * Scénario: Les parents d'un membre choisi par son rôle sont aussi destinataires
+     *   Étant donné un membre à jour de cotisation dont l'adresse d'un parent est connue
+     *   Quand on adresse une liste à son rôle
+     *   Alors l'adresse du membre et celle du parent y figurent
+     */
     public function testParentEmail_IncludedInRoleSelection()
     {
         // Find a member with a parent email AND a current-year licence so they
@@ -650,6 +745,12 @@ class EmailListsModelTest extends TestCase
         $this->assertTrue($parent_email_found, 'Parent email should be in the list when member is selected by role');
     }
 
+    /**
+     * Scénario: Les parents d'un membre ajouté à la main sont aussi destinataires
+     *   Étant donné un membre dont l'adresse d'un parent est connue
+     *   Quand on ajoute ce membre à la main dans une liste
+     *   Alors l'adresse du membre et celle du parent y figurent
+     */
     public function testParentEmail_IncludedInManualSelection()
     {
         // Find a member with a parent email
@@ -698,6 +799,12 @@ class EmailListsModelTest extends TestCase
         $this->assertTrue($parent_email_found, 'Parent email should be in the list when member is manually selected');
     }
 
+    /**
+     * Scénario: L'adresse d'un parent ne figure qu'une fois
+     *   Étant donné un membre dont l'adresse d'un parent est connue
+     *   Quand cette adresse est ajoutée à une liste de plusieurs façons
+     *   Alors elle n'y figure qu'une fois
+     */
     public function testParentEmail_DeduplicationWorks()
     {
         // Find a member with a parent email
@@ -751,6 +858,12 @@ class EmailListsModelTest extends TestCase
     /**
      * Vérifie que require_cotisation=1 exclut les membres sans cotisation à jour
      * et que require_cotisation=0 les inclut quand même.
+     *
+     * Scénario: Une liste peut exclure les membres sans cotisation à jour
+     *   Étant donné un membre qui a un rôle mais dont la cotisation n'est pas à jour
+     *   Quand on adresse une liste à ce rôle, avec puis sans l'exigence de cotisation
+     *   Alors il est exclu quand la cotisation est exigée
+     *   Et il est destinataire sinon
      */
     public function testRequireCotisation_FiltersRoleMembersCorrectly()
     {
@@ -822,6 +935,11 @@ class EmailListsModelTest extends TestCase
 
     /**
      * Vérifie que require_cotisation=1 inclut bien les membres avec cotisation à jour.
+     *
+     * Scénario: Une liste réservée aux cotisants comprend les membres à jour
+     *   Étant donné un membre qui a un rôle et dont la cotisation est à jour
+     *   Quand on adresse à ce rôle une liste réservée aux cotisants
+     *   Alors il est destinataire
      */
     public function testRequireCotisation_IncludesMembersWithCotisation()
     {
@@ -875,6 +993,13 @@ class EmailListsModelTest extends TestCase
      * La cotisation de l'année précédente suffit (membres pas encore réinscrits
      * en début d'année), mais pas celle d'il y a deux ans. Une cotisation sur
      * les deux années ne doit pas dupliquer le membre.
+     *
+     * Scénario: La cotisation de l'année en cours ou de la précédente suffit
+     *   Étant donné un membre qui a un rôle et dont la cotisation n'est pas à jour
+     *   Quand on lui enregistre des cotisations de différentes années
+     *   Alors celle d'il y a deux ans ne suffit pas pour être destinataire
+     *   Et celle de l'année précédente ou de l'année en cours suffit
+     *   Et il ne figure qu'une fois, même avec plusieurs cotisations
      */
     public function testRequireCotisation_AcceptsCurrentOrPreviousYearOnly()
     {
@@ -921,6 +1046,13 @@ class EmailListsModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Le détail d'une liste distingue le membre et son parent
+     *   Étant donné un membre dont l'adresse d'un parent est connue, ajouté à une liste
+     *   Quand on consulte le détail de la liste
+     *   Alors l'adresse du membre et celle du parent y figurent
+     *   Et la seconde est signalée comme celle d'un parent
+     */
     public function testParentEmail_IncludedInDetailedList()
     {
         // Find a member with a parent email

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Maintenance des aéronefs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -100,6 +104,12 @@ class MaintenanceMigrationsTest extends TestCase
         $this->assertStringContainsString("'club'", $col['COLUMN_TYPE']);
     }
 
+    /**
+     * Scénario: Le certificat médical reste un document de pilote après la mise à jour
+     *   Étant donné le type certificat médical, créé avant l'arrivée de la maintenance
+     *   Quand l'application est mise à jour
+     *   Alors il est toujours destiné aux pilotes
+     */
     public function testExistingDocumentTypeUnaffectedByScopeMigration()
     {
         $row = $this->db->where('code', 'medical')->get('document_types')->row_array();
@@ -212,6 +222,12 @@ class MaintenanceMigrationsTest extends TestCase
         $this->assertTrue($this->tableExists('maintenance_dossiers'));
     }
 
+    /**
+     * Scénario: Un aéronef peut suivre plusieurs programmes d'entretien à la fois
+     *   Étant donné deux programmes d'entretien
+     *   Quand on ouvre un dossier de chaque programme pour le même aéronef
+     *   Alors les deux dossiers sont ouverts
+     */
     public function testEntiteCanHaveMultipleOpenDossiersOnDifferentProgrammes()
     {
         $this->db->insert('maintenance_programmes', array('code' => 'mig158_a_' . time(), 'titre' => 'Programme A'));
@@ -257,6 +273,12 @@ class MaintenanceMigrationsTest extends TestCase
         $this->assertTrue($this->tableExists('maintenance_realisations'));
     }
 
+    /**
+     * Scénario: Une opération peut être enregistrée sans détailler les tâches
+     *   Étant donné un dossier d'entretien ouvert
+     *   Quand un mécanicien enregistre une opération avec un simple compte rendu
+     *   Alors l'opération est acceptée sans tâche réalisée
+     */
     public function testCompteRenduOperationWithoutRealisationIsValid()
     {
         $membre = $this->db->limit(1)->get('membres')->row_array();
@@ -292,6 +314,12 @@ class MaintenanceMigrationsTest extends TestCase
         $this->db->where('id', $programme_id)->delete('maintenance_programmes');
     }
 
+    /**
+     * Scénario: Une tâche n'est réalisée qu'une fois dans une opération
+     *   Étant donné une opération où une tâche est déjà réalisée
+     *   Quand on veut y enregistrer de nouveau cette tâche
+     *   Alors l'enregistrement est refusé
+     */
     public function testRealisationUniquePerTachePerOperation()
     {
         $membre = $this->db->limit(1)->get('membres')->row_array();
@@ -349,6 +377,12 @@ class MaintenanceMigrationsTest extends TestCase
         $this->assertTrue($this->tableExists('maintenance_bulletin_statuts'));
     }
 
+    /**
+     * Scénario: Un bulletin de service n'a qu'un seul état de traitement
+     *   Étant donné un bulletin de service à traiter
+     *   Quand on veut lui ajouter un second état
+     *   Alors l'enregistrement est refusé
+     */
     public function testBulletinStatutUniquePerDocument()
     {
         $membre = $this->db->limit(1)->get('membres')->row_array();

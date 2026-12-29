@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Cotisations et licences
+ */
+
 require_once(__DIR__ . '/TransactionalTestCase.php');
 
 /**
@@ -49,6 +53,11 @@ class LicencesModelIntegrationTest extends TransactionalTestCase
 
     /**
      * Test check_cotisation_exists returns false when no membership exists
+     *
+     * Scénario: Un pilote sans cotisation n'est pas considéré à jour
+     *   Étant donné un pilote sans cotisation pour une année
+     *   Quand on vérifie s'il a cotisé cette année-là
+     *   Alors l'application répond non
      */
     public function test_check_cotisation_exists_returns_false_when_not_exists()
     {
@@ -60,6 +69,11 @@ class LicencesModelIntegrationTest extends TransactionalTestCase
 
     /**
      * Test check_cotisation_exists returns true when membership exists
+     *
+     * Scénario: Un pilote ayant cotisé est considéré à jour
+     *   Étant donné un pilote dont la cotisation de l'année est enregistrée
+     *   Quand on vérifie s'il a cotisé cette année
+     *   Alors l'application répond oui
      */
     public function test_check_cotisation_exists_returns_true_when_exists()
     {
@@ -90,6 +104,11 @@ class LicencesModelIntegrationTest extends TransactionalTestCase
 
     /**
      * Test check_cotisation_exists only checks type 0 (simple membership)
+     *
+     * Scénario: Une licence ne vaut pas cotisation
+     *   Étant donné un pilote ayant une licence pour l'année mais pas de cotisation
+     *   Quand on vérifie s'il a cotisé cette année
+     *   Alors l'application répond non
      */
     public function test_check_cotisation_exists_only_checks_type_zero()
     {
@@ -120,6 +139,11 @@ class LicencesModelIntegrationTest extends TransactionalTestCase
 
     /**
      * Test create_cotisation successfully creates a membership record
+     *
+     * Scénario: Une cotisation conserve toutes ses informations
+     *   Étant donné un pilote sans cotisation
+     *   Quand on enregistre sa cotisation avec une date et un commentaire
+     *   Alors le pilote, l'année, la date et le commentaire sont conservés
      */
     public function test_create_cotisation_inserts_record()
     {
@@ -155,6 +179,11 @@ class LicencesModelIntegrationTest extends TransactionalTestCase
      *
      * This is hard to test without mocking, but we can test with invalid data
      * that violates database constraints if any exist
+     *
+     * Scénario: Un pilote ne peut pas cotiser deux fois la même année
+     *   Étant donné un pilote dont la cotisation de l'année est enregistrée
+     *   Quand on tente d'enregistrer une seconde cotisation pour la même année
+     *   Alors elle est refusée
      */
     public function test_create_cotisation_handles_errors()
     {
@@ -188,6 +217,11 @@ class LicencesModelIntegrationTest extends TransactionalTestCase
 
     /**
      * Test full workflow: check, create, check again
+     *
+     * Scénario: Un pilote devient à jour quand sa cotisation est enregistrée
+     *   Étant donné un pilote qui n'est pas à jour de cotisation
+     *   Quand sa cotisation est enregistrée
+     *   Alors il est reconnu à jour
      */
     public function test_full_membership_workflow()
     {
@@ -213,6 +247,11 @@ class LicencesModelIntegrationTest extends TransactionalTestCase
 
     /**
      * Test check_cotisation_exists with different years for same pilot
+     *
+     * Scénario: Une cotisation ne vaut que pour son année
+     *   Étant donné un pilote ayant cotisé pour l'année en cours
+     *   Quand on vérifie sa cotisation de l'année suivante
+     *   Alors l'application répond non
      */
     public function test_check_cotisation_exists_year_specific()
     {

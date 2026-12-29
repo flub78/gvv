@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Maintenance des aéronefs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -59,6 +63,13 @@ Inspection des surfaces.
 MD;
     }
 
+    /**
+     * Scénario: Importer un programme d'entretien remplit ses parties et ses tâches
+     *   Étant donné un programme d'entretien vide
+     *   Quand on y importe un document de deux parties et trois tâches
+     *   Alors le programme prend le titre du document
+     *   Et ses deux parties et ses trois tâches sont créées
+     */
     public function testPremiereImportationCreeSectionsEtTaches()
     {
         $programme_id = $this->CI->maintenance_programme_model->create(array(
@@ -80,6 +91,13 @@ MD;
         $this->nettoyerProgramme($programme_id);
     }
 
+    /**
+     * Scénario: Une nouvelle version met à jour les tâches de même titre
+     *   Étant donné un programme d'entretien importé qui contient une tâche de vidange
+     *   Quand on importe une version où cette tâche a une autre description et une autre place
+     *   Alors la même tâche est conservée avec sa nouvelle description
+     *   Et le nombre de tâches est inchangé
+     */
     public function testNouvelleVersionMetAJourOrdreEtDescriptionParTitreInchange()
     {
         $programme_id = $this->CI->maintenance_programme_model->create(array(
@@ -125,6 +143,12 @@ MD;
         $this->nettoyerProgramme($programme_id);
     }
 
+    /**
+     * Scénario: Une tâche retirée du programme et jamais réalisée est supprimée
+     *   Étant donné un programme d'entretien dont une tâche n'a jamais été réalisée
+     *   Quand on importe une version sans cette tâche
+     *   Alors la tâche est supprimée
+     */
     public function testTacheObsoleteSansRealisationEstSupprimee()
     {
         $programme_id = $this->CI->maintenance_programme_model->create(array(
@@ -161,6 +185,13 @@ MD;
         $this->nettoyerProgramme($programme_id);
     }
 
+    /**
+     * Scénario: Une tâche retirée du programme reste visible dans l'historique
+     *   Étant donné un programme d'entretien dont une tâche a déjà été réalisée
+     *   Quand on importe une version sans cette tâche
+     *   Alors la tâche ne fait plus partie du programme
+     *   Et elle reste consultable dans l'opération où elle a été réalisée
+     */
     public function testTacheObsoleteAvecRealisationEstDesactiveeEtResteConsultable()
     {
         if (!$this->membre_login || !$this->macimmat) {
@@ -225,6 +256,13 @@ MD;
         $this->nettoyerProgramme($programme_id);
     }
 
+    /**
+     * Scénario: Un document incorrect ne modifie pas le programme d'entretien
+     *   Étant donné un programme d'entretien importé
+     *   Quand on importe un document sans aucune partie
+     *   Alors l'import est refusé avec une explication
+     *   Et les tâches du programme sont conservées
+     */
     public function testInvalidMarkdownThrowsExceptionAndLeavesStructureUnchanged()
     {
         $programme_id = $this->CI->maintenance_programme_model->create(array(

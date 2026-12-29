@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Alarmes et notifications
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -159,6 +163,13 @@ class AlarmesLot2Test extends TestCase
         $this->assertEquals($count, $this->CI->db->where('source', 'computed')->count_all_results('alarm_definitions'));
     }
 
+    /**
+     * Scénario: Un pilote qui vole sans cotisation est signalé jusqu'à régularisation
+     *   Étant donné un pilote qui a volé dans deux sections sans avoir payé sa cotisation
+     *   Quand sa cotisation est enregistrée
+     *   Alors une alarme le signalait pour les deux sections
+     *   Et elle disparaît ensuite
+     */
     public function test_vols_sans_cotisation_et_regularisation(): void
     {
         $key = 'computed:vols_sans_cotisation:' . self::PILOT . ':' . self::YEAR;
@@ -172,6 +183,13 @@ class AlarmesLot2Test extends TestCase
         $this->assertArrayNotHasKey($key, $this->items('vols_sans_cotisation'), 'Cotisation enregistrée');
     }
 
+    /**
+     * Scénario: Les vols sans licence sont signalés pour chaque activité
+     *   Étant donné un pilote qui a volé en planeur et en avion sans licence
+     *   Quand sa licence avion est enregistrée
+     *   Alors il était signalé pour les deux activités
+     *   Et il ne l'est plus que pour le planeur
+     */
     public function test_vols_sans_licence_par_activite(): void
     {
         $prefix = 'computed:vols_sans_licence:' . self::PILOT . ':';
@@ -185,6 +203,15 @@ class AlarmesLot2Test extends TestCase
         $this->assertEquals(array($prefix . $this->pla . ':' . self::YEAR), array_keys($this->items('vols_sans_licence')));
     }
 
+    /**
+     * Scénario: Un trésorier peut suivre les vols sans licence de sa section
+     *   Étant donné un trésorier de la section avion
+     *   Et un pilote qui a volé sans licence en planeur et en avion
+     *   Quand le trésorier s'abonne à cette alarme pour sa section
+     *   Alors il ne voit que les vols en avion
+     *   Et le pilote voit ses deux alarmes sans s'abonner
+     *   Et le trésorier ne peut pas s'abonner aux alarmes de documents
+     */
     public function test_tresorier_de_la_section_et_alarme_propre(): void
     {
         $model = $this->CI->alarm_subscriptions_model;
@@ -203,6 +230,14 @@ class AlarmesLot2Test extends TestCase
             $this->visible(self::TREASURER, 'vols_sans_licence'));
     }
 
+    /**
+     * Scénario: Le lien d'une alarme mène à la régularisation ou au suivi
+     *   Étant donné des alarmes de vols sans cotisation et sans licence
+     *   Quand le pilote puis un superviseur les consultent
+     *   Alors le pilote est dirigé vers le paiement de sa cotisation
+     *   Et le superviseur est dirigé vers les listes de suivi
+     *   Et aucun lien n'est proposé au pilote pour sa licence
+     */
     public function test_liens_pour_le_pilote_et_le_superviseur(): void
     {
         $cotisation = array_values($this->items('vols_sans_cotisation'))[0] + array('own' => true);

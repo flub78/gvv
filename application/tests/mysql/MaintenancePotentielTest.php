@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Maintenance des aéronefs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -88,6 +92,12 @@ class MaintenancePotentielTest extends TestCase
     // appliquer_operation() — 3 combinaisons de regle de butee
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Une opération repousse la prochaine échéance de la périodicité prévue
+     *   Étant donné un aéronef à entretenir tous les six mois
+     *   Quand on enregistre une opération de maintenance
+     *   Alors la prochaine échéance est dans six mois
+     */
     public function testAppliquerOperationRegleDateSeule()
     {
         $programme_id = $this->creerProgramme(array(
@@ -105,6 +115,12 @@ class MaintenancePotentielTest extends TestCase
         $this->nettoyer($programme_id, $dossier_id, $operation_id);
     }
 
+    /**
+     * Scénario: L'échéance choisie par le mécanicien l'emporte sur la périodicité
+     *   Étant donné un aéronef à entretenir tous les six mois
+     *   Quand on enregistre une opération en précisant la prochaine échéance
+     *   Alors la date précisée est retenue
+     */
     public function testAppliquerOperationRegleDateAvecNouvelleEcheanceExplicite()
     {
         $programme_id = $this->creerProgramme(array(
@@ -121,6 +137,13 @@ class MaintenancePotentielTest extends TestCase
         $this->nettoyer($programme_id, $dossier_id, $operation_id);
     }
 
+    /**
+     * Scénario: Une opération rétablit le potentiel en heures
+     *   Étant donné un aéronef à entretenir toutes les cent heures
+     *   Quand on enregistre une opération avec le relevé de l'horamètre
+     *   Alors il reste cent heures avant la prochaine opération
+     *   Et aucune date d'échéance n'est fixée
+     */
     public function testAppliquerOperationRegleHeuresSeule()
     {
         $programme_id = $this->creerProgramme(array(
@@ -138,6 +161,13 @@ class MaintenancePotentielTest extends TestCase
         $this->nettoyer($programme_id, $dossier_id, $operation_id);
     }
 
+    /**
+     * Scénario: Une opération met à jour la date et les heures quand les deux sont suivies
+     *   Étant donné un aéronef à entretenir tous les ans ou toutes les cinquante heures
+     *   Quand on enregistre une opération avec le relevé de l'horamètre
+     *   Alors la prochaine échéance est dans un an
+     *   Et il reste cinquante heures de potentiel
+     */
     public function testAppliquerOperationLesDeuxRegles()
     {
         $programme_id = $this->creerProgramme(array(
@@ -156,6 +186,12 @@ class MaintenancePotentielTest extends TestCase
         $this->nettoyer($programme_id, $dossier_id, $operation_id);
     }
 
+    /**
+     * Scénario: Sans relevé d'horamètre, le potentiel en heures n'est pas modifié
+     *   Étant donné un aéronef à entretenir toutes les cent heures
+     *   Quand on enregistre une opération sans relevé de l'horamètre
+     *   Alors les heures restantes demeurent inconnues
+     */
     public function testAppliquerOperationSansDonneesUtilesNeChangeRien()
     {
         // Regle horaire active mais aucun horametre_releve saisi sur l'operation : rien a mettre a jour.
@@ -177,11 +213,24 @@ class MaintenancePotentielTest extends TestCase
     // etat_pire_cas()
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Un aéronef sans dossier d'entretien est considéré à jour
+     *   Étant donné un aéronef sans aucun dossier d'entretien
+     *   Quand on détermine son état de maintenance
+     *   Alors il est à jour
+     */
     public function testEtatPireCasSansDossierEstAJour()
     {
         $this->assertSame('a_jour', $this->potentiel->etat_pire_cas('F-INCONNU-POT'));
     }
 
+    /**
+     * Scénario: Un équipement en retard d'entretien met tout l'aéronef en dépassement
+     *   Étant donné un aéronef dont l'échéance est proche
+     *   Et l'un de ses équipements dont l'échéance est dépassée
+     *   Quand on détermine l'état de maintenance de l'aéronef
+     *   Alors l'aéronef est en dépassement
+     */
     public function testEtatPireCasCombineAeronefEtEquipementsActifs()
     {
         $programme_id = $this->creerProgramme(array('regle_butee_date' => 1));
@@ -261,6 +310,12 @@ class MaintenancePotentielTest extends TestCase
         $this->nettoyer($programme_id, $dossier_id);
     }
 
+    /**
+     * Scénario: Une mise à jour manuelle ne peut pas clôturer un dossier d'entretien
+     *   Étant donné un dossier d'entretien ouvert
+     *   Quand on veut changer son état par une mise à jour manuelle du potentiel
+     *   Alors la mise à jour est refusée
+     */
     public function testMiseAJourManuelleSansChampAutoriseRetourneFalse()
     {
         $programme_id = $this->creerProgramme(array('regle_butee_date' => 1));
@@ -276,6 +331,13 @@ class MaintenancePotentielTest extends TestCase
     // lister_echeances_actives() -- Phase 7, point d'ancrage alarmes (PRD EF10.1)
     // ---------------------------------------------------------------
 
+    /**
+     * Scénario: Seuls les dossiers d'entretien ouverts donnent des échéances
+     *   Étant donné un dossier ouvert, un dossier suspendu et un dossier clôturé
+     *   Quand on consulte les échéances de maintenance
+     *   Alors le dossier ouvert est présent
+     *   Mais ni le dossier suspendu ni le dossier clôturé ne le sont
+     */
     public function testListerEcheancesActivesNeRetientQueLesDossiersOuverts()
     {
         $programme_id = $this->creerProgramme(array('regle_butee_date' => 1, 'periodicite_mois' => 6));
@@ -303,6 +365,12 @@ class MaintenancePotentielTest extends TestCase
         $this->nettoyer($programme_id, $dossier_ouvert);
     }
 
+    /**
+     * Scénario: Une échéance de maintenance est présentée avec toutes ses informations
+     *   Étant donné un aéronef suivi par date et par heures, qui vient d'être entretenu
+     *   Quand on consulte les échéances de maintenance
+     *   Alors l'aéronef, le programme, la prochaine date et les heures restantes sont indiqués
+     */
     public function testListerEcheancesActivesStructureExploitableSansHtml()
     {
         $programme_id = $this->creerProgramme(array(
@@ -343,6 +411,13 @@ class MaintenancePotentielTest extends TestCase
         $this->nettoyer($programme_id, $dossier_id, $operation_id);
     }
 
+    /**
+     * Scénario: Les échéances de maintenance peuvent être limitées à une section
+     *   Étant donné un aéronef suivi par un programme d'entretien propre à une section
+     *   Quand on consulte les échéances de cette section, puis d'une autre
+     *   Alors son échéance est présente dans la première
+     *   Mais pas dans la seconde
+     */
     public function testListerEcheancesActivesFiltrageParSection()
     {
         $sections = $this->db->limit(2)->get('sections')->result_array();

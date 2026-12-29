@@ -18,6 +18,8 @@
  *
  * Usage :
  *   cd playwright && npx playwright test tests/reservations-balance-block.spec.js --reporter=line
+ *
+ * @feature Réservations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -169,6 +171,12 @@ test.describe.serial('Blocage solde insuffisant — réservation 1h15m', () => {
         await deleteReservations([createdId]);
     });
 
+    /**
+     * Scénario: Un pilote accède au planning de la section ULM
+     *   Étant donné un pilote de la section ULM connecté
+     *   Quand il ouvre le planning des réservations
+     *   Alors le planning s'affiche
+     */
     test('la timeline ULM est accessible', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -180,6 +188,13 @@ test.describe.serial('Blocage solde insuffisant — réservation 1h15m', () => {
         console.log('✓ assurancetourix peut accéder à la timeline ULM');
     });
 
+    /**
+     * Scénario: Une réservation plus chère que le solde est refusée
+     *   Étant donné un pilote dont le solde ne couvre pas 1 h 15 de vol
+     *   Quand il réserve cette durée
+     *   Alors la réservation est refusée
+     *   Et le message parle de son solde
+     */
     test('1h15m sur F-JTVA (135€) doit être refusée — solde 76,60€', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -231,6 +246,12 @@ test.describe.serial('Blocage multi-appareils — deux réservations 0h30', () =
         await deleteReservations([firstId]);
     });
 
+    /**
+     * Scénario: Une réservation couverte par le solde est acceptée
+     *   Étant donné un pilote dont le solde couvre une demi-heure de vol
+     *   Quand il réserve cette durée
+     *   Alors la réservation est acceptée
+     */
     test('0h30 sur F-JTVA (54€) doit être acceptée — solde 76,60€', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -258,6 +279,13 @@ test.describe.serial('Blocage multi-appareils — deux réservations 0h30', () =
         console.log('✓ 1re réservation (0h30 F-JTVA) acceptée. id =', firstId);
     });
 
+    /**
+     * Scénario: Le coût des réservations déjà faites est pris en compte
+     *   Étant donné un pilote ayant déjà réservé un premier appareil
+     *   Quand il en réserve un second et le coût cumulé dépasse son solde
+     *   Alors la réservation est refusée
+     *   Et le message parle de son solde
+     */
     test('0h30 sur F-JHRV doit être refusée — coût cumulé 117€ > 76,60€', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();

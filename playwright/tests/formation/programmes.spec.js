@@ -21,6 +21,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/formation/programmes.spec.js --reporter=line
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -81,6 +83,13 @@ test.describe('Formation Programmes CRUD', () => {
     if (programmeExistant) await programmeExistant.retirer();
   });
 
+  /**
+   * Scénario: Consulter les programmes de formation
+   *   Étant donné un responsable de la formation connecté
+   *   Quand il ouvre la liste des programmes
+   *   Alors la liste s'affiche
+   *   Et il peut créer un programme
+   */
   test('should access programmes list page', async ({ page }) => {
     await login(page);
 
@@ -104,6 +113,12 @@ test.describe('Formation Programmes CRUD', () => {
     console.log('Programmes list page accessible');
   });
 
+  /**
+   * Scénario: Créer un programme de formation à la main
+   *   Étant donné un responsable de la formation connecté
+   *   Quand il crée un programme avec un titre et une description
+   *   Alors le programme est enregistré et son titre est affiché
+   */
   test('should create a programme manually', async ({ page }) => {
     await login(page);
 
@@ -159,6 +174,12 @@ test.describe('Formation Programmes CRUD', () => {
     console.log(`Programme created with id=${programmeId}`);
   });
 
+  /**
+   * Scénario: Importer un programme de formation depuis un document
+   *   Étant donné un document décrivant un programme planeur de cinq leçons
+   *   Quand un responsable de la formation l'importe
+   *   Alors le programme est créé avec son titre et ses cinq leçons
+   */
   test('should import a programme from Markdown', async ({ page }) => {
     await login(page);
 
@@ -207,6 +228,13 @@ test.describe('Formation Programmes CRUD', () => {
     console.log(`Programme imported from Markdown (id=${importedProgrammeId})`);
   });
 
+  /**
+   * Scénario: Consulter le détail d'un programme de formation
+   *   Étant donné un programme planeur importé
+   *   Quand un responsable de la formation l'ouvre
+   *   Alors son titre, sa version, son état et ses cinq leçons sont affichés
+   *   Et il peut l'exporter ou le modifier
+   */
   test('should view programme details with lessons and subjects', async ({ page }) => {
     await login(page);
     expect(importedProgrammeId).toBeTruthy();
@@ -251,6 +279,12 @@ test.describe('Formation Programmes CRUD', () => {
     console.log('Programme view displays correctly');
   });
 
+  /**
+   * Scénario: Modifier un programme de formation depuis sa fiche
+   *   Étant donné un programme de formation créé à la main
+   *   Quand un responsable change son titre et sa description
+   *   Alors le nouveau titre est affiché
+   */
   test('should edit a programme', async ({ page }) => {
     await login(page);
     expect(programmeId).toBeTruthy();
@@ -285,6 +319,12 @@ test.describe('Formation Programmes CRUD', () => {
     console.log('Programme edited successfully');
   });
 
+  /**
+   * Scénario: Exporter un programme de formation dans un document
+   *   Étant donné un programme planeur importé
+   *   Quand un responsable de la formation l'exporte
+   *   Alors un document est téléchargé
+   */
   test('should export a programme to Markdown', async ({ page }) => {
     await login(page);
     expect(importedProgrammeId).toBeTruthy();
@@ -302,6 +342,13 @@ test.describe('Formation Programmes CRUD', () => {
     console.log(`Programme exported as: ${filename}`);
   });
 
+  /**
+   * Scénario: Supprimer un programme de formation créé à la main
+   *   Étant donné un programme de formation créé à la main
+   *   Quand un responsable le supprime et confirme
+   *   Alors la suppression est annoncée
+   *   Et le programme ne figure plus dans la liste
+   */
   test('should delete the manually created programme', async ({ page }) => {
     await login(page);
     expect(programmeId).toBeTruthy();
@@ -330,6 +377,12 @@ test.describe('Formation Programmes CRUD', () => {
     programmeId = null;
   });
 
+  /**
+   * Scénario: Supprimer un programme de formation importé
+   *   Étant donné un programme de formation importé
+   *   Quand un responsable le supprime et confirme
+   *   Alors la suppression est annoncée
+   */
   test('should delete the imported programme', async ({ page }) => {
     await login(page);
     expect(importedProgrammeId).toBeTruthy();

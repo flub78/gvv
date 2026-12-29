@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Relances
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,6 +41,12 @@ class RelancesTest extends TestCase
         $this->assertIsArray($result['rows']);
     }
 
+    /**
+     * Scénario: Seuls les membres débiteurs sont à relancer
+     *   Étant donné des comptes de membres créditeurs et débiteurs
+     *   Quand on demande la liste des membres à relancer
+     *   Alors tous ont un solde total négatif
+     */
     public function testGetDebiteursOnlyNegativeBalances()
     {
         $result = $this->CI->relances_model->get_debiteurs();
@@ -49,6 +59,12 @@ class RelancesTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Les plus gros débiteurs sont présentés en premier
+     *   Étant donné plusieurs membres débiteurs
+     *   Quand on demande la liste des membres à relancer
+     *   Alors ils sont classés de la plus grosse dette à la plus petite
+     */
     public function testGetDebiteursSortedDescending()
     {
         $result = $this->CI->relances_model->get_debiteurs();
@@ -64,6 +80,13 @@ class RelancesTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Chaque débiteur est présenté avec les informations utiles à la relance
+     *   Étant donné au moins un membre débiteur
+     *   Quand on demande la liste des membres à relancer
+     *   Alors chacun a son nom, son adresse électronique et son solde total
+     *   Et ses dettes de plus de six mois et de plus d'un an, et son solde par section
+     */
     public function testGetDebiteursRowHasExpectedKeys()
     {
         $result = $this->CI->relances_model->get_debiteurs();
@@ -76,6 +99,12 @@ class RelancesTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Le solde d'un débiteur est détaillé pour toutes les sections
+     *   Étant donné au moins un membre débiteur
+     *   Quand on demande la liste des membres à relancer
+     *   Alors un solde est donné pour chaque section présentée
+     */
     public function testGetDebiteursSectionsMatchRows()
     {
         $result   = $this->CI->relances_model->get_debiteurs();
@@ -97,6 +126,12 @@ class RelancesTest extends TestCase
     // Configuration tests
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Les seuils de relance ont des valeurs par défaut
+     *   Étant donné une installation dont les seuils n'ont pas été modifiés
+     *   Quand on consulte les seuils de relance
+     *   Alors le seuil d'alarme est de 300 € et le seuil critique de 500 €
+     */
     public function testConfigKeysExist()
     {
         $alarme   = $this->CI->configuration_model->get_param('relances.seuil_alarme');

@@ -1,3 +1,7 @@
+/**
+ * @feature Facturation et tarifs
+ */
+
 const { test, expect } = require('@playwright/test');
 const { sansSections } = require('./helpers/clubDonnees');
 const { execSync } = require('child_process');
@@ -386,6 +390,12 @@ test.describe('ULM billing scenarios on all machines', () => {
       return d.toISOString().slice(0, 10);
     })();
 
+    /**
+     * Scénario: Un vol ULM débite le pilote du montant prévu
+     *   Étant donné un ULM et un type de vol donnés, avec leurs tarifs
+     *   Quand on enregistre un vol de ce type
+     *   Alors le solde du pilote varie exactement du montant attendu
+     */
     test(`machine=${machine.immat} scenario=${scenario.key}`, async ({ page }) => {
       const before = getAccountBalance(PILOT_ACCOUNT_ID);
       const expectedInfo = expectedDeltaForScenario(machine, scenario, testDate);

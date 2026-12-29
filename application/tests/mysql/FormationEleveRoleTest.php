@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -93,6 +97,13 @@ class FormationEleveRoleTest extends TestCase
         return array_map('intval', array_column($rows, 'section_id'));
     }
 
+    /**
+     * Scénario: Un pilote est élève pendant la durée de sa formation
+     *   Étant donné un pilote qui commence une formation dans une section
+     *   Quand sa formation est clôturée
+     *   Alors il était élève de cette section
+     *   Et il ne l'est plus
+     */
     public function test_ouverture_puis_cloture(): void
     {
         $inscription = $this->open($this->programme($this->section_id));
@@ -102,6 +113,13 @@ class FormationEleveRoleTest extends TestCase
         $this->assertEquals(array(), $this->eleveSections());
     }
 
+    /**
+     * Scénario: Un pilote reste élève tant qu'une formation est en cours
+     *   Étant donné un pilote inscrit à deux formations dans la même section, dont l'une est suspendue
+     *   Quand l'autre est abandonnée, puis la formation suspendue est clôturée
+     *   Alors il reste élève après l'abandon
+     *   Et il ne l'est plus après la dernière clôture
+     */
     public function test_autre_formation_en_cours_garde_le_role(): void
     {
         $first = $this->open($this->programme($this->section_id));
@@ -116,6 +134,13 @@ class FormationEleveRoleTest extends TestCase
         $this->assertEquals(array(), $this->eleveSections());
     }
 
+    /**
+     * Scénario: Une formation commune à toutes les sections rend élève partout
+     *   Étant donné un programme de formation qui n'est rattaché à aucune section
+     *   Quand un pilote s'y inscrit, puis sa formation est clôturée
+     *   Alors il est élève dans toutes les sections pendant la formation
+     *   Et il ne l'est plus ensuite
+     */
     public function test_programme_sans_section_couvre_toutes_les_sections(): void
     {
         $all = array_map('intval', array_column($this->CI->db->query("SELECT id FROM sections ORDER BY id")->result_array(), 'id'));
@@ -126,6 +151,12 @@ class FormationEleveRoleTest extends TestCase
         $this->assertEquals(array(), $this->eleveSections());
     }
 
+    /**
+     * Scénario: Le retrait manuel du statut d'élève est respecté
+     *   Étant donné un pilote en formation à qui un administrateur a retiré le statut d'élève
+     *   Quand sa formation est suspendue puis reprise
+     *   Alors le statut d'élève ne lui est pas rendu
+     */
     public function test_retrait_manuel_respecte_jusqu_au_prochain_evenement(): void
     {
         $inscription = $this->open($this->programme($this->section_id));

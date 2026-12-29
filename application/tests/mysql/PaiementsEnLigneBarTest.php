@@ -12,6 +12,8 @@
  * @covers Migration_Add_Has_Bar_To_Sections
  * @see application/migrations/096_add_has_bar_to_sections.php
  * @see application/controllers/paiements_en_ligne.php
+ *
+ * @feature Paiements en ligne
  */
 
 use PHPUnit\Framework\TestCase;
@@ -131,6 +133,13 @@ class PaiementsEnLigneBarTest extends TestCase {
         return $q->row_array();
     }
 
+    /**
+     * Scénario: Une consommation de bar réduit le solde du pilote
+     *   Étant donné un pilote ayant un compte dans une section avec un bar
+     *   Quand une consommation de 5 € est débitée de son compte
+     *   Alors une écriture est créée
+     *   Et le solde du pilote a diminué de 5 €
+     */
     public function testBarPaymentCreatesEcriture() {
         $compte_pilote = $this->getPilotAccount();
         $compte_bar    = $this->getBarAccount();
@@ -208,6 +217,12 @@ class PaiementsEnLigneBarTest extends TestCase {
     // Tests du flag has_bar
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Le bar d'une section peut être activé
+     *   Étant donné une section existante
+     *   Quand on active son bar
+     *   Alors la section est enregistrée comme ayant un bar
+     */
     public function testHasBarFlagCanBeSetAndRead() {
         // Lire une section existante, modifier has_bar, vérifier, restaurer
         $q = $this->db->select('id, has_bar, bar_account_id')->from('sections')->where('id >', 0)->limit(1)->get();

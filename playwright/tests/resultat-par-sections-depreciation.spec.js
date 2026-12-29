@@ -12,6 +12,8 @@
  *
  * Usage :
  *   cd playwright && npx playwright test tests/resultat-par-sections-depreciation.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -179,6 +181,12 @@ test.describe('Cohérence avant/après dépréciations entre resultat_par_sectio
 
     // ── Smoke : les deux pages sont accessibles et contiennent les éléments attendus ──
 
+    /**
+     * Scénario: Le résultat par sections distingue avant et après dépréciations
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre le résultat par sections
+     *   Alors une ligne donne le résultat avant dépréciations et une autre après
+     */
     test('resultat_par_sections affiche les lignes avant et après dépréciations', async ({ page }) => {
         const loginPage = new LoginPage(page);
         await loginPage.goto('comptes/resultat_par_sections');
@@ -202,6 +210,12 @@ test.describe('Cohérence avant/après dépréciations entre resultat_par_sectio
 
     // ── Comparaison par section ───────────────────────────────────────────────
 
+    /**
+     * Scénario: Le résultat par sections concorde avec le résultat de chaque section
+     *   Étant donné un club de plusieurs sections
+     *   Quand on compare le résultat par sections et celui de chaque section
+     *   Alors les montants avant et après dépréciations sont identiques
+     */
     test('boucle sur chaque section : avant/après dépréciations identiques sur les deux pages', async ({ page }) => {
         test.skip(...await sansPlusieursSections());
         test.setTimeout(180000); // 3 min — boucle sur toutes les sections

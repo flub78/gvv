@@ -14,6 +14,8 @@
  * Prerequisites: test users asterix (member), panoramix (club-admin),
  *   migration 181, feature flag veille = true.
  * The test creates its own subscriber row and removes it in afterAll.
+ *
+ * @feature Newsletter
  */
 
 const { test, expect } = require('@playwright/test');
@@ -55,6 +57,13 @@ test.afterAll(async () => {
 });
 
 // ─── Test 1 : formulaire d'abonnement public ──────────────────────────────────
+/**
+ * Scénario: Un visiteur demande son abonnement à la newsletter
+ *   Étant donné une adresse qui n'est pas abonnée
+ *   Quand un visiteur saisit son nom et son adresse sur la page d'abonnement
+ *   Alors un message confirme la demande et rappelle son adresse
+ *   Et sa demande attend sa confirmation
+ */
 test('subscribe form shows success message', async ({ page }) => {
     await page.goto('/index.php/newsletter_public/subscribe');
     await expect(page.locator('h3')).toContainText("S'abonner");
@@ -77,6 +86,14 @@ test('subscribe form shows success message', async ({ page }) => {
 });
 
 // ─── Test 2 : confirmation de l'abonnement et envoi du dernier numéro ────────
+/**
+ * Scénario: Un abonné est prévenu si le dernier numéro n'a pas pu lui être envoyé
+ *   Étant donné une demande d'abonnement en attente
+ *   Et un dernier numéro dont le document est introuvable
+ *   Quand le visiteur confirme son abonnement
+ *   Alors son abonnement est actif
+ *   Et il est informé que l'envoi du dernier numéro a échoué et sera repris
+ */
 test('confirm subscription via token reports the latest issue sending', async ({ page }) => {
     // Dernier numéro paru : édition de test publiée dans le futur, PDF absent
     const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -99,6 +116,12 @@ test('confirm subscription via token reports the latest issue sending', async ({
 });
 
 // ─── Test 3 : soumission du formulaire d'abonnement pour un email déjà abonné ─
+/**
+ * Scénario: Une personne déjà abonnée en est informée
+ *   Étant donné une adresse déjà abonnée à la newsletter
+ *   Quand un visiteur demande un abonnement avec cette adresse
+ *   Alors un avertissement s'affiche
+ */
 test('re-subscribe confirmed email returns already-subscribed message', async ({ page }) => {
     await page.goto('/index.php/newsletter_public/subscribe');
     await page.fill('input[name="first_name"]', 'PlaywrightTest');
@@ -110,6 +133,13 @@ test('re-subscribe confirmed email returns already-subscribed message', async ({
 });
 
 // ─── Test 4 : désinscription via le token ─────────────────────────────────────
+/**
+ * Scénario: Se désabonner depuis le lien reçu
+ *   Étant donné une personne abonnée à la newsletter
+ *   Quand elle suit son lien de désinscription et confirme
+ *   Alors un message confirme la désinscription
+ *   Et elle n'est plus abonnée
+ */
 test('unsubscribe via token shows success', async ({ page }) => {
     await page.goto('/index.php/newsletter_public/unsubscribe/' + unsubToken);
     // Page de confirmation avec bouton
@@ -123,6 +153,12 @@ test('unsubscribe via token shows success', async ({ page }) => {
 });
 
 // ─── Test 5 : archive membres (connexion requise) ─────────────────────────────
+/**
+ * Scénario: Un membre consulte l'archive des newsletters
+ *   Étant donné un membre connecté
+ *   Quand il ouvre l'archive des newsletters
+ *   Alors la page s'affiche
+ */
 test('member can access newsletter archive', async ({ page }) => {
     await login(page, MEMBER);
     await page.goto('/index.php/newsletter');
@@ -154,6 +190,12 @@ test('club-admin can access newsletter_admin', async ({ page }) => {
 });
 
 // ─── Test 7 : accès admin refusé à un simple membre ──────────────────────────
+/**
+ * Scénario: Un simple membre n'accède pas à l'administration de la newsletter
+ *   Étant donné un membre sans responsabilité
+ *   Quand il tente d'ouvrir l'administration de la newsletter
+ *   Alors l'accès lui est refusé
+ */
 test('plain member cannot access newsletter_admin', async ({ page }) => {
     await login(page, MEMBER);
     const response = await page.goto('/index.php/newsletter_admin');

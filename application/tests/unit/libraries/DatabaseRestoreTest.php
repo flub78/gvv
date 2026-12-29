@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Sauvegarde et migrations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -60,18 +64,36 @@ class DatabaseRestoreTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Les réglages contenus dans une sauvegarde sont pris en compte
+     *   Étant donné une sauvegarde dont un réglage est écrit sous une forme réservée à certains serveurs
+     *   Quand on prépare la restauration
+     *   Alors le réglage est appliqué
+     */
     public function test_unwraps_set_statement()
     {
         $sql = "/*!40101 SET NAMES utf8mb4 */;";
         $this->assertSame("SET NAMES utf8mb4;", $this->unwrap($sql));
     }
 
+    /**
+     * Scénario: Les instructions préparatoires d'une sauvegarde sont prises en compte
+     *   Étant donné une sauvegarde dont une instruction préparatoire est réservée à certains serveurs
+     *   Quand on prépare la restauration
+     *   Alors l'instruction est appliquée
+     */
     public function test_unwraps_alter_table_disable_keys()
     {
         $sql = "/*!40000 ALTER TABLE `membres` DISABLE KEYS */;";
         $this->assertSame("ALTER TABLE `membres` DISABLE KEYS;", $this->unwrap($sql));
     }
 
+    /**
+     * Scénario: Les instructions réservées à certains serveurs sont reconnues comme des modifications
+     *   Étant donné des instructions de sauvegarde qui, telles quelles, ne sont pas reconnues comme des modifications
+     *   Quand on prépare la restauration
+     *   Alors chacune est reconnue comme une modification
+     */
     public function test_unwrapped_statement_is_recognised_as_write_type()
     {
         $lines = array(
@@ -86,6 +108,12 @@ class DatabaseRestoreTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Préparer une sauvegarde ne perd aucune instruction
+     *   Étant donné le début d'une sauvegarde contenant plusieurs instructions
+     *   Quand on prépare la restauration
+     *   Alors toutes les instructions sont présentes, chacune sur sa ligne
+     */
     public function test_preserves_line_and_statement_count_of_a_dump_header()
     {
         $sql = "/*M!999999\- enable the sandbox mode */ \n"
@@ -109,6 +137,12 @@ class DatabaseRestoreTest extends TestCase
         $this->assertStringContainsString("CREATE TABLE `membres` (`id` int(11));", $out);
     }
 
+    /**
+     * Scénario: Une instruction ordinaire n'est pas modifiée par la préparation
+     *   Étant donné une instruction de sauvegarde qui contient une remarque en son milieu
+     *   Quand on prépare la restauration
+     *   Alors elle est inchangée
+     */
     public function test_does_not_touch_inline_definer_comments_inside_create_statements()
     {
         // strip_definers() already handles DEFINER; unwrap_version_comments() must
@@ -117,6 +151,13 @@ class DatabaseRestoreTest extends TestCase
         $this->assertSame($sql, $this->unwrap($sql));
     }
 
+    /**
+     * Scénario: Les remarques d'une sauvegarde sont ignorées
+     *   Étant donné une instruction précédée d'une remarque de plusieurs lignes
+     *   Quand on prépare la restauration
+     *   Alors la remarque est retirée
+     *   Et l'instruction est conservée
+     */
     public function test_strips_table_structure_comment_block()
     {
         $sql = "--\n-- Table structure for table `membres`\n--\n\nDROP TABLE IF EXISTS `membres`;\n";
@@ -125,6 +166,12 @@ class DatabaseRestoreTest extends TestCase
         $this->assertStringContainsString("DROP TABLE IF EXISTS `membres`;", $out);
     }
 
+    /**
+     * Scénario: L'en-tête propre à certains serveurs est ignoré
+     *   Étant donné une sauvegarde qui commence par un en-tête propre à un type de serveur
+     *   Quand on prépare la restauration
+     *   Alors l'en-tête est retiré
+     */
     public function test_strips_mariadb_sandbox_mode_directive()
     {
         $sql = "/*M!999999\\- enable the sandbox mode */ \n";
@@ -132,6 +179,12 @@ class DatabaseRestoreTest extends TestCase
         $this->assertSame('', trim($out));
     }
 
+    /**
+     * Scénario: Une instruction précédée d'une remarque est bien exécutée comme une modification
+     *   Étant donné une instruction collée à la remarque qui la précède
+     *   Quand on prépare la restauration
+     *   Alors elle est reconnue comme une modification
+     */
     public function test_comment_glued_chunk_is_recognised_as_write_type_after_full_pipeline()
     {
         // Reproduces exactly what Database::sql() builds as one ";\n"-delimited
@@ -145,6 +198,12 @@ class DatabaseRestoreTest extends TestCase
         $this->assertTrue($this->is_write_type($out), "Chunk should be recognised as write-type after stripping: $out");
     }
 
+    /**
+     * Scénario: Une donnée contenant des tirets n'est pas prise pour une remarque
+     *   Étant donné une sauvegarde où l'adresse d'un membre contient deux tirets
+     *   Quand on prépare la restauration
+     *   Alors l'adresse est conservée en entier
+     */
     public function test_does_not_strip_inline_double_dash_inside_data_value()
     {
         // "--" must only be treated as a comment marker at the start of a line,
@@ -153,6 +212,12 @@ class DatabaseRestoreTest extends TestCase
         $this->assertSame($sql, $this->strip_comments($sql));
     }
 
+    /**
+     * Scénario: Toutes les instructions d'une sauvegarde sont reconnues
+     *   Étant donné une sauvegarde avec un en-tête, des réglages, des remarques et des données
+     *   Quand on prépare la restauration
+     *   Alors chaque instruction est reconnue comme une modification
+     */
     public function test_full_pipeline_leaves_no_misclassified_statement()
     {
         // A miniature mysqldump-shaped fixture combining every category this
@@ -216,6 +281,12 @@ class DatabaseRestoreTest extends TestCase
         return $prop->getValue($this->database)->db;
     }
 
+    /**
+     * Scénario: Une sauvegarde sans erreur est restaurée en entier
+     *   Étant donné une sauvegarde de trois instructions correctes
+     *   Quand on la restaure
+     *   Alors les trois instructions sont exécutées
+     */
     public function test_sql_runs_all_statements_when_none_fail()
     {
         $sql = "CREATE TABLE `a` (`id` int(11));\nINSERT INTO `a` VALUES (1);\nINSERT INTO `a` VALUES (2);\n";
@@ -224,6 +295,12 @@ class DatabaseRestoreTest extends TestCase
         $this->assertCount(4, $this->fake_db()->queries);
     }
 
+    /**
+     * Scénario: Une erreur pendant la restauration est signalée
+     *   Étant donné une sauvegarde dont une instruction échoue
+     *   Quand on la restaure
+     *   Alors l'échec est signalé avec l'instruction en cause
+     */
     public function test_sql_throws_on_query_failure_but_still_reports_all_errors()
     {
         $sql = "CREATE TABLE `a` (`id` int(11));\nCREATE TABLE `BOOM` (`id` int(11));\nINSERT INTO `a` VALUES (1);\n";
@@ -234,6 +311,13 @@ class DatabaseRestoreTest extends TestCase
         $this->sql($sql);
     }
 
+    /**
+     * Scénario: Une instruction en échec n'interrompt pas la restauration
+     *   Étant donné une sauvegarde dont la première instruction échoue
+     *   Quand on la restaure
+     *   Alors les instructions suivantes sont tout de même exécutées
+     *   Et l'échec est signalé à la fin
+     */
     public function test_sql_continues_past_a_failing_statement_instead_of_aborting()
     {
         // A single bad statement (e.g. a table the dump can't recreate) must not
@@ -256,6 +340,12 @@ class DatabaseRestoreTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une restauration sans donnée à renvoyer se termine sans erreur
+     *   Étant donné une sauvegarde qui ne fait qu'ajouter des données
+     *   Quand on la restaure en demandant le résultat
+     *   Alors un résultat vide est obtenu, sans erreur
+     */
     public function test_sql_does_not_crash_when_write_statement_returns_boolean_true_with_return_result()
     {
         // mysqli_query() returns boolean TRUE (not an object) for write-type

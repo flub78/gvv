@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -52,6 +56,12 @@ class MembresSelectorAllSectionsTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Le choix d'un membre peut porter sur toutes les sections
+     *   Étant donné des membres de sections différentes
+     *   Quand on propose les membres de toutes les sections
+     *   Alors ils sont tous présents
+     */
     public function test_get_selector_all_spans_every_section()
     {
         $selector = $this->model->get_selector_all();
@@ -61,6 +71,13 @@ class MembresSelectorAllSectionsTest extends TestCase
         $this->assertArrayHasKey('abraracourcix', $selector, 'membre section 1..4');
     }
 
+    /**
+     * Scénario: La liste de toutes les sections contient celle de chaque section
+     *   Étant donné une section et un membre qui n'en fait pas partie
+     *   Quand on compare la liste de toutes les sections et celle de cette section
+     *   Alors tous les membres de la section sont dans la liste complète
+     *   Et le membre extérieur à la section n'est que dans la liste complète
+     */
     public function test_get_selector_all_is_a_superset_of_a_single_section()
     {
         $all = $this->model->get_selector_all();
@@ -79,6 +96,13 @@ class MembresSelectorAllSectionsTest extends TestCase
         $this->assertArrayNotHasKey('asterix', $ulm);
     }
 
+    /**
+     * Scénario: Le choix d'un instructeur peut porter sur toutes les sections
+     *   Étant donné un instructeur d'une seule section
+     *   Quand on propose les instructeurs de toutes les sections
+     *   Alors il est présent
+     *   Et il est absent de la liste d'une autre section
+     */
     public function test_inst_selector_all_spans_every_section()
     {
         $all = $this->model->inst_selector_all();
@@ -92,6 +116,12 @@ class MembresSelectorAllSectionsTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Un simple membre n'est pas proposé comme instructeur
+     *   Étant donné un membre qui n'est instructeur dans aucune section
+     *   Quand on propose les instructeurs de toutes les sections
+     *   Alors il n'est pas présent
+     */
     public function test_inst_selector_all_excludes_non_instructors()
     {
         $all = $this->model->inst_selector_all();

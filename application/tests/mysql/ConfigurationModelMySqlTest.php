@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Configuration
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -58,6 +62,11 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
     /**
      * Test CREATE operation - insert new configuration
+     *
+     * Scénario: Un paramètre du club peut être créé
+     *   Étant donné un nouveau paramètre avec sa valeur et sa description
+     *   Quand on l'enregistre
+     *   Alors toutes ses informations sont conservées
      */
     public function testCreateConfiguration()
     {
@@ -92,6 +101,11 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
     /**
      * Test UPDATE operation - modify existing configuration
+     *
+     * Scénario: Un paramètre du club peut être modifié
+     *   Étant donné un paramètre existant
+     *   Quand on change sa valeur, sa description et sa langue
+     *   Alors les nouvelles informations sont conservées
      */
     public function testUpdateConfiguration()
     {
@@ -138,6 +152,11 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
     /**
      * Test DELETE operation - remove configuration
+     *
+     * Scénario: Un paramètre du club peut être supprimé
+     *   Étant donné un paramètre existant
+     *   Quand on le supprime
+     *   Alors il n'existe plus
      */
     public function testDeleteConfiguration()
     {
@@ -170,6 +189,12 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
     /**
      * Test get_param() method with real database
+     *
+     * Scénario: La valeur d'un paramètre se retrouve par son nom
+     *   Étant donné un paramètre ayant une valeur
+     *   Quand on demande sa valeur
+     *   Alors elle est donnée
+     *   Et un paramètre inconnu n'a pas de valeur
      */
     public function testGetParamMethod()
     {
@@ -198,6 +223,12 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
     /**
      * Test image() method with real database
+     *
+     * Scénario: Un paramètre est désigné par son nom et sa description
+     *   Étant donné un paramètre avec une description
+     *   Quand on l'affiche
+     *   Alors son nom et sa description sont présentés
+     *   Et un paramètre inconnu est signalé comme tel
      */
     public function testImageMethod()
     {
@@ -327,6 +358,12 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
     /**
      * Test multiple operations in one transaction
+     *
+     * Scénario: Des paramètres peuvent être créés, modifiés et supprimés à la suite
+     *   Étant donné trois paramètres créés
+     *   Quand on en modifie un et on en supprime un autre
+     *   Alors la modification est conservée
+     *   Et le paramètre supprimé n'existe plus
      */
     public function testMultipleOperationsInTransaction()
     {
@@ -380,6 +417,11 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
 
     /**
      * Test select_page method with real database
+     *
+     * Scénario: La liste des paramètres présente tous les paramètres créés
+     *   Étant donné cinq nouveaux paramètres
+     *   Quand on affiche la liste
+     *   Alors les cinq y figurent
      */
     public function testSelectPageMethod()
     {

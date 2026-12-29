@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -268,6 +272,11 @@ class GvvmetadataTest extends TestCase
      * Régression : la case DC ne doit pas être rendue cochée quand on lui passe
      * la valeur par défaut (reproduit le bug PHP 8 constaté sur vols_planeur/create
      * et vols_avion/create).
+     *
+     * Scénario: Un vol n'est pas en double commande par défaut
+     *   Étant donné un utilisateur qui saisit un nouveau vol, en planeur ou en avion
+     *   Quand le formulaire s'affiche
+     *   Alors la case « double commande » n'est pas cochée
      */
     public function testVpdcAndVadcCheckboxNotCheckedByDefault()
     {

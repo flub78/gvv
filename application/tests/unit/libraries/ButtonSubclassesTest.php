@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -159,6 +163,11 @@ class ButtonSubclassesTest extends TestCase
 
     /**
      * Test ButtonDelete confirmation is always true
+     *
+     * Scénario: Une suppression demande toujours une confirmation
+     *   Étant donné une fiche que l'on peut supprimer
+     *   Quand un utilisateur demande sa suppression
+     *   Alors une confirmation lui est demandée
      */
     public function testButtonDeleteAlwaysRequiresConfirmation()
     {

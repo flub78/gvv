@@ -1,3 +1,7 @@
+/**
+ * @feature Membres
+ */
+
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
@@ -41,6 +45,13 @@ test.describe('Statistiques adhérents', () => {
         await login(page, CA_USER);
     });
 
+    /**
+     * Scénario: Les statistiques présentent les adhérents par classe d'âge
+     *   Étant donné un membre du conseil connecté
+     *   Quand il ouvre les statistiques d'adhérents
+     *   Alors il voit les classes réglementaires et les tranches de dix ans, avec un graphique
+     *   Et il est précisé que l'âge est celui du 1er janvier
+     */
     test('affiche les classes réglementaires et les tranches de 10 ans', async ({ page }) => {
         await page.goto(REPORT_URL);
         await page.waitForLoadState('networkidle');
@@ -66,6 +77,13 @@ test.describe('Statistiques adhérents', () => {
         await expect(page.locator('.alert-info')).toContainText('1er janvier');
     });
 
+    /**
+     * Scénario: Les totaux des statistiques concordent
+     *   Étant donné les statistiques d'adhérents de l'année
+     *   Quand on compare les classes réglementaires et les tranches de dix ans
+     *   Alors les totaux sont identiques
+     *   Et chaque total est la somme de ses lignes
+     */
     test('les totaux sont cohérents entre lignes et tableaux', async ({ page }) => {
         await page.goto(REPORT_URL);
         await page.waitForLoadState('networkidle');
@@ -83,6 +101,13 @@ test.describe('Statistiques adhérents', () => {
         expect(tranches.rows.unknown).toEqual(regl.rows.unknown);
     });
 
+    /**
+     * Scénario: Les indicateurs, la répartition par sexe et l'évolution concordent
+     *   Étant donné les statistiques d'adhérents de l'année
+     *   Quand on compare les différents tableaux
+     *   Alors ils donnent tous le même effectif
+     *   Et la dernière ligne de l'évolution est celle de l'année choisie
+     */
     test('affiche indicateurs, répartition H/F, pyramide et évolution cohérents', async ({ page }) => {
         await page.goto(REPORT_URL);
         await page.waitForLoadState('networkidle');
@@ -115,6 +140,13 @@ test.describe('Statistiques adhérents', () => {
         years.forEach((y, i) => { if (i > 0) expect(y).toBe(years[i - 1] + 1); });
     });
 
+    /**
+     * Scénario: La fidélisation et l'ancienneté concordent avec l'effectif
+     *   Étant donné les statistiques d'adhérents de l'année
+     *   Quand on compare la fidélisation, l'ancienneté et l'effectif
+     *   Alors les totaux sont identiques
+     *   Et le détail des membres d'une catégorie peut être affiché
+     */
     test('affiche fidélisation et ancienneté cohérentes avec les effectifs', async ({ page }) => {
         await page.goto(REPORT_URL);
         await page.waitForLoadState('networkidle');
@@ -151,6 +183,13 @@ test.describe('Statistiques adhérents', () => {
         }
     });
 
+    /**
+     * Scénario: Les adhérents d'âge inconnu peuvent être retrouvés
+     *   Étant donné des adhérents sans date de naissance
+     *   Quand on affiche leur liste
+     *   Alors elle compte autant de personnes que l'effectif annoncé
+     *   Et chacune mène à la fiche du membre
+     */
     test('la liste des âges inconnus est accessible', async ({ page }) => {
         await page.goto(REPORT_URL);
         await page.waitForLoadState('networkidle');
@@ -176,6 +215,12 @@ test.describe('Statistiques adhérents', () => {
         await expect(page).toHaveURL(/membre\/edit\//);
     });
 
+    /**
+     * Scénario: Les statistiques peuvent porter sur une autre année
+     *   Étant donné un membre du conseil sur les statistiques d'adhérents
+     *   Quand il choisit une autre année
+     *   Alors les statistiques portent sur l'année choisie
+     */
     test('le changement d\'année recharge la page', async ({ page }) => {
         await page.goto(REPORT_URL);
         await page.waitForLoadState('networkidle');
@@ -195,6 +240,12 @@ test.describe('Statistiques adhérents', () => {
         await page.goto(`/index.php/adherents_report/set_year/${currentYear}`);
     });
 
+    /**
+     * Scénario: Un simple membre n'a pas accès aux statistiques d'adhérents
+     *   Étant donné un membre connecté qui n'est pas du conseil
+     *   Quand il ouvre les statistiques d'adhérents
+     *   Alors elles ne lui sont pas montrées
+     */
     test('un membre sans rôle CA n\'a pas accès aux statistiques', async ({ page }) => {
         await login(page, MEMBER_USER);
         await page.goto(REPORT_URL);

@@ -9,6 +9,8 @@
  * description/objectifs (une seule colonne `description`).
  *
  * @see doc/plans/maintenance_aeronefs_plan.md (Etape 4.1, 9.1)
+ *
+ * @feature Maintenance des aéronefs
  */
 
 use PHPUnit\Framework\TestCase;
@@ -33,6 +35,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->test_markdown = file_get_contents($test_file);
     }
 
+    /**
+     * Scénario: Importer un programme de maintenance
+     *   Étant donné un document décrivant une visite de cent heures en trois parties
+     *   Quand on l'importe
+     *   Alors le titre du programme et ses trois parties sont reconnus
+     */
     public function testParseVisite100h()
     {
         $result = $this->parser->parse($this->test_markdown);
@@ -44,6 +52,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertCount(3, $result['sections']);
     }
 
+    /**
+     * Scénario: Une partie du programme garde son titre et ses tâches
+     *   Étant donné un programme dont la première partie concerne le moteur
+     *   Quand on l'importe
+     *   Alors cette partie a son rang, son titre et ses trois tâches
+     */
     public function testSectionStructure()
     {
         $result = $this->parser->parse($this->test_markdown);
@@ -56,6 +70,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertCount(3, $section1['taches']);
     }
 
+    /**
+     * Scénario: Une tâche de maintenance garde sa description
+     *   Étant donné un programme qui prévoit une vidange du moteur
+     *   Quand on l'importe
+     *   Alors la tâche a son titre et sa description
+     */
     public function testTacheStructure()
     {
         $result = $this->parser->parse($this->test_markdown);
@@ -67,6 +87,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertStringContainsString('huile moteur', $tache['description']);
     }
 
+    /**
+     * Scénario: Toutes les parties du programme sont importées dans l'ordre
+     *   Étant donné un programme en trois parties
+     *   Quand on l'importe
+     *   Alors elles sont présentes dans l'ordre, chacune avec toutes ses tâches
+     */
     public function testAllSectionsAreParsedInOrder()
     {
         $result = $this->parser->parse($this->test_markdown);
@@ -85,6 +111,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Les tâches gardent leur ordre dans une partie
+     *   Étant donné une partie de programme qui a trois tâches
+     *   Quand on importe le programme
+     *   Alors les tâches sont numérotées dans l'ordre du document
+     */
     public function testTachesOrdreIsSequentialWithinSection()
     {
         $result = $this->parser->parse($this->test_markdown);
@@ -95,6 +127,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertSame(3, $taches[2]['ordre']);
     }
 
+    /**
+     * Scénario: Importer un programme de maintenance vide est refusé
+     *   Étant donné un document vide
+     *   Quand on l'importe
+     *   Alors l'import est refusé car le contenu est vide
+     */
     public function testParseEmptyContentThrowsException()
     {
         $this->expectException(Exception::class);
@@ -102,6 +140,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->parser->parse('');
     }
 
+    /**
+     * Scénario: Importer un programme de maintenance sans titre est refusé
+     *   Étant donné un document sans titre de programme
+     *   Quand on l'importe
+     *   Alors l'import est refusé car le titre manque
+     */
     public function testParseWithoutTitleThrowsException()
     {
         $markdown = "## Section\n### Tache";
@@ -111,6 +155,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->parser->parse($markdown);
     }
 
+    /**
+     * Scénario: Importer un programme de maintenance sans partie est refusé
+     *   Étant donné un document qui ne contient qu'un titre et du texte
+     *   Quand on l'importe
+     *   Alors l'import est refusé car aucune partie n'est trouvée
+     */
     public function testParseWithoutSectionsThrowsException()
     {
         $markdown = "# Programme test\n\nDu texte";
@@ -120,6 +170,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->parser->parse($markdown);
     }
 
+    /**
+     * Scénario: Une tâche placée avant toute partie est refusée
+     *   Étant donné un document où une tâche n'appartient à aucune partie
+     *   Quand on l'importe
+     *   Alors l'import est refusé avec une explication
+     */
     public function testTacheBeforeSectionThrowsException()
     {
         $markdown = "# Programme test\n### Tache orpheline";
@@ -129,6 +185,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->parser->parse($markdown);
     }
 
+    /**
+     * Scénario: Une partie sans tâche est refusée
+     *   Étant donné un document dont une partie ne contient aucune tâche
+     *   Quand on l'importe
+     *   Alors l'import est refusé avec une explication
+     */
     public function testSectionWithoutTacheThrowsException()
     {
         $markdown = "# Programme test\n\n## Section vide\n\n## Section suivante\n### Une tache\nContenu.";
@@ -138,6 +200,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->parser->parse($markdown);
     }
 
+    /**
+     * Scénario: Le texte placé avant la première tâche est ignoré
+     *   Étant donné une partie qui contient un texte avant sa première tâche
+     *   Quand on importe le programme
+     *   Alors la tâche garde sa propre description, sans ce texte
+     */
     public function testContentBeforeFirstTacheIsSilentlyIgnored()
     {
         // maintenance_programme_sections n'a pas de colonne description : le texte
@@ -152,6 +220,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertSame('Description de la tache.', $result['sections'][0]['taches'][0]['description']);
     }
 
+    /**
+     * Scénario: Un programme de maintenance complet est accepté
+     *   Étant donné un programme avec un titre, des parties et des tâches
+     *   Quand on le contrôle
+     *   Alors il est accepté
+     */
     public function testValidateValidStructure()
     {
         $result = $this->parser->parse($this->test_markdown);
@@ -160,6 +234,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertTrue($validation, 'Une structure valide doit retourner TRUE');
     }
 
+    /**
+     * Scénario: Le contrôle signale un titre manquant
+     *   Étant donné un programme de maintenance sans titre
+     *   Quand on le contrôle
+     *   Alors l'absence de titre est signalée
+     */
     public function testValidateDetectsMissingTitle()
     {
         $data = array('titre' => '', 'sections' => array());
@@ -169,6 +249,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertStringContainsString('Titre du programme manquant', $validation);
     }
 
+    /**
+     * Scénario: Le contrôle signale un programme de maintenance sans partie
+     *   Étant donné un programme avec un titre mais sans partie
+     *   Quand on le contrôle
+     *   Alors l'absence de partie est signalée
+     */
     public function testValidateDetectsMissingSections()
     {
         $data = array('titre' => 'Test', 'sections' => array());
@@ -178,6 +264,12 @@ class MaintenanceMarkdownParserTest extends TestCase
         $this->assertStringContainsString('Aucune section trouvée', $validation);
     }
 
+    /**
+     * Scénario: Le contrôle signale une partie sans tâche
+     *   Étant donné un programme dont une partie n'a aucune tâche
+     *   Quand on le contrôle
+     *   Alors l'absence de tâche est signalée
+     */
     public function testValidateDetectsSectionWithoutTaches()
     {
         $data = array(

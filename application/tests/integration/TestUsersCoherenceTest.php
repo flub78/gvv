@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -177,6 +181,11 @@ class TestUsersCoherenceTest extends TestCase
     // =========================================================================
 
     /**
+     * Scénario: Les comptes de test sont présents
+     *   Étant donné la liste des comptes de test prévus
+     *   Quand on cherche chacun d'eux
+     *   Alors il existe
+     *
      * @dataProvider gauloisUsernameProvider
      */
     public function testUserExists(string $username): void
@@ -190,6 +199,11 @@ class TestUsersCoherenceTest extends TestCase
     // =========================================================================
 
     /**
+     * Scénario: Chaque compte de test a exactement les rôles prévus
+     *   Étant donné un compte de test et les rôles qui lui sont destinés
+     *   Quand on consulte ses rôles dans chaque section
+     *   Alors ils sont conformes, sans rôle manquant ni supplémentaire
+     *
      * @dataProvider gauloisUsernameProvider
      */
     public function testUserHasExpectedRoles(string $username): void
@@ -263,6 +277,12 @@ class TestUsersCoherenceTest extends TestCase
         $this->assertNotNull($global, 'panoramix club-admin role must not be tied to a section');
     }
 
+    /**
+     * Scénario: L'administrateur de test n'a pas de compte de pilote
+     *   Étant donné le compte de test qui administre le club
+     *   Quand on cherche ses comptes de pilote
+     *   Alors il n'en a aucun
+     */
     public function testPanoramixHasNoComptes(): void
     {
         $count = $this->CI->db
@@ -276,6 +296,11 @@ class TestUsersCoherenceTest extends TestCase
      * Verify abraracourcix does NOT have CA role in non-Avion sections.
      * This is the critical regression test for the divergence that existed
      * between bin/create_test_users.sh (CA all sections) and admin.php (CA Avion only).
+     *
+     * Scénario: Le membre du conseil de test ne l'est que dans la section avion
+     *   Étant donné le compte de test membre du conseil d'administration
+     *   Quand on consulte ses rôles dans les autres sections
+     *   Alors il n'y est pas membre du conseil
      */
     public function testAbraracourcixCaRoleIsAvionOnly(): void
     {

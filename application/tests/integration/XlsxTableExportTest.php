@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Exports
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -40,6 +44,12 @@ class XlsxTableExportTest extends TestCase
      * A 'currency' field must come back as a real float in xlsx mode (not the
      * "12,50" formatted string csv mode produces), while csv mode is
      * unaffected.
+     *
+     * Scénario: Les montants restent des nombres dans un export pour tableur
+     *   Étant donné une liste de comptes avec un montant
+     *   Quand on l'exporte au format Excel puis au format texte
+     *   Alors le montant est un nombre dans le premier
+     *   Et il est un texte mis en forme dans le second
      */
     public function testCurrencyFieldIsTypedFloatInXlsxMode()
     {
@@ -57,6 +67,11 @@ class XlsxTableExportTest extends TestCase
      * A 'boolean' field must come back as an int 0/1 in xlsx mode (the
      * underlying xlsx writer has no boolean cell type and silently drops
      * unrecognised PHP types).
+     *
+     * Scénario: Les réponses oui ou non sont exportées en chiffres
+     *   Étant donné des vols pour lesquels une case est cochée ou non
+     *   Quand on les exporte au format Excel
+     *   Alors la case vaut 1 si elle est cochée et 0 sinon
      */
     public function testBooleanFieldIsTypedIntInXlsxMode()
     {
@@ -68,6 +83,11 @@ class XlsxTableExportTest extends TestCase
     /**
      * Empty/null values must come back as an empty string in xlsx mode
      * (rather than "0.0" or similar) so cells stay genuinely blank.
+     *
+     * Scénario: Une valeur absente laisse la case vide dans l'export
+     *   Étant donné un compte sans montant
+     *   Quand on l'exporte au format Excel
+     *   Alors la case est vide
      */
     public function testEmptyValueIsEmptyStringInXlsxMode()
     {
@@ -80,6 +100,11 @@ class XlsxTableExportTest extends TestCase
      * produce a valid xlsx (zip) binary: PK signature, non-trivial size.
      * Tested through xlsx_workbook() directly (no downloadAs()/headers), see
      * xlsx_table()'s own doc comment for why the two are split.
+     *
+     * Scénario: Un export pour tableur produit un fichier complet
+     *   Étant donné une liste de comptes avec des débits et des crédits
+     *   Quand on l'exporte au format Excel
+     *   Alors un fichier Excel est obtenu et n'est pas vide
      */
     public function testXlsxTableProducesValidWorkbook()
     {
@@ -124,6 +149,11 @@ class XlsxTableExportTest extends TestCase
      * Regression: a title containing a date (jj/mm/aaaa) was used as sheet
      * name, but '/' (like \ ? * [ ] :) is forbidden there — Excel reports the
      * file as corrupted.
+     *
+     * Scénario: Un titre contenant une date ne rend pas le fichier illisible
+     *   Étant donné une balance dont le titre contient une date et des symboles interdits dans un tableur
+     *   Quand on l'exporte au format Excel
+     *   Alors le nom de la feuille et celui du fichier ne contiennent plus ces symboles
      */
     public function testSheetNameDropsForbiddenCharacters()
     {
@@ -143,6 +173,12 @@ class XlsxTableExportTest extends TestCase
     /**
      * xlsx_file() (csv_helper, xlsx counterpart of csv_file()): title row,
      * bold and frozen header row, amounts kept as numbers.
+     *
+     * Scénario: Un export pour tableur garde les titres visibles et les montants calculables
+     *   Étant donné une liste de relances avec un sous-titre, des titres de colonnes et un montant
+     *   Quand on l'exporte au format Excel
+     *   Alors les titres de colonnes restent visibles quand on fait défiler
+     *   Et le montant est un nombre
      */
     public function testXlsxFileKeepsNumbersAndFreezesHeader()
     {

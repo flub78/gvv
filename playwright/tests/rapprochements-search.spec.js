@@ -9,6 +9,8 @@
  *
  * Usage:
  *   npx playwright test tests/rapprochements-search.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -23,6 +25,12 @@ const TEST_USER = {
 
 test.describe('Rapprochements Bank Statement Search', () => {
 
+  /**
+   * Scénario: Une recherche est proposée sur le relevé de banque
+   *   Étant donné un relevé de banque chargé
+   *   Quand le trésorier ouvre l'onglet du relevé
+   *   Alors il peut filtrer les opérations et effacer son filtre
+   */
   test('should display search box in Relevé de banque tab', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -57,6 +65,12 @@ test.describe('Rapprochements Bank Statement Search', () => {
     await page.screenshot({ path: 'playwright/screenshots/bank_search_box.png', fullPage: true });
   });
 
+  /**
+   * Scénario: La recherche filtre les opérations du relevé
+   *   Étant donné un relevé de banque chargé
+   *   Quand le trésorier recherche un terme
+   *   Alors il n'y a pas plus d'opérations affichées qu'avant la recherche
+   */
   test('should filter operations when typing in search box', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -95,6 +109,13 @@ test.describe('Rapprochements Bank Statement Search', () => {
     await page.screenshot({ path: 'playwright/screenshots/bank_search_filtered.png', fullPage: true });
   });
 
+  /**
+   * Scénario: Effacer la recherche rétablit toutes les opérations
+   *   Étant donné un relevé de banque filtré par une recherche
+   *   Quand le trésorier efface son filtre
+   *   Alors la zone de recherche est vide
+   *   Et toutes les opérations sont de nouveau affichées
+   */
   test('should clear search when clear button is clicked', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -132,6 +153,12 @@ test.describe('Rapprochements Bank Statement Search', () => {
     console.log('✓ Clear button works correctly');
   });
 
+  /**
+   * Scénario: La recherche dans le relevé ignore les majuscules
+   *   Étant donné un relevé de banque chargé
+   *   Quand le trésorier recherche un même terme en minuscules puis en majuscules
+   *   Alors il obtient le même nombre d'opérations
+   */
   test('should be case-insensitive', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);

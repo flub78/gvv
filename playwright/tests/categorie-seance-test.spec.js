@@ -12,6 +12,8 @@
  *
  * Usage:
  *   npx playwright test tests/categorie-seance-test.spec.js
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -132,6 +134,12 @@ test.describe('Session Category Feature Tests', () => {
     expect(version).toBeGreaterThanOrEqual(64);
   });
 
+  /**
+   * Scénario: Choisir la catégorie d'une séance
+   *   Étant donné un instructeur connecté
+   *   Quand il ouvre le formulaire de création d'une séance
+   *   Alors les catégories de séance configurées par le club lui sont proposées
+   */
   test('should show category checkboxes in session form', async ({ page }) => {
     console.log('\n📋 Checking category checkboxes in session form...');
 
@@ -165,6 +173,12 @@ test.describe('Session Category Feature Tests', () => {
     }
   });
 
+  /**
+   * Scénario: Une séance créée depuis une formation est classée en formation
+   *   Étant donné un pilote inscrit à une formation
+   *   Quand l'instructeur crée une séance à partir de cette formation
+   *   Alors la catégorie « Formation » est déjà cochée
+   */
   test('should pre-check Formation when creating session with inscription', async ({ page }) => {
     console.log('\n📋 Checking Formation pre-checked with inscription_id...');
 
@@ -198,6 +212,12 @@ test.describe('Session Category Feature Tests', () => {
     }
   });
 
+  /**
+   * Scénario: La liste des séances indique leur catégorie
+   *   Étant donné un instructeur connecté
+   *   Quand il consulte la liste des séances
+   *   Alors une colonne indique la catégorie de chaque séance
+   */
   test('should show category column in session list', async ({ page }) => {
     console.log('\n📋 Checking category column in session list...');
 
@@ -243,6 +263,12 @@ test.describe('Session Category Feature Tests', () => {
     }
   });
 
+  /**
+   * Scénario: Les rapports de formation s'affichent sans erreur
+   *   Étant donné un instructeur connecté
+   *   Quand il consulte les rapports de formation
+   *   Alors la page s'affiche sans erreur
+   */
   test('should show category statistics in reports', async ({ page }) => {
     console.log('\n📋 Checking category statistics in reports...');
 

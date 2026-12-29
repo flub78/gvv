@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Réservations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Reservation_reminder.php';
@@ -109,6 +113,12 @@ class ReservationReminderTest extends TestCase
     // _get_recipients — routing rules
     // =========================================================================
 
+    /**
+     * Scénario: L'instructeur est prévenu quand le pilote réserve
+     *   Étant donné une réservation avec un pilote et un instructeur
+     *   Quand le pilote la crée
+     *   Alors seul l'instructeur est prévenu
+     */
     public function testCreatorIsPilotNotifiesInstructor()
     {
         $recipients = $this->lib->_get_recipients(
@@ -121,6 +131,12 @@ class ReservationReminderTest extends TestCase
         $this->assertEquals('instructor', $recipients[0]['role']);
     }
 
+    /**
+     * Scénario: Le pilote est prévenu quand l'instructeur réserve
+     *   Étant donné une réservation avec un pilote et un instructeur
+     *   Quand l'instructeur la crée
+     *   Alors seul le pilote est prévenu
+     */
     public function testCreatorIsInstructorNotifiesPilot()
     {
         $recipients = $this->lib->_get_recipients(
@@ -133,6 +149,12 @@ class ReservationReminderTest extends TestCase
         $this->assertEquals('pilot',   $recipients[0]['role']);
     }
 
+    /**
+     * Scénario: Le pilote et l'instructeur sont prévenus quand un tiers réserve
+     *   Étant donné une réservation avec un pilote et un instructeur
+     *   Quand une autre personne la crée
+     *   Alors le pilote et l'instructeur sont prévenus
+     */
     public function testCreatorIsThirdPartyNotifiesBothCrew()
     {
         $recipients = $this->lib->_get_recipients(
@@ -146,6 +168,12 @@ class ReservationReminderTest extends TestCase
         $this->assertContains('instr1',  $logins);
     }
 
+    /**
+     * Scénario: Un pilote seul n'est pas prévenu de sa propre réservation
+     *   Étant donné une réservation sans instructeur
+     *   Quand le pilote la crée
+     *   Alors personne n'est prévenu
+     */
     public function testSoloPilotCreatorYieldsNoRecipients()
     {
         // Creator is the only crew member → nobody else to notify
@@ -157,6 +185,12 @@ class ReservationReminderTest extends TestCase
         $this->assertCount(0, $recipients);
     }
 
+    /**
+     * Scénario: Un pilote seul est prévenu quand un tiers réserve pour lui
+     *   Étant donné une réservation sans instructeur
+     *   Quand une autre personne la crée
+     *   Alors seul le pilote est prévenu
+     */
     public function testThirdPartyOnSoloPilotReservationNotifiesOnlyPilot()
     {
         $recipients = $this->lib->_get_recipients(
@@ -201,6 +235,12 @@ class ReservationReminderTest extends TestCase
     // _compose_email_body — EF-023 required fields
     // =========================================================================
 
+    /**
+     * Scénario: Le rappel par courriel décrit la réservation
+     *   Étant donné une réservation avec un pilote et un instructeur
+     *   Quand le rappel par courriel est rédigé
+     *   Alors il indique l'appareil, l'équipage, la date et le type de vol
+     */
     public function testEmailBodyContainsAllRequiredFields()
     {
         $body = $this->lib->_compose_email_body(
@@ -220,6 +260,12 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('cron',       $body, 'Source déclenchement');
     }
 
+    /**
+     * Scénario: Le courriel annonce une modification de réservation
+     *   Étant donné une réservation qui vient d'être modifiée
+     *   Quand le courriel est rédigé
+     *   Alors il parle d'une modification
+     */
     public function testEmailBodyEventNotificationLabelsModification()
     {
         $body = $this->lib->_compose_email_body(
@@ -233,6 +279,12 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('modifi', strtolower($body));
     }
 
+    /**
+     * Scénario: Le courriel annonce une annulation de réservation
+     *   Étant donné une réservation qui vient d'être annulée
+     *   Quand le courriel est rédigé
+     *   Alors il parle d'une annulation
+     */
     public function testEmailBodyEventCancelLabelsAnnulation()
     {
         $body = $this->lib->_compose_email_body(
@@ -250,6 +302,13 @@ class ReservationReminderTest extends TestCase
     // _compose_sms_body — EF-036 conciseness
     // =========================================================================
 
+    /**
+     * Scénario: Le rappel par SMS tient en un seul message
+     *   Étant donné une réservation avec un pilote et un instructeur
+     *   Quand le rappel par SMS est rédigé
+     *   Alors il ne dépasse pas 160 caractères
+     *   Et il indique l'appareil
+     */
     public function testSmsBodyFitsIn160Chars()
     {
         $body = $this->lib->_compose_sms_body(
@@ -262,6 +321,12 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('F-GSRP', $body);
     }
 
+    /**
+     * Scénario: Le SMS précise le rôle du destinataire et l'événement
+     *   Étant donné une réservation annulée
+     *   Quand le SMS destiné à l'instructeur est rédigé
+     *   Alors il indique l'appareil, le rôle d'instructeur et l'annulation
+     */
     public function testSmsBodyMentionsRoleAndAircraft()
     {
         $body = $this->lib->_compose_sms_body(
@@ -280,6 +345,12 @@ class ReservationReminderTest extends TestCase
     // _compose_daily_email_body — daily summary
     // =========================================================================
 
+    /**
+     * Scénario: Le rappel quotidien par courriel présente les vols du jour
+     *   Étant donné une réservation pour une date donnée
+     *   Quand le courriel quotidien est rédigé
+     *   Alors il indique la date, l'appareil et l'équipage
+     */
     public function testDailyEmailBodyContainsDateHeader()
     {
         $body = $this->lib->_compose_daily_email_body(
@@ -294,6 +365,12 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('Marie',      $body);
     }
 
+    /**
+     * Scénario: Le rappel quotidien regroupe tous les vols de la personne
+     *   Étant donné un instructeur ayant deux réservations le même jour
+     *   Quand le courriel quotidien est rédigé
+     *   Alors les deux vols y figurent
+     */
     public function testDailyEmailBodyListsMultipleFlights()
     {
         $second = $this->reservation_with_instructor;
@@ -313,6 +390,12 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('Pierre', $body);
     }
 
+    /**
+     * Scénario: Le rappel quotidien montre l'absence d'instructeur
+     *   Étant donné une réservation sans instructeur
+     *   Quand le courriel quotidien est rédigé
+     *   Alors un tiret tient la place de l'instructeur
+     */
     public function testDailyEmailBodyShowsDashWhenNoInstructor()
     {
         $body = $this->lib->_compose_daily_email_body(
@@ -328,6 +411,13 @@ class ReservationReminderTest extends TestCase
     // _compose_daily_sms_body — single vs multiple flights
     // =========================================================================
 
+    /**
+     * Scénario: Le SMS quotidien détaille un vol unique
+     *   Étant donné une seule réservation dans la journée
+     *   Quand le SMS quotidien est rédigé
+     *   Alors il indique l'appareil, la date et l'heure
+     *   Et il ne dépasse pas 160 caractères
+     */
     public function testDailySmsBodySingleFlightContainsDetails()
     {
         $recipient = array('login' => 'pilote1', 'role' => 'pilot');
@@ -343,6 +433,12 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('10:00',  $body);
     }
 
+    /**
+     * Scénario: Le SMS quotidien nomme l'instructeur au pilote
+     *   Étant donné un pilote ayant une seule réservation avec instructeur
+     *   Quand le SMS quotidien est rédigé
+     *   Alors il cite l'instructeur
+     */
     public function testDailySmsBodySingleFlightWithInstructorMentionsInstructor()
     {
         $recipient = array('login' => 'pilote1', 'role' => 'pilot');
@@ -355,6 +451,13 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('Marie', $body);
     }
 
+    /**
+     * Scénario: Le SMS quotidien résume plusieurs vols par un lien
+     *   Étant donné un instructeur ayant deux réservations le même jour
+     *   Quand le SMS quotidien est rédigé
+     *   Alors il annonce deux réservations et renvoie vers la liste
+     *   Et il ne détaille pas les appareils
+     */
     public function testDailySmsBodyMultipleFlightsContainsLinkNotDetails()
     {
         $second = $this->reservation_with_instructor;
@@ -378,6 +481,13 @@ class ReservationReminderTest extends TestCase
     // handle_event — guard: missing reservation
     // =========================================================================
 
+    /**
+     * Scénario: Une réservation disparue ne déclenche aucun envoi
+     *   Étant donné une réservation qui n'existe plus
+     *   Quand son rappel doit être envoyé
+     *   Alors rien n'est envoyé
+     *   Et la raison est consignée
+     */
     public function testHandleEventSkipsWhenReservationNotFound()
     {
         $this->lib->fake_reservation = null;  // simulate missing reservation
@@ -390,6 +500,12 @@ class ReservationReminderTest extends TestCase
         $this->assertStringContainsString('not found', $this->lib->skipped_calls[0]['reason']);
     }
 
+    /**
+     * Scénario: Une réservation créée par un tiers prévient tout l'équipage
+     *   Étant donné une réservation avec un pilote et un instructeur
+     *   Quand un administrateur la crée
+     *   Alors un message part vers le pilote et un autre vers l'instructeur
+     */
     public function testHandleEventDispatchesToRecipients()
     {
         $this->lib->fake_reservation = $this->reservation_with_instructor;

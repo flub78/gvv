@@ -15,6 +15,8 @@
  * 
  * Usage:
  *   npx playwright test tests/gaulois-users-accounts.spec.js
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -76,6 +78,12 @@ test.describe('Gaulois Test Users - Account Verification', () => {
     for (const user of GAULOIS_USERS) {
         test.describe(`User: ${user.username}`, () => {
 
+            /**
+             * Scénario: Chaque membre se connecte dans sa section
+             *   Étant donné un membre ayant accès à une section
+             *   Quand il se connecte en choisissant cette section
+             *   Alors il accède à l'application
+             */
             test(`should login successfully as ${user.username}`, async ({ page }) => {
                 const loginPage = new LoginPage(page);
 
@@ -91,6 +99,12 @@ test.describe('Gaulois Test Users - Account Verification', () => {
                 console.log(`✓ ${user.username} logged in successfully to section ${user.defaultSection}`);
             });
 
+            /**
+             * Scénario: Chaque membre consulte son propre compte
+             *   Étant donné un membre connecté
+             *   Quand il ouvre son compte dans la section générale
+             *   Alors les informations du compte sont affichées
+             */
             test(`should access own accounts via mon_compte for ${user.username}`, async ({ page }) => {
                 const loginPage = new LoginPage(page);
 
@@ -130,6 +144,12 @@ test.describe('Gaulois Test Users - Account Verification', () => {
                 console.log(`✓ ${user.username} can access their account via mon_compte`);
             });
 
+            /**
+             * Scénario: Un membre consulte son compte dans chacune de ses sections
+             *   Étant donné un membre de plusieurs sections
+             *   Quand il ouvre son compte dans chacune d'elles
+             *   Alors le compte s'affiche à chaque fois
+             */
             test(`should verify section-specific account access for ${user.username}`, async ({ page }) => {
                 const loginPage = new LoginPage(page);
 
@@ -163,6 +183,12 @@ test.describe('Gaulois Test Users - Account Verification', () => {
                 console.log(`✓ All ${user.sections.length} sections accessible for ${user.username}`);
             });
 
+            /**
+             * Scénario: Un membre ne se connecte pas dans une section qui n'est pas la sienne
+             *   Étant donné un membre qui n'a pas accès à une section
+             *   Quand il se connecte en choisissant cette section
+             *   Alors la connexion est refusée avec un message
+             */
             test(`should deny login to unauthorized section for ${user.username}`, async ({ page }) => {
                 // Skip test if user has access to all sections
                 if (user.unauthorizedSections.length === 0) {
@@ -200,6 +226,12 @@ test.describe('Gaulois Test Users - Account Verification', () => {
                 console.log(`✓ ${user.username} was correctly denied login to unauthorized section ${unauthorizedSection}`);
             });
 
+            /**
+             * Scénario: Un membre n'ouvre pas de compte dans une section qui n'est pas la sienne
+             *   Étant donné un membre connecté dans sa section
+             *   Quand il demande son compte dans une section où il n'a pas accès
+             *   Alors ce compte n'est pas affiché
+             */
             test(`should redirect when accessing unauthorized section for ${user.username}`, async ({ page }) => {
                 // Skip test if user has access to all sections
                 if (user.unauthorizedSections.length === 0) {
@@ -237,6 +269,12 @@ test.describe('Gaulois Test Users - Account Verification', () => {
     }
 
     // Additional test: Verify all 4 users can login in sequence
+    /**
+     * Scénario: Plusieurs membres peuvent consulter leur compte l'un après l'autre
+     *   Étant donné quatre membres de sections différentes
+     *   Quand chacun se connecte, ouvre son compte et se déconnecte
+     *   Alors chacun accède à son compte
+     */
     test('should verify all 4 Gaulois users can login and access mon_compte sequentially', async ({ page }) => {
         const loginPage = new LoginPage(page);
 

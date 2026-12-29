@@ -15,6 +15,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/terrain-ajout-depuis-saisie-vol.spec.js --reporter=line
+ *
+ * @feature Terrains
  */
 
 const { test, expect } = require('@playwright/test');
@@ -95,6 +97,13 @@ test.afterAll(async () => {
     createdOaci.clear();
 });
 
+/**
+ * Scénario: Ajouter un aérodrome pendant la saisie d'un vol planeur
+ *   Étant donné un utilisateur qui saisit un vol planeur
+ *   Quand il ajoute un aérodrome de décollage absent de la liste
+ *   Alors l'aérodrome est enregistré
+ *   Et il est choisi comme lieu de décollage et proposé pour l'atterrissage
+ */
 test('vols_planeur/create : le bouton + crée un aérodrome et le sélectionne', async ({ page }) => {
     const oaci = uniqueOaci();
     const nom = 'Terrain Playwright Planeur';
@@ -120,6 +129,13 @@ test('vols_planeur/create : le bouton + crée un aérodrome et le sélectionne',
     expect(rows[0].nom).toBe(nom);
 });
 
+/**
+ * Scénario: Ajouter un aérodrome pendant la saisie d'un vol avion
+ *   Étant donné un utilisateur qui saisit un vol avion
+ *   Quand il ajoute un aérodrome d'atterrissage absent de la liste
+ *   Alors l'aérodrome est choisi comme lieu d'atterrissage
+ *   Et il est aussi proposé pour le décollage
+ */
 test('vols_avion/create : le bouton + crée un aérodrome et le sélectionne', async ({ page }) => {
     const oaci = uniqueOaci();
     const nom = 'Terrain Playwright Avion';
@@ -136,6 +152,13 @@ test('vols_avion/create : le bouton + crée un aérodrome et le sélectionne', a
     await expect(page.locator('#valieuatt')).toHaveValue(oaci);
 });
 
+/**
+ * Scénario: Un aérodrome déjà connu ne peut pas être ajouté une seconde fois
+ *   Étant donné un aérodrome déjà enregistré
+ *   Quand on veut en ajouter un autre avec le même code pendant la saisie d'un vol
+ *   Alors l'ajout est refusé avec une explication
+ *   Et l'aérodrome n'existe qu'une fois
+ */
 test('la modale refuse un code OACI déjà existant', async ({ page }) => {
     const oaci = uniqueOaci();
     const nom = 'Terrain Playwright Doublon';

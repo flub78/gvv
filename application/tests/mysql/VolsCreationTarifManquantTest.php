@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Facturation et tarifs
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -162,6 +166,12 @@ class VolsCreationTarifManquantTest extends TransactionalTestCase
     /**
      * Vol planeur : si aucun tarif n'existe pour la période, la création
      * doit échouer et le vol ne doit pas apparaître en base.
+     *
+     * Scénario: Un vol planeur sans tarif applicable n'est pas enregistré
+     *   Étant donné une date à laquelle aucun tarif n'existe
+     *   Quand on saisit un vol planeur à cette date
+     *   Alors la création échoue en signalant l'absence de tarif
+     *   Et le vol n'est pas enregistré
      */
     public function testCreationVolPlaneurEchoueSiTarifManquantNeCreePasLeVol(): void
     {
@@ -194,6 +204,12 @@ class VolsCreationTarifManquantTest extends TransactionalTestCase
     /**
      * Vol avion : si aucun tarif n'existe pour la période, la création
      * doit échouer et le vol ne doit pas apparaître en base.
+     *
+     * Scénario: Un vol avion sans tarif applicable n'est pas enregistré
+     *   Étant donné une date à laquelle aucun tarif n'existe
+     *   Quand on saisit un vol avion à cette date
+     *   Alors la création échoue en signalant l'absence de tarif
+     *   Et le vol n'est pas enregistré
      */
     public function testCreationVolAvionEchoueSiTarifManquantNeCreePasLeVol(): void
     {

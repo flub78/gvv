@@ -15,6 +15,8 @@
  * Usage:
  *   npx playwright test tests/section-unique.spec.js
  *   BASE_URL=https://example.com npx playwright test tests/section-unique.spec.js
+ *
+ * @feature Sections
  */
 
 const { test, expect } = require('@playwright/test');
@@ -136,6 +138,12 @@ async function login_and_section_number(page) {
 
 test.describe('Section Unique - Cloture Table Validation', () => {
 
+  /**
+   * Scénario: La clôture présente une ligne par section
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre la page de clôture
+   *   Alors le tableau compte au plus cinq sections
+   */
   test('should verify cloture_table has between 0 and 5 rows', async ({ page }) => {
     // Get the number of data rows using the helper function
     const dataRowCount = await login_and_section_number(page);
@@ -161,6 +169,12 @@ test.describe('Section Unique - Cloture Table Validation', () => {
     console.log('✅ Test completed successfully');
   });
 
+  /**
+   * Scénario: La clôture indique la date de chaque section
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre la page de clôture
+   *   Alors le tableau présente les sections et leur date de clôture
+   */
   test('should verify cloture_table structure', async ({ page }) => {
     // Use helper function to login and navigate (we'll verify structure after)
     const dataRowCount = await login_and_section_number(page);
@@ -185,6 +199,13 @@ test.describe('Section Unique - Cloture Table Validation', () => {
     console.log('✅ Table structure validation completed');
   });
 
+  /**
+   * Scénario: Les charges et produits ont une colonne par section
+   *   Étant donné un club ayant une ou plusieurs sections
+   *   Quand on ouvre le tableau de bord financier
+   *   Alors les charges ont une colonne par section
+   *   Et le total n'est ajouté que s'il y a plusieurs sections
+   */
   test('should verify charges_table has correct number of columns', async ({ page }) => {
     // Get the number of sections (data rows in cloture_table)
     const sectionCount = await login_and_section_number(page);
@@ -284,6 +305,13 @@ test.describe('Section Unique - Cloture Table Validation', () => {
     console.log('\n✅ All dashboard table validations completed');
   });
 
+  /**
+   * Scénario: Le résultat et le bilan ont une colonne par section
+   *   Étant donné un club ayant une ou plusieurs sections
+   *   Quand on ouvre le tableau de bord financier
+   *   Alors le résultat, les actifs, les dettes et les immobilisations ont une colonne par section
+   *   Et le total n'est ajouté que s'il y a plusieurs sections
+   */
   test('should verify resultat_table, actifs_table, dettes_table, and immos_table have correct number of columns', async ({ page }) => {
     // Get the number of sections (data rows in cloture_table)
     const sectionCount = await login_and_section_number(page);

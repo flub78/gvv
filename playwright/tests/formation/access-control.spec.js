@@ -17,6 +17,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/formation/access-control.spec.js --reporter=line
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -94,6 +96,13 @@ test.describe('Formation access control', () => {
     }
   });
 
+  /**
+   * Scénario: Un simple pilote n'accède pas à la gestion des formations
+   *   Étant donné un pilote qui n'est pas instructeur
+   *   Quand il veut ouvrir les pages de gestion des formations
+   *   Alors l'accès lui est refusé
+   *   Et il peut consulter ses propres formations
+   */
   test('a simple pilot cannot access the formation management pages', async ({ page }) => {
     await login(page, PILOTE);
 
@@ -114,6 +123,12 @@ test.describe('Formation access control', () => {
     expect(response.status()).toBe(200);
   });
 
+  /**
+   * Scénario: Un instructeur accède aux formations
+   *   Étant donné un instructeur connecté
+   *   Quand il ouvre une formation, sa fiche de progression, les séances et les rapports
+   *   Alors toutes ces pages lui sont accessibles
+   */
   test('an instructor can still access the formation pages', async ({ page }) => {
     await login(page, INSTRUCTEUR);
     const allIds = await inscriptionIds(page, '/index.php/formation_inscriptions');

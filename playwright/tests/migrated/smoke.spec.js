@@ -11,6 +11,8 @@
  * 
  * Usage:
  *   npx playwright test tests/migrated/smoke.spec.js
+ *
+ * @feature Socle technique
  */
 
 const { test, expect } = require('@playwright/test');
@@ -51,6 +53,12 @@ test.describe('GVV Smoke Tests (Migrated from Dusk)', () => {
     }
   });
 
+  /**
+   * Scénario: La page d'accueil s'affiche
+   *   Étant donné un visiteur
+   *   Quand il ouvre l'application
+   *   Alors le nom de l'application et celui de ses auteurs sont affichés
+   */
   test('should load application without errors', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -83,6 +91,12 @@ test.describe('GVV Smoke Tests (Migrated from Dusk)', () => {
     console.log('✓ Application loads without critical errors');
   });
 
+  /**
+   * Scénario: Les pages principales s'affichent sans erreur
+   *   Étant donné un utilisateur connecté
+   *   Quand il ouvre les vols, les membres, les aéronefs, les terrains, les comptes et les achats
+   *   Alors aucune page n'affiche d'erreur
+   */
   test('should navigate to core pages without errors', async ({ page }) => {
     const loginPage = new LoginPage(page);
     
@@ -137,6 +151,12 @@ test.describe('GVV Smoke Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Se connecter et se déconnecter plusieurs fois de suite
+   *   Étant donné un utilisateur qui a un compte
+   *   Quand il se connecte puis se déconnecte trois fois
+   *   Alors il est bien connecté puis déconnecté à chaque fois
+   */
   test('should handle login/logout cycle multiple times', async ({ page }) => {
     const loginPage = new LoginPage(page);
     
@@ -196,6 +216,12 @@ test.describe('GVV Smoke Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Un utilisateur connecté dispose d'un menu
+   *   Étant donné un utilisateur connecté
+   *   Quand il consulte la page d'accueil
+   *   Alors au moins une rubrique du menu lui est proposée
+   */
   test('should display proper navigation for logged-in users', async ({ page }) => {
     const loginPage = new LoginPage(page);
     
@@ -227,6 +253,12 @@ test.describe('GVV Smoke Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Les échanges avec le serveur se font sans erreur
+   *   Étant donné un utilisateur connecté
+   *   Quand il parcourt des pages qui chargent leurs données après l'affichage
+   *   Alors aucun échange important n'échoue
+   */
   test('should handle AJAX requests without errors', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -309,6 +341,12 @@ test.describe('GVV Smoke Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Les pages chargent tous leurs éléments
+   *   Étant donné un utilisateur connecté
+   *   Quand il ouvre l'application
+   *   Alors aucun élément important de la présentation ne manque
+   */
   test('should load all critical resources', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

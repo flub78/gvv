@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Vols de découverte
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -102,6 +106,13 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertEquals('vols_decouverte_look_sections', $this->look_sections->table);
     }
 
+    /**
+     * Scénario: Une présentation de bon peut être créée puis modifiée
+     *   Étant donné une présentation de bon avec un nom et une disposition
+     *   Quand on l'enregistre puis on déplace un champ
+     *   Alors le nouveau nom et la nouvelle position sont conservés
+     *   Et sa date de création est inchangée
+     */
     public function testSaveLookCreateThenUpdateRoundtrip()
     {
         $layout = $this->sampleLayout();
@@ -124,6 +135,12 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertEquals($row['created_at'], $updated['created_at'], 'created_at must not change on update');
     }
 
+    /**
+     * Scénario: Une disposition de bon enregistrée se retrouve à l'identique
+     *   Étant donné une présentation de bon avec sa disposition
+     *   Quand on l'enregistre puis on la relit
+     *   Alors la disposition est identique
+     */
     public function testGetLayoutDecodesJson()
     {
         $layout = $this->sampleLayout();
@@ -134,6 +151,12 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertEquals($layout, $this->looks->get_layout($row));
     }
 
+    /**
+     * Scénario: Une présentation est fournie quand le club n'en a défini aucune
+     *   Étant donné un club qui n'a créé aucune présentation de bon
+     *   Quand on demande la présentation par défaut
+     *   Alors une présentation complète, recto et verso, est disponible
+     */
     public function testGetDefaultLookReturnsEmbeddedDefaultWhenNoneConfigured()
     {
         // Pas de garde-fou requis : environnement de test sans look is_default=1.
@@ -146,6 +169,12 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertArrayHasKey('verso', $decoded);
     }
 
+    /**
+     * Scénario: Une seule présentation est celle par défaut
+     *   Étant donné deux présentations de bon dont la première est celle par défaut
+     *   Quand on choisit la seconde par défaut
+     *   Alors la première ne l'est plus
+     */
     public function testSetDefaultMarksExactlyOneLookAsDefault()
     {
         $idA = $this->looks->save_look(null, 'Look A', $this->sampleLayout());
@@ -165,6 +194,12 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertEquals($idB, $default['id']);
     }
 
+    /**
+     * Scénario: Une section sans présentation propre utilise celle par défaut
+     *   Étant donné une présentation par défaut et une section sans choix particulier
+     *   Quand on demande la présentation de cette section
+     *   Alors c'est la présentation par défaut
+     */
     public function testGetLookForSectionFallsBackToDefaultWhenNoAssociation()
     {
         $idA = $this->looks->save_look(null, 'Look A', $this->sampleLayout());
@@ -175,6 +210,12 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertEquals($idA, $resolved['id']);
     }
 
+    /**
+     * Scénario: La présentation propre à une section l'emporte sur celle par défaut
+     *   Étant donné une section à laquelle une présentation est associée
+     *   Quand on demande la présentation de cette section
+     *   Alors c'est celle qui lui est associée
+     */
     public function testGetLookForSectionUsesExplicitAssociationOverDefault()
     {
         $idDefault = $this->looks->save_look(null, 'Look par défaut', $this->sampleLayout());
@@ -189,6 +230,12 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertEquals($idSpecific, $resolved['id'], 'An explicit section association must win over the default look');
     }
 
+    /**
+     * Scénario: Une section n'a qu'une présentation à la fois
+     *   Étant donné une section à laquelle une présentation est associée
+     *   Quand on lui en associe une autre
+     *   Alors la nouvelle remplace l'ancienne
+     */
     public function testAssignIsUpsertNotDuplicateInsert()
     {
         $idA = $this->looks->save_look(null, 'Look A', $this->sampleLayout());
@@ -207,6 +254,12 @@ class VolsDecouverteLooksModelMySqlTest extends TestCase
         $this->assertEquals(1, (int) $count['n'], 'assign() must upsert, never leave two rows for the same section');
     }
 
+    /**
+     * Scénario: L'association d'une présentation à une section peut être retirée
+     *   Étant donné une section à laquelle une présentation est associée
+     *   Quand on retire l'association
+     *   Alors la section n'a plus de présentation propre
+     */
     public function testClearRemovesAssociation()
     {
         $idA = $this->looks->save_look(null, 'Look A', $this->sampleLayout());

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -91,6 +95,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== CRUD tests ====================
 
+    /**
+     * Scénario: Enregistrer la demande faite à un membre d'accepter un document
+     *   Étant donné un document à accepter
+     *   Quand on enregistre la demande faite à un membre
+     *   Alors la demande est enregistrée
+     */
     public function testCreate_ReturnsId()
     {
         $item_id = $this->createTestItem();
@@ -98,6 +108,13 @@ class AcceptanceRecordsModelTest extends TestCase
         $this->assertGreaterThan(0, $record_id);
     }
 
+    /**
+     * Scénario: Une demande d'acceptation est d'abord en attente
+     *   Étant donné une demande d'acceptation faite à un membre
+     *   Quand on la consulte
+     *   Alors elle concerne le bon document
+     *   Et elle est en attente de réponse
+     */
     public function testGetById_ReturnsCorrectRecord()
     {
         $item_id = $this->createTestItem();
@@ -111,6 +128,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== select_page tests ====================
 
+    /**
+     * Scénario: Les demandes d'acceptation sont listées avec le document et le membre
+     *   Étant donné une demande d'acceptation faite à un membre
+     *   Quand on consulte la liste des demandes
+     *   Alors la demande y figure avec le titre du document et le nom du membre
+     */
     public function testSelectPage_ReturnsArrayWithJoins()
     {
         $item_id = $this->createTestItem();
@@ -133,6 +156,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== get_by_user tests ====================
 
+    /**
+     * Scénario: Un membre retrouve les demandes qui le concernent
+     *   Étant donné une demande d'acceptation faite à un membre
+     *   Quand on cherche les demandes de ce membre
+     *   Alors la demande est trouvée avec le titre du document
+     */
     public function testGetByUser_ReturnsUserRecords()
     {
         $login = $this->getTestLogin();
@@ -153,6 +182,13 @@ class AcceptanceRecordsModelTest extends TestCase
         $this->assertTrue($found);
     }
 
+    /**
+     * Scénario: Les demandes d'un membre peuvent être limitées à celles en attente
+     *   Étant donné un membre avec une demande en attente et une demande acceptée
+     *   Quand on cherche ses demandes en attente
+     *   Alors la première est trouvée
+     *   Mais pas la seconde
+     */
     public function testGetByUser_FiltersByStatus()
     {
         $login = $this->getTestLogin();
@@ -177,6 +213,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== get_by_item tests ====================
 
+    /**
+     * Scénario: Retrouver les réponses attendues pour un document
+     *   Étant donné un document à accepter et la demande faite à un membre
+     *   Quand on cherche les demandes liées à ce document
+     *   Alors la demande est trouvée
+     */
     public function testGetByItem_ReturnsItemRecords()
     {
         $item_id = $this->createTestItem();
@@ -198,6 +240,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== pending tests ====================
 
+    /**
+     * Scénario: Retrouver ce qu'un membre doit encore accepter
+     *   Étant donné une demande d'acceptation en attente pour un membre
+     *   Quand on cherche ce qui lui reste à traiter
+     *   Alors la demande est trouvée
+     */
     public function testGetPendingForUser_ReturnsPendingOnly()
     {
         $login = $this->getTestLogin();
@@ -215,6 +263,12 @@ class AcceptanceRecordsModelTest extends TestCase
         $this->assertTrue($found);
     }
 
+    /**
+     * Scénario: Compter ce qu'un membre doit encore accepter
+     *   Étant donné un membre
+     *   Quand deux nouvelles demandes d'acceptation lui sont faites
+     *   Alors le nombre de demandes à traiter augmente de deux
+     */
     public function testCountPendingForUser()
     {
         $login = $this->getTestLogin();
@@ -231,6 +285,13 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== accept/refuse tests ====================
 
+    /**
+     * Scénario: Accepter un document
+     *   Étant donné une demande d'acceptation en attente
+     *   Quand le membre accepte le document
+     *   Alors la demande est marquée comme acceptée
+     *   Et la formule acceptée et la date sont conservées
+     */
     public function testAccept_UpdatesStatusAndTimestamp()
     {
         $item_id = $this->createTestItem();
@@ -246,6 +307,12 @@ class AcceptanceRecordsModelTest extends TestCase
         $this->assertNotNull($record['acted_at']);
     }
 
+    /**
+     * Scénario: Refuser un document
+     *   Étant donné une demande d'acceptation en attente
+     *   Quand le membre refuse le document
+     *   Alors la demande est marquée comme refusée, avec la date
+     */
     public function testRefuse_UpdatesStatus()
     {
         $item_id = $this->createTestItem();
@@ -261,6 +328,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== get_or_create_pending tests (Lot 4) ====================
 
+    /**
+     * Scénario: La demande est créée la première fois qu'un membre rencontre le document
+     *   Étant donné un document à accepter pour lequel un membre n'a pas encore de demande
+     *   Quand on cherche sa demande
+     *   Alors une demande en attente est créée pour ce membre
+     */
     public function testGetOrCreatePending_CreatesOnFirstCall()
     {
         $item_id = $this->createTestItem();
@@ -274,6 +347,13 @@ class AcceptanceRecordsModelTest extends TestCase
         $this->test_record_ids[] = $record['id'];
     }
 
+    /**
+     * Scénario: Une demande déjà traitée n'est ni recréée ni remise en attente
+     *   Étant donné un membre qui a déjà accepté un document
+     *   Quand on cherche sa demande pour ce document
+     *   Alors la demande acceptée est retrouvée sans changement
+     *   Et aucune autre demande n'est créée
+     */
     public function testGetOrCreatePending_ReturnsExistingRecordUnchanged()
     {
         $item_id = $this->createTestItem();
@@ -290,6 +370,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== link_to_pilot tests ====================
 
+    /**
+     * Scénario: Rattacher la réponse d'une personne extérieure à un pilote
+     *   Étant donné une demande d'acceptation signée par une personne extérieure
+     *   Quand un responsable la rattache à un pilote
+     *   Alors le pilote, l'auteur du rattachement et la date sont enregistrés
+     */
     public function testLinkToPilot_SetsLinkedFields()
     {
         $login = $this->getTestLogin();
@@ -313,6 +399,12 @@ class AcceptanceRecordsModelTest extends TestCase
         $this->assertNotNull($record['linked_at']);
     }
 
+    /**
+     * Scénario: Retrouver les réponses rattachées à un pilote
+     *   Étant donné la réponse d'une personne extérieure rattachée à un pilote
+     *   Quand on cherche les réponses rattachées à ce pilote
+     *   Alors la réponse est trouvée avec le titre du document
+     */
     public function testGetLinkedRecords_ReturnsLinkedOnly()
     {
         $login = $this->getTestLogin();
@@ -344,6 +436,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== image tests ====================
 
+    /**
+     * Scénario: Une demande est désignée avec son état
+     *   Étant donné une demande d'acceptation en attente
+     *   Quand on affiche sa désignation
+     *   Alors son état y figure
+     */
     public function testImage_ReturnsFormattedString()
     {
         $item_id = $this->createTestItem();
@@ -361,6 +459,12 @@ class AcceptanceRecordsModelTest extends TestCase
 
     // ==================== External record tests ====================
 
+    /**
+     * Scénario: Demander une acceptation à une personne extérieure au club
+     *   Étant donné un document à accepter
+     *   Quand un responsable demande à une personne extérieure de le signer par un lien
+     *   Alors la demande est enregistrée à son nom, sans compte de membre
+     */
     public function testCreate_ExternalRecord()
     {
         $login = $this->getTestLogin();

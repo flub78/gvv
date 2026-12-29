@@ -10,6 +10,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/email-lists-smoke.spec.js --headed
+ *
+ * @feature Listes de diffusion
  */
 
 const { test, expect } = require('@playwright/test');
@@ -24,6 +26,13 @@ const TEST_USER = {
 
 test.describe('Email Lists Smoke Tests', () => {
 
+  /**
+   * Scénario: Un responsable accède aux listes de diffusion
+   *   Étant donné un responsable connecté
+   *   Quand il ouvre les listes de diffusion
+   *   Alors la page s'affiche
+   *   Et il peut créer une nouvelle liste
+   */
   test('should access email lists index page after login', async ({ page }) => {
     // Login first
     await page.goto(LOGIN_URL);
@@ -72,6 +81,12 @@ test.describe('Email Lists Smoke Tests', () => {
     console.log('✓ Create button is visible');
   });
 
+  /**
+   * Scénario: Un responsable accède à la création d'une liste de diffusion
+   *   Étant donné un responsable connecté
+   *   Quand il ouvre la page de création d'une liste
+   *   Alors il peut saisir le nom, la description, les membres concernés et la visibilité
+   */
   test('should access create form and see all tabs', async ({ page }) => {
     // Login
     await page.goto(LOGIN_URL);

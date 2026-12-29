@@ -10,6 +10,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/paiements-en-ligne-ef4-liste.spec.js --reporter=line
+ *
+ * @feature Paiements en ligne
  */
 
 const { test, expect } = require('@playwright/test');
@@ -26,6 +28,12 @@ test.describe('EF4 — Liste paiements trésorier', () => {
 
     // ── 1. Accès refusé pour un pilote simple ─────────────────────────────
 
+    /**
+     * Scénario: Un simple pilote ne voit pas la liste des paiements du club
+     *   Étant donné un pilote connecté sans autre droit
+     *   Quand il ouvre la liste des paiements en ligne
+     *   Alors la liste ne lui est pas montrée
+     */
     test('GET /liste redirects or denies access for a plain pilot', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -44,6 +52,12 @@ test.describe('EF4 — Liste paiements trésorier', () => {
 
     // ── 2. Accès autorisé pour un trésorier ───────────────────────────────
 
+    /**
+     * Scénario: Le trésorier accède à la liste des paiements en ligne
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre la liste des paiements en ligne
+     *   Alors l'accès ne lui est pas refusé
+     */
     test('GET /liste accessible for a tresorier', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -94,6 +108,12 @@ test.describe('EF4 — Liste paiements trésorier', () => {
 
     // ── 4. Lien export CSV présent ────────────────────────────────────────
 
+    /**
+     * Scénario: Le trésorier peut exporter la liste des paiements en ligne
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre la liste des paiements en ligne
+     *   Alors un lien d'export vers un tableur est proposé
+     */
     test('Liste page has CSV export link', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();

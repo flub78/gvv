@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Événements et qualifications
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -99,6 +103,11 @@ class EventsTypesModelMySqlTest extends TestCase
 
     /**
      * Test image() method returns event name for valid ID
+     *
+     * Scénario: Un type d'événement est désigné par son nom
+     *   Étant donné un type d'événement existant
+     *   Quand on affiche sa désignation
+     *   Alors son nom apparaît
      */
     public function testImageMethodReturnsEventName()
     {

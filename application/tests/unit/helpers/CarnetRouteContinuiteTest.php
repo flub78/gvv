@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Carnets de route
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -46,10 +50,22 @@ class CarnetRouteContinuiteTest extends TestCase
 
     // ── Cas de base ────────────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un carnet de route sans vol est vide
+     *   Étant donné un avion sans aucun vol sur la période
+     *   Quand on contrôle son carnet de route
+     *   Alors aucune ligne n'est présentée
+     */
     public function testEmptyInputReturnsEmptyArray() {
         $this->assertSame([], build_continuity_rows([]));
     }
 
+    /**
+     * Scénario: Un vol dont l'horamètre est renseigné est correct
+     *   Étant donné un seul vol avec ses horamètres de début et de fin
+     *   Quand on contrôle le carnet de route
+     *   Alors le vol est signalé correct
+     */
     public function testSingleFlightWithValidHorametreIsOk() {
         $rows = build_continuity_rows([$this->flight(100.00, 101.50)]);
 
@@ -58,6 +74,12 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals('ok', $rows[0]['data']['status']);
     }
 
+    /**
+     * Scénario: Un vol sans horamètre est signalé
+     *   Étant donné un seul vol dont l'horamètre n'est pas renseigné
+     *   Quand on contrôle le carnet de route
+     *   Alors l'horamètre du vol est signalé manquant
+     */
     public function testSingleFlightWithMissingHorametreIsMissing() {
         $rows = build_continuity_rows([$this->flight(0.0, 0.0)]);
 
@@ -68,6 +90,12 @@ class CarnetRouteContinuiteTest extends TestCase
 
     // ── Continuité exacte ──────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Deux vols qui s'enchaînent exactement sont corrects
+     *   Étant donné un vol qui débute à l'horamètre où le précédent s'est terminé
+     *   Quand on contrôle le carnet de route
+     *   Alors les deux vols sont signalés corrects
+     */
     public function testTwoFlightsInExactContinuityAreBothOk() {
         $flights = [
             $this->flight(100.00, 101.50),
@@ -81,6 +109,12 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals('ok', $rows[1]['data']['status']);
     }
 
+    /**
+     * Scénario: Un écart d'arrondi entre deux vols est toléré
+     *   Étant donné deux vols séparés d'un millième d'heure
+     *   Quand on contrôle le carnet de route
+     *   Alors les deux vols sont signalés corrects
+     */
     public function testContinuityWithFloatingPointTolerance() {
         // delta = 0.001 < 0.005 → doit être traité comme continuité exacte
         $flights = [
@@ -96,6 +130,12 @@ class CarnetRouteContinuiteTest extends TestCase
 
     // ── Écart (gap) ────────────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un trou entre deux vols est mis en évidence
+     *   Étant donné un vol qui débute une demi-heure après l'horamètre de fin du précédent
+     *   Quand on contrôle le carnet de route
+     *   Alors une ligne signale le trou entre les deux vols
+     */
     public function testTwoFlightsWithGapProducesIntermediateGapRow() {
         $flights = [
             $this->flight(100.00, 101.50),
@@ -107,6 +147,12 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals(['flight', 'gap', 'flight'], $this->rowTypes($rows));
     }
 
+    /**
+     * Scénario: Les vols qui entourent un trou sont signalés en erreur
+     *   Étant donné un trou d'horamètre entre deux vols
+     *   Quand on contrôle le carnet de route
+     *   Alors les deux vols sont signalés en erreur
+     */
     public function testGapFlightsAreMarkedError() {
         $flights = [
             $this->flight(100.00, 101.50),
@@ -118,6 +164,12 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals('error', $rows[2]['data']['status']);
     }
 
+    /**
+     * Scénario: La durée manquante entre deux vols est indiquée
+     *   Étant donné un trou d'une demi-heure d'horamètre entre deux vols
+     *   Quand on contrôle le carnet de route
+     *   Alors la durée indiquée pour ce trou est d'une demi-heure
+     */
     public function testGapDurationIsCorrect() {
         $flights = [
             $this->flight(100.00, 101.50),
@@ -130,6 +182,12 @@ class CarnetRouteContinuiteTest extends TestCase
 
     // ── Recouvrement (overlap) ─────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un chevauchement entre deux vols est mis en évidence
+     *   Étant donné un vol qui débute avant l'horamètre de fin du précédent
+     *   Quand on contrôle le carnet de route
+     *   Alors une ligne signale le chevauchement entre les deux vols
+     */
     public function testTwoFlightsWithOverlapProducesIntermediateOverlapRow() {
         $flights = [
             $this->flight(100.00, 102.00),
@@ -141,6 +199,12 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals(['flight', 'overlap', 'flight'], $this->rowTypes($rows));
     }
 
+    /**
+     * Scénario: Les vols qui se chevauchent sont signalés en erreur
+     *   Étant donné deux vols dont les horamètres se chevauchent
+     *   Quand on contrôle le carnet de route
+     *   Alors les deux vols sont signalés en erreur
+     */
     public function testOverlapFlightsAreMarkedError() {
         $flights = [
             $this->flight(100.00, 102.00),
@@ -152,6 +216,12 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals('error', $rows[2]['data']['status']);
     }
 
+    /**
+     * Scénario: La durée du chevauchement est indiquée
+     *   Étant donné deux vols dont les horamètres se chevauchent d'une demi-heure
+     *   Quand on contrôle le carnet de route
+     *   Alors la durée indiquée pour ce chevauchement est d'une demi-heure
+     */
     public function testOverlapDurationIsCorrect() {
         $flights = [
             $this->flight(100.00, 102.00),
@@ -164,6 +234,12 @@ class CarnetRouteContinuiteTest extends TestCase
 
     // ── Horamètre manquant ─────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un vol sans horamètre au milieu des autres est signalé
+     *   Étant donné trois vols dont le deuxième n'a pas d'horamètre
+     *   Quand on contrôle le carnet de route
+     *   Alors l'horamètre du deuxième vol est signalé manquant
+     */
     public function testFlightWithMissingHorametreInSequenceInsertsMissingRow() {
         $flights = [
             $this->flight(100.00, 101.50),
@@ -183,6 +259,13 @@ class CarnetRouteContinuiteTest extends TestCase
 
     // ── Séquence longue avec anomalies entremêlées ─────────────────────────────
 
+    /**
+     * Scénario: Un carnet peut présenter plusieurs anomalies à la fois
+     *   Étant donné cinq vols comportant un trou et un chevauchement
+     *   Quand on contrôle le carnet de route
+     *   Alors le trou et le chevauchement sont signalés
+     *   Et les cinq vols sont présentés
+     */
     public function testMixedSequenceProducesCorrectRowTypes() {
         $flights = [
             $this->flight(100.00, 101.50, '2026-01-01'), // ok → suivant en continuité
@@ -204,6 +287,12 @@ class CarnetRouteContinuiteTest extends TestCase
 
     // ── Résumé ─────────────────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Un carnet sans anomalie l'indique dans son bilan
+     *   Étant donné des vols qui s'enchaînent exactement
+     *   Quand on consulte le bilan du contrôle
+     *   Alors il ne compte aucun trou, aucun chevauchement et aucun horamètre manquant
+     */
     public function testSummaryOnCleanSequenceIsAllZero() {
         $flights = [
             $this->flight(100.00, 101.50),
@@ -217,6 +306,12 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals(0, $summary['missing']);
     }
 
+    /**
+     * Scénario: Le bilan compte chaque type d'anomalie
+     *   Étant donné des vols comportant un trou et un chevauchement
+     *   Quand on consulte le bilan du contrôle
+     *   Alors il compte un trou et un chevauchement
+     */
     public function testSummaryCountsEachAnomalyType() {
         $flights = [
             $this->flight(100.00, 101.50), // gap → suivant
@@ -232,6 +327,13 @@ class CarnetRouteContinuiteTest extends TestCase
         $this->assertEquals(0, $summary['missing']);
     }
 
+    /**
+     * Scénario: Le bilan compte les horamètres manquants
+     *   Étant donné trois vols dont le deuxième n'a pas d'horamètre
+     *   Quand on consulte le bilan du contrôle
+     *   Alors il compte une rupture avant et une rupture après ce vol
+     *   Et il ne compte ni trou ni chevauchement
+     */
     public function testSummaryCountsMissingHorametre() {
         $flights = [
             $this->flight(100.00, 101.50),

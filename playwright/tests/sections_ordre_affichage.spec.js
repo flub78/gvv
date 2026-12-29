@@ -10,6 +10,8 @@
  * @author GVV Development Team
  * @version 1.0.0
  * @since 2024
+ *
+ * @feature Sections
  */
 
 /**
@@ -99,6 +101,12 @@ test.describe('Sections ordre affichage', () => {
         }
     });
 
+    /**
+     * Scénario: La liste des sections indique leur ordre d'affichage
+     *   Étant donné un administrateur connecté
+     *   Quand il ouvre la liste des sections
+     *   Alors l'ordre de chaque section est présenté
+     */
     test('should display ordre_affichage field in sections list', async ({ page }) => {
         await page.goto('/index.php/sections/page');
         const headers = await page.locator('table thead th').allTextContents();
@@ -139,6 +147,12 @@ test.describe('Sections ordre affichage', () => {
         }
     });
 
+    /**
+     * Scénario: Une section est créée avec son ordre d'affichage
+     *   Étant donné un administrateur connecté
+     *   Quand il crée une section en indiquant son ordre
+     *   Alors la section figure dans la liste
+     */
     test('should create a new section with ordre_affichage', async ({ page }) => {
         await page.goto('/index.php/sections/page');
         await page.click('a[href*="sections/create"]');

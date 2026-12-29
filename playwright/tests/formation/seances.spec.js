@@ -24,6 +24,8 @@
  *   npx playwright test tests/formation/seances.spec.js --reporter=line
  *
  * @see doc/plans/suivi_formation_plan.md Phase 4
+ *
+ * @feature Formation
  */
 
 const { test, expect } = require('@playwright/test');
@@ -118,6 +120,12 @@ test.describe('Formation Seances Workflow', () => {
     console.log('Seances list page accessible');
   });
 
+  /**
+   * Scénario: Enregistrer une séance libre pour un pilote
+   *   Étant donné un instructeur connecté et un programme de formation
+   *   Quand il enregistre une séance pour un pilote qui n'est pas inscrit à ce programme
+   *   Alors la séance est enregistrée et indiquée comme libre
+   */
   test('Step 2: should create a libre (free) session', async ({ page }) => {
     await login(page);
 
@@ -200,6 +208,13 @@ test.describe('Formation Seances Workflow', () => {
     await expect(page.locator('.badge:has-text("Libre")')).toBeVisible();
   });
 
+  /**
+   * Scénario: Consulter une séance libre
+   *   Étant donné une séance libre enregistrée
+   *   Quand l'instructeur l'ouvre
+   *   Alors ses informations et son commentaire sont affichés
+   *   Et il peut la modifier ou la supprimer
+   */
   test('Step 3: should view libre session detail', async ({ page }) => {
     test.skip(!libreSeanceId, 'No libre session created in previous test');
 
@@ -234,6 +249,12 @@ test.describe('Formation Seances Workflow', () => {
     console.log('Libre session detail displayed correctly');
   });
 
+  /**
+   * Scénario: Modifier une séance libre
+   *   Étant donné une séance libre enregistrée
+   *   Quand l'instructeur change les atterrissages et le commentaire et indique la prochaine leçon
+   *   Alors le nouveau commentaire et la prochaine leçon sont affichés
+   */
   test('Step 4: should edit the libre session', async ({ page }) => {
     test.skip(!libreSeanceId, 'No libre session created in previous test');
 
@@ -343,6 +364,13 @@ test.describe('Formation Seances Workflow', () => {
     console.log('Type filter (formation) works correctly');
   });
 
+  /**
+   * Scénario: Enregistrer une séance pour un pilote en formation
+   *   Étant donné un pilote dont la formation est ouverte
+   *   Quand l'instructeur enregistre une séance à partir de cette formation
+   *   Alors la séance est indiquée comme une séance de formation
+   *   Et ses évaluations sont présentées
+   */
   test('Step 7: should create an inscription-linked session if open inscription exists', async ({ page }) => {
     await login(page);
 
@@ -448,6 +476,12 @@ test.describe('Formation Seances Workflow', () => {
     expect(inscriptionSeanceId).toBeTruthy();
   });
 
+  /**
+   * Scénario: Supprimer une séance de formation
+   *   Étant donné une séance de formation enregistrée
+   *   Quand l'instructeur la supprime et confirme
+   *   Alors la suppression est annoncée
+   */
   test('Step 8: should delete the inscription session', async ({ page }) => {
     test.skip(!inscriptionSeanceId, 'No inscription session created');
 
@@ -469,6 +503,12 @@ test.describe('Formation Seances Workflow', () => {
     inscriptionSeanceId = null;
   });
 
+  /**
+   * Scénario: Supprimer une séance libre
+   *   Étant donné une séance libre enregistrée
+   *   Quand l'instructeur la supprime et confirme
+   *   Alors la suppression est annoncée
+   */
   test('Step 9: should delete the libre session', async ({ page }) => {
     test.skip(!libreSeanceId, 'No libre session created');
 

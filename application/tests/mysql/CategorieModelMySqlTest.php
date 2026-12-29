@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -58,6 +62,11 @@ class CategorieModelMySqlTest extends TestCase
 
     /**
      * Test select_page() adds image field to results
+     *
+     * Scénario: Les catégories sont listées sous leur nom
+     *   Étant donné des catégories existantes
+     *   Quand on affiche leur liste
+     *   Alors chacune est désignée par son nom
      */
     public function testSelectPageAddsImageField()
     {
@@ -73,6 +82,11 @@ class CategorieModelMySqlTest extends TestCase
 
     /**
      * Test image() method returns category name
+     *
+     * Scénario: Une catégorie existante est désignée par son nom
+     *   Étant donné une catégorie existante
+     *   Quand elle est citée dans l'application
+     *   Alors c'est son nom qui apparaît
      */
     public function testImageMethodReturnsName()
     {
@@ -91,6 +105,11 @@ class CategorieModelMySqlTest extends TestCase
 
     /**
      * Test image() method with empty ID
+     *
+     * Scénario: L'absence de catégorie n'affiche rien
+     *   Étant donné une écriture sans catégorie
+     *   Quand sa catégorie est affichée
+     *   Alors l'emplacement reste vide
      */
     public function testImageMethodEmpty()
     {
@@ -103,6 +122,11 @@ class CategorieModelMySqlTest extends TestCase
      * Test image() method with non-existent ID: get_by_id() returns an empty
      * array (matching CI_DB_result::row_array() for a no-row result), so
      * image() falls through to its "not found" message instead of erroring.
+     *
+     * Scénario: Une catégorie disparue est signalée comme inconnue
+     *   Étant donné une catégorie qui n'existe pas
+     *   Quand elle est citée dans l'application
+     *   Alors elle est signalée comme inconnue
      */
     public function testImageMethodNonExistent()
     {
@@ -123,6 +147,11 @@ class CategorieModelMySqlTest extends TestCase
 
     /**
      * Test get_by_id() retrieves category by ID
+     *
+     * Scénario: Une catégorie peut être consultée
+     *   Étant donné une catégorie existante
+     *   Quand on la consulte
+     *   Alors c'est bien elle qui est présentée, avec son nom
      */
     public function testGetByIdRetrievesCategory()
     {
@@ -185,6 +214,11 @@ class CategorieModelMySqlTest extends TestCase
 
     /**
      * Test selector() returns array suitable for dropdowns
+     *
+     * Scénario: Les catégories sont proposées par leur nom dans les listes de choix
+     *   Étant donné des catégories existantes
+     *   Quand une liste de choix les propose
+     *   Alors chaque choix porte un libellé
      */
     public function testSelectorReturnsArray()
     {
@@ -202,6 +236,11 @@ class CategorieModelMySqlTest extends TestCase
 
     /**
      * Test that select_page includes parent-child relationship
+     *
+     * Scénario: Chaque catégorie listée indique son rattachement
+     *   Étant donné des catégories existantes
+     *   Quand on affiche leur liste
+     *   Alors la catégorie parente est indiquée
      */
     public function testSelectPageJoinsParentCategory()
     {

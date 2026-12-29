@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Cotisations et licences
+ */
+
 require_once(__DIR__ . '/TransactionalTestCase.php');
 
 /**
@@ -57,11 +61,24 @@ class LicencesVolsSansCotisationTest extends TransactionalTestCase
         return null;
     }
 
+    /**
+     * Scénario: Une année sans vol ne signale aucun pilote
+     *   Étant donné une année sans aucun vol
+     *   Quand on recherche les pilotes ayant volé sans cotisation
+     *   Alors la liste est vide
+     */
     public function test_no_flight_returns_empty_list()
     {
         $this->assertSame(array(), $this->licences_model->pilotes_vols_sans_cotisation(self::YEAR));
     }
 
+    /**
+     * Scénario: Un pilote sans cotisation est signalé avec le détail de ses vols
+     *   Étant donné un pilote sans cotisation ayant volé en planeur, en avion et en ULM
+     *   Quand on recherche les pilotes ayant volé sans cotisation
+     *   Alors il est signalé avec le nombre de ses vols par activité
+     *   Et la date de son dernier vol et les sections concernées sont indiquées
+     */
     public function test_pilot_without_cotisation_is_listed_with_counts_per_category()
     {
         if (!$this->ulm_section_id || !$this->avion_section_id) {
@@ -92,6 +109,12 @@ class LicencesVolsSansCotisationTest extends TransactionalTestCase
         $this->assertSame($expected, array_map('intval', explode(',', $row['sections'])));
     }
 
+    /**
+     * Scénario: Un pilote à jour de cotisation n'est pas signalé
+     *   Étant donné un pilote ayant volé et payé sa cotisation de l'année
+     *   Quand on recherche les pilotes ayant volé sans cotisation
+     *   Alors il n'est pas signalé
+     */
     public function test_pilot_with_cotisation_is_not_listed()
     {
         $pilote = 'tst_vsc_' . uniqid();
@@ -106,6 +129,12 @@ class LicencesVolsSansCotisationTest extends TransactionalTestCase
         $this->assertNull($this->find($rows, $pilote));
     }
 
+    /**
+     * Scénario: Une licence ne dispense pas de la cotisation
+     *   Étant donné un pilote ayant volé, avec une licence mais sans cotisation
+     *   Quand on recherche les pilotes ayant volé sans cotisation
+     *   Alors il est signalé
+     */
     public function test_section_licence_does_not_count_as_cotisation()
     {
         $pilote = 'tst_vsc_' . uniqid();
@@ -128,6 +157,12 @@ class LicencesVolsSansCotisationTest extends TransactionalTestCase
         ));
     }
 
+    /**
+     * Scénario: Un pilote extérieur au club n'est pas signalé
+     *   Étant donné un pilote extérieur au club ayant volé sans cotisation
+     *   Quand on recherche les pilotes ayant volé sans cotisation
+     *   Alors il n'est pas signalé
+     */
     public function test_external_pilot_is_not_listed()
     {
         $pilote = 'tst_vsc_' . uniqid();
@@ -139,6 +174,12 @@ class LicencesVolsSansCotisationTest extends TransactionalTestCase
         $this->assertNull($this->find($rows, $pilote));
     }
 
+    /**
+     * Scénario: Un membre du club sans cotisation est signalé avec son nom
+     *   Étant donné un membre du club ayant volé sans cotisation
+     *   Quand on recherche les pilotes ayant volé sans cotisation
+     *   Alors il est signalé avec son nom
+     */
     public function test_club_member_without_cotisation_is_listed()
     {
         $pilote = 'tst_vsc_' . uniqid();
@@ -151,6 +192,12 @@ class LicencesVolsSansCotisationTest extends TransactionalTestCase
         $this->assertSame('Test', $row['nom']);
     }
 
+    /**
+     * Scénario: Les vols des autres années ne comptent pas
+     *   Étant donné un pilote sans cotisation ayant volé seulement l'année précédente
+     *   Quand on recherche les pilotes ayant volé sans cotisation cette année
+     *   Alors il n'est pas signalé
+     */
     public function test_flights_of_other_years_are_ignored()
     {
         $pilote = 'tst_vsc_' . uniqid();

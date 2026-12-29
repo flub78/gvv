@@ -1,4 +1,9 @@
 <?php
+
+/**
+ * @feature Authentification et autorisations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -63,6 +68,12 @@ class Gvv_AuthorizationTest extends TestCase
     // GET USER ROLES TESTS
     // ========================================================================
 
+    /**
+     * Scénario: Les rôles d'un utilisateur dans une section sont connus
+     *   Étant donné un utilisateur planchiste et membre du conseil dans une section
+     *   Quand on demande ses rôles dans cette section
+     *   Alors les deux rôles sont donnés
+     */
     public function test_get_user_roles_returns_roles_for_user()
     {
         $user_id = 1;
@@ -112,6 +123,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertEquals($result1, $result2);
     }
 
+    /**
+     * Scénario: Un utilisateur sans rôle n'en a aucun
+     *   Étant donné un utilisateur à qui aucun rôle n'a été attribué
+     *   Quand on demande ses rôles
+     *   Alors aucun n'est donné
+     */
     public function test_get_user_roles_returns_empty_array_for_user_with_no_roles()
     {
         $user_id = 999;
@@ -132,6 +149,12 @@ class Gvv_AuthorizationTest extends TestCase
     // HAS ROLE TESTS
     // ========================================================================
 
+    /**
+     * Scénario: Un rôle attribué est reconnu
+     *   Étant donné un planchiste
+     *   Quand on vérifie s'il est planchiste
+     *   Alors la réponse est oui
+     */
     public function test_has_role_returns_true_when_user_has_role()
     {
         $user_id = 1;
@@ -150,6 +173,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * Scénario: Un rôle non attribué n'est pas reconnu
+     *   Étant donné un planchiste
+     *   Quand on vérifie s'il est administrateur du club
+     *   Alors la réponse est non
+     */
     public function test_has_role_returns_false_when_user_does_not_have_role()
     {
         $user_id = 1;
@@ -172,6 +201,12 @@ class Gvv_AuthorizationTest extends TestCase
     // HAS ANY ROLE TESTS
     // ========================================================================
 
+    /**
+     * Scénario: Un seul des rôles demandés suffit
+     *   Étant donné un planchiste
+     *   Quand on vérifie s'il est administrateur, planchiste ou membre du conseil
+     *   Alors la réponse est oui
+     */
     public function test_has_any_role_returns_true_when_user_has_one_of_roles()
     {
         $user_id = 1;
@@ -190,6 +225,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * Scénario: Aucun des rôles demandés n'est reconnu
+     *   Étant donné un planchiste
+     *   Quand on vérifie s'il est administrateur ou super-trésorier
+     *   Alors la réponse est non
+     */
     public function test_has_any_role_returns_false_when_user_has_none_of_roles()
     {
         $user_id = 1;
@@ -212,6 +253,12 @@ class Gvv_AuthorizationTest extends TestCase
     // CACHE CLEARING TESTS
     // ========================================================================
 
+    /**
+     * Scénario: Les rôles peuvent être relus après un changement
+     *   Étant donné un utilisateur dont les rôles ont déjà été consultés
+     *   Quand on demande leur actualisation
+     *   Alors ils sont relus à la consultation suivante
+     */
     public function test_clear_cache_clears_all_cached_data()
     {
         $user_id = 1;
@@ -232,6 +279,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->auth->get_user_roles($user_id, $section_id);
     }
 
+    /**
+     * Scénario: L'actualisation des rôles d'un utilisateur ne concerne que lui
+     *   Étant donné deux utilisateurs dont les rôles ont déjà été consultés
+     *   Quand on actualise les rôles du premier
+     *   Alors ceux du second restent disponibles sans être relus
+     */
     public function test_clear_cache_for_specific_user()
     {
         $user1_id = 1;
@@ -266,6 +319,12 @@ class Gvv_AuthorizationTest extends TestCase
     // CODE-BASED PERMISSIONS API TESTS (v2.0 - Phase 7)
     // ========================================================================
 
+    /**
+     * Scénario: Une page réservée à un rôle s'ouvre à celui qui le possède
+     *   Étant donné un planchiste connecté
+     *   Quand il ouvre une page réservée aux planchistes
+     *   Alors l'accès lui est accordé
+     */
     public function test_require_roles_returns_true_when_user_has_required_role()
     {
         $user_id = 1;
@@ -294,6 +353,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * Scénario: Une page réservée à un rôle est refusée aux autres
+     *   Étant donné un planchiste connecté
+     *   Quand il ouvre une page réservée aux administrateurs du club
+     *   Alors l'accès lui est refusé
+     */
     public function test_require_roles_denies_access_when_user_lacks_required_role()
     {
         $user_id = 1;
@@ -358,6 +423,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertTrue($result2);
     }
 
+    /**
+     * Scénario: Une page réservée à plusieurs rôles s'ouvre à chacun d'eux
+     *   Étant donné un planchiste connecté
+     *   Quand il ouvre une page réservée aux administrateurs, aux planchistes et au conseil
+     *   Alors l'accès lui est accordé
+     */
     public function test_require_roles_accepts_multiple_roles()
     {
         $user_id = 1;
@@ -386,6 +457,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * Scénario: Une exception accordée à un rôle profite à celui qui le possède
+     *   Étant donné un pilote autorisé à saisir ses propres vols
+     *   Quand il demande une action ouverte à ce rôle
+     *   Alors elle lui est permise
+     */
     public function test_allow_roles_returns_true_when_user_has_allowed_role()
     {
         $user_id = 1;
@@ -414,6 +491,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * Scénario: Une exception accordée à un rôle ne profite pas aux autres
+     *   Étant donné un utilisateur qui n'a pas le rôle concerné
+     *   Quand il demande une action ouverte à ce rôle
+     *   Alors elle ne lui est pas permise
+     */
     public function test_allow_roles_returns_false_when_user_lacks_allowed_role()
     {
         $user_id = 1;
@@ -442,6 +525,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertFalse($result);
     }
 
+    /**
+     * Scénario: Un utilisateur modifie une donnée que son rôle l'autorise à modifier
+     *   Étant donné un utilisateur dont le rôle permet de modifier un vol
+     *   Quand il veut modifier ce vol
+     *   Alors la modification lui est permise
+     */
     public function test_can_edit_row_delegates_to_can_access_data()
     {
         $user_id = 1;
@@ -484,6 +573,12 @@ class Gvv_AuthorizationTest extends TestCase
         $this->assertTrue($result);
     }
 
+    /**
+     * Scénario: Un utilisateur sans rôle ne modifie aucune donnée
+     *   Étant donné un utilisateur connecté sans aucun rôle
+     *   Quand il veut modifier un vol, même le sien
+     *   Alors la modification lui est refusée
+     */
     public function test_can_edit_row_uses_current_user_when_null()
     {
         $current_user_id = 1;

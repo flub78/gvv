@@ -10,6 +10,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/motd-admin-smoke.spec.js --reporter=line
+ *
+ * @feature Messages du jour
  */
 
 const { test, expect } = require('@playwright/test');
@@ -66,6 +68,12 @@ async function checkNoPhpErrors(page) {
 
 test.describe('MOTD Admin Smoke Tests', () => {
 
+  /**
+   * Scénario: Un administrateur accède à la gestion des messages du jour
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la gestion des messages du jour
+   *   Alors la page s'affiche
+   */
   test('admin can access the MOTD admin list', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -142,6 +150,12 @@ test.describe('MOTD Admin Smoke Tests', () => {
     console.log('MOTD create/edit/delete flow completed successfully');
   });
 
+  /**
+   * Scénario: Un message ne peut pas se terminer avant d'avoir commencé
+   *   Étant donné un administrateur qui crée un message du jour
+   *   Quand il choisit une date de fin antérieure à la date de début
+   *   Alors un message d'erreur lui demande une date de fin postérieure ou égale
+   */
   test('rejects a message with end_date before start_date', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -161,6 +175,12 @@ test.describe('MOTD Admin Smoke Tests', () => {
     console.log('Incoherent dates correctly rejected');
   });
 
+  /**
+   * Scénario: Un pilote n'accède pas à la gestion des messages du jour
+   *   Étant donné un pilote sans responsabilité
+   *   Quand il tente d'ouvrir la gestion des messages du jour
+   *   Alors la page lui est refusée
+   */
   test('non-admin is denied access to the MOTD admin list', async ({ page }) => {
     await login(page, PILOT_USER);
 
@@ -250,6 +270,12 @@ test.describe('MOTD Admin Smoke Tests', () => {
     }
   });
 
+  /**
+   * Scénario: Un pilote ne peut pas publier de message du jour
+   *   Étant donné un pilote sans responsabilité
+   *   Quand il tente d'envoyer directement un nouveau message pour tout le monde
+   *   Alors son message n'est pas pris en compte
+   */
   test('non-admin cannot POST to motd formValidation endpoint', async ({ page }) => {
     await login(page, PILOT_USER);
 

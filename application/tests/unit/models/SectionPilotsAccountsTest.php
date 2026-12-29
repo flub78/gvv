@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Sections
+ */
+
 use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'models/membres_model.php';
@@ -14,6 +18,12 @@ class SectionPilotsAccountsTest extends TestCase
 {
     /**
      * Test de la méthode section_pilots avec section active
+     *
+     * Scénario: Les pilotes proposés sont ceux de la section active
+     *   Étant donné une section active
+     *   Quand on propose le choix d'un pilote
+     *   Alors seuls ses membres actifs ayant un compte pilote utilisable sont proposés
+     *   Et il est possible de ne choisir personne
      */
     public function test_section_pilots_returns_pilots_from_active_section()
     {
@@ -50,6 +60,11 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test de la méthode section_pilots avec section spécifique
+     *
+     * Scénario: Les pilotes d'une autre section peuvent être demandés
+     *   Étant donné une section active et une autre section
+     *   Quand on propose les pilotes de l'autre section
+     *   Alors la recherche porte sur cette autre section
      */
     public function test_section_pilots_returns_pilots_from_specific_section()
     {
@@ -73,6 +88,11 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test que section_pilots n'utilise pas le join comptes quand require_compte_411 = false
+     *
+     * Scénario: Les pilotes sans compte peuvent être proposés
+     *   Étant donné une section ayant un pilote sans compte et un autre au compte masqué
+     *   Quand on propose les pilotes sans exiger de compte
+     *   Alors les deux sont proposés
      */
     public function test_section_pilots_skips_compte_join_when_require_compte_411_false()
     {
@@ -110,6 +130,11 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test que section_pilots filtre sur le compte 411 par défaut
+     *
+     * Scénario: Par défaut, un pilote doit avoir un compte utilisable
+     *   Étant donné une section du club
+     *   Quand on propose ses pilotes sans autre précision
+     *   Alors seuls ceux ayant un compte actif et non masqué sont recherchés
      */
     public function test_section_pilots_filters_on_compte_411_by_default()
     {
@@ -133,6 +158,11 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test de la méthode section_pilots sans filtre sur membres actifs
+     *
+     * Scénario: Les membres inactifs peuvent être inclus dans le choix
+     *   Étant donné une section ayant des membres actifs et inactifs
+     *   Quand on propose tous ses pilotes
+     *   Alors le choix n'est pas limité aux membres actifs
      */
     public function test_section_pilots_returns_all_members_when_only_actif_false()
     {
@@ -160,6 +190,12 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test de la méthode section_client_accounts avec section active
+     *
+     * Scénario: Les comptes de pilotes proposés sont ceux de la section active
+     *   Étant donné une section active ayant deux comptes de pilotes
+     *   Quand on propose le choix d'un compte
+     *   Alors les deux comptes sont présentés avec leur numéro et leur nom
+     *   Et il est possible de n'en choisir aucun
      */
     public function test_section_client_accounts_returns_accounts_from_active_section()
     {
@@ -197,6 +233,11 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test de la méthode section_client_accounts avec section spécifique
+     *
+     * Scénario: Les comptes d'une autre section peuvent être demandés
+     *   Étant donné une section active et une autre section
+     *   Quand on propose les comptes de l'autre section
+     *   Alors la recherche porte sur cette autre section
      */
     public function test_section_client_accounts_returns_accounts_from_specific_section()
     {
@@ -220,6 +261,11 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test de la méthode section_client_accounts sans filtre sur membres actifs
+     *
+     * Scénario: Les comptes des membres inactifs peuvent être inclus
+     *   Étant donné une section ayant des membres actifs et inactifs
+     *   Quand on propose tous ses comptes de pilotes
+     *   Alors le choix n'est pas limité aux membres actifs
      */
     public function test_section_client_accounts_includes_inactive_members_when_only_actif_false()
     {
@@ -244,6 +290,11 @@ class SectionPilotsAccountsTest extends TestCase
 
     /**
      * Test de la méthode section_client_accounts filtre avec membres actifs via rôles
+     *
+     * Scénario: Le choix d'un compte peut se limiter aux membres actifs
+     *   Étant donné une section du club
+     *   Quand on propose les comptes de ses membres actifs
+     *   Alors seuls ceux des membres ayant accès à la section sont recherchés
      */
     public function test_section_client_accounts_joins_with_roles_when_only_actif_true()
     {

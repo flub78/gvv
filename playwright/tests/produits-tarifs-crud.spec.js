@@ -1,3 +1,7 @@
+/**
+ * @feature Facturation et tarifs
+ */
+
 const { test, expect } = require('@playwright/test');
 const LoginPage = require('./helpers/LoginPage');
 
@@ -38,6 +42,13 @@ test.describe('Produits -> Tarifs CRUD', () => {
     }
   });
 
+  /**
+   * Scénario: Un gestionnaire suit un produit et ses tarifs de bout en bout
+   *   Étant donné un gestionnaire connecté
+   *   Quand il crée un produit avec un tarif, puis fait évoluer ses tarifs
+   *   Alors la liste des produits montre le prix du jour
+   *   Et un produit qui a encore des tarifs ne peut pas être supprimé, et un message l'explique
+   */
   test('creer un produit, gerer ses tarifs, puis nettoyer', async ({ page }) => {
     // 1. Liste des produits
     await page.goto('/index.php/produits/page');
@@ -155,6 +166,14 @@ test.describe('Produits -> Tarifs CRUD', () => {
     await expect(page.locator('tr', { hasText: reference })).toHaveCount(0);
   });
 
+  /**
+   * Scénario: Les tarifs se gèrent directement dans la fiche du produit
+   *   Étant donné un gestionnaire sur la fiche d'un nouveau produit
+   *   Quand il tente de l'enregistrer sans tarif
+   *   Alors un message lui demande d'en ajouter un
+   *   Et il peut ajouter, modifier et retirer des tarifs sans quitter la fiche
+   *   Et le dernier tarif ne peut pas être retiré
+   */
   test('panneau tarifs integre sur produits/create et produits/edit', async ({ page }) => {
     const reference = 'ZZ_PW_INLINE_' + Date.now();
 

@@ -1,3 +1,7 @@
+/**
+ * @feature Listes de diffusion
+ */
+
 const { test, expect } = require('@playwright/test');
 const { deleteViaApp } = require('./helpers/csrf');
 
@@ -28,6 +32,13 @@ test.describe('Email Lists - Simple Creation Workflow', () => {
         createdListIds = [];
     });
 
+    /**
+     * Scénario: Créer une liste de diffusion
+     *   Étant donné un responsable sur la page de création d'une liste
+     *   Quand il saisit un nom et une description, puis valide
+     *   Alors un message confirme la création
+     *   Et il peut poursuivre avec la modification de la liste
+     */
     test('should create new email list with simple form', async ({ page }) => {
         // Navigate to create page
         await page.goto('/index.php/email_lists/create');
@@ -64,6 +75,12 @@ test.describe('Email Lists - Simple Creation Workflow', () => {
         console.log('✓ Email list created successfully via simple form');
     });
 
+    /**
+     * Scénario: Le nom d'une liste de diffusion est obligatoire
+     *   Étant donné un responsable connecté
+     *   Quand un responsable ouvre la page de création d'une liste
+     *   Alors le nom y est demandé obligatoirement
+     */
     test('should show validation errors for empty name', async ({ page }) => {
         // Navigate to create page
         await page.goto('/index.php/email_lists/create');
@@ -78,6 +95,12 @@ test.describe('Email Lists - Simple Creation Workflow', () => {
         console.log('✓ Name field has required validation');
     });
 
+    /**
+     * Scénario: Renoncer à créer une liste de diffusion
+     *   Étant donné un responsable sur la page de création d'une liste
+     *   Quand il annule
+     *   Alors il revient aux listes de diffusion
+     */
     test('should cancel creation and return to list', async ({ page }) => {
         // Navigate to create page
         await page.goto('/index.php/email_lists/create');

@@ -9,6 +9,8 @@
  *
  * Usage :
  *   cd playwright && npx playwright test tests/reservations-pilote-vd-balance.spec.js --reporter=line
+ *
+ * @feature Réservations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -52,6 +54,12 @@ test.describe.serial('pilote_vd (agecanonix) — exemption du contrôle de solde
         await deleteReservationsBy('notes', [NOTE]);
     });
 
+    /**
+     * Scénario: Un pilote de vols de découverte accède au planning
+     *   Étant donné un pilote habilité aux vols de découverte
+     *   Quand il ouvre le planning des réservations
+     *   Alors le planning s'affiche
+     */
     test('agecanonix peut accéder à la timeline Planeur', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();
@@ -63,6 +71,12 @@ test.describe.serial('pilote_vd (agecanonix) — exemption du contrôle de solde
         console.log('✓ agecanonix peut accéder à la timeline Planeur');
     });
 
+    /**
+     * Scénario: Un pilote de vols de découverte réserve sans contrainte de solde
+     *   Étant donné un pilote habilité aux vols de découverte dont le solde est nul
+     *   Quand il réserve une heure de vol
+     *   Alors la réservation est acceptée
+     */
     test('1h sur F-JUFA (100€) doit être acceptée malgré un solde 0€ — pilote_vd', async ({ page }) => {
         const lp = new LoginPage(page);
         await lp.open();

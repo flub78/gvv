@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formulaires
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -63,6 +67,13 @@ class FormsAdminGenerateAllSectionsTest extends TestCase
         $this->db->where('id', $this->form_id)->delete('forms');
     }
 
+    /**
+     * Scénario: Sans section active, les membres de toutes les sections sont proposés
+     *   Étant donné un administrateur qui a choisi de voir toutes les sections
+     *   Quand il prépare un formulaire à faire remplir
+     *   Alors les pilotes de toutes les sections lui sont proposés
+     *   Et il peut aussi choisir un instructeur
+     */
     public function testGeneratePageListsMembersOfEverySectionWhenNoSectionActive()
     {
         $cookie = GvvTestHttp::login();

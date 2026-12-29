@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 require_once(__DIR__ . '/TransactionalTestCase.php');
 
 /**
@@ -118,6 +122,13 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 1 : Rapport d'analyse
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: L'aperçu d'une fusion montre les comptes et les champs à reprendre
+     *   Étant donné une fiche en double avec un compte et une ville, et une fiche à garder sans ville
+     *   Quand on demande l'aperçu de la fusion
+     *   Alors le compte de la fiche en double est présenté
+     *   Et la ville est annoncée comme reprise
+     */
     public function testAnalyseRapportComptesEtSoldes()
     {
         $src = $this->_create_membre(['mnom' => 'Source', 'ville' => 'Paris']);
@@ -158,6 +169,13 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 2 : Fusion fiche membre — copie des champs vides
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: La fusion complète les champs vides de la fiche gardée
+     *   Étant donné une fiche en double avec une ville et un téléphone, et une fiche à garder qui en est dépourvue
+     *   Quand on fusionne les deux fiches
+     *   Alors la fiche gardée reçoit la ville et le téléphone
+     *   Et elle conserve son nom
+     */
     public function testFusionFicheMembre()
     {
         $src = $this->_create_membre([
@@ -186,6 +204,12 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 3 : Fusion fiche membre — les champs renseignés en destination ne bougent pas
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: La fusion n'écrase pas les informations de la fiche gardée
+     *   Étant donné deux fiches ayant chacune une ville et un téléphone
+     *   Quand on les fusionne
+     *   Alors la fiche gardée conserve les siens
+     */
     public function testFusionConserveDestination()
     {
         $src = $this->_create_membre(['ville' => 'Marseille', 'mtelf' => '0600000002']);
@@ -203,6 +227,13 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 4 : Exhaustivité — aucune référence à source après fusion
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: La fusion ne laisse aucune trace de la fiche en double
+     *   Étant donné une fiche en double ayant des achats et des présences au calendrier
+     *   Quand on la fusionne avec une autre
+     *   Alors plus aucun achat ni aucune présence ne lui est rattaché
+     *   Et la fiche en double est supprimée
+     */
     public function testExhaustiviteAucuneReferenceSourceApres()
     {
         $src = $this->_create_membre();
@@ -245,6 +276,13 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 5 : Conservation des soldes — compte 411 re-pointé (pas de conflit)
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Le compte du membre fusionné est transféré avec son solde
+     *   Étant donné une fiche en double ayant un compte, et une fiche à garder qui n'en a pas
+     *   Quand on fusionne les deux fiches
+     *   Alors le compte appartient à la fiche gardée
+     *   Et son solde est inchangé
+     */
     public function testConservationSoldesCompte411SansConflit()
     {
         $src = $this->_create_membre();
@@ -279,6 +317,13 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 6 : Merge comptes 411 — les deux membres ont un compte dans la même section
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Deux comptes d'une même section sont réunis
+     *   Étant donné deux fiches ayant chacune un compte dans la même section
+     *   Quand on les fusionne
+     *   Alors il ne reste qu'un compte
+     *   Et son solde est la somme des deux soldes
+     */
     public function testMergeComptes411MemeSection()
     {
         $src = $this->_create_membre();
@@ -323,6 +368,12 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 7 : Invariant comptable — le nombre total d'écritures est inchangé
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: La fusion ne perd aucune écriture comptable
+     *   Étant donné deux fiches dont les comptes portent des écritures
+     *   Quand on les fusionne
+     *   Alors le nombre total d'écritures est inchangé
+     */
     public function testInvariantNombreEcrituresTotal()
     {
         $src = $this->_create_membre();
@@ -354,6 +405,12 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 8 : Conflits d'unicité — formation_seances_participants
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Une séance suivie par les deux fiches n'est gardée qu'une fois
+     *   Étant donné deux fiches inscrites à la même séance de formation
+     *   Quand on les fusionne
+     *   Alors la fiche gardée reste inscrite une seule fois à la séance
+     */
     public function testConflitsUniciteFormationSeancesParticipants()
     {
         $src = $this->_create_membre();
@@ -399,6 +456,13 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 9 : Atomicité — si la transaction échoue, rien n'est modifié
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Une fusion impossible ne modifie rien
+     *   Étant donné une fiche en double qui n'existe pas
+     *   Quand on tente de la fusionner avec une autre
+     *   Alors la fusion échoue
+     *   Et la fiche à garder est intacte
+     */
     public function testAtomiciteFusionRollbackSurErreur()
     {
         $src = $this->_create_membre(['ville' => 'Nantes']);
@@ -418,6 +482,12 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 11 : Réaffectation events (cotisations)
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Les événements du membre sont transférés
+     *   Étant donné une fiche en double ayant un événement
+     *   Quand on la fusionne avec une autre
+     *   Alors l'événement appartient à la fiche gardée
+     */
     public function testReaffectationEvents()
     {
         $src = $this->_create_membre();
@@ -445,6 +515,12 @@ class MembresFusionTest extends TransactionalTestCase
     // Test 12 : Analyse correcte quand aucune référence n'existe
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: L'aperçu de deux fiches sans activité n'annonce aucun conflit
+     *   Étant donné deux fiches sans aucune activité
+     *   Quand on demande l'aperçu de leur fusion
+     *   Alors il n'annonce ni conflit ni élément à transférer
+     */
     public function testAnalyseMembresVierges()
     {
         $src = $this->_create_membre(['ville' => 'Toulouse']);
@@ -483,6 +559,12 @@ class MembresFusionTest extends TransactionalTestCase
         return (int) $this->CI->db->insert_id();
     }
 
+    /**
+     * Scénario: La cotisation du membre fusionné est transférée
+     *   Étant donné une fiche en double ayant cotisé, et une fiche à garder qui n'a pas cotisé
+     *   Quand on fusionne les deux fiches
+     *   Alors la fiche gardée possède la cotisation
+     */
     public function testFusionLicencesReaffecteSiSeuleSourceLaPossede()
     {
         $src = $this->_create_membre();
@@ -501,6 +583,13 @@ class MembresFusionTest extends TransactionalTestCase
             ->count_all_results('licences'), 'La destination doit posséder la cotisation après fusion');
     }
 
+    /**
+     * Scénario: Une licence présente sur les deux fiches n'est gardée qu'une fois
+     *   Étant donné deux fiches ayant la même licence pour la même année
+     *   Quand on les fusionne
+     *   Alors la licence de la fiche gardée est conservée
+     *   Et l'autre est supprimée
+     */
     public function testFusionLicencesDoublonConserveLigneDestination()
     {
         $src = $this->_create_membre();
@@ -525,6 +614,12 @@ class MembresFusionTest extends TransactionalTestCase
             ->count_all_results('licences'));
     }
 
+    /**
+     * Scénario: La cotisation et la licence des deux fiches se complètent
+     *   Étant donné une fiche en double ayant cotisé et une fiche à garder ayant une licence
+     *   Quand on fusionne les deux fiches
+     *   Alors la fiche gardée possède la cotisation et la licence
+     */
     public function testFusionLicencesUnionAnneesTypesDistincts()
     {
         $src = $this->_create_membre();

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Saisie des vols
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -68,6 +72,12 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
         $this->vols_planeur = array();
     }
 
+    /**
+     * Scénario: La saisie d'un vol avion garde son auteur et sa date
+     *   Étant donné un utilisateur connecté
+     *   Quand il saisit un vol avion
+     *   Alors le vol porte son nom et la date de saisie
+     */
     public function testVolsAvionCreateInjectsAuditFieldsWhenFalseValuesPresent(): void
     {
         $pilot = $this->activePilot();
@@ -124,6 +134,12 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
      * the zero-date) — the Lot 5 fix only guarded the create() branch, leaving
      * the poisoned FALSE value (form2database() supplies it on every edit too,
      * same as on create) to sail straight into the UPDATE statement.
+     *
+     * Scénario: Modifier un vol avion ne change pas son auteur
+     *   Étant donné un vol avion saisi par un utilisateur
+     *   Quand on le modifie
+     *   Alors l'auteur et la date de saisie d'origine sont conservés
+     *   Et la modification est prise en compte
      */
     public function testVolsAvionUpdateNeverOverwritesCreatedFields(): void
     {
@@ -187,6 +203,12 @@ class VolsAvionVolsPlaneurAuditMySqlTest extends TransactionalTestCase
         $this->assertEquals('Lot5 update regression test - edited', $after['vaobs']);
     }
 
+    /**
+     * Scénario: La saisie d'un vol planeur garde son auteur et sa date
+     *   Étant donné un utilisateur connecté
+     *   Quand il saisit un vol planeur
+     *   Alors le vol porte son nom et la date de saisie
+     */
     public function testVolsPlaneurCreateInjectsAuditFieldsWhenFalseValuesPresent(): void
     {
         $pilot = $this->activePilot();

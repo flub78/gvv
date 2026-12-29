@@ -21,6 +21,8 @@
  * Usage:
  *   npx playwright test tests/resultat-par-sections.spec.js
  *   BASE_URL=https://example.com npx playwright test tests/resultat-par-sections.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -160,6 +162,12 @@ async function login_and_get_section_count(page) {
 
 test.describe('Resultat Par Sections - Column Count Validation', () => {
 
+  /**
+   * Scénario: Les charges et les produits sont donnés pour chaque section
+   *   Étant donné un club ayant un nombre de sections connu
+   *   Quand on ouvre le résultat par sections
+   *   Alors les tableaux des charges et des produits ont deux années par section et pour le total
+   */
   test('should verify charges and produits tables have correct number of columns', async ({ page }) => {
     // Get the number of sections (data rows in cloture_table)
     const sectionCount = await login_and_get_section_count(page);
@@ -204,6 +212,12 @@ test.describe('Resultat Par Sections - Column Count Validation', () => {
     console.log('\n✅ Charges and produits table validations completed');
   });
 
+  /**
+   * Scénario: Le total est donné pour chaque section
+   *   Étant donné un club ayant un nombre de sections connu
+   *   Quand on ouvre le résultat par sections
+   *   Alors le tableau des totaux a deux années par section et pour le total
+   */
   test('should verify total table has correct number of columns', async ({ page }) => {
     // Get the number of sections (data rows in cloture_table)
     const sectionCount = await login_and_get_section_count(page);

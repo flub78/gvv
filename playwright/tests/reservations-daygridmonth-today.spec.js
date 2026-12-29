@@ -15,6 +15,8 @@
  *
  * Usage :
  *   cd playwright && npx playwright test tests/reservations-daygridmonth-today.spec.js --reporter=line
+ *
+ * @feature Réservations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -32,6 +34,13 @@ test.describe('Réservations - vue mensuelle - création le jour même', () => {
         await loginPage.verifyLoggedIn();
     });
 
+    /**
+     * Scénario: Un pilote peut réserver pour le jour même depuis la vue mensuelle
+     *   Étant donné un pilote sans droit d'administration sur la vue mensuelle
+     *   Quand il clique sur le jour courant
+     *   Alors le formulaire d'une nouvelle réservation s'ouvre
+     *   Et il peut l'enregistrer
+     */
     test('un non-admin peut ouvrir le formulaire de création sur le jour courant', async ({ page }) => {
         await page.goto(MONTH_VIEW_URL);
         await page.waitForLoadState('networkidle');

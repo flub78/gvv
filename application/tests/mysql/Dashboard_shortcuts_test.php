@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Tableau de bord
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -111,6 +115,13 @@ class Dashboard_shortcuts_test extends TestCase {
     // Modèle — CRUD
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Un raccourci peut être ajouté à un tableau de bord
+     *   Étant donné un raccourci avec un titre et une adresse
+     *   Quand on l'ajoute au tableau de bord de la formation
+     *   Alors il est conservé et actif
+     *   Et il concerne toutes les sections
+     */
     public function test_model_create_and_get(): void {
         $model = $this->loadModel();
         $id = $model->create(array(
@@ -127,6 +138,12 @@ class Dashboard_shortcuts_test extends TestCase {
         $this->assertEquals(1, (int) $row['active']);
     }
 
+    /**
+     * Scénario: Un raccourci peut être modifié et désactivé
+     *   Étant donné un raccourci existant
+     *   Quand on change son titre et on le désactive
+     *   Alors les changements sont conservés
+     */
     public function test_model_update(): void {
         $model = $this->loadModel();
         $id = $model->create(array(
@@ -147,6 +164,12 @@ class Dashboard_shortcuts_test extends TestCase {
         $this->assertEquals(0, (int) $row['active']);
     }
 
+    /**
+     * Scénario: Un raccourci peut être supprimé
+     *   Étant donné un raccourci existant
+     *   Quand on le supprime
+     *   Alors il n'existe plus
+     */
     public function test_model_delete(): void {
         $model = $this->loadModel();
         $id = $model->create(array(
@@ -159,6 +182,12 @@ class Dashboard_shortcuts_test extends TestCase {
         $this->assertFalse($model->get_by_id($id), 'La ligne ne doit plus exister après delete()');
     }
 
+    /**
+     * Scénario: Un raccourci peut être désactivé puis réactivé
+     *   Étant donné un raccourci actif
+     *   Quand on bascule deux fois son état
+     *   Alors il est désactivé, puis de nouveau actif
+     */
     public function test_model_toggle_active(): void {
         $model = $this->loadModel();
         $id = $model->create(array(
@@ -179,6 +208,12 @@ class Dashboard_shortcuts_test extends TestCase {
     // Modèle — get_for_dashboard
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Un raccourci n'apparaît que sur son tableau de bord
+     *   Étant donné un raccourci de formation et un raccourci de vols
+     *   Quand on ouvre le tableau de bord de la formation
+     *   Alors seul le premier est présent
+     */
     public function test_get_for_dashboard_filters_by_dashboard(): void {
         $model = $this->loadModel();
         $model->create(array('dashboard' => 'formation', 'title' => 'test_formation', 'url' => 'x'), 'test');
@@ -190,6 +225,12 @@ class Dashboard_shortcuts_test extends TestCase {
         $this->assertNotContains('test_flights', $titles);
     }
 
+    /**
+     * Scénario: Un raccourci désactivé n'est pas affiché
+     *   Étant donné un raccourci actif et un raccourci désactivé
+     *   Quand on ouvre le tableau de bord
+     *   Alors seul le raccourci actif est présent
+     */
     public function test_get_for_dashboard_filters_by_active(): void {
         $model = $this->loadModel();
         $model->create(array('dashboard' => 'formation', 'title' => 'test_active_yes', 'url' => 'x', 'active' => 1), 'test');
@@ -200,6 +241,13 @@ class Dashboard_shortcuts_test extends TestCase {
         $this->assertNotContains('test_active_no', $titles);
     }
 
+    /**
+     * Scénario: Un raccourci de section n'apparaît que dans sa section
+     *   Étant donné un raccourci commun et un raccourci propre à une section
+     *   Quand on ouvre le tableau de bord dans cette section, puis dans une autre
+     *   Alors le raccourci commun est toujours présent
+     *   Et l'autre n'est présent que dans sa section
+     */
     public function test_get_for_dashboard_global_and_section_scope(): void {
         $model = $this->loadModel();
         $fake_section = 9977;
@@ -222,6 +270,12 @@ class Dashboard_shortcuts_test extends TestCase {
         $this->assertNotContains('test_section', $titles_other_section);
     }
 
+    /**
+     * Scénario: Un raccourci réservé à un rôle est masqué aux autres
+     *   Étant donné un raccourci pour tous et un raccourci réservé au conseil
+     *   Quand une personne qui n'est pas du conseil ouvre le tableau de bord
+     *   Alors seul le raccourci pour tous est présent
+     */
     public function test_get_for_dashboard_filters_by_role_required(): void {
         $model = $this->loadModel();
         $model->create(array('dashboard' => 'formation', 'title' => 'test_no_role', 'url' => 'x', 'role_required' => null), 'test');
@@ -233,6 +287,12 @@ class Dashboard_shortcuts_test extends TestCase {
         $this->assertNotContains('test_role_ca', $titles, 'Un raccourci avec rôle requis non satisfait ne doit pas apparaître');
     }
 
+    /**
+     * Scénario: Les raccourcis suivent l'ordre choisi
+     *   Étant donné deux raccourcis ayant chacun un rang d'affichage
+     *   Quand on ouvre le tableau de bord
+     *   Alors ils sont présentés selon leur rang
+     */
     public function test_get_for_dashboard_orders_by_section_then_sort_order(): void {
         $model = $this->loadModel();
         $model->create(array('dashboard' => 'formation', 'title' => 'test_order_b', 'url' => 'x', 'section' => 'A', 'sort_order' => 2), 'test');

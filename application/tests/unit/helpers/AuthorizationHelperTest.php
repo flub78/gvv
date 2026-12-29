@@ -7,6 +7,8 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * @feature Authentification et autorisations
  */
 
 class AuthorizationHelperTest extends PHPUnit\Framework\TestCase {
@@ -18,6 +20,12 @@ class AuthorizationHelperTest extends PHPUnit\Framework\TestCase {
         // Helper is loaded via minimal_bootstrap.php
     }
 
+    /**
+     * Scénario: L'auteur d'une action est l'utilisateur connecté
+     *   Étant donné un utilisateur connecté
+     *   Quand on demande qui effectue l'action
+     *   Alors c'est l'identifiant de cet utilisateur
+     */
     public function test_logged_username_returns_username() {
         // Set a known username
         $this->CI->dx_auth->set_username('john_doe');
@@ -65,6 +73,12 @@ class AuthorizationHelperTest extends PHPUnit\Framework\TestCase {
             'logged_username should return a string');
     }
 
+    /**
+     * Scénario: Un identifiant en forme d'adresse électronique est accepté
+     *   Étant donné un utilisateur connecté dont l'identifiant est une adresse électronique
+     *   Quand on demande qui effectue l'action
+     *   Alors son identifiant est restitué sans altération
+     */
     public function test_logged_username_with_special_characters() {
         // Test with username containing special characters
         $special_username = 'user@example.com';
@@ -76,6 +90,12 @@ class AuthorizationHelperTest extends PHPUnit\Framework\TestCase {
             'logged_username should handle usernames with special characters');
     }
 
+    /**
+     * Scénario: Un identifiant accentué est accepté
+     *   Étant donné un utilisateur connecté dont l'identifiant contient un accent
+     *   Quand on demande qui effectue l'action
+     *   Alors son identifiant est restitué sans altération
+     */
     public function test_logged_username_with_unicode() {
         // Test with unicode characters
         $unicode_username = 'Müller';
@@ -87,6 +107,12 @@ class AuthorizationHelperTest extends PHPUnit\Framework\TestCase {
             'logged_username should handle unicode usernames');
     }
 
+    /**
+     * Scénario: Un identifiant contenant un espace est accepté
+     *   Étant donné un utilisateur connecté dont l'identifiant contient un espace
+     *   Quand on demande qui effectue l'action
+     *   Alors son identifiant est restitué sans altération
+     */
     public function test_logged_username_with_spaces() {
         // Test with username containing spaces
         $spaced_username = 'John Doe';

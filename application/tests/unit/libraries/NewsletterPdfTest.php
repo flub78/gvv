@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Newsletter
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,6 +35,13 @@ class NewsletterPdfTest extends TestCase
         $this->pdf = new Newsletter_pdf();
     }
 
+    /**
+     * Scénario: Les citations et les commentaires sont mis en valeur dans la newsletter
+     *   Étant donné un brouillon qui contient une citation et un commentaire
+     *   Quand on prépare sa mise en page
+     *   Alors la citation est présente et le commentaire a sa couleur
+     *   Et le titre n'est pas répété et les symboles non imprimables sont retirés
+     */
     public function test_quotes_become_balanced_cells(): void
     {
         $html = $this->pdf->html(self::DRAFT, array('comment_labels' => array('Commentaire du DTO')));
@@ -46,6 +57,12 @@ class NewsletterPdfTest extends TestCase
         $this->assertStringContainsString(Newsletter_pdf::COMMENT_BG, $html);
     }
 
+    /**
+     * Scénario: Un brouillon de newsletter est mis en page en PDF
+     *   Étant donné un brouillon avec des citations, des listes et des commentaires
+     *   Quand on produit son PDF
+     *   Alors un document PDF est obtenu sans erreur de mise en page
+     */
     public function test_render_goes_through_the_whole_document(): void
     {
         // Un avertissement de TCPDF (balise mal formée) fait échouer ce test
@@ -96,12 +113,24 @@ class NewsletterPdfTest extends TestCase
         return "## $title\n\n" . str_repeat("Paragraphe de texte assez long pour occuper deux lignes dans la page du PDF de la newsletter de veille, sans plus.\n\n", $paragraphs);
     }
 
+    /**
+     * Scénario: Les rubriques courtes partagent la même page
+     *   Étant donné une newsletter de trois rubriques courtes
+     *   Quand on produit son PDF
+     *   Alors les trois rubriques sont sur la première page
+     */
     public function test_short_sections_share_a_page(): void
     {
         $this->pdf->render("# T\n\n" . self::section('1. Un', 2) . self::section('2. Deux', 2) . self::section('3. Trois', 2), 'T');
         $this->assertSame(array(1, 1, 1), $this->pdf->section_pages);
     }
 
+    /**
+     * Scénario: Une rubrique qui ne tient pas dans la page commence sur la suivante
+     *   Étant donné une rubrique trop longue pour la place restante mais qui tient sur une page
+     *   Quand on produit le PDF de la newsletter
+     *   Alors elle commence en haut de la page suivante
+     */
     public function test_section_that_does_not_fit_starts_on_a_new_page(): void
     {
         // La section 2 tient sur une page entière, mais pas dans la place laissée par la section 1
@@ -109,6 +138,13 @@ class NewsletterPdfTest extends TestCase
         $this->assertSame(array(1, 2, 2), $this->pdf->section_pages);
     }
 
+    /**
+     * Scénario: Une rubrique plus longue qu'une page commence en haut de page et se poursuit
+     *   Étant donné une rubrique plus longue qu'une page entière
+     *   Quand on produit le PDF de la newsletter
+     *   Alors elle commence sur une nouvelle page
+     *   Et la rubrique qui la suit se trouve plus loin que la deuxième page
+     */
     public function test_section_longer_than_a_page_starts_at_top_and_continues(): void
     {
         $this->pdf->render("# T\n\n" . self::section('1. Un', 2) . self::section('2. Long', 70) . self::section('3. Trois', 1), 'T');

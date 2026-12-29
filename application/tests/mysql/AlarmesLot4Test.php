@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Alarmes et notifications
+ */
+
 use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Notification_manager.php';
@@ -158,6 +162,13 @@ class AlarmesLot4Test extends TestCase
 
     // ------------------------------------------------------------------
 
+    /**
+     * Scénario: Désactiver une alarme pour soi ne la cache pas aux autres
+     *   Étant donné un document périmé signalé à deux superviseurs et à son propriétaire
+     *   Quand l'un des superviseurs désactive cette alarme pour lui
+     *   Alors il la retrouve parmi ses alarmes désactivées
+     *   Et l'autre superviseur et le pilote la voient toujours
+     */
     public function test_desactivation_pour_soi(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -178,6 +189,13 @@ class AlarmesLot4Test extends TestCase
         $this->assertEquals(self::SUPERVISOR, $dismissed[$key]['dismissal']['member_login']);
     }
 
+    /**
+     * Scénario: Un pilote ne peut pas désactiver sa propre alarme
+     *   Étant donné un pilote dont un document est périmé
+     *   Quand il veut désactiver cette alarme
+     *   Alors la demande est refusée
+     *   Et l'alarme reste affichée
+     */
     public function test_alarme_propre_non_desactivable_pour_soi(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -189,6 +207,13 @@ class AlarmesLot4Test extends TestCase
         $this->assertArrayHasKey($key, $this->occurrences(self::PILOT));
     }
 
+    /**
+     * Scénario: Désactiver une alarme pour tout le monde demande un motif
+     *   Étant donné un document périmé signalé à son propriétaire et à deux superviseurs
+     *   Quand un administrateur désactive l'alarme pour tous, sans motif puis avec
+     *   Alors la demande sans motif est refusée
+     *   Et avec un motif, plus personne ne voit l'alarme
+     */
     public function test_desactivation_pour_tout_le_monde(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -203,6 +228,14 @@ class AlarmesLot4Test extends TestCase
         $this->assertArrayHasKey($key, $this->model->global_keys(array($item)));
     }
 
+    /**
+     * Scénario: Une désactivation peut avoir une date de fin
+     *   Étant donné une alarme signalée à un superviseur
+     *   Quand il la désactive pour cinq jours
+     *   Alors elle reste masquée jusqu'au dernier jour compris
+     *   Et elle réapparaît le lendemain
+     *   Et une date de fin déjà passée est refusée
+     */
     public function test_date_de_fin(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -222,6 +255,12 @@ class AlarmesLot4Test extends TestCase
         $this->assertNull($row['reactivated_by'], 'Réactivation automatique');
     }
 
+    /**
+     * Scénario: Une alarme désactivée réapparaît quand la situation s'aggrave
+     *   Étant donné une alarme désactivée sur un document qui va expirer
+     *   Quand le document expire
+     *   Alors l'alarme réapparaît comme active
+     */
     public function test_reactivation_au_changement_d_etat(): void
     {
         $key = $this->addDocument(self::PILOT, 10);
@@ -238,6 +277,12 @@ class AlarmesLot4Test extends TestCase
         $this->assertNotNull($this->dismissal($key)['reactivated_at']);
     }
 
+    /**
+     * Scénario: La désactivation prend fin quand le problème est réglé
+     *   Étant donné une alarme désactivée sur un document périmé
+     *   Quand le document est renouvelé
+     *   Alors la désactivation est close
+     */
     public function test_reactivation_quand_l_occurrence_disparait(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -249,6 +294,14 @@ class AlarmesLot4Test extends TestCase
         $this->assertNotNull($this->dismissal($key)['reactivated_at'], 'Condition résolue : désactivation close');
     }
 
+    /**
+     * Scénario: Un administrateur réactive une alarme
+     *   Étant donné une alarme désactivée pour tout le monde
+     *   Quand un administrateur la réactive
+     *   Alors le pilote la voit de nouveau
+     *   Et l'auteur de la réactivation est conservé
+     *   Et une seconde réactivation est refusée
+     */
     public function test_reactivation_manuelle(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -261,6 +314,12 @@ class AlarmesLot4Test extends TestCase
         $this->assertEquals('panoramix', $this->dismissal($key)['reactivated_by']);
     }
 
+    /**
+     * Scénario: Désactiver de nouveau une alarme remplace la désactivation en cours
+     *   Étant donné une alarme déjà désactivée par un superviseur
+     *   Quand il la désactive de nouveau avec un autre motif et une date de fin
+     *   Alors une seule désactivation existe, avec le nouveau motif et la date
+     */
     public function test_une_seule_desactivation_en_cours_par_portee(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -275,6 +334,12 @@ class AlarmesLot4Test extends TestCase
         $this->assertEquals($this->daysFromNow(3), $rows[0]['until_date']);
     }
 
+    /**
+     * Scénario: Une désactivation dépassée est close même si le membre ne revient pas
+     *   Étant donné un superviseur qui a désactivé une alarme sur un document qui va expirer
+     *   Quand le document expire et l'envoi automatique des alarmes a lieu
+     *   Alors la désactivation est close sans intervention du superviseur
+     */
     public function test_le_scheduler_clot_les_desactivations_caduques(): void
     {
         // Désactivation pour soi d'un membre qui ne revient pas sur sa page
@@ -290,6 +355,13 @@ class AlarmesLot4Test extends TestCase
         $this->assertNull($row['reactivated_by']);
     }
 
+    /**
+     * Scénario: Une désactivation est close après sa date de fin
+     *   Étant donné une alarme désactivée jusqu'au lendemain
+     *   Quand l'envoi automatique a lieu avant, puis après cette date
+     *   Alors la désactivation est conservée avant la date
+     *   Et elle est close après
+     */
     public function test_date_de_fin_close_par_le_scheduler(): void
     {
         $key = $this->addDocument(self::PILOT, -3);
@@ -322,6 +394,13 @@ class AlarmesLot4Test extends TestCase
         $this->assertEmpty($dismissed);
     }
 
+    /**
+     * Scénario: Une alarme est désignée par son type et la personne concernée
+     *   Étant donné des alarmes avec ou sans personne concernée
+     *   Quand on affiche leur titre
+     *   Alors le titre réunit le type et la personne quand elle est connue
+     *   Et il se limite au type sinon
+     */
     public function test_libelle_d_une_occurrence(): void
     {
         $this->assertEquals('Certificat — Dupont', alarm_item_title(array('label' => 'Certificat', 'detail' => 'Dupont')));
@@ -329,6 +408,13 @@ class AlarmesLot4Test extends TestCase
         $this->assertEquals('Certificat', alarm_item_title(array('label' => 'Certificat')));
     }
 
+    /**
+     * Scénario: Une alarme désactivée ne figure plus dans la synthèse envoyée
+     *   Étant donné deux superviseurs qui reçoivent leur synthèse par email
+     *   Quand l'un d'eux désactive la seule alarme avant l'envoi
+     *   Alors il ne reçoit rien
+     *   Et l'autre reçoit sa synthèse
+     */
     public function test_synthese_sans_les_desactivees(): void
     {
         $key = $this->addDocument(self::PILOT, -3);

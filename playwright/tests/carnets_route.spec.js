@@ -7,6 +7,8 @@
  * Usage :
  *   cd playwright
  *   npx playwright test tests/carnets_route.spec.js --reporter=line
+ *
+ * @feature Carnets de route
  */
 
 const { test, expect } = require('@playwright/test');
@@ -28,6 +30,12 @@ async function login(page, user) {
 
 // ── Accès ────────────────────────────────────────────────────────────────────
 
+/**
+ * Scénario: Un administrateur accède aux carnets de route
+ *   Étant donné un administrateur connecté
+ *   Quand il ouvre les carnets de route
+ *   Alors la page s'affiche
+ */
 test('admin peut accéder à la page carnets de route', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(PAGE_URL);
@@ -37,6 +45,12 @@ test('admin peut accéder à la page carnets de route', async ({ page }) => {
     await expect(page.locator('h3')).toContainText('carnets de route', { ignoreCase: true });
 });
 
+/**
+ * Scénario: Un simple pilote n'accède pas aux carnets de route
+ *   Étant donné un pilote connecté sans autre droit
+ *   Quand il ouvre les carnets de route
+ *   Alors l'accès lui est refusé
+ */
 test('utilisateur sans rôle est redirigé', async ({ page }) => {
     await login(page, PILOT_USER);
     await page.goto(PAGE_URL);

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -123,6 +127,12 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test creating a session with inscription
+     *
+     * Scénario: Enregistrer une séance d'un pilote en formation
+     *   Étant donné un pilote inscrit à une formation
+     *   Quand l'instructeur enregistre une séance avec deux sujets évalués
+     *   Alors la séance est rattachée à la formation du pilote
+     *   Et les deux évaluations sont conservées
      */
     public function testCreateSeanceAvecInscription()
     {
@@ -166,6 +176,11 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test creating a free session (without inscription)
+     *
+     * Scénario: Enregistrer une séance libre
+     *   Étant donné un pilote
+     *   Quand l'instructeur enregistre une séance hors de toute formation
+     *   Alors la séance est reconnue comme libre
      */
     public function testCreateSeanceLibre()
     {
@@ -196,6 +211,11 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test get_full returns joined data
+     *
+     * Scénario: Le détail d'une séance indique le programme, les personnes et l'aéronef
+     *   Étant donné une séance enregistrée
+     *   Quand on consulte son détail
+     *   Alors le programme, le pilote, l'instructeur et l'aéronef sont indiqués
      */
     public function testGetFullReturnsJoinedData()
     {
@@ -222,6 +242,11 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test get_by_inscription
+     *
+     * Scénario: Retrouver les séances d'une formation
+     *   Étant donné une formation avec deux séances
+     *   Quand on consulte ses séances
+     *   Alors les deux séances sont présentes
      */
     public function testGetByInscription()
     {
@@ -245,6 +270,12 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test get_by_pilote returns both types
+     *
+     * Scénario: Un pilote retrouve ses séances de formation et ses séances libres
+     *   Étant donné un pilote avec une séance de formation et une séance libre
+     *   Quand on consulte ses séances, puis chaque sorte séparément
+     *   Alors les deux séances sont présentes ensemble
+     *   Et chacune est présente seule dans sa catégorie
      */
     public function testGetByPiloteReturnsBothTypes()
     {
@@ -287,6 +318,12 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test update_with_evaluations
+     *
+     * Scénario: Modifier une séance et ses évaluations
+     *   Étant donné une séance avec un sujet évalué
+     *   Quand on change le commentaire et on évalue deux sujets
+     *   Alors le nouveau commentaire est enregistré
+     *   Et les deux évaluations remplacent la précédente
      */
     public function testUpdateWithEvaluations()
     {
@@ -328,6 +365,12 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test evaluation levels and progression
+     *
+     * Scénario: La progression retient le niveau de chaque sujet
+     *   Étant donné une séance où un sujet est acquis, un autre abordé et un troisième à revoir
+     *   Quand on consulte la progression du pilote
+     *   Alors un seul sujet est compté comme acquis
+     *   Et chaque sujet a le niveau de sa dernière évaluation
      */
     public function testEvaluationProgression()
     {
@@ -363,6 +406,11 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test stats for inscription
+     *
+     * Scénario: Le bilan d'une formation totalise les séances et les atterrissages
+     *   Étant donné une formation avec deux séances
+     *   Quand on consulte son bilan
+     *   Alors le nombre de séances et le total des atterrissages sont exacts
      */
     public function testStatsInscription()
     {
@@ -396,6 +444,11 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test select_page with type filter
+     *
+     * Scénario: Filtrer les séances de formation et les séances libres
+     *   Étant donné une séance de formation et une séance libre
+     *   Quand on demande les séances de formation, puis les séances libres
+     *   Alors seules des séances de la sorte demandée sont présentées
      */
     public function testSelectPageWithTypeFilter()
     {
@@ -444,6 +497,11 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test get_niveaux returns all levels
+     *
+     * Scénario: Un sujet a quatre niveaux d'évaluation possibles
+     *   Étant donné un instructeur qui évalue un sujet
+     *   Quand il choisit un niveau
+     *   Alors non abordé, abordé, à revoir et acquis lui sont proposés
      */
     public function testGetNiveaux()
     {
@@ -457,6 +515,11 @@ class SuiviSeanceModelTest extends TransactionalTestCase
 
     /**
      * Test seance image display string
+     *
+     * Scénario: Une séance est désignée avec sa date
+     *   Étant donné une séance enregistrée
+     *   Quand on affiche sa désignation
+     *   Alors sa date apparaît
      */
     public function testSeanceImage()
     {

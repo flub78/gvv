@@ -11,6 +11,8 @@
  *
  * Pour exécuter :
  *   cd playwright && npx playwright test tests/navigation-policy.spec.js --reporter=line
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -158,6 +160,12 @@ async function selectNthOption(page, name, skip = 0) {
 // Scénario 1 [FAILS avant correctif] :
 // Depuis le dashboard → créer un vol avion → retour au dashboard
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Scénario: Un vol saisi depuis l'accueil ramène à l'accueil
+ *   Étant donné un planchiste sur la page d'accueil
+ *   Quand il saisit un vol avion et l'enregistre
+ *   Alors il revient à la page d'accueil
+ */
 test('Vol avion créé depuis le dashboard : retour au dashboard', async ({ page }) => {
     await login(page, 'testplanchiste');
 
@@ -193,6 +201,12 @@ test('Vol avion créé depuis le dashboard : retour au dashboard', async ({ page
 // Scénario 2 [FAILS avant correctif] :
 // Depuis le dashboard → créer une écriture comptable → retour au dashboard
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Scénario: Une écriture saisie depuis l'accueil ramène à l'accueil
+ *   Étant donné un trésorier sur la page d'accueil
+ *   Quand il saisit une écriture et l'enregistre
+ *   Alors il revient à la page d'accueil
+ */
 test('Écriture comptable créée depuis le dashboard : retour au dashboard', async ({ page }) => {
     await login(page, 'testtresorier');
 
@@ -232,6 +246,12 @@ test('Écriture comptable créée depuis le dashboard : retour au dashboard', as
 // Scénario 3 [FAILS avant correctif] :
 // Depuis le grand journal → créer une écriture → retour au grand journal
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Scénario: Une écriture saisie depuis le grand journal ramène au grand journal
+ *   Étant donné un trésorier sur le grand journal
+ *   Quand il saisit une écriture et l'enregistre
+ *   Alors il revient au grand journal
+ */
 test('Écriture créée depuis le grand journal : retour au grand journal', async ({ page }) => {
     await login(page, 'testtresorier');
 
@@ -269,6 +289,12 @@ test('Écriture créée depuis le grand journal : retour au grand journal', asyn
 // Scénario 4 [doit PASSER avant et après correctif] :
 // Depuis la liste de vols → modifier → retour à la même page de liste
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Scénario: Un vol modifié depuis la liste ramène à la liste
+ *   Étant donné un planchiste sur la liste des vols avion
+ *   Quand il modifie un vol et l'enregistre
+ *   Alors il revient à la liste des vols avion
+ */
 test('Modification depuis la liste de vols : retour à la même page', async ({ page }) => {
     await login(page, 'testplanchiste');
 
@@ -312,6 +338,13 @@ test('Modification depuis la liste de vols : retour à la même page', async ({ 
 // Scénario 5 [FAILS avant correctif] :
 // Erreur de validation puis succès → retour à la page d'origine
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Scénario: Une erreur de saisie ne fait pas perdre la page d'origine
+ *   Étant donné un trésorier venu du grand journal pour saisir une écriture
+ *   Quand il oublie le montant, corrige puis enregistre
+ *   Alors l'erreur lui est d'abord signalée
+ *   Et il revient ensuite au grand journal
+ */
 test('Erreur de validation puis succès : retour à la page d\'origine', async ({ page }) => {
     await login(page, 'testtresorier');
 

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -74,12 +78,24 @@ class MembresSelectorActifTest extends TestCase
         $this->assertIsArray($result);
     }
 
+    /**
+     * Scénario: La liste des membres actifs n'est pas vide
+     *   Étant donné un club ayant des membres actifs
+     *   Quand on propose le choix d'un membre actif
+     *   Alors au moins un membre est proposé
+     */
     public function testSelectorWithActifReturnsAtLeastOneMember()
     {
         $result = $this->model->selector(array('actif' => 1));
         $this->assertGreaterThan(1, count($result), 'Selector with actif=1 should return at least one member');
     }
 
+    /**
+     * Scénario: Seuls les membres actifs sont proposés
+     *   Étant donné des membres actifs et inactifs
+     *   Quand on propose le choix d'un membre actif
+     *   Alors tous les membres proposés ont un accès actif à une section
+     */
     public function testSelectorWithActifReturnsOnlyMembersWithUserRole()
     {
         $result = $this->model->selector(array('actif' => 1));
@@ -99,6 +115,12 @@ class MembresSelectorActifTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Un membre inactif n'est pas proposé
+     *   Étant donné un membre qui n'a d'accès actif à aucune section
+     *   Quand on propose le choix d'un membre actif
+     *   Alors il n'est pas proposé
+     */
     public function testSelectorWithActifExcludesMembersWithoutUserRole()
     {
         $inactiveLogins = $this->getInactiveLogins();
@@ -118,6 +140,12 @@ class MembresSelectorActifTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Sans restriction, les membres inactifs sont aussi proposés
+     *   Étant donné des membres actifs et inactifs
+     *   Quand on propose le choix parmi tous les membres
+     *   Alors il y a plus de membres proposés que parmi les seuls actifs
+     */
     public function testSelectorWithoutActifReturnsMoreMembersThanWithActif()
     {
         $inactiveLogins = $this->getInactiveLogins();
@@ -136,6 +164,12 @@ class MembresSelectorActifTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: C'est l'accès à une section qui rend un membre actif
+     *   Étant donné un membre dont l'ancienne case « actif » est décochée mais qui a accès à une section
+     *   Quand on propose le choix d'un membre actif
+     *   Alors il est proposé
+     */
     public function testSelectorActifDoesNotFilterOnMembresActifColumn()
     {
         // A member with membres.actif=0 BUT with role 'user' should appear in the selector.

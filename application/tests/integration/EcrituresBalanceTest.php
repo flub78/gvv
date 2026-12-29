@@ -6,6 +6,8 @@
  * 1. Balances are calculated correctly in chronological order
  * 2. Balances are independent of pagination (same ecriture has same balance regardless of page size)
  * 3. Balance increments are consistent (each line's balance = previous + operation)
+ *
+ * @feature Comptabilité
  */
 
 use PHPUnit\Framework\TestCase;
@@ -49,6 +51,11 @@ class EcrituresBalanceTest extends TestCase {
      * - With 10 per page: ecriture at position 15 is on page 2
      * - With 25 per page: ecriture at position 15 is on page 1
      * - The balance should be IDENTICAL in both cases
+     *
+     * Scénario: Le solde affiché ne dépend pas du nombre de lignes par page
+     *   Étant donné un compte ayant de nombreuses écritures
+     *   Quand on affiche son journal par 10 lignes puis par 25 lignes
+     *   Alors une même écriture a le même solde dans les deux cas
      */
     public function test_balance_is_independent_of_pagination() {
         // Find a compte with many ecritures (at least 30 for meaningful test)
@@ -171,6 +178,11 @@ class EcrituresBalanceTest extends TestCase {
     /**
      * Test that balance increments are correct
      * Each line's balance should equal previous balance +/- operation
+     *
+     * Scénario: Le solde progresse du montant de chaque écriture
+     *   Étant donné un compte ayant de nombreuses écritures
+     *   Quand on affiche une page de son journal
+     *   Alors chaque solde est le précédent augmenté ou diminué du montant de l'écriture
      */
     public function test_balance_increments_are_consistent() {
         // Find a compte with at least 100 ecritures
@@ -239,6 +251,11 @@ class EcrituresBalanceTest extends TestCase {
 
     /**
      * Test that first page balance calculation is correct
+     *
+     * Scénario: La première page du journal part du bon solde
+     *   Étant donné un compte ayant des écritures
+     *   Quand on affiche la première page de son journal
+     *   Alors le premier solde affiché est cohérent avec le solde de départ
      */
     public function test_first_page_balance_is_correct() {
         // Find a compte with ecritures
@@ -299,6 +316,11 @@ class EcrituresBalanceTest extends TestCase {
 
     /**
      * Test balance calculation with different page starts
+     *
+     * Scénario: Une écriture garde son solde quelle que soit la page où elle apparaît
+     *   Étant donné un compte ayant de nombreuses écritures
+     *   Quand on affiche deux pages qui ont une écriture en commun
+     *   Alors cette écriture a le même solde sur les deux pages
      */
     public function test_balance_with_different_page_starts() {
         // Find a compte with many ecritures

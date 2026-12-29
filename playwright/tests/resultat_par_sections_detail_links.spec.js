@@ -6,6 +6,8 @@
  * 
  * @fileoverview Tests for resultat_par_sections_detail page
  * @requires @playwright/test
+ *
+ * @feature Comptabilité
  */
 
 /**
@@ -84,6 +86,12 @@ test.describe('Résultat par sections detail view', () => {
         }
     });
 
+    /**
+     * Scénario: Le détail d'un poste s'ouvre depuis le résultat par sections
+     *   Étant donné un trésorier sur le résultat par sections
+     *   Quand il ouvre un poste
+     *   Alors chaque compte est présenté avec sa section et ses montants sur deux années
+     */
     test('should display simplified table structure with Section column', async ({ page }) => {
         // Navigate to resultat_par_sections page first
         await page.goto('/index.php/comptes/resultat_par_sections');
@@ -117,6 +125,12 @@ test.describe('Résultat par sections detail view', () => {
         }
     });
 
+    /**
+     * Scénario: Le détail d'un poste est accessible directement
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre l'adresse du détail d'un poste
+     *   Alors le détail s'affiche avec le code, le libellé et la section
+     */
     test('should access detail page directly via codec 607', async ({ page }) => {
         // Navigate directly to a known codec detail page
         await page.goto('/index.php/comptes/resultat_par_sections_detail/607');
@@ -138,6 +152,12 @@ test.describe('Résultat par sections detail view', () => {
         console.log(`Table has ${rowCount} rows`);
     });
 
+    /**
+     * Scénario: Le détail d'un poste est exportable
+     *   Étant donné un trésorier sur le détail d'un poste du résultat par sections
+     *   Quand il consulte la page
+     *   Alors les exports CSV et PDF sont proposés
+     */
     test('should have CSV and PDF export buttons', async ({ page }) => {
         await page.goto('/index.php/comptes/resultat_par_sections_detail/607');
         await page.waitForLoadState('networkidle');

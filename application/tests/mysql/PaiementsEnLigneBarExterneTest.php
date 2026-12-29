@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * @feature Paiements en ligne
+ */
+
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -100,6 +105,11 @@ class PaiementsEnLigneBarExterneTest extends TestCase
     /**
      * Accès sans club valide : aucun checkout ne doit être créé.
      * On vérifie qu'on peut créer une transaction bar_externe avec user_id=0.
+     *
+     * Scénario: Une personne extérieure au club peut payer une consommation de bar
+     *   Étant donné un visiteur sans compte dans l'application
+     *   Quand il demande à payer une consommation
+     *   Alors le paiement est enregistré en attente, sans membre associé
      */
     public function testBarExterneTransactionCreatedWithUserIdZero()
     {
@@ -131,6 +141,11 @@ class PaiementsEnLigneBarExterneTest extends TestCase
 
     /**
      * Webhook type=bar_externe → écriture de recette bar créée (débit 467, crédit 7xx).
+     *
+     * Scénario: Le paiement du bar par un visiteur crée une recette
+     *   Étant donné un visiteur ayant une consommation de bar en attente de paiement
+     *   Quand HelloAsso notifie le paiement autorisé
+     *   Alors une écriture de recette du bar est créée pour ce montant
      */
     public function testBarExterneWebhookCreatesEcritureBar()
     {
@@ -189,6 +204,11 @@ class PaiementsEnLigneBarExterneTest extends TestCase
 
     /**
      * Idempotence : webhook envoyé deux fois → une seule écriture créée.
+     *
+     * Scénario: Une notification de paiement du bar reçue deux fois ne compte qu'une fois
+     *   Étant donné un visiteur ayant une consommation de bar en attente de paiement
+     *   Quand HelloAsso envoie deux fois la même notification
+     *   Alors une seule écriture existe
      */
     public function testBarExterneWebhookIdempotent()
     {

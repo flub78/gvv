@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,6 +57,12 @@ class AcceptanceItemRolesModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Demander une acceptation à tous ceux qui ont un rôle
+     *   Étant donné un document à accepter
+     *   Quand un administrateur vise un rôle, toutes sections confondues
+     *   Alors le rôle visé est enregistré sans section, avec l'auteur du choix
+     */
     public function testReplaceForItemInsertsRows()
     {
         $role_id = $this->role_ids[0];
@@ -67,6 +77,13 @@ class AcceptanceItemRolesModelTest extends TestCase
         $this->assertEquals($this->login, $rows[0]['created_by']);
     }
 
+    /**
+     * Scénario: Demander une acceptation à ceux qui ont un rôle dans une section
+     *   Étant donné un document à accepter
+     *   Quand un administrateur vise un rôle dans une section
+     *   Alors le rôle et la section visés sont enregistrés
+     *   Et ce choix est retrouvé quand on modifie la demande
+     */
     public function testReplaceForItemWithSectionSpecificRole()
     {
         if (empty($this->section_ids)) {
@@ -87,6 +104,12 @@ class AcceptanceItemRolesModelTest extends TestCase
         $this->assertArrayHasKey($role_id . '_' . $section_id, $map);
     }
 
+    /**
+     * Scénario: Changer les rôles visés remplace le choix précédent
+     *   Étant donné un document à accepter qui vise un rôle
+     *   Quand un administrateur retire ce rôle sans en choisir d'autre
+     *   Alors plus aucun rôle n'est visé
+     */
     public function testReplaceForItemIsFullReplace()
     {
         $role_id = $this->role_ids[0];

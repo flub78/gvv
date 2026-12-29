@@ -19,6 +19,8 @@
  *   npx playwright test tests/legacy-users-accounts.spec.js
  *   npx playwright test tests/legacy-users-accounts.spec.js -g "testadmin"
  *   npx playwright test tests/legacy-users-accounts.spec.js --ui
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -286,6 +288,12 @@ async function checkPageAccess(page, url) {
  * Test: Login capability for each user
  */
 for (const [key, user] of Object.entries(TEST_USERS)) {
+    /**
+     * Scénario: Chaque profil d'utilisateur peut se connecter
+     *   Étant donné un utilisateur de l'un des profils du club
+     *   Quand il se connecte
+     *   Alors il accède à l'application
+     */
     test(`${user.username} should be able to login`, async ({ page }) => {
         console.log(`\n[TEST] Login test for ${user.username} (${user.description})`);
 
@@ -317,6 +325,12 @@ for (const [userKey, user] of Object.entries(TEST_USERS)) {
         for (const [pageKey, pageInfo] of Object.entries(TEST_PAGES)) {
             const shouldHaveAccess = pageInfo.allowedRoles.includes(user.role);
 
+            /**
+             * Scénario: Chaque profil n'accède qu'aux pages qui lui sont ouvertes
+             *   Étant donné un utilisateur de l'un des profils du club
+             *   Quand il ouvre une page de l'application
+             *   Alors l'accès est accordé ou refusé selon son profil
+             */
             test(`should ${shouldHaveAccess ? 'allow' : 'deny'} access to ${pageInfo.description}`, async ({ page }) => {
                 const url = buildUrl(pageInfo.path);
                 console.log(`\n[TEST] ${user.username} accessing ${url}`);
@@ -338,6 +352,11 @@ for (const [userKey, user] of Object.entries(TEST_USERS)) {
 
 /**
  * Test: Sequential login verification (all users can login/logout)
+ *
+ * Scénario: Tous les profils peuvent se connecter et se déconnecter à la suite
+ *   Étant donné un utilisateur de chaque profil
+ *   Quand ils se connectent et se déconnectent l'un après l'autre
+ *   Alors chacun accède à l'application puis revient à la page de connexion
  */
 test('all users should be able to login and logout sequentially', async ({ page }) => {
     console.log('\n[TEST] Sequential login/logout for all users');
@@ -366,6 +385,11 @@ test('all users should be able to login and logout sequentially', async ({ page 
 
 /**
  * Test: Admin-specific access verification
+ *
+ * Scénario: L'administrateur accède aux pages d'administration et de comptabilité
+ *   Étant donné un administrateur connecté
+ *   Quand il ouvre les utilisateurs, les rôles et la balance
+ *   Alors l'accès lui est accordé
  */
 test('testadmin should have access to all admin pages', async ({ page }) => {
     console.log('\n[TEST] Admin full access verification');
@@ -392,6 +416,11 @@ test('testadmin should have access to all admin pages', async ({ page }) => {
 
 /**
  * Test: Basic user restricted access
+ *
+ * Scénario: Un simple membre n'accède ni à l'administration ni à la comptabilité
+ *   Étant donné un membre connecté sans autre droit
+ *   Quand il ouvre les utilisateurs, la saisie d'écritures et la balance
+ *   Alors l'accès lui est refusé
  */
 test('testuser should NOT have access to admin/treasurer pages', async ({ page }) => {
     console.log('\n[TEST] Basic user restriction verification');
@@ -418,6 +447,11 @@ test('testuser should NOT have access to admin/treasurer pages', async ({ page }
 
 /**
  * Test: Treasurer financial access
+ *
+ * Scénario: Le trésorier accède à la comptabilité
+ *   Étant donné un trésorier connecté
+ *   Quand il ouvre la saisie d'écritures, les comptes, la balance et son compte
+ *   Alors l'accès lui est accordé
  */
 test('testtresorier should have access to financial pages', async ({ page }) => {
     console.log('\n[TEST] Treasurer financial access verification');
@@ -446,6 +480,12 @@ test('testtresorier should have access to financial pages', async ({ page }) => 
 /**
  * Test: CA member partial accounting access
  * CA members should have access to dashboard and tresorerie only, not to full accounting
+ *
+ * Scénario: Un membre du conseil n'a qu'une vue d'ensemble des finances
+ *   Étant donné un membre du conseil connecté
+ *   Quand il ouvre les pages financières
+ *   Alors le tableau de bord et la trésorerie lui sont accessibles
+ *   Et la balance et la saisie d'écritures lui sont refusées
  */
 test('testca should have partial access to accounting (dashboard and tresorerie only)', async ({ page }) => {
     console.log('\n[TEST] CA member partial accounting access verification');

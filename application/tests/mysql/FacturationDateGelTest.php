@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Facturation et tarifs
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -136,6 +140,13 @@ class FacturationDateGelTest extends TransactionalTestCase
     // Vols avion
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Un vol avion peut changer de date dans la période ouverte
+     *   Étant donné un exercice clôturé jusqu'à une date
+     *   Et un vol avion facturé après cette date
+     *   Quand on déplace le vol à une autre date de la période ouverte
+     *   Alors sa facturation suit la nouvelle date
+     */
     public function test_vol_avion_ouvert_deplace_dans_la_periode_ouverte_est_accepte() {
         $this->freeze();
         $vol = $this->create_vol_avion(self::OPEN_DATE);
@@ -148,6 +159,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertSame([self::OTHER_OPEN_DATE], array_values($ecritures));
     }
 
+    /**
+     * Scénario: Un vol avion de la période clôturée ne peut pas en sortir
+     *   Étant donné un vol avion facturé dans la période clôturée
+     *   Quand on tente de le déplacer dans la période ouverte
+     *   Alors la modification est refusée
+     *   Et le vol et sa facturation sont inchangés
+     */
     public function test_vol_avion_cloture_ne_peut_pas_etre_ramene_apres_la_date_de_gel() {
         $vol = $this->create_vol_avion(self::CLOSED_DATE);
         $this->freeze();
@@ -165,6 +183,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Sortir la facturation d\'un vol de la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: Un vol avion ne peut pas être déplacé dans la période clôturée
+     *   Étant donné un vol avion facturé dans la période ouverte
+     *   Quand on tente de le déplacer dans la période clôturée
+     *   Alors la modification est refusée
+     *   Et le vol et sa facturation sont inchangés
+     */
     public function test_vol_avion_ouvert_ne_peut_pas_etre_deplace_dans_la_periode_cloturee() {
         $this->freeze();
         $vol = $this->create_vol_avion(self::OPEN_DATE);
@@ -182,6 +207,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Déplacer un vol dans la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: Un vol avion facturé ne peut pas être créé dans la période clôturée
+     *   Étant donné un exercice clôturé jusqu'à une date
+     *   Quand on tente de saisir un vol avion facturé avant cette date
+     *   Alors la création est refusée
+     *   Et aucun vol n'est enregistré
+     */
     public function test_vol_avion_ne_peut_pas_etre_cree_dans_la_periode_cloturee() {
         $this->freeze();
         $rejected = $this->rejected(function () {
@@ -193,6 +225,12 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Créer un vol facturé dans la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: La clôture verrouille les vols déjà facturés
+     *   Étant donné un vol avion facturé, qui n'est pas verrouillé
+     *   Quand on clôture la période qui le contient
+     *   Alors le vol est reconnu comme verrouillé
+     */
     public function test_vol_avion_cloture_est_detecte_comme_verrouille() {
         $vol = $this->create_vol_avion(self::CLOSED_DATE);
         $this->assertEmpty($this->CI->ecritures_model->select_flight_frozen_lines($vol['vaid'], 'vol_avion'));
@@ -233,6 +271,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         return array_column($rows, 'date_op', 'id');
     }
 
+    /**
+     * Scénario: Un vol planeur peut changer de date dans la période ouverte
+     *   Étant donné un exercice clôturé jusqu'à une date
+     *   Et un vol planeur facturé après cette date
+     *   Quand on déplace le vol à une autre date de la période ouverte
+     *   Alors toute sa facturation suit la nouvelle date
+     */
     public function test_vol_planeur_ouvert_deplace_dans_la_periode_ouverte_est_accepte() {
         $this->freeze();
         $vol = $this->create_vol_planeur(self::OPEN_DATE);
@@ -242,6 +287,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertSame([self::OTHER_OPEN_DATE], array_unique(array_values($this->ecritures_vol_planeur($vol['vpid']))));
     }
 
+    /**
+     * Scénario: Un vol planeur de la période clôturée ne peut pas en sortir
+     *   Étant donné un vol planeur facturé dans la période clôturée
+     *   Quand on tente de le déplacer dans la période ouverte
+     *   Alors la modification est refusée
+     *   Et sa facturation est inchangée
+     */
     public function test_vol_planeur_cloture_ne_peut_pas_etre_ramene_apres_la_date_de_gel() {
         $vol = $this->create_vol_planeur(self::CLOSED_DATE);
         $this->freeze();
@@ -258,6 +310,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Sortir la facturation d\'un vol planeur de la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: Un vol planeur ne peut pas être déplacé dans la période clôturée
+     *   Étant donné un vol planeur facturé dans la période ouverte
+     *   Quand on tente de le déplacer dans la période clôturée
+     *   Alors la modification est refusée
+     *   Et sa facturation est inchangée
+     */
     public function test_vol_planeur_ouvert_ne_peut_pas_etre_deplace_dans_la_periode_cloturee() {
         $this->freeze();
         $vol = $this->create_vol_planeur(self::OPEN_DATE);
@@ -276,12 +335,25 @@ class FacturationDateGelTest extends TransactionalTestCase
     // Achats
     // -----------------------------------------------------------------------
 
+    /**
+     * Scénario: Un achat peut être créé dans la période ouverte
+     *   Étant donné un exercice clôturé jusqu'à une date
+     *   Quand on saisit un achat après cette date
+     *   Alors son écriture est créée à la date de l'achat
+     */
     public function test_achat_cree_dans_la_periode_ouverte_est_accepte() {
         $this->freeze();
         $id = $this->CI->achats_model->create($this->achat(self::OPEN_DATE));
         $this->assertSame([self::OPEN_DATE], array_values($this->ecritures_achat($id)));
     }
 
+    /**
+     * Scénario: Un achat ne peut pas être créé dans la période clôturée
+     *   Étant donné un exercice clôturé jusqu'à une date
+     *   Quand on tente de saisir un achat avant cette date
+     *   Alors la création est refusée
+     *   Et aucune écriture n'est créée
+     */
     public function test_achat_ne_peut_pas_etre_cree_dans_la_periode_cloturee() {
         $this->freeze();
         $rejected = $this->rejected(function () {
@@ -293,6 +365,12 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Créer un achat dans la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: Un achat peut changer de date dans la période ouverte
+     *   Étant donné un achat de la période ouverte
+     *   Quand on le déplace à une autre date de la période ouverte
+     *   Alors son écriture suit la nouvelle date
+     */
     public function test_achat_ouvert_modifie_dans_la_periode_ouverte_est_accepte() {
         $this->freeze();
         $data = $this->achat(self::OPEN_DATE);
@@ -303,6 +381,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertSame([self::OTHER_OPEN_DATE], array_values($this->ecritures_achat($data['id'])));
     }
 
+    /**
+     * Scénario: Un achat ne peut pas être déplacé dans la période clôturée
+     *   Étant donné un achat de la période ouverte
+     *   Quand on tente de le déplacer dans la période clôturée
+     *   Alors la modification est refusée
+     *   Et son écriture est inchangée
+     */
     public function test_achat_ouvert_ne_peut_pas_etre_deplace_dans_la_periode_cloturee() {
         $this->freeze();
         $data = $this->achat(self::OPEN_DATE);
@@ -317,6 +402,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Déplacer un achat dans la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: Un achat de la période clôturée ne peut pas en sortir
+     *   Étant donné un achat de la période clôturée
+     *   Quand on tente de le déplacer dans la période ouverte
+     *   Alors la modification est refusée
+     *   Et son écriture est inchangée
+     */
     public function test_achat_cloture_ne_peut_pas_etre_ramene_apres_la_date_de_gel() {
         $data = $this->achat(self::CLOSED_DATE);
         $data['id'] = $this->CI->achats_model->create($data);
@@ -331,6 +423,13 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Sortir un achat de la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: Un achat de la période clôturée ne peut pas être supprimé
+     *   Étant donné un achat de la période clôturée
+     *   Quand on tente de le supprimer
+     *   Alors la suppression est refusée
+     *   Et l'achat et son écriture sont conservés
+     */
     public function test_achat_cloture_ne_peut_pas_etre_supprime() {
         $data = $this->achat(self::CLOSED_DATE);
         $id = $this->CI->achats_model->create($data);
@@ -345,6 +444,12 @@ class FacturationDateGelTest extends TransactionalTestCase
         $this->assertTrue($rejected, 'Supprimer un achat de la période clôturée doit être refusé');
     }
 
+    /**
+     * Scénario: Un achat de la période ouverte peut être supprimé
+     *   Étant donné un achat de la période ouverte
+     *   Quand on le supprime
+     *   Alors l'achat et son écriture disparaissent
+     */
     public function test_achat_ouvert_peut_etre_supprime() {
         $this->freeze();
         $id = $this->CI->achats_model->create($this->achat(self::OPEN_DATE));

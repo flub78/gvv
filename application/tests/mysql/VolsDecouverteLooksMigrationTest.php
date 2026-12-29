@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Vols de découverte
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -106,6 +110,12 @@ class VolsDecouverteLooksMigrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une section n'a qu'une seule présentation de bon de vol de découverte
+     *   Étant donné une section qui a déjà une présentation pour ses bons
+     *   Quand on veut lui en associer une seconde
+     *   Alors l'association est refusée
+     */
     public function testMigration153_SectionIdIsUnique()
     {
         // Une section sans association existante, pour ne pas modifier de données en place.

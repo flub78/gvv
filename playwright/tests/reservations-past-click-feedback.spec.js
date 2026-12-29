@@ -10,6 +10,8 @@
  *
  * Usage :
  *   cd playwright && npx playwright test tests/reservations-past-click-feedback.spec.js --reporter=line
+ *
+ * @feature Réservations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -27,6 +29,13 @@ test.describe('Réservations - vue mensuelle - retour utilisateur sur clic pass�
         await loginPage.verifyLoggedIn();
     });
 
+    /**
+     * Scénario: Réserver dans le passé est refusé avec une explication
+     *   Étant donné un pilote sans droit d'administration sur la vue mensuelle
+     *   Quand il clique sur un jour passé
+     *   Alors un message lui explique le refus
+     *   Et le formulaire de réservation ne s'ouvre pas
+     */
     test('un non-admin voit un message d\'erreur en cliquant sur un jour passé', async ({ page }) => {
         await page.goto(MONTH_VIEW_URL);
         await page.waitForLoadState('networkidle');

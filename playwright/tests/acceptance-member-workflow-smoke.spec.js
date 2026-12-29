@@ -5,6 +5,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/acceptance-member-workflow-smoke.spec.js --reporter=line
+ *
+ * @feature Acceptation de documents
  */
 
 const path = require('path');
@@ -87,6 +89,13 @@ test.describe.serial('Acceptance member workflow smoke test', () => {
     await conn.end();
   });
 
+  /**
+   * Scénario: Un membre lit un document, l'accepte et le retrouve dans son historique
+   *   Étant donné un document à accepter obligatoirement, destiné à un membre
+   *   Quand ce membre se connecte, lit le document jusqu'au bout et l'accepte
+   *   Alors le document lui était signalé sur son tableau de bord et par un message qu'il ne pouvait pas masquer
+   *   Et il le retrouve dans l'historique de ses acceptations
+   */
   test('member reads, scrolls, accepts an item and finds it in history', async ({ page }) => {
     // 1. Admin uploads a document and creates a mandatory acceptance item
     //    targeting the member individually.

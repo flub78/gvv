@@ -14,6 +14,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/sections.spec.js
+ *
+ * @feature Sections
  */
 
 const { test, expect } = require('@playwright/test');
@@ -69,6 +71,12 @@ test.describe('GVV Sections Tests (Migrated from Dusk)', () => {
     test.skip(...await sansSections('Planeur', 'ULM', 'Général'));
   });
 
+  /**
+   * Scénario: La liste des avions dépend de la section choisie
+   *   Étant donné un utilisateur connecté dans une section
+   *   Quand il passe à l'ensemble des sections
+   *   Alors il voit au moins autant d'avions que dans une seule section
+   */
   test('should allow user to login with section and switch between sections', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -115,6 +123,12 @@ test.describe('GVV Sections Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: La liste des comptes dépend de la section choisie
+   *   Étant donné un utilisateur ayant accès à plusieurs sections
+   *   Quand il compare les comptes de chaque section et ceux de l'ensemble
+   *   Alors l'ensemble compte au moins autant de comptes que chaque section
+   */
   test('should filter resources by section for comptes (accounts)', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -160,6 +174,13 @@ test.describe('GVV Sections Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: La section active est toujours indiquée
+   *   Étant donné un utilisateur connecté dans une section
+   *   Quand il consulte le choix de section
+   *   Alors sa section est sélectionnée
+   *   Et les autres sections sont proposées
+   */
   test('should verify section selector is available on pages', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -186,6 +207,12 @@ test.describe('GVV Sections Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: La saisie d'un vol propose les avions de la section
+   *   Étant donné un utilisateur connecté dans une section
+   *   Quand il saisit un vol avion puis passe à la section générale
+   *   Alors la section générale ne propose pas plus d'avions
+   */
   test('should verify section filtering on vols_avion create page', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -230,6 +257,12 @@ test.describe('GVV Sections Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: La section choisie est conservée d'une page à l'autre
+   *   Étant donné un utilisateur connecté dans la section ULM
+   *   Quand il parcourt les avions, les planeurs et les comptes
+   *   Alors la section ULM reste sélectionnée
+   */
   test('should persist section selection across page navigation', async ({ page }) => {
     const loginPage = new LoginPage(page);
 

@@ -12,6 +12,8 @@
  *
  * Usage :
  *   cd playwright && npx playwright test tests/resultat-avec-depreciation.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -78,6 +80,12 @@ test.describe('Résultat avant et après dépréciations', () => {
 
     // ── Smoke test ────────────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Le résultat distingue avant et après dépréciations
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre le résultat avec dépréciations
+     *   Alors il voit le résultat avant dépréciations et le résultat après dépréciations
+     */
     test('la page est accessible et affiche les deux titres intermédiaires', async ({ page }) => {
         const loginPage = new LoginPage(page);
         await loginPage.goto('comptes/resultat_avec_depreciation');
@@ -92,6 +100,12 @@ test.describe('Résultat avant et après dépréciations', () => {
 
     // ── Section Planeur ───────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Pour la section planeur, le résultat après dépréciations est celui du compte de résultat
+     *   Étant donné un trésorier dans la section planeur
+     *   Quand il compare le résultat après dépréciations et le compte de résultat
+     *   Alors les montants sont identiques, pour l'année et pour la précédente
+     */
     test('Planeur — résultat après dépréciations identique à comptes/resultat (N et N-1)', async ({ page }) => {
         const loginPage = new LoginPage(page);
 
@@ -116,6 +130,12 @@ test.describe('Résultat avant et après dépréciations', () => {
 
     // ── Section Général ───────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Pour la section générale, le résultat après dépréciations est celui du compte de résultat
+     *   Étant donné un trésorier dans la section générale
+     *   Quand il compare le résultat après dépréciations et le compte de résultat
+     *   Alors les montants sont identiques, pour l'année et pour la précédente
+     */
     test('Général — résultat après dépréciations identique à comptes/resultat (N et N-1)', async ({ page }) => {
         test.skip(...await sansSections('Général'));
         const loginPage = new LoginPage(page);

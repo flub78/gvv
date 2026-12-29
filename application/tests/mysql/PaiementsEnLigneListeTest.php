@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * @feature Paiements en ligne
+ */
+
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -70,6 +75,12 @@ class PaiementsEnLigneListeTest extends TestCase
 
     // ── Tests filtres ────────────────────────────────────────────────────────
 
+    /**
+     * Scénario: Le trésorier peut filtrer les paiements terminés
+     *   Étant donné un paiement terminé et un paiement en attente
+     *   Quand on filtre la liste sur les paiements terminés
+     *   Alors seul le paiement terminé est présent
+     */
     public function testFiltreStatutCompleted()
     {
         $uid  = 999801;
@@ -91,6 +102,12 @@ class PaiementsEnLigneListeTest extends TestCase
         $this->assertNotContains($tx2, $txids);
     }
 
+    /**
+     * Scénario: Le trésorier peut limiter la liste des paiements à une période
+     *   Étant donné un paiement d'hier et un paiement d'aujourd'hui
+     *   Quand on limite la liste à aujourd'hui
+     *   Alors seul le paiement d'aujourd'hui est présent
+     */
     public function testFiltrePeriode()
     {
         $uid   = 999802;
@@ -114,6 +131,12 @@ class PaiementsEnLigneListeTest extends TestCase
         $this->assertNotContains($tx_h, $txids);
     }
 
+    /**
+     * Scénario: Le trésorier peut filtrer les paiements par plateforme
+     *   Étant donné un paiement HelloAsso et un paiement d'une autre plateforme
+     *   Quand on filtre la liste sur HelloAsso
+     *   Alors seul le paiement HelloAsso est présent
+     */
     public function testFiltrePlateforme()
     {
         $uid  = 999803;
@@ -135,6 +158,12 @@ class PaiementsEnLigneListeTest extends TestCase
         $this->assertNotContains($tx2, $txids);
     }
 
+    /**
+     * Scénario: Le trésorier peut filtrer les paiements par section
+     *   Étant donné un paiement dans chacune de deux sections
+     *   Quand on filtre la liste sur la première section
+     *   Alors seul le paiement de cette section est présent
+     */
     public function testFiltreClub()
     {
         $uid   = 999804;
@@ -157,6 +186,12 @@ class PaiementsEnLigneListeTest extends TestCase
         $this->assertNotContains($tx2, $txids);
     }
 
+    /**
+     * Scénario: Un paiement d'une personne inconnue reste visible dans la liste
+     *   Étant donné un paiement dont l'auteur ne correspond à aucun membre
+     *   Quand on demande la liste des paiements
+     *   Alors ce paiement est présent, avec un emplacement pour le nom et le prénom
+     */
     public function testJointureMembresChampsPresents()
     {
         // La jointure ne doit pas provoquer d'erreur même si user_id est inconnu

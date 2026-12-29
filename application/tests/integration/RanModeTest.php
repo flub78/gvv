@@ -6,6 +6,8 @@
  * - Identification des comptes à compenser
  * - Création des écritures de compensation
  * - Cohérence des soldes après compensation
+ *
+ * @feature Comptabilité
  */
 
 require_once(__DIR__ . '/TransactionalTestCase.php');
@@ -118,6 +120,12 @@ class RanModeTest extends TransactionalTestCase {
      * - Compte avec initialisation 102 → doit être compensé
      * - Compte sans initialisation 102 → ne doit pas être compensé
      * - Montant correct (débit = impact négatif, crédit = impact positif)
+     *
+     * Scénario: Une écriture sur un exercice passé est compensée pour un compte déjà repris
+     *   Étant donné un compte dont le solde de départ a été repris et un compte sans reprise
+     *   Quand on prépare une écriture passée qui débite le premier et crédite le second
+     *   Alors seul le premier doit être compensé
+     *   Et la compensation annule la baisse de son solde
      */
     public function test_identifier_comptes_a_compenser_avec_compte_initialise() {
         $montant = 100.00;
@@ -144,6 +152,12 @@ class RanModeTest extends TransactionalTestCase {
             "Le compte non initialisé ne doit pas être compensé");
     }
 
+    /**
+     * Scénario: Un compte repris qui est crédité est compensé dans l'autre sens
+     *   Étant donné un compte dont le solde de départ a été repris et un compte sans reprise
+     *   Quand on prépare une écriture passée qui crédite le premier
+     *   Alors il doit être compensé de la hausse de son solde
+     */
     public function test_identifier_comptes_a_compenser_avec_compte_initialise_credite() {
         $montant = 100.00;
 
@@ -165,6 +179,12 @@ class RanModeTest extends TransactionalTestCase {
             "L'impact doit être positif pour un crédit");
     }
 
+    /**
+     * Scénario: Deux comptes repris sont compensés tous les deux
+     *   Étant donné deux comptes dont le solde de départ a été repris
+     *   Quand on prépare une écriture passée entre eux
+     *   Alors chacun doit être compensé, en sens opposés
+     */
     public function test_identifier_comptes_a_compenser_deux_comptes_initialises() {
         // Setup: Trouver deux comptes avec initialisation
         $comptes_init_result = $this->CI->db->query("
@@ -211,6 +231,12 @@ class RanModeTest extends TransactionalTestCase {
         $this->assertEquals($montant, $comptes[$compte2_id], "Compte2 crédité = impact positif");
     }
 
+    /**
+     * Scénario: Aucune compensation entre des comptes sans reprise
+     *   Étant donné deux comptes sans reprise de solde
+     *   Quand on prépare une écriture passée entre eux
+     *   Alors aucune compensation n'est nécessaire
+     */
     public function test_identifier_comptes_a_compenser_aucun_compte_initialise() {
         // Trouver deux comptes sans initialisation
         $comptes_no_init_result = $this->CI->db->query("
@@ -262,6 +288,12 @@ class RanModeTest extends TransactionalTestCase {
      * - Le montant est correct
      * - La référence à l'écriture principale est stockée
      * - Les comptes 102 et compte cible sont corrects
+     *
+     * Scénario: Compenser la baisse du solde d'un compte
+     *   Étant donné un compte repris qu'une écriture passée a diminué de cent euros
+     *   Quand on passe la compensation
+     *   Alors une écriture de cent euros recrédite le compte à la même date
+     *   Et elle rappelle l'écriture d'origine
      */
     public function test_passer_ecriture_compensation_impact_negatif() {
         $date = '2024-06-15';
@@ -310,6 +342,12 @@ class RanModeTest extends TransactionalTestCase {
         // Cleanup handled by transaction rollback in tearDown()
     }
 
+    /**
+     * Scénario: Compenser la hausse du solde d'un compte
+     *   Étant donné un compte repris qu'une écriture passée a augmenté de cent euros
+     *   Quand on passe la compensation
+     *   Alors une écriture de cent euros redébite le compte
+     */
     public function test_passer_ecriture_compensation_impact_positif() {
         $date = '2024-06-15';
         $impact = 100.00;  // Crédit du compte → compensation par débit
@@ -356,6 +394,11 @@ class RanModeTest extends TransactionalTestCase {
      * Contrainte: En mode RAN, si au moins un des comptes de l'écriture est un compte 102,
      * aucune compensation n'est générée. Dans ce cas, le mode RAN sert uniquement à
      * désactiver le contrôle de la date de gel.
+     *
+     * Scénario: Une reprise de solde n'est pas elle-même compensée
+     *   Étant donné un compte repris et le compte de reprise des soldes
+     *   Quand on prépare une écriture passée entre eux, dans un sens puis dans l'autre
+     *   Alors aucune compensation n'est nécessaire
      */
     public function test_ecriture_avec_compte_102_non_compensee() {
         TestLogger::info("\nTest: Écriture avec compte 102 - pas de compensation");
@@ -410,6 +453,11 @@ class RanModeTest extends TransactionalTestCase {
      *
      * Vérifie que lorsqu'une écriture implique un compte 102, la fonction
      * saisir_ecriture_retrospective enregistre l'écriture sans générer de compensations
+     *
+     * Scénario: Enregistrer une reprise de solde sur un exercice passé
+     *   Étant donné le compte de reprise des soldes et un compte repris
+     *   Quand on enregistre une écriture passée entre eux
+     *   Alors une seule écriture est ajoutée, sans compensation
      */
     public function test_saisir_ecriture_retrospective_avec_compte_102() {
         TestLogger::info("\nTest: saisir_ecriture_retrospective avec compte 102");
@@ -476,6 +524,11 @@ class RanModeTest extends TransactionalTestCase {
      * Ce test vérifie qu'une écriture impliquant le compte 102 peut modifier
      * les soldes sans générer d'erreur de vérification, car dans ce cas la
      * vérification de persistance des soldes est ignorée.
+     *
+     * Scénario: Une reprise de solde peut modifier un compte de charges ou de produits
+     *   Étant donné le compte de reprise des soldes et un compte de charges ou de produits
+     *   Quand on enregistre une écriture passée entre eux
+     *   Alors l'écriture est acceptée, sans compensation
      */
     public function test_ecriture_avec_compte_102_modifie_solde_sans_erreur() {
         TestLogger::info("\nTest: Écriture avec compte 102 modifie solde - pas d'erreur");

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -216,6 +220,11 @@ class EcrituresModelSoldeCompteGestionMySqlTest extends TransactionalTestCase {
     /**
      * Test solde_compte_gestion with invalid date format
      * Verifies error handling for malformed dates
+     *
+     * Scénario: Une date illisible donne un solde nul
+     *   Étant donné une date dans un format inconnu
+     *   Quand on demande le solde de gestion à cette date
+     *   Alors le solde est nul, sans erreur
      */
     public function testSoldeCompteGestionWithInvalidDate() {
         $invalid_date = 'invalid-date';
@@ -236,6 +245,11 @@ class EcrituresModelSoldeCompteGestionMySqlTest extends TransactionalTestCase {
     /**
      * Test solde_compte_gestion with empty database (no matching ecritures)
      * Verifies behavior when no data matches the criteria
+     *
+     * Scénario: Sans écriture correspondante, le solde de gestion est nul
+     *   Étant donné une date pour laquelle aucun compte n'est désigné
+     *   Quand on demande le solde de gestion
+     *   Alors il est nul
      */
     public function testSoldeCompteGestionWithNoMatchingData() {
         // Use a future date where no ecritures should exist

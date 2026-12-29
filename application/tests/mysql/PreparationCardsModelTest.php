@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Saisie des vols
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,6 +40,13 @@ class PreparationCardsModelTest extends TestCase
         $this->CI->db->query("DELETE FROM preparation_cards WHERE title LIKE 'TEST_%'");
     }
 
+    /**
+     * Scénario: Une carte de préparation des vols peut être créée
+     *   Étant donné une carte avec un titre et un contenu
+     *   Quand on l'enregistre
+     *   Alors elle se retrouve avec son titre
+     *   Et elle est visible
+     */
     public function testCreateCard_InsertsRecord()
     {
         $data = array(
@@ -55,6 +66,12 @@ class PreparationCardsModelTest extends TestCase
         $this->assertEquals(1, (int)$record['visible']);
     }
 
+    /**
+     * Scénario: Les cartes de préparation suivent l'ordre choisi
+     *   Étant donné deux cartes ayant chacune un rang d'affichage
+     *   Quand on affiche les cartes
+     *   Alors elles sont présentées selon leur rang
+     */
     public function testSelectPage_OrdersByDisplayOrder()
     {
         $id1 = $this->model->create(array(
@@ -83,6 +100,12 @@ class PreparationCardsModelTest extends TestCase
             'Rows should be ordered by display_order ascending');
     }
 
+    /**
+     * Scénario: Une carte masquée n'est pas présentée
+     *   Étant donné une carte visible et une carte masquée
+     *   Quand on affiche les cartes visibles
+     *   Alors la carte masquée n'est pas présente
+     */
     public function testSelectPage_FiltersVisible()
     {
         $this->model->create(array(
@@ -106,6 +129,12 @@ class PreparationCardsModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une carte de préparation peut être placée en tête
+     *   Étant donné deux cartes de préparation
+     *   Quand on place la seconde au premier rang
+     *   Alors elle occupe le premier rang
+     */
     public function testUpdate_ReordersDisplayOrder()
     {
         $id1 = $this->model->create(array(
@@ -130,6 +159,12 @@ class PreparationCardsModelTest extends TestCase
         $this->assertGreaterThanOrEqual(1, (int)$row1['display_order']);
     }
 
+    /**
+     * Scénario: Supprimer une carte resserre les suivantes
+     *   Étant donné deux cartes de préparation
+     *   Quand on supprime la première
+     *   Alors la seconde passe au premier rang
+     */
     public function testDelete_RenumbersDisplayOrder()
     {
         $id1 = $this->model->create(array(

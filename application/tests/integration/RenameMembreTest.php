@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 require_once(__DIR__ . '/TransactionalTestCase.php');
 
 /**
@@ -120,6 +124,12 @@ class RenameMembreTest extends TransactionalTestCase
     // Tests de validation
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Un identifiant vide est refusé
+     *   Étant donné un membre à renommer
+     *   Quand on propose un nouvel identifiant vide
+     *   Alors il est refusé avec une explication
+     */
     public function test_validate_new_mlogin_empty()
     {
         $result = $this->model->validate_new_mlogin('', 'oldlogin');
@@ -128,6 +138,12 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertStringContainsString('vide', $result['errors'][0]);
     }
 
+    /**
+     * Scénario: Un identifiant uniquement numérique est refusé
+     *   Étant donné un membre à renommer
+     *   Quand on propose un nouvel identifiant composé de chiffres
+     *   Alors il est refusé avec une explication
+     */
     public function test_validate_new_mlogin_purely_numeric()
     {
         $result = $this->model->validate_new_mlogin('12345', 'oldlogin');
@@ -136,6 +152,12 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertStringContainsString('uniquement numérique', $result['errors'][0]);
     }
 
+    /**
+     * Scénario: Un identifiant contenant des caractères interdits est refusé
+     *   Étant donné un membre à renommer
+     *   Quand on propose un nouvel identifiant contenant une arobase
+     *   Alors il est refusé avec une explication
+     */
     public function test_validate_new_mlogin_invalid_characters()
     {
         $result = $this->model->validate_new_mlogin('login@invalid', 'oldlogin');
@@ -143,6 +165,12 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertNotEmpty($result['errors']);
     }
 
+    /**
+     * Scénario: Un identifiant déjà utilisé est refusé
+     *   Étant donné un membre à renommer
+     *   Quand on propose l'identifiant d'un autre membre
+     *   Alors il est refusé car il existe déjà
+     */
     public function test_validate_new_mlogin_already_exists()
     {
         $existing = $this->_create_membre();
@@ -151,6 +179,12 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertStringContainsString('existe déjà', $result['errors'][0]);
     }
 
+    /**
+     * Scénario: Un identifiant correct et libre est accepté
+     *   Étant donné un membre à renommer
+     *   Quand on propose un identifiant correct qui n'est pas utilisé
+     *   Alors il est accepté
+     */
     public function test_validate_new_mlogin_valid()
     {
         $new_login = $this->_unique_login('valid');
@@ -163,12 +197,24 @@ class RenameMembreTest extends TransactionalTestCase
     // Tests de prévisualisation
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: L'aperçu d'un membre inconnu signale une erreur
+     *   Étant donné un identifiant qui ne correspond à aucun membre
+     *   Quand on demande l'aperçu de son changement
+     *   Alors une erreur est signalée
+     */
     public function test_preview_rename_member_not_found()
     {
         $preview = $this->model->preview_rename('nonexistent', 'newlogin');
         $this->assertArrayHasKey('error', $preview);
     }
 
+    /**
+     * Scénario: L'aperçu annonce ce que le changement d'identifiant modifiera
+     *   Étant donné un membre ayant un vol planeur et un ticket
+     *   Quand on demande l'aperçu de son changement d'identifiant
+     *   Alors ses vols et ses tickets sont annoncés parmi les éléments concernés
+     */
     public function test_preview_rename_shows_affected_tables()
     {
         $old_login = $this->_create_membre();
@@ -190,6 +236,12 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertContains('tickets', $table_names);
     }
 
+    /**
+     * Scénario: L'aperçu signale que le membre a un compte de connexion
+     *   Étant donné un membre pouvant se connecter
+     *   Quand on demande l'aperçu de son changement d'identifiant
+     *   Alors son compte de connexion est signalé
+     */
     public function test_preview_rename_detects_dx_auth_account()
     {
         $old_login = $this->_create_membre();
@@ -205,6 +257,13 @@ class RenameMembreTest extends TransactionalTestCase
     // Tests d'exécution du renommage
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Le changement d'identifiant suit le membre dans ses activités
+     *   Étant donné un membre ayant un vol planeur et un ticket
+     *   Quand on change son identifiant
+     *   Alors l'ancien identifiant n'existe plus
+     *   Et le vol et le ticket sont rattachés au nouveau
+     */
     public function test_execute_rename_success()
     {
         $old_login = $this->_create_membre();
@@ -234,6 +293,12 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertGreaterThan(0, $count);
     }
 
+    /**
+     * Scénario: Le changement d'identifiant s'applique à la connexion
+     *   Étant donné un membre pouvant se connecter
+     *   Quand on change son identifiant
+     *   Alors son compte de connexion porte le nouvel identifiant
+     */
     public function test_execute_rename_updates_dx_auth()
     {
         $old_login = $this->_create_membre();
@@ -253,6 +318,13 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertEquals(1, $count);
     }
 
+    /**
+     * Scénario: Le changement d'identifiant n'oublie aucune donnée
+     *   Étant donné un membre ayant un vol, un ticket, un événement et un compte de connexion
+     *   Quand on change son identifiant
+     *   Alors l'ancien identifiant n'apparaît plus nulle part
+     *   Et toutes ses données portent le nouveau
+     */
     public function test_execute_rename_exhaustive()
     {
         // Create member with references in multiple tables
@@ -298,6 +370,13 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertEquals(1, $this->CI->db->where('username', $new_login)->count_all_results('users'));
     }
 
+    /**
+     * Scénario: Un changement d'identifiant impossible ne modifie rien
+     *   Étant donné un membre ayant un vol, et un autre membre
+     *   Quand on tente de lui donner l'identifiant de l'autre
+     *   Alors le changement échoue
+     *   Et le membre et son vol gardent l'ancien identifiant
+     */
     public function test_execute_rename_atomicity_on_error()
     {
         $old_login = $this->_create_membre();
@@ -321,6 +400,12 @@ class RenameMembreTest extends TransactionalTestCase
         $this->assertGreaterThan(0, $count);
     }
 
+    /**
+     * Scénario: Le changement d'identifiant ne modifie pas les autres informations
+     *   Étant donné un membre avec son nom, son adresse électronique, un vol et un ticket
+     *   Quand on change son identifiant
+     *   Alors toutes ces informations sont inchangées
+     */
     public function test_execute_rename_preserves_business_data()
     {
         $old_login = $this->_create_membre([

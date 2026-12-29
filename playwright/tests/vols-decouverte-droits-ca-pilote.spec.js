@@ -24,6 +24,8 @@
  *
  * Usage :
  *   npx playwright test tests/vols-decouverte-droits-ca-pilote.spec.js --reporter=line
+ *
+ * @feature Vols de découverte
  */
 
 const { test, expect } = require('@playwright/test');
@@ -142,6 +144,12 @@ test.describe('VD — trois niveaux de droits', () => {
     // Niveau 1 : CA — lecture seule
     // ================================================================
 
+    /**
+     * Scénario: Un membre du conseil consulte les vols de découverte
+     *   Étant donné un membre du conseil d'administration connecté
+     *   Quand il ouvre la liste des vols de découverte
+     *   Alors la liste s'affiche
+     */
     test('CA — voit la liste des VD', async ({ page }) => {
         await loginAs(page, 'abraracourcix', AVION_SECTION);
         await page.goto(VD_LIST_URL);
@@ -154,6 +162,12 @@ test.describe('VD — trois niveaux de droits', () => {
         await expect(page.locator('table.datatable')).toBeVisible();
     });
 
+    /**
+     * Scénario: Un membre du conseil ne gère pas les vols de découverte
+     *   Étant donné un membre du conseil d'administration connecté
+     *   Quand il ouvre la liste des vols de découverte
+     *   Alors aucune action ne lui est proposée sur les vols
+     */
     test('CA — ne voit pas les boutons créer/modifier/supprimer/action/briefing', async ({ page }) => {
         await loginAs(page, 'abraracourcix', AVION_SECTION);
         await page.goto(VD_LIST_URL);
@@ -167,6 +181,12 @@ test.describe('VD — trois niveaux de droits', () => {
         await expect(page.locator('a[href*="/briefing_passager/upload/"]')).toHaveCount(0);
     });
 
+    /**
+     * Scénario: Un membre du conseil ne peut pas modifier un vol de découverte
+     *   Étant donné un membre du conseil d'administration connecté
+     *   Quand il ouvre directement la modification d'un vol
+     *   Alors l'accès lui est refusé
+     */
     test('CA — accès à /edit/ refusé en 403', async ({ page }) => {
         await loginAs(page, 'abraracourcix', AVION_SECTION);
         const response = await page.goto(vdEditUrlAvion);
@@ -179,6 +199,13 @@ test.describe('VD — trois niveaux de droits', () => {
     // (Bug 1 : tresorier ne pouvait pas modifier → était bloqué en 404)
     // ================================================================
 
+    /**
+     * Scénario: Le trésorier gère les vols de découverte
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre la liste des vols de découverte
+     *   Alors il peut créer, modifier et traiter les vols
+     *   Et le briefing passager ne lui est pas proposé
+     */
     test('Gestionnaire (tresorier) — voit les boutons de gestion VD dans la liste', async ({ page }) => {
         await loginAs(page, 'goudurix', AVION_SECTION);
         await page.goto(VD_LIST_URL);
@@ -191,6 +218,12 @@ test.describe('VD — trois niveaux de droits', () => {
         await expect(page.locator('a[href*="/briefing_passager/upload/"]').first()).not.toBeVisible();
     });
 
+    /**
+     * Scénario: Le trésorier peut modifier un vol de découverte
+     *   Étant donné un trésorier connecté
+     *   Quand il ouvre la modification d'un vol
+     *   Alors le formulaire s'affiche
+     */
     test('Bug 1 — Gestionnaire (tresorier) peut modifier un VD via /edit/', async ({ page }) => {
         await loginAs(page, 'goudurix', AVION_SECTION);
 
@@ -207,6 +240,13 @@ test.describe('VD — trois niveaux de droits', () => {
     // (Bug 2 : pilote_vd ne voyait pas le bouton Briefing passager)
     // ================================================================
 
+    /**
+     * Scénario: Un pilote habilité traite les vols et leur briefing
+     *   Étant donné un pilote habilité aux vols de découverte
+     *   Quand il ouvre la liste des vols de découverte
+     *   Alors les actions et le briefing lui sont proposés
+     *   Et il ne peut ni créer, ni modifier, ni supprimer
+     */
     test('Bug 2 — Pilote VD voit les boutons Action et Briefing mais pas créer/modifier/supprimer', async ({ page }) => {
         await loginAs(page, 'agecanonix', PLANEUR_SECTION);
         await page.goto(VD_LIST_URL);
@@ -222,6 +262,12 @@ test.describe('VD — trois niveaux de droits', () => {
         await expect(page.locator('a[href*="/briefing_passager/upload/"]').first()).toBeVisible();
     });
 
+    /**
+     * Scénario: Un pilote habilité accède à la préparation du vol
+     *   Étant donné un pilote habilité aux vols de découverte
+     *   Quand il ouvre la préparation d'un vol
+     *   Alors il peut indiquer la personne à prévenir
+     */
     test('Pilote VD — accède à pre_flight (contact urgence)', async ({ page }) => {
         await loginAs(page, 'agecanonix', PLANEUR_SECTION);
         await page.goto(vdPreFlightUrlPlaneur);
@@ -234,6 +280,12 @@ test.describe('VD — trois niveaux de droits', () => {
         await expect(page.locator('input[name="urgence"]')).toBeVisible();
     });
 
+    /**
+     * Scénario: Un pilote habilité accède au compte rendu du vol
+     *   Étant donné un pilote habilité aux vols de découverte
+     *   Quand il ouvre le compte rendu d'un vol
+     *   Alors il peut indiquer la date du vol
+     */
     test('Pilote VD — accède à done (date, pilote, machine)', async ({ page }) => {
         await loginAs(page, 'agecanonix', PLANEUR_SECTION);
         await page.goto(vdDoneUrlPlaneur);
@@ -246,6 +298,12 @@ test.describe('VD — trois niveaux de droits', () => {
         await expect(page.locator('input[name="date_vol"]')).toBeVisible();
     });
 
+    /**
+     * Scénario: Un pilote habilité ne peut pas modifier tout le vol de découverte
+     *   Étant donné un pilote habilité aux vols de découverte
+     *   Quand il ouvre directement la modification d'un vol
+     *   Alors l'accès lui est refusé
+     */
     test('Pilote VD — accès à /edit/ refusé en 403', async ({ page }) => {
         // Le pilote_vd ne doit pas pouvoir faire une édition globale
         await loginAs(page, 'agecanonix', PLANEUR_SECTION);
@@ -258,6 +316,12 @@ test.describe('VD — trois niveaux de droits', () => {
     // Bug 3 : accès interdit retourne 403 et non 404
     // ================================================================
 
+    /**
+     * Scénario: Un simple membre ne peut pas modifier un vol de découverte
+     *   Étant donné un membre sans droit sur les vols de découverte
+     *   Quand il ouvre directement la modification d'un vol
+     *   Alors l'accès lui est refusé
+     */
     test('Bug 3 — accès interdit retourne 403 et non 404', async ({ page }) => {
         // asterix est un simple utilisateur sans aucun droit VD
         await loginAs(page, 'asterix', PLANEUR_SECTION);

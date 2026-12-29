@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * @feature Paiements en ligne
+ */
+
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -51,6 +56,13 @@ class PaiementsEnLigneHistoriqueTest extends TestCase
     // get_transactions() — filtrage par user_id
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Un pilote ne voit que ses propres paiements
+     *   Étant donné deux pilotes ayant chacun un paiement en ligne
+     *   Quand on demande l'historique du premier
+     *   Alors son paiement est présent
+     *   Et celui de l'autre pilote ne l'est pas
+     */
     public function testGetTransactionsFiltreParUserId()
     {
         $user_id  = 888001;
@@ -70,6 +82,13 @@ class PaiementsEnLigneHistoriqueTest extends TestCase
         $this->assertNotContains($txid2, $found_txids, 'La transaction d\'un autre user ne doit pas apparaître');
     }
 
+    /**
+     * Scénario: L'historique des paiements est propre à une section
+     *   Étant donné un pilote ayant un paiement dans deux sections
+     *   Quand on demande son historique dans la première section
+     *   Alors le paiement de cette section est présent
+     *   Et celui de l'autre section ne l'est pas
+     */
     public function testGetTransactionsFiltreParClub()
     {
         $user_id  = 888003;
@@ -89,6 +108,12 @@ class PaiementsEnLigneHistoriqueTest extends TestCase
         $this->assertNotContains($txid2, $found_txids, 'La transaction du club2 ne doit pas apparaître');
     }
 
+    /**
+     * Scénario: L'historique donne la référence, le montant, le statut et la date de chaque paiement
+     *   Étant donné un pilote ayant un paiement terminé
+     *   Quand on demande son historique
+     *   Alors chaque paiement indique sa référence, son montant, son statut et sa date
+     */
     public function testGetTransactionsRetourneStructureCorrecte()
     {
         $user_id = 888004;
@@ -107,6 +132,12 @@ class PaiementsEnLigneHistoriqueTest extends TestCase
         $this->assertArrayHasKey('date_demande', $row);
     }
 
+    /**
+     * Scénario: L'historique d'une personne sans paiement est vide
+     *   Étant donné une personne n'ayant fait aucun paiement en ligne
+     *   Quand on demande son historique
+     *   Alors il est vide
+     */
     public function testGetTransactionsRetourneVideSiAucuneTransaction()
     {
         $results = $this->model->get_transactions(array('user_id' => 999999, 'club' => 4));

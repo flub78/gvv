@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Facturation et tarifs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -38,6 +42,14 @@ class ProduitsTarifsCrudIntegrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Un produit et son tarif sont utilisables ensemble
+     *   Étant donné un nouveau produit
+     *   Quand on lui ajoute un tarif
+     *   Alors le tarif est présenté avec la référence et la description du produit
+     *   Et le produit est proposé dans les listes de choix
+     *   Et son prix est retrouvé
+     */
     public function testCrudProduitPuisTarifs()
     {
         $reference = 'ZZ_ITEST_' . uniqid();

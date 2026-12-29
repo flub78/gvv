@@ -1,3 +1,7 @@
+/**
+ * @feature Listes de diffusion
+ */
+
 // Test workflow v1.4: Creation/modification separation
 const { test, expect } = require('@playwright/test');
 const { deleteViaApp } = require('./helpers/csrf');
@@ -36,6 +40,13 @@ test.describe('Email Lists Workflow v1.4', () => {
         createdListIds = [];
     });
 
+    /**
+     * Scénario: Les adresses s'ajoutent après la création de la liste
+     *   Étant donné un responsable connecté
+     *   Quand un responsable ouvre la page de création d'une liste de diffusion
+     *   Alors il peut saisir le nom et la description
+     *   Et il est informé que les adresses pourront être ajoutées une fois la liste créée
+     */
     test('should show disabled address section in creation mode', async ({ page }) => {
         // Navigate to create page
         await page.goto('/index.php/email_lists/create');
@@ -60,6 +71,13 @@ test.describe('Email Lists Workflow v1.4', () => {
         await expect(page.locator('text=Import de fichiers')).toBeVisible();
     });
 
+    /**
+     * Scénario: Une liste créée peut aussitôt recevoir des adresses
+     *   Étant donné un responsable sur la page de création d'une liste de diffusion
+     *   Quand il saisit le nom et la description, puis valide
+     *   Alors un message confirme la création
+     *   Et il peut ajouter des adresses par critères, à la main ou par import
+     */
     test('should create list and redirect to edit mode with enabled address section', async ({ page }) => {
         // Navigate to create page
         await page.goto('/index.php/email_lists/create');
@@ -104,6 +122,13 @@ test.describe('Email Lists Workflow v1.4', () => {
         await expect(page.locator('.alert-success')).toBeVisible();
     });
 
+    /**
+     * Scénario: Modifier une liste de diffusion existante
+     *   Étant donné une liste de diffusion qui vient d'être créée
+     *   Quand un responsable change son nom et parcourt les moyens d'ajouter des adresses
+     *   Alors chacun de ces moyens est accessible
+     *   Et la liste ne compte encore aucun destinataire
+     */
     test('should allow modifying metadata and addresses in edit mode', async ({ page }) => {
         // First create a list
         await page.goto('/index.php/email_lists/create');

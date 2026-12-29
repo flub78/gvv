@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -77,6 +81,12 @@ class AcceptanceItemsTargetUserMigrationTest extends TestCase
         $this->assertTrue($this->foreignKeyExists('acceptance_items', 'fk_acceptance_items_target_user'));
     }
 
+    /**
+     * Scénario: Un document à accepter peut viser un seul membre
+     *   Étant donné un document à accepter qui ne vise personne en particulier
+     *   Quand on le destine à un membre
+     *   Alors ce membre est enregistré comme destinataire
+     */
     public function testMigration168DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();

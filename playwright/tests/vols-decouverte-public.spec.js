@@ -14,6 +14,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/vols-decouverte-public.spec.js --reporter=line
+ *
+ * @feature Vols de découverte
  */
 
 const { test, expect, request } = require('@playwright/test');
@@ -95,6 +97,12 @@ async function checkNoPhpErrors(page) {
 
 test.describe('Public VD page — GET', () => {
 
+    /**
+     * Scénario: Le public choisit la section de son vol de découverte
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre la réservation d'un vol de découverte
+     *   Alors les sections proposant ces vols lui sont présentées
+     */
     test('GET without ?section shows section cards', async ({ page }) => {
         await page.goto(PUBLIC_VD_URL);
         await page.waitForLoadState('networkidle');
@@ -111,6 +119,12 @@ test.describe('Public VD page — GET', () => {
         await expect(cards.first()).toBeVisible();
     });
 
+    /**
+     * Scénario: Le public accède à la réservation d'une section
+     *   Étant donné un visiteur non connecté
+     *   Quand il choisit une section
+     *   Alors la page de réservation de cette section s'affiche sans erreur
+     */
     test('GET with ?section=4 loads the section page without PHP errors', async ({ page }) => {
         await page.goto(PUBLIC_VD_URL + '?section=' + TEST_SECTION);
         await page.waitForLoadState('networkidle');
@@ -124,6 +138,12 @@ test.describe('Public VD page — GET', () => {
         expect(body).toContain('Réserver un vol de découverte');
     });
 
+    /**
+     * Scénario: Une section inconnue est signalée au public
+     *   Étant donné un visiteur non connecté
+     *   Quand il ouvre la réservation d'une section qui n'existe pas
+     *   Alors un message le lui signale
+     */
     test('GET with invalid section shows error message', async ({ page }) => {
         await page.goto(PUBLIC_VD_URL + '?section=999');
         await page.waitForLoadState('networkidle');
@@ -143,6 +163,13 @@ test.describe('Public VD page — GET', () => {
 
 test.describe('Public VD page — POST validation', () => {
 
+    /**
+     * Scénario: La personne à prévenir est obligatoire pour réserver
+     *   Étant donné un visiteur ayant rempli sa réservation sauf la personne à prévenir
+     *   Quand il valide
+     *   Alors un message lui indique qu'elle est obligatoire
+     *   Et le reste de sa saisie est conservé
+     */
     test('POST without urgence shows error and keeps full form rendered', async ({ page }) => {
         await page.goto(PUBLIC_VD_URL + '?section=' + TEST_SECTION);
         await page.waitForLoadState('networkidle');
@@ -175,6 +202,12 @@ test.describe('Public VD page — POST validation', () => {
         await expect(page.locator('input[name="urgence"]')).toHaveValue('');
     });
 
+    /**
+     * Scénario: Une réservation vide est refusée avec une explication
+     *   Étant donné un visiteur sur le formulaire de réservation
+     *   Quand il valide sans rien remplir
+     *   Alors les erreurs lui sont signalées
+     */
     test('POST with empty required fields shows validation errors', async ({ page }) => {
         await page.goto(PUBLIC_VD_URL + '?section=' + TEST_SECTION);
         await page.waitForLoadState('networkidle');
@@ -199,6 +232,12 @@ test.describe('Public VD page — POST validation', () => {
         ).toBeTruthy();
     });
 
+    /**
+     * Scénario: Le nombre de passagers est limité par le type de vol
+     *   Étant donné un vol de découverte acceptant un nombre limité de passagers
+     *   Quand un visiteur en demande davantage
+     *   Alors un message lui signale la limite de passagers
+     */
     test('POST with nb_personnes exceeding max shows error', async ({ page }) => {
         await page.goto(PUBLIC_VD_URL + '?section=' + TEST_SECTION);
         await page.waitForLoadState('networkidle');
@@ -266,6 +305,12 @@ test('GET /vols_decouverte/qrcode/<section> returns PNG image (authenticated)', 
 // Share button in VD list
 // =============================================================================
 
+/**
+ * Scénario: La liste des vols de découverte s'affiche pour l'administrateur
+ *   Étant donné un administrateur connecté
+ *   Quand il ouvre la liste des vols de découverte
+ *   Alors la page s'affiche sans erreur
+ */
 test('Share button visible in VD list for testadmin', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -287,6 +332,12 @@ test('Share button visible in VD list for testadmin', async ({ page }) => {
 // Share modal opens (only if share button present)
 // =============================================================================
 
+/**
+ * Scénario: L'adresse de réservation publique peut être partagée
+ *   Étant donné une section vendant ses vols de découverte en ligne
+ *   Quand l'administrateur demande à partager la réservation
+ *   Alors il obtient l'adresse, un code à scanner et un envoi par courriel
+ */
 test('Share modal opens when share button is present', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -313,6 +364,12 @@ test('Share modal opens when share button is present', async ({ page }) => {
 // Quota screen — requires DB setup (conditional)
 // =============================================================================
 
+/**
+ * Scénario: Quand le quota est atteint, le public est invité à revenir plus tard
+ *   Étant donné un visiteur non connecté
+ *   Quand il ouvre la réservation d'une section dont le quota est atteint
+ *   Alors un message l'invite à revenir plus tard
+ */
 test('Quota atteint screen shown when quota reached', async ({ page, request: apiRequest }) => {
     // This test only runs if section 4 has vd_quota_mensuel configured and reachable
     // We navigate to the public page and check — if quota is not configured the form shows instead

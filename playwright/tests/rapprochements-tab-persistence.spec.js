@@ -8,6 +8,8 @@
  *
  * Usage:
  *   npx playwright test tests/rapprochements-tab-persistence.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -23,6 +25,12 @@ const TEST_USER = {
 
 test.describe.serial('Rapprochements Tab Persistence', () => {
 
+  /**
+   * Scénario: L'onglet choisi dans les rapprochements est mémorisé
+   *   Étant donné un relevé de banque chargé
+   *   Quand le trésorier ouvre l'onglet des écritures du club
+   *   Alors son choix est mémorisé
+   */
   test('should save active tab to sessionStorage when clicked', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -49,6 +57,12 @@ test.describe.serial('Rapprochements Tab Persistence', () => {
     console.log('✓ Tab selection saved to sessionStorage');
   });
 
+  /**
+   * Scénario: L'onglet des écritures reste ouvert après rechargement
+   *   Étant donné un trésorier sur l'onglet des écritures du club
+   *   Quand il recharge la page
+   *   Alors il se retrouve sur le même onglet
+   */
   test('should restore active tab after page reload', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -84,6 +98,12 @@ test.describe.serial('Rapprochements Tab Persistence', () => {
     await page.screenshot({ path: 'playwright/screenshots/tab_persistence_after_reload.png', fullPage: true });
   });
 
+  /**
+   * Scénario: L'onglet du relevé reste ouvert après rechargement
+   *   Étant donné un trésorier sur l'onglet du relevé de banque
+   *   Quand il recharge la page
+   *   Alors il se retrouve sur le même onglet
+   */
   test('should restore Relevé de banque tab after reload', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -114,6 +134,12 @@ test.describe.serial('Rapprochements Tab Persistence', () => {
     console.log('✓ Bank statement tab restored after page reload');
   });
 
+  /**
+   * Scénario: Seul le dernier onglet choisi est mémorisé
+   *   Étant donné un trésorier ayant changé plusieurs fois d'onglet
+   *   Quand il recharge la page
+   *   Alors il se retrouve sur le dernier onglet choisi
+   */
   test('should handle tab switching and reload correctly', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);

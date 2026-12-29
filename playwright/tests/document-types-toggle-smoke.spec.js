@@ -3,6 +3,8 @@
  * types de documents (obligatoire, expiration, alarmes, actif).
  *
  * Le test crée son propre type de document et le supprime en fin de test.
+ *
+ * @feature Documents archivés
  */
 
 const { test, expect } = require('@playwright/test');
@@ -92,6 +94,13 @@ test.describe('Types de documents – bascule en un clic', () => {
         }).toBe(1);
     });
 
+    /**
+     * Scénario: Les réglages d'un type de document se changent depuis la liste
+     *   Étant donné un type de document
+     *   Quand un administrateur coche puis décoche son caractère obligatoire dans la liste
+     *   Alors chaque changement est enregistré aussitôt
+     *   Et l'expiration, l'alarme et l'activation se règlent de la même façon
+     */
     test('les autres booléens de la liste sont aussi des cases cliquables', async ({ page }) => {
         await login(page, ADMIN);
         await page.goto('/index.php/document_types');
@@ -106,6 +115,12 @@ test.describe('Types de documents – bascule en un clic', () => {
         await expect.poll(() => column('required')).toBe(0);
     });
 
+    /**
+     * Scénario: Le nom d'un type de document ne se change pas par une case à cocher
+     *   Étant donné un type de document
+     *   Quand un administrateur tente de changer son nom par ce moyen
+     *   Alors la demande est refusée avec une explication
+     */
     test('un champ non modifiable est refusé', async ({ page }) => {
         await login(page, ADMIN);
         const response = await csrfPost(page, '/index.php/document_types/ajax_toggle',
@@ -115,6 +130,13 @@ test.describe('Types de documents – bascule en un clic', () => {
         expect(result.message).toBeTruthy();
     });
 
+    /**
+     * Scénario: Un simple membre ne peut pas changer les réglages d'un type de document
+     *   Étant donné un type de document actif
+     *   Quand un membre sans responsabilité tente de le désactiver
+     *   Alors la demande est refusée
+     *   Et le type de document reste actif
+     */
     test('un simple membre ne peut pas basculer un booléen', async ({ page }) => {
         await login(page, MEMBER);
         const response = await csrfPost(page, '/index.php/document_types/ajax_toggle',

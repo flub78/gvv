@@ -24,6 +24,8 @@
  *
  * Usage:
  *   npx playwright test tests/migrated/plane_flight.spec.js
+ *
+ * @feature Saisie des vols
  */
 
 const { test, expect } = require('@playwright/test');
@@ -35,6 +37,12 @@ const TEST_PASSWORD = 'password';
 
 test.describe('GVV Plane Flight Tests (Migrated from Dusk - Simplified)', () => {
 
+  /**
+   * Scénario: La liste des vols avion est accessible
+   *   Étant donné un utilisateur connecté
+   *   Quand il ouvre la liste des vols avion
+   *   Alors un tableau s'affiche
+   */
   test('should verify plane flights list page is accessible', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -108,6 +116,12 @@ test.describe('GVV Plane Flight Tests (Migrated from Dusk - Simplified)', () => 
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: La saisie d'un vol avion est accessible depuis la liste
+   *   Étant donné un utilisateur sur la liste des vols avion
+   *   Quand il demande à créer un vol
+   *   Alors le formulaire de saisie s'ouvre
+   */
   test('should verify navigation between list and create pages', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
