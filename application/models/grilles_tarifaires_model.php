@@ -44,10 +44,7 @@ class Grilles_tarifaires_model extends Common_Model {
                 'date_effet' => $config['date_effet'],
                 'commentaire' => $config['commentaire'],
             ));
-            $rangs = array();
-            foreach ($config['lignes'] as $ligne) {
-                $this->inserer_ligne($id, $ligne, $rangs);
-            }
+            $this->inserer_lignes($id, $config['lignes']);
         } catch (Exception $e) {
             $this->db->_trans_status = FALSE;
             $this->db->trans_complete();
@@ -55,6 +52,79 @@ class Grilles_tarifaires_model extends Common_Model {
         }
         $this->db->trans_complete();
         return $id;
+    }
+
+    /**
+     * Remplace le contenu d'un brouillon (date d'effet, commentaire, lignes)
+     *
+     * @return bool FALSE si la version n'est pas, ou plus, un brouillon
+     */
+    public function modifier_brouillon($id, $config) {
+        $this->db->trans_start();
+        // Verrou : la version ne peut pas être activée pendant ce temps
+        $brouillon = $this->db->query('SELECT id FROM facturation_configs'
+            . " WHERE id = ? AND statut = 'brouillon' FOR UPDATE",
+            array($id))->num_rows() > 0;
+        if (!$brouillon) {
+            $this->db->trans_complete();
+            return FALSE;
+        }
+        try {
+            $this->db->where('id', $id)->update($this->table, array(
+                    'date_effet' => $config['date_effet'],
+                    'commentaire' => $config['commentaire'],
+                ) + $this->audit());
+            $this->db->delete('facturation_lignes',
+                array('config_id' => $id));
+            $this->inserer_lignes($id, $config['lignes']);
+        } catch (Exception $e) {
+            $this->db->_trans_status = FALSE;
+            $this->db->trans_complete();
+            throw $e;
+        }
+        $this->db->trans_complete();
+        return TRUE;
+    }
+
+    public function supprimer_brouillon($id) {
+        $this->db->delete($this->table,
+            array('id' => $id, 'statut' => 'brouillon'));
+    }
+
+    /** Retire une version active : elle ne s'applique plus à aucun vol */
+    public function archiver($id) {
+        $this->db->where('id', $id)->where('statut', 'active')
+            ->update($this->table,
+                array('statut' => 'archivee') + $this->audit());
+        $this->cache = array();
+    }
+
+    /** Empreinte du contenu, pour détecter une modification simultanée */
+    public function empreinte($config) {
+        return sha1(json_encode(array($config['statut'],
+            $config['date_effet'], $config['commentaire'],
+            $config['lignes'])));
+    }
+
+    /** Versions d'un domaine, la plus récente d'abord, sans leurs lignes */
+    public function lister($domaine) {
+        return $this->db->select('c.*, s.nom AS section_nom')
+            ->from('facturation_configs c')
+            ->join('sections s', 's.id = c.club', 'left')
+            ->where('c.domaine', $domaine)
+            ->order_by('c.version', 'desc')->get()->result_array();
+    }
+
+    private function audit() {
+        return array('updated_at' => date('Y-m-d H:i:s'),
+            'updated_by' => $this->current_username());
+    }
+
+    private function inserer_lignes($id, $lignes) {
+        $rangs = array();
+        foreach ($lignes as $ligne) {
+            $this->inserer_ligne($id, $ligne, $rangs);
+        }
     }
 
     private function inserer_ligne($config_id, $ligne, &$rangs) {
@@ -160,8 +230,7 @@ class Grilles_tarifaires_model extends Common_Model {
         }
 
         $this->db->trans_start();
-        $modif = array('updated_at' => date('Y-m-d H:i:s'),
-            'updated_by' => $this->current_username());
+        $modif = $this->audit();
         $this->db->where('domaine', $config['domaine'])
             ->where('club', $config['club'])
             ->where('date_effet', $config['date_effet'])

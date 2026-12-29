@@ -195,6 +195,12 @@ Plusieurs versions sont donc actives en même temps, chacune pour sa période. A
 
 *Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#entité-association).*
 
+**Modification.** Seul un brouillon se modifie. Restaurer une ancienne version, c'est la copier en brouillon. Un enregistrement est refusé si le brouillon a changé depuis son affichage : la saisie reste à l'écran.
+
+**Droits.** Le trésorier d'une section gère les grilles propres à cette section et consulte les autres. Les grilles communes s'appliquent à plusieurs sections : il faut être trésorier de toutes celles qui ont des avions, ou super-trésorier.
+
+**Contrôle pendant la saisie.** L'éditeur envoie les lignes au serveur après chaque modification. Les règles de validation ne sont donc écrites qu'une fois, et ce sont celles de l'activation. Une saisie hors du vocabulaire est refusée en entier.
+
 ### 3.2 Moteur
 
 Le moteur ne remplace que la **décision**, c'est-à-dire quoi facturer et combien. Il réutilise les primitives communes de la classe `Facturation` existante : création d'un achat au tarif en vigueur à la date du vol, partage avec un payeur (EF6), décompte de ticket, annulation de la facturation d'un vol. Les montants restent donc calculés comme aujourd'hui.

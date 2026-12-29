@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-29
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée, étape 2 en cours
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -19,7 +19,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | :--- | :--- | :--- | :--- |
 | 0 ✅ | Choix « configurable », réversible | 5 (EF21, EF22, EF22a) | — |
 | 1 ✅ | Grilles et moteur avion, comparateur | 4 et 5, partie avion | 0 |
-| 2 | Écrans : versions, éditeur de grilles, activation | 4 (CU1) | 1 |
+| 2 ✅ | Écrans : versions, éditeur de grilles, activation | 4 (CU1) | 1 |
 | 3 | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
 | 4 | Types de vol et catégories de membre | 1 et 2 (CU3, CU4) | — |
 | 5 | Planeur : moteur, écrans, simulateur | 3, 4 et 5, partie planeur | 2, 3, 4 |
@@ -74,8 +74,6 @@ Comparaison du 2026-12-29 sur gvv.net, avec la configuration équivalente au mod
 
 La comparaison prend environ 45 secondes pour 59 000 facturations simulées, soit moins d'une milliseconde chacune en moyenne (ENF3).
 
-Il n'y a pas encore d'écran : une configuration ne peut être ni modifiée ni activée depuis GVV avant l'étape 2.
-
 ### Validation
 
 - Comparateur sans aucun écart sur tous les vols avion et ULM de gvv.net. Un vol que les deux méthodes refusent (tarif absent, par exemple) est compté à part, et non comme identique.
@@ -88,10 +86,17 @@ Il n'y a pas encore d'écran : une configuration ne peut être ni modifiée ni a
 - Éditeur par onglets, un par composante, selon le [prototype](../prototypes/configuration_facturation/prototype_tables.html) : lignes à ajouter, supprimer et ordonner.
 - Signalement des cas oubliés et des contradictions pendant l'édition ; ils bloquent l'activation (EF8).
 - Cycle brouillon, active, archivée ; restauration d'une version ancienne en brouillon.
-- Droits : le trésorier modifie et active, les autres n'y ont pas accès (ENF2).
+- Droits : le trésorier modifie et active, les autres n'y ont pas accès (ENF2). Détail par section dans la [conception](../design_notes/configuration_facturation_design.md#31-versions-dates-deffet-et-sections).
 - Textes en français, anglais et néerlandais (ENF4).
 
 **Validation :** un parcours Playwright crée un brouillon, provoque un cas oublié, le corrige et active la configuration. Une saisie contenant du code est traitée comme du texte ou refusée.
+
+### Résultat
+
+- Accès : tableau de bord Trésorerie et menu Compta, « Grilles tarifaires des vols avion et ULM ».
+- Le parcours de validation est couvert par `facturation-grilles-ecrans.spec.js`, avec la copie d'une version, la modification simultanée et les droits.
+- Un brouillon se prépare à partir du module générique ou d'une version existante. Il peut être enregistré incomplet.
+- Une version active peut être retirée : elle est archivée et ne s'applique plus.
 
 ## 5. Étape 3 : simulateur et échange par tableur
 

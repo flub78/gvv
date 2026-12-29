@@ -33,25 +33,35 @@ class Grilles_validation {
      * @return array messages d'erreur, vide si la configuration est valide
      */
     public function erreurs($config, $connus) {
+        return array_column($this->details($config, $connus), 'message');
+    }
+
+    /**
+     * Mêmes erreurs, avec de quoi les situer dans l'éditeur : composante et
+     * rang de la ligne en cause (NULL si l'erreur n'est pas sur une ligne),
+     * et criteres d'un cas oublié
+     */
+    public function details($config, $connus) {
         $this->erreurs = array();
         $domaine = $config['domaine'];
         if (!isset(Grilles_vocabulaire::COMPOSANTES[$domaine])) {
-            return array($this->texte('domaine', $domaine));
+            $this->signaler($this->texte('domaine', $domaine));
+            return $this->erreurs;
         }
         if (!$this->date_valide($config['date_effet'])) {
-            $this->erreurs[] = $this->texte('date', $config['date_effet']);
+            $this->signaler($this->texte('date', $config['date_effet']));
         }
         if ($config['club'] !== NULL
             && !in_array((int) $config['club'], $connus['sections'])) {
-            $this->erreurs[] = $this->texte('section', $config['club']);
+            $this->signaler($this->texte('section', $config['club']));
         }
 
         $grilles = array_fill_keys(
             array_keys(Grilles_vocabulaire::COMPOSANTES[$domaine]), array());
         foreach ($config['lignes'] as $ligne) {
             if (!isset($grilles[$ligne['composante']])) {
-                $this->erreurs[] = $this->texte('composante',
-                    $ligne['composante']);
+                $this->signaler($this->texte('composante',
+                    $ligne['composante']));
                 continue;
             }
             $grille = &$grilles[$ligne['composante']];
@@ -62,7 +72,7 @@ class Grilles_validation {
         foreach ($grilles as $composante => $lignes) {
             foreach ($lignes as $rang => $ligne) {
                 foreach ($this->controler($ligne, $domaine, $connus) as $m) {
-                    $this->erreurs[] = $this->ou($composante, $rang) . $m;
+                    $this->signaler($m, $composante, $rang);
                 }
             }
         }
@@ -164,15 +174,16 @@ class Grilles_validation {
             foreach (array_slice($oublies, 0, self::MAX_CAS_AFFICHES) as $c) {
                 $noms[] = $this->nommer($c, $connus['types_vol']);
             }
-            $this->erreurs[] = $this->texte('cas_oublies', count($oublies),
-                implode(' ; ', $noms));
+            $this->signaler($this->texte('cas_oublies', count($oublies),
+                implode(' ; ', $noms)), 'heures', NULL,
+                $this->criteres_du_cas(reset($oublies)));
         }
 
         // Les suppléments se cumulent : seul un doublon est une erreur
         foreach ($grilles['supplements'] as $rang => $ligne) {
             if (!$this->couverture(array($ligne), $restants)[0]) {
-                $this->erreurs[] = $this->ou('supplements', $rang)
-                    . $this->texte('inutile');
+                $this->signaler($this->texte('inutile'), 'supplements',
+                    $rang);
             }
             for ($autre = 1; $autre < $rang; $autre++) {
                 $meme = $this->effet($ligne)
@@ -181,8 +192,8 @@ class Grilles_validation {
                     $this->couverture(array($ligne), $restants)[0],
                     $this->couverture(array($grilles['supplements'][$autre]),
                         $restants)[0])) {
-                    $this->erreurs[] = $this->ou('supplements', $rang)
-                        . $this->texte('doublon', $autre);
+                    $this->signaler($this->texte('doublon', $autre),
+                        'supplements', $rang);
                 }
             }
         }
@@ -199,8 +210,8 @@ class Grilles_validation {
         $deja = array();
         foreach ($lignes as $rang => $ligne) {
             if (!array_diff_key($couverts[$rang], $deja)) {
-                $this->erreurs[] = $this->ou($composante, $rang)
-                    . $this->texte('inutile');
+                $this->signaler($this->texte('inutile'), $composante,
+                    $rang);
                 $deja += $couverts[$rang];
                 continue;
             }
@@ -211,8 +222,8 @@ class Grilles_validation {
                     && array_diff_key($couverts[$avant], $couverts[$rang])
                     && $this->effet($ligne)
                         != $this->effet($lignes[$avant])) {
-                    $this->erreurs[] = $this->ou($composante, $rang)
-                        . $this->texte('contradiction', $avant);
+                    $this->signaler($this->texte('contradiction', $avant),
+                        $composante, $rang);
                 }
             }
             $deja += $couverts[$rang];
@@ -277,6 +288,26 @@ class Grilles_validation {
     private function date_valide($date) {
         $lue = DateTime::createFromFormat('!Y-m-d', (string) $date);
         return $lue && $lue->format('Y-m-d') === $date;
+    }
+
+    private function signaler($message, $composante = NULL, $rang = NULL,
+        $criteres = NULL) {
+        $this->erreurs[] = array(
+            'message' => $rang === NULL
+                ? $message : $this->ou($composante, $rang) . $message,
+            'composante' => $composante,
+            'rang' => $rang,
+            'criteres' => $criteres,
+        );
+    }
+
+    /** Critères d'une ligne à ajouter pour un cas oublié */
+    private function criteres_du_cas($cas) {
+        $criteres = array('type_vol' => array($cas['type_vol']));
+        if ($cas['machine'] !== self::AUTRE_MACHINE) {
+            $criteres['machine'] = array($cas['machine']);
+        }
+        return $criteres;
     }
 
     private function ou($composante, $rang) {

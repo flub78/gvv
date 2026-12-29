@@ -6,7 +6,7 @@ Ce guide présente le système de facturation et de gestion des comptes clients 
 
 1. [Vue d'ensemble](#vue-ensemble)
 2. [Comptes clients](#comptes-clients)
-3. [Tarification](#tarification)
+3. [Tarification](#tarification) et [grilles tarifaires](#grilles-tarifaires)
 4. [Génération de factures](#factures)
 5. [Suivi des paiements](#paiements)
 6. [Gestion des avoirs](#avoirs)
@@ -105,6 +105,23 @@ Les tarifs sont appliqués automatiquement :
 - **Selon le pilote** et l'aéronef utilisé
 - **En fonction** de la durée et du type de vol
 - **Avec calcul** des taxes applicables
+
+## Grilles tarifaires (facturation configurable) {#grilles-tarifaires}
+
+Les grilles tarifaires disent quels produits facturer pour chaque vol avion ou ULM, et en quelle quantité. Les prix restent définis dans les tarifs. Elles ne facturent les vols que si la valeur « configurable » est choisie dans la [configuration](21_configuration.md), onglet Finances ; on peut les préparer avant. Les vols planeur ne sont pas encore pris en charge : avec « configurable », ils sont refusés.
+
+Accès : menu **Compta**, **Grilles tarifaires des vols avion et ULM**, pour les trésoriers. Le trésorier d'une section gère les grilles de sa section. Pour les grilles communes à toutes les sections, il faut être trésorier de toutes les sections qui ont des avions, ou super-trésorier.
+
+1. **Créer un brouillon**, à partir de la facturation générique de GVV ou d'une version existante. Le bouton **Copier** sert aussi à restaurer une ancienne version.
+2. **Régler la date d'effet** : la version s'applique aux vols à partir de cette date. Un brouillon issu de la facturation générique commence au 01/01/1900, donc pour tous les vols.
+3. **Remplir les trois onglets** :
+   - *Exceptions* : les vols qui ne sont pas facturés du tout ;
+   - *Heures de vol* : la première ligne qui correspond au vol s'applique ; les cas particuliers se placent donc avant le cas général ;
+   - *Suppléments* : toutes les lignes qui correspondent s'ajoutent.
+4. **Corriger les erreurs** signalées sous les grilles : cas oublié, lignes qui se contredisent, ligne jamais appliquée. Un brouillon incomplet peut être enregistré.
+5. **Enregistrer et activer**, possible quand aucune erreur ne reste.
+
+Une version active ne se modifie plus : pour la corriger, copiez-la, modifiez la copie et activez-la. À date d'effet égale, elle remplace la précédente. Les vols déjà facturés ne changent pas tant qu'on ne les modifie pas. **Retirer** une version active l'archive : elle ne s'applique plus.
 
 ## Génération de factures {#factures}
 

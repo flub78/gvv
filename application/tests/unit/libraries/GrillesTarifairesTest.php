@@ -70,13 +70,19 @@ class GrillesTarifairesTest extends TestCase
     private function erreurs($lignes, $entete = array())
     {
         $validation = new Grilles_validation();
-        return $validation->erreurs($entete + $this->config($lignes), array(
+        return $validation->erreurs($entete + $this->config($lignes),
+            $this->connus());
+    }
+
+    private function connus()
+    {
+        return array(
             'types_vol' => array(0 => 'Standard', 1 => 'Découverte',
                 7 => 'Convoyage'),
             'machines' => array('F-AAAA', 'F-BBBB'),
             'produits' => array('Heure', 'Double'),
             'sections' => array(1, 2),
-        ));
+        );
     }
 
     private function assertErreur($attendu, $lignes, $entete = array())
@@ -391,5 +397,70 @@ class GrillesTarifairesTest extends TestCase
         $this->assertSame('ecart', $resultat(array($achat), NULL));
         $this->assertSame('ecart', $resultat(NULL, array()));
         $this->assertSame('refuse', $resultat(NULL, NULL));
+    }
+
+    /**
+     * Scénario: Le cas oublié signalé est couvert par la ligne proposée
+     *   Étant donné une grille qui oublie des vols
+     *   Quand on ajoute, à chaque fois, une ligne pour le premier cas signalé
+     *   Alors plus aucun vol n'est oublié à la fin
+     */
+    public function testCasOublieProposeUneLigne()
+    {
+        $lignes = array();
+        $connus = $this->connus();
+        for ($i = 0; $i < 20; $i++) {
+            $oublis = array_filter((new Grilles_validation())->details(
+                $this->config($lignes), $connus), function ($e) {
+                    return $e['criteres'] !== NULL;
+                });
+            if (!$oublis) {
+                break;
+            }
+            $oubli = reset($oublis);
+            $this->assertSame('heures', $oubli['composante']);
+            $lignes[] = $this->heures($oubli['criteres']);
+        }
+        $this->assertNotEmpty($lignes);
+        $this->assertSame(array(), $oublis);
+    }
+
+    /**
+     * Scénario: Une saisie hors du vocabulaire des grilles est refusée
+     *   Étant donné des lignes de grille envoyées au serveur
+     *   Quand l'une d'elles contient un élément qui n'existe pas
+     *   Alors toute la saisie est refusée
+     *   Et une saisie correcte est acceptée, virgule décimale comprise
+     */
+    public function testLectureDeLaSaisie()
+    {
+        $ligne = $this->heures(array('type_vol' => array(1, 1)),
+            array('quantite_parametre' => '0,5', 'inconnu' => 'x'));
+        $lu = Grilles_vocabulaire::lire_lignes('avion', array($ligne));
+        $this->assertSame('0.5', $lu[0]['quantite_parametre']);
+        $this->assertSame(array('1'), $lu[0]['criteres']['type_vol']);
+        $this->assertArrayNotHasKey('inconnu', $lu[0]);
+
+        foreach (array(
+            array('composante' => 'autre'),
+            array('produit_source' => 'system'),
+            array('quantite_fonction' => 'eval'),
+            array('facture_a' => 'club'),
+            array('quantite_parametre' => '-1'),
+            array('quantite_parametre' => '1e3'),
+            array('libelle' => str_repeat('a', 81)),
+            array('libelle' => array('a')),
+            array('criteres' => array('age' => array('1'))),
+            array('criteres' => array('machine' => 'F-AAAA')),
+            array('criteres' => 'tous'),
+        ) as $faux) {
+            $this->assertNull(Grilles_vocabulaire::lire_lignes('avion',
+                array($ligne, $faux + $ligne)), json_encode($faux));
+        }
+        $this->assertNull(Grilles_vocabulaire::lire_lignes('avion', NULL));
+        $this->assertNull(Grilles_vocabulaire::lire_lignes('avion',
+            array('texte')));
+        $this->assertNull(Grilles_vocabulaire::lire_lignes('avion',
+            array_fill(0, 301, $ligne)));
     }
 }

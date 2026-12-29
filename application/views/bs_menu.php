@@ -452,6 +452,8 @@ $CI->load->helper('pages_statiques');
               <?php endif; ?>
 
               <?php if (has_role('tresorier')) : ?>
+                <?php $this->lang->load('grilles'); ?>
+                <li><a class="dropdown-item" href="<?= controller_url("grilles_tarifaires/page") ?>"><i class="fas fa-table text-primary"></i> <?= $this->lang->line('grilles_titre') ?></a></li>
                 <?php if ($this->config->item('gestion_rapprochements')) : ?>
                   <li><a class="dropdown-item" href="<?= controller_url('rapprochements/select_releve') ?>"><i class="fas fa-list-check text-warning"></i> <?= translation("gvv_menu_rapprochements") ?></a></li>
                 <?php endif; ?>

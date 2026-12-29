@@ -328,4 +328,55 @@ class FacturationGrillesAvionTest extends TransactionalTestCase
         $this->CI->grilles->verifie_facturable('planeur',
             array('vpdate' => self::DATE));
     }
+
+    /**
+     * Scénario: Un brouillon se modifie, une version active non
+     *   Étant donné un brouillon de grilles
+     *   Quand son contenu est remplacé
+     *   Alors le nouveau contenu est relu à l'identique
+     *   Quand la version est activée, puis qu'on tente de la modifier ou de
+     *     la supprimer
+     *   Alors son contenu reste celui qui a été activé
+     */
+    public function testModificationDuBrouillonSeulement()
+    {
+        $model = $this->CI->grilles_tarifaires_model;
+        $id = $model->creer_brouillon($this->reprise());
+        $config = $model->charger($id);
+        $avant = $model->empreinte($config);
+        $config['commentaire'] = 'Nouveau tarif';
+        $config['lignes'] = array_reverse($config['lignes']);
+        $model->modifier_brouillon($id, $config);
+        $relu = $model->charger($id);
+        $this->assertSame('Nouveau tarif', $relu['commentaire']);
+        $this->assertCount(count($config['lignes']), $relu['lignes']);
+        $this->assertNotSame($avant, $model->empreinte($relu));
+
+        $model->modifier_brouillon($id, $this->reprise());
+        $this->assertSame(array(), $model->activer($id));
+        $actif = $model->empreinte($model->charger($id));
+        $this->assertFalse($model->modifier_brouillon($id, $config));
+        $model->supprimer_brouillon($id);
+        $this->assertSame($actif, $model->empreinte($model->charger($id)));
+    }
+
+    /**
+     * Scénario: Une version retirée ne s'applique plus
+     *   Étant donné une version active pour une section
+     *   Quand le trésorier la retire
+     *   Alors plus aucune grille ne s'applique aux vols de sa période
+     *   Et elle reste dans la liste des versions
+     */
+    public function testVersionRetiree()
+    {
+        $model = $this->CI->grilles_tarifaires_model;
+        $id = $this->activer($this->reprise());
+        $this->assertNotNull(
+            $model->en_vigueur('avion', $this->section, self::DATE));
+        $model->archiver($id);
+        $this->assertNull(
+            $model->en_vigueur('avion', $this->section, self::DATE));
+        $statuts = array_column($model->lister('avion'), 'statut', 'id');
+        $this->assertSame('archivee', $statuts[$id]);
+    }
 }
