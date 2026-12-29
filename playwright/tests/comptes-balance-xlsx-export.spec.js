@@ -12,6 +12,8 @@
  *
  * Usage:
  *   npx playwright test tests/comptes-balance-xlsx-export.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -32,6 +34,12 @@ test.describe('Balance xlsx export', () => {
     await loginPage.login(TEST_USER.username, TEST_USER.password);
   });
 
+  /**
+   * Scénario: La balance propose ses trois formats d'export
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre la balance des comptes
+   *   Alors les exports CSV, tableur et PDF sont proposés
+   */
   test('should display the Xlsx export button alongside CSV and Pdf', async ({ page }) => {
     await page.goto('/index.php/comptes/balance');
     await page.waitForLoadState('networkidle');
@@ -43,6 +51,13 @@ test.describe('Balance xlsx export', () => {
     await expect(xlsxButton).toHaveText('Xlsx');
   });
 
+  /**
+   * Scénario: La balance s'exporte vers un tableur
+   *   Étant donné un trésorier sur la balance des comptes
+   *   Quand il l'exporte vers un tableur
+   *   Alors le fichier s'ouvre avec des soldes numériques
+   *   Et les comptes généraux sont en gras et les titres restent visibles
+   */
   test('should download a valid xlsx with typed numeric balances', async ({ page }) => {
     await page.goto('/index.php/comptes/balance');
     await page.waitForLoadState('networkidle');

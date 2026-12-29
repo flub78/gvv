@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -70,6 +74,11 @@ class CategorieModelIntegrationTest extends TestCase
     
     /**
      * Test basic CRUD operations on categorie table
+     *
+     * Scénario: Une catégorie de dépense peut être créée, modifiée puis supprimée
+     *   Étant donné une nouvelle catégorie
+     *   Quand on la crée, on la modifie, puis on la supprime
+     *   Alors chaque étape est prise en compte
      */
     public function testBasicCrudOperations()
     {
@@ -120,6 +129,12 @@ class CategorieModelIntegrationTest extends TestCase
     
     /**
      * Test the image method with real database data
+     *
+     * Scénario: Une catégorie est désignée par son nom
+     *   Étant donné une catégorie existante
+     *   Quand elle est citée dans l'application
+     *   Alors c'est son nom qui apparaît
+     *   Et une catégorie inconnue est signalée comme telle
      */
     public function testImageMethod()
     {
@@ -149,6 +164,11 @@ class CategorieModelIntegrationTest extends TestCase
     
     /**
      * Test the select_page method
+     *
+     * Scénario: La liste des catégories indique la catégorie parente
+     *   Étant donné une catégorie rattachée à une autre
+     *   Quand on affiche la liste des catégories
+     *   Alors elle apparaît avec son nom et celui de sa catégorie parente
      */
     public function testSelectPageMethod()
     {
@@ -222,6 +242,12 @@ class CategorieModelIntegrationTest extends TestCase
     
     /**
      * Test multiple categories and search functionality
+     *
+     * Scénario: Plusieurs catégories d'un même type se retrouvent dans la liste
+     *   Étant donné deux catégories d'un type et une d'un autre type
+     *   Quand on affiche la liste des catégories
+     *   Alors les trois sont présentes
+     *   Et deux seulement sont du premier type
      */
     public function testMultipleCategoriesAndSearch()
     {

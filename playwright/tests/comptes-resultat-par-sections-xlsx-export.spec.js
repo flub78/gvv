@@ -14,6 +14,8 @@
  *
  * Usage:
  *   npx playwright test tests/comptes-resultat-par-sections-xlsx-export.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -47,6 +49,13 @@ test.describe('Résultat par sections xlsx export', () => {
     await loginPage.login(TEST_USER.username, TEST_USER.password);
   });
 
+  /**
+   * Scénario: Le résultat par sections s'exporte vers un classeur de trois feuilles
+   *   Étant donné un trésorier sur le résultat par sections
+   *   Quand il l'exporte vers un tableur
+   *   Alors le classeur contient une feuille par tableau, avec des montants numériques
+   *   Et le nom de chaque section coiffe ses deux années
+   */
   test('should download a workbook with one sheet per table and typed amounts', async ({ page }) => {
     await page.goto('/index.php/comptes/resultat_par_sections');
     await page.waitForLoadState('networkidle');
@@ -76,6 +85,12 @@ test.describe('Résultat par sections xlsx export', () => {
     console.log('✓ Résultat par sections xlsx export: 3 sheets, frozen headers, typed amounts');
   });
 
+  /**
+   * Scénario: L'export CSV aligne les totaux sous leur section
+   *   Étant donné un résultat par sections
+   *   Quand on l'exporte en CSV
+   *   Alors chaque total est dans la colonne de sa section et de son année
+   */
   test('CSV total table keeps amounts aligned under their section headers', async ({ page }) => {
     // Regression: the total table header has no Code column, but its rows
     // used to keep an empty one, shifting every amount one column right.
@@ -94,6 +109,13 @@ test.describe('Résultat par sections xlsx export', () => {
     expect(firstRow[1]).toMatch(/^-?[\d\s ]+,\d{2}$/);
   });
 
+  /**
+   * Scénario: Le détail d'un poste du résultat par sections s'exporte vers un tableur
+   *   Étant donné un trésorier sur le détail d'un poste du résultat par sections
+   *   Quand il l'exporte vers un tableur
+   *   Alors le fichier s'ouvre avec des montants numériques
+   *   Et les titres restent visibles au défilement
+   */
   test('should download the per-codec detail as xlsx with typed amounts', async ({ page }) => {
     await page.goto('/index.php/comptes/resultat_par_sections');
     await page.waitForLoadState('networkidle');

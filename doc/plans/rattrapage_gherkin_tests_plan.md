@@ -45,7 +45,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **1.3 Facturation et tarifs** (78) : tous les fichiers de la feature, sauf `TarifsIsCotisationMigrationTest`
 - [x] **1.4 Cotisations, licences et relances** (67) : features « Cotisations et licences » et « Relances »
 - [x] **1.5 Comptabilité, écritures et journaux** (98) : `EcritureUpdateFreezeDateTest`, `EcritureAttachmentDeletionTest`, `compta_journal_serverside`, `grand-journal-compte-selector`, `EcrituresModelSoldeCompteGestionMySqlTest`, `EcrituresBalanceTest`, `EcritureSelectorCompteMasqueTest`, `journal-compte-soldes-pagination`, `journal-compte-soldes-simple`, `ComptesModelSectionTest`, `compta-attachments-non-tresorier`, `compta_frozen_entry_buttons`, `compta_journal_search`, `compta_modification_date_gel`, `compte-411-pilote-required`, `migrated/compta`, `compta_inverser_comptes`, `compta-journal-xlsx-export`
-- [ ] **1.6 Comptabilité, bilans et rapprochements** (98) : `BalanceHelperTest`, `CategorieModelMySqlTest`, `CategorieModelIntegrationTest`, `ReportsModelMySqlTest`, `SmartAdjustorCorrelationIntegrationTest`, `ComptesResultatPdfExportTest`, `rapprochements-*`, `comptes-*-xlsx-export`, `resultat-*`, `resultat_par_sections_detail_links`, `balance-search-debug`
+- [x] **1.6 Comptabilité, bilans et rapprochements** (98) : `BalanceHelperTest`, `CategorieModelMySqlTest`, `CategorieModelIntegrationTest`, `ReportsModelMySqlTest`, `SmartAdjustorCorrelationIntegrationTest`, `ComptesResultatPdfExportTest`, `rapprochements-*`, `comptes-*-xlsx-export`, `resultat-*`, `resultat_par_sections_detail_links`, `balance-search-debug`
 - [ ] **1.7 Saisie des vols avion** (100) : `VolsAvionValidationTest`, `HorametreHelperTest`, `VolsAvionHorametreTest`, `VolsAvionCategoriesTest`, `vols-avion-horametre-widget`, `bugfix-vols-avion-form-validation`, `VolsAvionSumRoundingTest`, `VolsAvionVolsPlaneurAuditMySqlTest`, `audit-fields-vols-avion-create`, `migrated/plane_flight`
 - [ ] **1.8 Vols planeur et carnets de route** (61) : `migrated/glider-flights`, `migrated/planeur`, `VolsPlaneurDernierVolTest`, `PreparationCardsModelTest`, feature « Carnets de route »
 - [ ] **1.9 Vols de découverte et briefing passager** (99) : les deux features, sauf `VolsDecouverteMigrationTest` et `VolsDecouverteLooksMigrationTest`
@@ -117,6 +117,9 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 1.4 | `saisie-cotisation` : `should reject double membership…` | sans contrôle |
 | 1.5 | `EcritureUpdateFreezeDateTest::test_freeze_date_is_the_test_one` | autonome |
 | 1.5 | `EcrituresModelSoldeCompteGestionMySqlTest::testSoldeCompteGestionBasicExecution` | sans contrôle |
+| 1.6 | `BalanceHelperTest` : `testBalanceAccordionItemWithDotsInCodec`, `testBalanceDetailDatatableUniqueIds` ; 8 tests de `CategorieModelMySqlTest` ; 10 tests de `ReportsModelMySqlTest` | structure |
+| 1.6 | `CategorieModelIntegrationTest` : `testDatabaseConstraints`, `testTransactionRollback` | sans contrôle |
+| 1.6 | `SmartAdjustorCorrelationIntegrationTest`, `ComptesResultatPdfExportTest` | autonome |
 
 ## Anomalies relevées
 
@@ -141,3 +144,7 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 1.2 | `paiements-en-ligne-ef1-demande`, `paiements-en-ligne-uc2-bar-externe` | Un test de chaque fichier passe aussi quand le paiement échoue ou n'est pas configuré. | Séparer le cas nominal du cas d'erreur. |
 | 1.4 | `ComptaSaisieCotisationTest` | La validation, la conversion de date et les écritures sont refaites dans le test : la saisie réelle d'une cotisation n'est pas vérifiée. | Passer par le vrai formulaire de saisie. |
 | 1.4 | `saisie-cotisation` : `should reject double membership…` | Vérifie seulement que le formulaire est affiché, pas le refus de la seconde cotisation. | Saisir deux fois la même cotisation et contrôler le refus. |
+| 1.6 | `ComptesResultatPdfExportTest` | Entièrement simulé : aucun export réel n'est produit. | Le remplacer par un test de l'export PDF réel, ou le retirer. |
+| 1.6 | `SmartAdjustorCorrelationIntegrationTest` | Vérifie seulement que la corrélation est comprise entre 0 et 1. | Contrôler le classement des rapprochements proposés. |
+| 1.6 | `CategorieModelIntegrationTest` | `testDatabaseConstraints` accepte les deux issues, `testTransactionRollback` ne vérifie pas l'annulation. | Fixer le résultat attendu. |
+| 1.6 | `rapprochements-search` | Se termine sans rien vérifier s'il n'y a pas d'opération à rapprocher. | Créer ses propres opérations. |

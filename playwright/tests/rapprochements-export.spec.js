@@ -7,6 +7,8 @@
  *
  * Usage:
  *   npx playwright test tests/rapprochements-export.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -22,6 +24,12 @@ const TEST_USER = {
 
 test.describe('Rapprochements Export Buttons', () => {
 
+  /**
+   * Scénario: Les écritures à rapprocher sont exportables
+   *   Étant donné un relevé de banque chargé
+   *   Quand le trésorier ouvre l'onglet des écritures du club
+   *   Alors les exports CSV et PDF sont proposés
+   */
   test('should display export buttons in Ecritures GVV tab', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -70,6 +78,12 @@ test.describe('Rapprochements Export Buttons', () => {
     console.log('Screenshot saved');
   });
 
+  /**
+   * Scénario: L'export CSV des écritures à rapprocher est actif
+   *   Étant donné un relevé de banque chargé
+   *   Quand le trésorier ouvre l'onglet des écritures du club
+   *   Alors l'export CSV peut être lancé
+   */
   test('should verify CSV button is clickable', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);
@@ -91,6 +105,12 @@ test.describe('Rapprochements Export Buttons', () => {
     console.log('✓ CSV button is clickable');
   });
 
+  /**
+   * Scénario: L'export PDF des écritures à rapprocher est actif
+   *   Étant donné un relevé de banque chargé
+   *   Quand le trésorier ouvre l'onglet des écritures du club
+   *   Alors l'export PDF peut être lancé
+   */
   test('should verify PDF button is clickable', async ({ page }) => {
     // Login and upload bank statement
     const loginPage = new LoginPage(page);

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Comptabilité
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -73,6 +77,11 @@ class ReportsModelMySqlTest extends TestCase
 
     /**
      * Test select_page() respects limit parameter
+     *
+     * Scénario: La liste des rapports respecte la taille de page demandée
+     *   Étant donné des rapports enregistrés
+     *   Quand on affiche une page de cinq rapports
+     *   Alors elle n'en contient pas plus de cinq
      */
     public function testSelectPageRespectsLimit()
     {
@@ -91,6 +100,11 @@ class ReportsModelMySqlTest extends TestCase
 
     /**
      * Test select_page() with offset
+     *
+     * Scénario: Deux pages de rapports ne présentent pas les mêmes rapports
+     *   Étant donné plus d'une page de rapports
+     *   Quand on passe à la page suivante
+     *   Alors elle commence par un autre rapport
      */
     public function testSelectPageWithOffset()
     {

@@ -12,6 +12,8 @@
  *
  * Usage:
  *   npx playwright test tests/comptes-resultat-avec-depreciation-xlsx-export.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -25,6 +27,12 @@ const TEST_USER = {
 
 test.describe('Résultat avec dépréciation xlsx export', () => {
 
+  /**
+   * Scénario: Le résultat avec dépréciations propose ses trois formats d'export
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre le résultat avec dépréciations
+   *   Alors les exports CSV, tableur et PDF sont proposés
+   */
   test('should display the Xlsx export button alongside CSV and Pdf', async ({ page }) => {
     const loginPage = new LoginPage(page);
     await loginPage.open();
@@ -43,6 +51,13 @@ test.describe('Résultat avec dépréciation xlsx export', () => {
     await expect(xlsxButton).toHaveText('Xlsx');
   });
 
+  /**
+   * Scénario: Le résultat avec dépréciations s'exporte vers un tableur
+   *   Étant donné un trésorier sur le résultat avec dépréciations
+   *   Quand il l'exporte vers un tableur
+   *   Alors le fichier s'ouvre avec des montants numériques
+   *   Et les titres et les totaux sont en gras
+   */
   test('should download a valid xlsx with typed numeric amounts', async ({ page }) => {
     const loginPage = new LoginPage(page);
     await loginPage.open();

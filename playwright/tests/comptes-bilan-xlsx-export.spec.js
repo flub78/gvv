@@ -11,6 +11,8 @@
  *
  * Usage:
  *   npx playwright test tests/comptes-bilan-xlsx-export.spec.js
+ *
+ * @feature Comptabilité
  */
 
 const { test, expect } = require('@playwright/test');
@@ -24,6 +26,12 @@ const TEST_USER = {
 
 test.describe('Bilan xlsx export', () => {
 
+  /**
+   * Scénario: Le bilan propose ses trois formats d'export
+   *   Étant donné un trésorier connecté
+   *   Quand il ouvre le bilan
+   *   Alors les exports CSV, tableur et PDF sont proposés
+   */
   test('should display the Xlsx export button alongside CSV and Pdf', async ({ page }) => {
     const loginPage = new LoginPage(page);
     await loginPage.open();
@@ -42,6 +50,13 @@ test.describe('Bilan xlsx export', () => {
     await expect(xlsxButton).toHaveText('Xlsx');
   });
 
+  /**
+   * Scénario: Le bilan s'exporte vers un tableur
+   *   Étant donné un trésorier sur le bilan
+   *   Quand il l'exporte vers un tableur
+   *   Alors le fichier s'ouvre avec des montants numériques
+   *   Et les titres et les totaux sont mis en valeur
+   */
   test('should download a valid xlsx with typed numeric amounts', async ({ page }) => {
     const loginPage = new LoginPage(page);
     await loginPage.open();
