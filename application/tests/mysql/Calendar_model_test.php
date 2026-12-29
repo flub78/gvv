@@ -7,6 +7,8 @@
  * for the calendar (pilot presences) functionality.
  *
  * @covers Calendar_model
+ *
+ * @feature Calendrier et présences
  */
 
 use PHPUnit\Framework\TestCase;
@@ -65,6 +67,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Create event with full_day default
+     *
+     * Scénario: Une présence sans horaire couvre toute la journée
+     *   Étant donné un membre
+     *   Quand il s'inscrit au calendrier pour une date
+     *   Alors sa présence couvre la journée entière
      */
     public function test_create_event_full_day_default(): void {
         $data = array(
@@ -91,6 +98,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Create multi-day event
+     *
+     * Scénario: Une présence peut durer plusieurs jours
+     *   Étant donné un membre
+     *   Quand il s'inscrit au calendrier pour quatre jours consécutifs
+     *   Alors sa présence va du début du premier jour à la fin du dernier
      */
     public function test_create_multi_day_event(): void {
         $data = array(
@@ -117,6 +129,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Get event by ID
+     *
+     * Scénario: Consulter une présence
+     *   Étant donné une présence inscrite au calendrier comme remorqueur
+     *   Quand on la consulte
+     *   Alors le membre et sa fonction sont présents
      */
     public function test_get_event(): void {
         // Create test event
@@ -144,6 +161,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Get non-existent event returns empty array
+     *
+     * Scénario: Une présence inconnue n'est pas trouvée
+     *   Étant donné une présence qui n'existe pas
+     *   Quand on la consulte
+     *   Alors rien n'est trouvé
      */
     public function test_get_nonexistent_event(): void {
         $event = $this->calendar_model->get_event(999999);
@@ -152,6 +174,12 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Get events by date range
+     *
+     * Scénario: Le calendrier ne montre que la période demandée
+     *   Étant donné une présence en juin et une autre en juillet
+     *   Quand on consulte le mois de juin
+     *   Alors la présence de juin est affichée
+     *   Mais pas celle de juillet
      */
     public function test_get_events_date_range(): void {
         // Create events in June and July
@@ -196,6 +224,12 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Get user events
+     *
+     * Scénario: Retrouver les présences d'un membre
+     *   Étant donné deux membres inscrits au calendrier
+     *   Quand on consulte les présences du premier
+     *   Alors la sienne est affichée
+     *   Mais pas celle du second
      */
     public function test_get_user_events(): void {
         // Create events for different users
@@ -240,6 +274,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Update event
+     *
+     * Scénario: Modifier une présence
+     *   Étant donné une présence inscrite au calendrier
+     *   Quand on change la fonction et le commentaire et on la confirme
+     *   Alors les changements sont enregistrés
      */
     public function test_update_event(): void {
         // Create event
@@ -274,6 +313,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Update event dates (still full_day)
+     *
+     * Scénario: Déplacer une présence
+     *   Étant donné une présence d'une journée
+     *   Quand on la déplace et on l'étend sur trois jours
+     *   Alors elle couvre entièrement les trois nouveaux jours
      */
     public function test_update_event_dates(): void {
         // Create event
@@ -305,6 +349,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Delete event
+     *
+     * Scénario: Supprimer une présence
+     *   Étant donné une présence inscrite au calendrier
+     *   Quand on la supprime
+     *   Alors elle n'existe plus
      */
     public function test_delete_event(): void {
         // Create event
@@ -331,6 +380,12 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Check conflict detection
+     *
+     * Scénario: Deux présences du même membre au même moment sont détectées
+     *   Étant donné un membre inscrit pour trois jours
+     *   Quand on vérifie une date comprise dans cette période, puis une date en dehors
+     *   Alors un conflit est signalé pour la première
+     *   Mais pas pour la seconde
      */
     public function test_check_conflict(): void {
         // Create event
@@ -369,6 +424,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Check conflict with exclusion
+     *
+     * Scénario: Une présence n'est pas en conflit avec elle-même
+     *   Étant donné un membre inscrit pour trois jours
+     *   Quand on modifie cette présence sans changer ses dates
+     *   Alors aucun conflit n'est signalé
      */
     public function test_check_conflict_with_exclusion(): void {
         // Create event
@@ -397,6 +457,12 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Format for FullCalendar with allDay
+     *
+     * Scénario: Les présences sont affichées sur les bons jours du calendrier
+     *   Étant donné une présence d'une journée et une autre de trois jours
+     *   Quand on affiche le calendrier
+     *   Alors chacune apparaît sur la journée entière avec le nom du membre
+     *   Et chacune couvre tous ses jours, le dernier compris
      */
     public function test_format_for_fullcalendar_with_full_day(): void {
         // Create test events
@@ -454,6 +520,11 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Full_day normalizes timestamps even with datetime input
+     *
+     * Scénario: Les horaires d'une présence à la journée sont ignorés
+     *   Étant donné un membre qui s'inscrit pour la journée entière en précisant des horaires
+     *   Quand sa présence est enregistrée
+     *   Alors elle couvre toute la journée
      */
     public function test_full_day_normalizes_timestamps(): void {
         // Create event with datetime (should be normalized to full day)
@@ -479,6 +550,12 @@ class Calendar_model_test extends TestCase {
 
     /**
      * Test: Event title formatting
+     *
+     * Scénario: Le titre d'une présence indique le membre et sa fonction
+     *   Étant donné des inscriptions au calendrier avec ou sans membre, fonction et commentaire
+     *   Quand on affiche leur titre
+     *   Alors il réunit le nom et la fonction quand ils sont connus
+     *   Et il reprend le commentaire quand aucun membre n'est indiqué
      */
     public function test_format_event_title(): void {
         $title1 = $this->calendar_model->format_event_title('Astérix Le Gaulois', 'Instructeur', '');

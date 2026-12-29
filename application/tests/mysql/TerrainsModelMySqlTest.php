@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Terrains
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -95,6 +99,11 @@ class TerrainsModelMySqlTest extends TestCase
 
     /**
      * Test image() method returns proper terrain identifier
+     *
+     * Scénario: Un terrain est désigné par son code
+     *   Étant donné un terrain existant
+     *   Quand on affiche sa désignation
+     *   Alors son code apparaît
      */
     public function testImageMethodFormat()
     {
@@ -125,6 +134,11 @@ class TerrainsModelMySqlTest extends TestCase
      * Test image() method with non-existent OACI: get_by_id() returns an empty
      * array (matching CI_DB_result::row_array() for a no-row result), so
      * image() falls through to its "not found" message instead of erroring.
+     *
+     * Scénario: Un terrain inconnu est désigné comme tel
+     *   Étant donné un code qui ne correspond à aucun terrain
+     *   Quand on affiche sa désignation
+     *   Alors il est indiqué que le terrain est inconnu, avec le code
      */
     public function testImageMethodNonExistent()
     {
@@ -145,6 +159,11 @@ class TerrainsModelMySqlTest extends TestCase
 
     /**
      * Test get_by_id() retrieves terrain by OACI
+     *
+     * Scénario: Retrouver un terrain par son code
+     *   Étant donné un terrain existant
+     *   Quand on le cherche par son code
+     *   Alors il est trouvé
      */
     public function testGetByIdRetrievesTerrain()
     {

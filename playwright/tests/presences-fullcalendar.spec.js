@@ -239,6 +239,13 @@ test.describe.serial('Presences FullCalendar v6', () => {
       [MARQUE + '%']);
   });
 
+  /**
+   * Scénario: Afficher le calendrier des présences
+   *   Étant donné un membre connecté
+   *   Quand il ouvre le calendrier des présences
+   *   Alors le calendrier est affiché avec le nom de la période
+   *   Et il peut changer de période et choisir le mois, la semaine ou la journée
+   */
   test('should display FullCalendar with correct views', async ({ page }) => {
     // Verify calendar is displayed
     const calendar = page.locator('#calendar.fc');
@@ -535,6 +542,12 @@ test.describe.serial('Presences FullCalendar v6', () => {
     await capture(page, 'conflict');
   });
 
+  /**
+   * Scénario: Changer la présentation du calendrier des présences
+   *   Étant donné un membre qui consulte le calendrier des présences
+   *   Quand il choisit la semaine, la journée, la liste puis le mois
+   *   Alors chaque présentation s'affiche à son tour
+   */
   test('should switch between calendar views', async ({ page }) => {
     // Test switching views
 
@@ -581,6 +594,12 @@ test.describe.serial('Presences FullCalendar v6', () => {
     console.log('Switched back to month view');
   });
 
+  /**
+   * Scénario: Passer d'un mois à l'autre dans le calendrier des présences
+   *   Étant donné un membre qui consulte le mois en cours
+   *   Quand il passe au mois suivant puis revient au précédent
+   *   Alors le mois affiché change puis redevient le mois de départ
+   */
   test('should navigate between months', async ({ page }) => {
     const initialTitle = await getCalendarTitle(page);
     console.log('Initial month:', initialTitle);
