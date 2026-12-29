@@ -1,0 +1,144 @@
+# Plan de développement : Configuration de la facturation
+
+**PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
+**Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
+**Dernière mise à jour :** 2026-12-29
+**Statut :** étape 0 réalisée (PR 182), étape 1 en cours
+
+Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
+
+## 1. Objectif et ordre retenu
+
+Livrer la facturation par **grilles tarifaires**, d'abord pour les vols avion, puis pour les vols planeur. Chaque étape est vérifiée contre le module historique avant de passer à la suivante.
+
+L'avion passe en premier parce que tous les clubs sauf ACES utilisent la facturation avion du module générique : une seule configuration à reproduire, avec trois composantes (exceptions, heures de vol, suppléments), sans ticket ni forfait. La base de gvv.net contient 16 630 vols avion et ULM pour la comparaison.
+
+Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est possible parce que la facturation avion générique n'utilise pas la catégorie du membre, et que les types de vol peuvent être lus dans leur définition actuelle.
+
+| Étape | Contenu | Lots du PRD | Dépend de |
+| :--- | :--- | :--- | :--- |
+| 0 ✅ | Choix « configurable », réversible | 5 (EF21, EF22, EF22a) | — |
+| 1 | Grilles et moteur avion, comparateur | 4 et 5, partie avion | 0 |
+| 2 | Écrans : versions, éditeur de grilles, activation | 4 (CU1) | 1 |
+| 3 | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
+| 4 | Types de vol et catégories de membre | 1 et 2 (CU3, CU4) | — |
+| 5 | Planeur : moteur, écrans, simulateur | 3, 4 et 5, partie planeur | 2, 3, 4 |
+| 6 | Reprise club par club, puis bascule | 5 (EF18 à EF20) | 5 |
+| 7 | Agent IA | 6 (CU6) | 6 |
+
+**Conséquence :** « configurable » vaut pour tous les vols d'un club. Un club qui a des vols planeur ne peut donc pas basculer avant la fin de l'étape 5.
+
+## 2. Points à trancher
+
+| # | Question | Proposition | À décider avant |
+| :--- | :--- | :--- | :--- |
+| 1 | Supplément double commande et payeur : le module générique facture toujours le supplément au pilote, même quand un payeur prend le vol à 100 %. Il transmet le payeur à une fonction qui l'ignore. | **Décidé le 2026-12-29 : reproduire à l'identique** (EF19) ; la correction se décidera avec le choix 4 du PRD | — |
+| 2 | Réductions par catégorie (C2) | Garder des produits distincts, comme aujourd'hui ; sans effet sur l'avion générique | l'étape 5 |
+| 3 | Cas de référence (C3) | Les ajouter à l'étape 3, si les trésoriers les jugent utiles | l'étape 3 |
+| 4 | Carburant : « configurable » ne facture pas les prises aux pompes, seul ACES le fait | À résoudre avant la bascule d'ACES | l'étape 6 |
+
+## 3. Étape 1 : grilles et moteur avion
+
+### Tâches
+
+| # | Tâche | Exigences |
+| :--- | :--- | :--- |
+| 1.1 | Compléter la conception : modèle de données définitif, liste fermée des critères, des quantités et des éléments de libellé pour l'avion ; mettre à jour le diagramme des tables | EF1 à EF4 |
+| 1.2 | Migration : configurations (domaine avion ou planeur, section facultative, version, statut, date d'effet), lignes de grille, critères des lignes ; version appliquée sur chaque achat. Champs d'audit, schéma initial régénéré | EF10, EF10a, EF10b |
+| 1.3 | Modèle : choix de la configuration en vigueur pour une section et une date, à défaut la configuration commune | EF10a, EF10b |
+| 1.4 | Moteur : évaluer les grilles pour un vol et produire des lignes de facturation, sans écrire | EF1 à EF4, ENF1 |
+| 1.5 | Validation : références inconnues, cas non couverts, lignes contradictoires | EF8 |
+| 1.6 | Brancher le moteur dans `Facturation_configurable` ; les achats sont créés par les fonctions communes de `Facturation` | EF6, EF22a |
+| 1.7 | Mode sans écriture du module générique, pour le comparer | EF19 |
+| 1.8 | Configuration avion équivalente au module générique, chargée en brouillon | EF18 |
+| 1.9 | Comparateur en ligne de commande : produit, quantité, libellé et payeur, vol par vol, avec la liste des écarts | EF18a, EF19 |
+
+### Règles du module générique à reproduire
+
+| Composante | Cas | Résultat |
+| :--- | :--- | :--- |
+| Exceptions | découverte, essai, remorquage, BIA, porte ouverte, standardisation | rien n'est facturé |
+| Heures de vol | vol propriétaire | durée, au tarif propriétaire de la machine ; à défaut, produit `hdv_proprio` |
+| | convoyage | moitié de la durée, au tarif horaire de la machine |
+| | autres cas | durée, au tarif horaire de la machine |
+| Suppléments | double commande cochée, sauf remise en vol ; vol solo supervisé ; vol DC | durée, au tarif double commande de la machine, si son prix n'est pas nul |
+
+Le libellé reprend le vol et une mention selon le type (« Convoyage », « Remise en vol »…). Celui du supplément est la description du tarif.
+
+### Validation
+
+- Comparateur sans aucun écart sur tous les vols avion et ULM de gvv.net. Un vol que les deux méthodes refusent (tarif absent, par exemple) est compté à part, et non comme identique.
+- Tests PHPUnit : une ligne par cas du tableau ci-dessus, partage avec un payeur, choix de la version par date et par section, refus d'une configuration invalide.
+- Aucune écriture en base pendant une comparaison, vérifiée par un test.
+
+## 4. Étape 2 : écrans
+
+- Liste des configurations : version active, date d'effet, auteur, configuration appliquée à chaque section (EF9, EF10, EF10b).
+- Éditeur par onglets, un par composante, selon le [prototype](../prototypes/configuration_facturation/prototype_tables.html) : lignes à ajouter, supprimer et ordonner.
+- Signalement des cas oubliés et des contradictions pendant l'édition ; ils bloquent l'activation (EF8).
+- Cycle brouillon, active, archivée ; restauration d'une version ancienne en brouillon.
+- Droits : le trésorier modifie et active, les autres n'y ont pas accès (ENF2).
+- Textes en français, anglais et néerlandais (ENF4).
+
+**Validation :** un parcours Playwright crée un brouillon, provoque un cas oublié, le corrige et active la configuration. Une saisie contenant du code est traitée comme du texte ou refusée.
+
+## 5. Étape 3 : simulateur et échange par tableur
+
+- Simulateur avion : formulaire proche de la saisie d'un vol, lignes produites, payeur, et ligne de grille à l'origine de chaque résultat (CU2, EF11, EF12).
+- Export et import d'une configuration complète ; différences affichées et confirmation avant remplacement ; références inconnues signalées (CU5, EF16, EF17).
+- Cas de référence, s'ils sont retenus (EF26, EF27).
+
+**Validation :** le simulateur donne le même résultat que la facturation du même vol. Un export réimporté donne une configuration identique.
+
+## 6. Étape 4 : types de vol et catégories de membre
+
+- Écrans de gestion et suppression refusée si l'élément est utilisé (CU3, CU4, EF13, EF14).
+- Rôles système à la place des valeurs testées en dur (EF15).
+- La catégorie de facturation remplace la case « moins de 25 ans » (EF20, EF20a).
+
+**Validation :** le comparateur ne montre aucun écart avant et après, et les vols existants gardent leur type.
+
+## 7. Étape 5 : planeur
+
+- Analyse complète des modules planeur : ce qui n'entre pas dans les grilles est signalé avant de coder.
+- Composantes lancement, moteur et crédits ; critères de hauteur, terrain, âge et catégorie ; tickets et forfaits ; quantités par tranches, plafonnées ou en barème (EF3, EF5).
+- Mêmes écrans, simulateur et comparateur que pour l'avion.
+
+**Validation :** aucun écart avec le module ACCABS sur les 8 892 vols planeur de gvv.net. Les tickets et les forfaits dépendent de l'ordre des vols : le comparateur doit les rejouer dans l'ordre chronologique.
+
+## 8. Étape 6 : reprise des clubs et bascule
+
+- Une configuration générée par module de club, comparée à l'historique **du club concerné** : la base de gvv.net ne suffit pas pour CPTA, ACES, DAC, ULM et Vichy. L'accès aux données de chaque club est à demander.
+- Bascule d'un club seulement avec zéro écart, ou des écarts acceptés par son trésorier.
+- Retour au module historique toujours possible (EF22).
+- Guide du trésorier dans `doc/users/fr/`, et mise à jour de [drawbacks.md](../drawbacks.md).
+
+L'étape 7 (agent IA) sera planifiée après les premières bascules.
+
+## 9. Tests et livraison
+
+- Une branche et une PR par étape. L'étape 1 peut être coupée en deux (1.1 à 1.6, puis 1.7 à 1.9) si la PR devient trop grosse à relire.
+- À chaque étape : suites PHPUnit complètes, test Playwright de la fonctionnalité, scénarios Gherkin, documentation utilisateur à jour.
+- « configurable » reste déconseillé en production jusqu'à l'étape 6.
+
+## 10. Estimation
+
+Temps de réalisation par Claude Code, passages de tests compris (environ 11 minutes pour les suites PHPUnit complètes). Les relectures, les avis des trésoriers et l'accès aux données des clubs ne sont pas comptés : ce sont eux qui fixeront le calendrier.
+
+| Étape | Estimation | Principale incertitude |
+| :--- | :--- | :--- |
+| 1 | 1 h à 1 h 30 | nombre d'écarts trouvés par le comparateur |
+| 2 | 1 h à 1 h 30 | ergonomie de l'éditeur, à ajuster après essai |
+| 3 | 1 h | format du tableur |
+| 4 | 1 h à 1 h 30 | valeurs testées en dur dans le reste du code |
+| 5 | 2 h à 3 h | tickets, forfaits et libellés |
+| 6 | 30 min à 1 h par club | qualité des données du club |
+
+## 11. Risques
+
+| Risque | Réponse |
+| :--- | :--- |
+| Un cas n'entre pas dans les grilles | Ajouter un critère ou une quantité à la liste fermée, jamais du code de club |
+| Des libellés diffèrent légèrement | Le comparateur les contrôle au caractère près |
+| Une erreur de configuration facture mal des vols réels | Validation avant activation, simulateur, version enregistrée sur chaque achat, retour au module historique |
+| La refacturation d'une saison ralentit (ENF3) | Mesurer dès le comparateur de l'étape 1, qui traite tout l'historique |

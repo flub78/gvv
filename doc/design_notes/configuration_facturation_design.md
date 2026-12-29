@@ -243,6 +243,8 @@ Les catégories affectées aux membres lors de la reprise (EF20) sont déduites 
 
 ## 5. Découpage en lots
 
+L'ordre de réalisation, qui commence par la partie avion des lots 4 et 5, figure dans le [plan](../plans/configuration_facturation_plan.md).
+
 | Lot | Composants de cette conception |
 | :--- | :--- |
 | 1 | Table des catégories de membre (§3.4) et catégorie de facturation du membre, qui remplace la case à cocher « moins de 25 ans ». Seul le module qui lit cette case est modifié ; les modules qui calculent l'âge ne changent pas |

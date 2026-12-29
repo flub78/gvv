@@ -136,6 +136,7 @@ La lecture a fait apparaître des comportements qui ressemblent à des erreurs. 
 
 * les modules ULM et Vichy vérifient le forfait sur l'année **en cours** et non sur l'année du vol : refacturer un vol de l'année précédente peut donner un autre résultat ;
 * le module Vichy calcule la durée du remorquage à partir d'une donnée qu'il ne reçoit pas : la quantité facturée est toujours nulle ;
+* le module générique facture toujours au pilote le supplément double commande d'un vol avion, même quand un payeur prend le vol en charge ;
 * le partage des frais ne traite que 0, 50 et 100 % ; un autre pourcentage n'est pas partagé.
 
 ## 2. Objectifs
@@ -355,6 +356,8 @@ Le choix 1 est tranché : grilles tarifaires (§9.1) ; ses deux options restent 
 | 6 | Définition de la configuration par dialogue avec un agent IA | CU6, EF23–EF25 |
 
 Les lots 1 et 2 apportent un bénéfice par eux-mêmes, même si la suite est différée.
+
+La partie avion des lots 4 et 5 est réalisée en premier ; l'ordre détaillé figure dans le [plan](../plans/configuration_facturation_plan.md).
 
 ## 11. Suites
 
