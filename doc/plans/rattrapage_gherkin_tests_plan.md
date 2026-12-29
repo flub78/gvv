@@ -58,7 +58,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **2.3 Autorisations, règles** (99) : `Gvv_AuthorizationTest`, `TypesRolesModelMySqlTest`, `AuthorizationSmokeTest`, `AuthorizationIntegrationTest`, `AuthorizationHelperTest`, `AuthorizationControllerTest`, `LoginAttemptsWindowTest`, `DXAuthIsPasswordTest`
 - [x] **2.4 Autorisations, parcours et comptes de test** (95) : `obelix-authorization`, `asterix-authorization`, `migrated/access-control`, `gaulois-users-accounts`, `legacy-users-accounts`, `migrated/login`, `navigation-policy`, `auth-login`, `*-recursive-authorizations`
 - [x] **2.5 Autorisations, comptes restants** (81) : `abraracourcix-authorization`, `goudurix-authorization`. Reprendre les formulations de l'étape 2.4 quand le comportement vérifié est le même.
-- [ ] **2.6 Sections, tableau de bord et configuration** (87) : features « Sections », « Tableau de bord » et « Configuration »
+- [x] **2.6 Sections, tableau de bord et configuration** (87) : features « Sections », « Tableau de bord » et « Configuration »
 
 ## Phase 3 — Documents, communication et autres fonctions
 
@@ -133,6 +133,9 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 2.3 | `AuthorizationHelperTest` : `test_logged_username_*` (3 sur 4) ; `Gvv_AuthorizationTest` : `test_library_loads_successfully`, `test_get_user_roles_caches_results`, `test_require_roles_accepts_string_or_array` ; `AuthorizationIntegrationTest::testDataAccessRulesWithScopes` ; 16 tests de `TypesRolesModelMySqlTest` | structure |
 | 2.3 | `AuthorizationControllerTest` | autonome |
 | 2.4 | `gaulois-users-accounts` : `should display account information on mon_compte page` | sans contrôle |
+| 2.6 | `ConfigurationModelTest` ; `SectionMenuFlagsTest` | autonome |
+| 2.6 | `ConfigurationModelMySqlTest` : `testLanguageAndClubPriority`, `testTransactionRollback` | sans contrôle |
+| 2.6 | `Dashboard_shortcuts_test`, `Form_config_params_test` : `test_migration_*` | structure |
 
 ## Anomalies relevées
 
@@ -169,3 +172,5 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 2.3 | `AuthorizationControllerTest` | Exécute ses propres requêtes : les écrans de gestion des droits ne sont pas exercés. | Le remplacer par des tests des écrans réels. |
 | 2.4 | `access-control` : test annoncé pour tous les types d'utilisateurs | Ne contrôle que l'accueil de l'administrateur. | Parcourir les autres profils, ou renommer le test. |
 | 2.4 | `gaulois-users-accounts` : `should display account information on mon_compte page` | Ne contrôle rien. | Vérifier le compte affiché. |
+| 2.6 | `ConfigurationModelTest`, `SectionMenuFlagsTest` | Entièrement simulés : le code réel n'est pas exercé. | S'appuyer sur les vrais réglages, ou retirer les tests. |
+| 2.6 | `ConfigurationModelMySqlTest` | La priorité entre langue et club et l'annulation d'une modification sont annoncées, mais pas vérifiées. | Fixer le résultat attendu. |

@@ -10,6 +10,8 @@
  *
  * @see application/migrations/072_section_menu_flags.php
  * @see doc/design_notes/section_menu_visibility_plan.md
+ *
+ * @feature Sections
  */
 
 const { test, expect } = require('@playwright/test');
@@ -61,18 +63,36 @@ test.describe('Section form — new fields', () => {
         await login(page);
     });
 
+    /**
+     * Scénario: Une section peut déclarer qu'elle gère des planeurs
+     *   Étant donné un administrateur modifiant une section
+     *   Quand il consulte le formulaire
+     *   Alors la gestion des planeurs peut être cochée
+     */
     test('should display gestion_planeurs checkbox in section form', async ({ page }) => {
         await editSection(page, TEST_SECTION_ID);
         const field = page.locator('input[name="gestion_planeurs"][type="checkbox"]');
         await expect(field).toBeVisible();
     });
 
+    /**
+     * Scénario: Une section peut déclarer qu'elle gère des avions
+     *   Étant donné un administrateur modifiant une section
+     *   Quand il consulte le formulaire
+     *   Alors la gestion des avions peut être cochée
+     */
     test('should display gestion_avions checkbox in section form', async ({ page }) => {
         await editSection(page, TEST_SECTION_ID);
         const field = page.locator('input[name="gestion_avions"][type="checkbox"]');
         await expect(field).toBeVisible();
     });
 
+    /**
+     * Scénario: Une section peut renommer son menu des avions
+     *   Étant donné un administrateur modifiant une section
+     *   Quand il consulte le formulaire
+     *   Alors le nom du menu des avions peut être saisi
+     */
     test('should display libelle_menu_avions text field in section form', async ({ page }) => {
         await editSection(page, TEST_SECTION_ID);
         const field = page.locator('input[name="libelle_menu_avions"]');
@@ -134,6 +154,12 @@ test.describe('Navigation menu visibility by section flags', () => {
         await saveSection(page);
     });
 
+    /**
+     * Scénario: Une section sans planeur ni avion n'a pas ces menus
+     *   Étant donné une section qui ne gère ni planeurs ni avions
+     *   Quand un utilisateur choisit cette section
+     *   Alors les menus des planeurs et des avions sont absents
+     */
     test('flags OFF — both menus hidden', async ({ page }) => {
         await page.goto('/index.php/welcome');
         await page.waitForLoadState('networkidle');
@@ -147,6 +173,12 @@ test.describe('Navigation menu visibility by section flags', () => {
         await expect(avionMenu).toHaveCount(0);
     });
 
+    /**
+     * Scénario: Une section gérant des planeurs a le menu des planeurs
+     *   Étant donné une section qui gère des planeurs
+     *   Quand un utilisateur choisit cette section
+     *   Alors le menu des planeurs est présent
+     */
     test('gestion_planeurs ON — Planeurs menu visible', async ({ page }) => {
         await editSection(page, TEST_SECTION_ID);
         await page.locator('input[name="gestion_planeurs"][type="checkbox"]').check();
@@ -158,6 +190,12 @@ test.describe('Navigation menu visibility by section flags', () => {
         await expect(planeurMenu).toBeVisible();
     });
 
+    /**
+     * Scénario: Une section gérant des avions a le menu des avions
+     *   Étant donné une section qui gère des avions sans nom de menu particulier
+     *   Quand un utilisateur choisit cette section
+     *   Alors le menu des avions est présent sous son nom habituel
+     */
     test('gestion_avions ON — Avions menu visible with default label', async ({ page }) => {
         await editSection(page, TEST_SECTION_ID);
         await page.locator('input[name="gestion_avions"][type="checkbox"]').check();
@@ -170,6 +208,12 @@ test.describe('Navigation menu visibility by section flags', () => {
         await expect(avionMenu).toBeVisible();
     });
 
+    /**
+     * Scénario: Le menu des avions porte le nom choisi par la section
+     *   Étant donné une section qui gère des avions et a renommé leur menu
+     *   Quand un utilisateur choisit cette section
+     *   Alors le menu porte le nom choisi
+     */
     test('libelle_menu_avions set — custom label shown in menu', async ({ page }) => {
         await editSection(page, TEST_SECTION_ID);
         await page.locator('input[name="gestion_avions"][type="checkbox"]').check();

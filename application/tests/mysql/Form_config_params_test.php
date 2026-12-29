@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Configuration
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -73,6 +77,12 @@ class Form_config_params_test extends TestCase {
         }
     }
 
+    /**
+     * Scénario: Le nom de l'organisme de formation est un paramètre fourni d'origine
+     *   Étant donné une nouvelle installation
+     *   Quand on consulte les paramètres des formulaires
+     *   Alors l'organisme de formation y figure pour toutes les sections
+     */
     public function test_migration_up_inserts_default_param(): void {
         (new Migration_Form_config_params())->up();
         $row = $this->db
@@ -96,6 +106,12 @@ class Form_config_params_test extends TestCase {
     // Modèle — CRUD
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Un paramètre de formulaire peut être créé pour tout le club
+     *   Étant donné un nouveau paramètre avec sa valeur
+     *   Quand on l'enregistre sans choisir de section
+     *   Alors sa valeur est conservée et concerne toutes les sections
+     */
     public function test_model_create_and_get(): void {
         $model = $this->loadModel();
         $id = $model->create(array(
@@ -112,6 +128,12 @@ class Form_config_params_test extends TestCase {
         $this->assertNull($row['club_id']);
     }
 
+    /**
+     * Scénario: Un paramètre de formulaire peut être modifié
+     *   Étant donné un paramètre existant
+     *   Quand on change son libellé et sa valeur
+     *   Alors les changements sont conservés
+     */
     public function test_model_update(): void {
         $model = $this->loadModel();
         $id = $model->create(array(
@@ -132,6 +154,12 @@ class Form_config_params_test extends TestCase {
         $this->assertEquals('nouvelle_val', $row['param_value']);
     }
 
+    /**
+     * Scénario: Un paramètre de formulaire peut être supprimé
+     *   Étant donné un paramètre existant
+     *   Quand on le supprime
+     *   Alors il n'existe plus
+     */
     public function test_model_delete(): void {
         $model = $this->loadModel();
         $id = $model->create(array(
@@ -145,6 +173,13 @@ class Form_config_params_test extends TestCase {
         $this->assertFalse($model->get_by_id($id), 'La ligne ne doit plus exister après delete()');
     }
 
+    /**
+     * Scénario: Un nom de paramètre déjà utilisé est reconnu
+     *   Étant donné un paramètre existant
+     *   Quand on vérifie si son nom est déjà pris
+     *   Alors la réponse est oui
+     *   Et elle est non pour un nom jamais utilisé
+     */
     public function test_model_key_exists(): void {
         $model = $this->loadModel();
         $model->create(array(
@@ -162,6 +197,12 @@ class Form_config_params_test extends TestCase {
     // Modèle — Résolution
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Une section sans valeur propre utilise celle du club
+     *   Étant donné un paramètre défini seulement pour le club
+     *   Quand un formulaire d'une section en demande la valeur
+     *   Alors celle du club est utilisée
+     */
     public function test_model_resolve_global_fallback(): void {
         $model = $this->loadModel();
         $model->create(array(
@@ -175,6 +216,12 @@ class Form_config_params_test extends TestCase {
         $this->assertEquals('val_globale', $model->resolve('test_resolve', 999));
     }
 
+    /**
+     * Scénario: La valeur propre à une section l'emporte sur celle du club
+     *   Étant donné un paramètre ayant une valeur pour le club et une autre pour une section
+     *   Quand un formulaire de cette section en demande la valeur
+     *   Alors celle de la section est utilisée
+     */
     public function test_model_resolve_section_overrides_global(): void {
         $model = $this->loadModel();
         $model->create(array(
@@ -195,6 +242,12 @@ class Form_config_params_test extends TestCase {
         $this->assertEquals('val_globale', $model->resolve('test_override', null));
     }
 
+    /**
+     * Scénario: Un paramètre inconnu n'a pas de valeur
+     *   Étant donné un paramètre qui n'existe pas
+     *   Quand un formulaire en demande la valeur
+     *   Alors aucune valeur n'est donnée
+     */
     public function test_model_resolve_returns_null_when_missing(): void {
         $model = $this->loadModel();
         $this->assertNull($model->resolve('parametre_inexistant'));

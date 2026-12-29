@@ -18,6 +18,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/section-selector-multi-section.spec.js --reporter=line
+ *
+ * @feature Sections
  */
 
 const { test, expect } = require('@playwright/test');
@@ -40,6 +42,13 @@ test.describe('Section selector - utilisateur multi-sections (nouveau système)'
         test.skip(...await sansSections('Planeur', 'ULM', 'Avion', 'Général'));
     });
 
+    /**
+     * Scénario: Un membre ne peut choisir que ses propres sections
+     *   Étant donné un membre ayant accès à certaines sections seulement
+     *   Quand il consulte le choix de section
+     *   Alors ses sections sont proposées
+     *   Et les autres ne le sont pas
+     */
     test('le sélecteur de section ne contient que les sections de l\'utilisateur', async ({ page }) => {
         console.log('=== Test: contenu du sélecteur de section ===');
 
@@ -84,6 +93,12 @@ test.describe('Section selector - utilisateur multi-sections (nouveau système)'
         console.log('✅ Contenu du sélecteur correct');
     });
 
+    /**
+     * Scénario: Un membre change de section
+     *   Étant donné un membre connecté dans l'une de ses sections
+     *   Quand il en choisit une autre
+     *   Alors la nouvelle section devient active et son nom est affiché
+     */
     test('le changement de section via le sélecteur est effectif', async ({ page }) => {
         console.log('=== Test: changement de section ===');
 
@@ -129,6 +144,12 @@ test.describe('Section selector - utilisateur multi-sections (nouveau système)'
         console.log('✅ Changement de section effectif');
     });
 
+    /**
+     * Scénario: Un membre revient à sa section de départ
+     *   Étant donné un membre passé dans une autre de ses sections
+     *   Quand il choisit à nouveau la première
+     *   Alors celle-ci redevient active
+     */
     test('retour à la section initiale fonctionne', async ({ page }) => {
         console.log('=== Test: aller-retour de section ===');
 
