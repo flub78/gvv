@@ -11,6 +11,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/archived-documents-smoke.spec.js --reporter=line
+ *
+ * @feature Documents archivés
  */
 
 const { test, expect, devices } = require('@playwright/test');
@@ -45,6 +47,12 @@ async function checkNoPhpErrors(page) {
 
 test.describe('Archived Documents Smoke Tests', () => {
 
+  /**
+   * Scénario: Un administrateur consulte ses propres documents
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la page de ses documents
+   *   Alors la page s'affiche
+   */
   test('admin can access My Documents page', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -60,6 +68,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('My Documents page loaded successfully');
   });
 
+  /**
+   * Scénario: Un administrateur consulte tous les documents du club
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la liste des documents du club
+   *   Alors la liste s'affiche
+   */
   test('admin can access the admin documents list', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -75,6 +89,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('Admin documents list loaded successfully');
   });
 
+  /**
+   * Scénario: Un administrateur consulte les documents périmés
+   *   Étant donné un administrateur connecté
+   *   Quand il demande les documents périmés
+   *   Alors la page s'affiche
+   */
   test('admin can filter expired documents', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -89,6 +109,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('Expired documents filter page loaded successfully');
   });
 
+  /**
+   * Scénario: Un administrateur ajoute un document pour un pilote
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la page d'ajout d'un document de pilote
+   *   Alors il peut y choisir le type de document
+   */
   test('admin can open the pilot document creation form', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -111,6 +137,13 @@ test.describe('Archived Documents Smoke Tests', () => {
   // file manager (Nemo, via the document portal) and failed at submit time with
   // ERR_FILE_NOT_FOUND. The drop zone now copies the file into memory at drop
   // time and shows an alert if it cannot be read.
+  /**
+   * Scénario: Un fichier déposé à la souris est pris en compte ou signalé illisible
+   *   Étant donné un administrateur qui ajoute un document
+   *   Quand il fait glisser un fichier lisible, puis un fichier que le navigateur ne peut pas lire
+   *   Alors le premier est retenu et son nom s'affiche
+   *   Et pour le second, un message d'erreur le désigne et aucun fichier n'est retenu
+   */
   test('dropped file is copied into the input, unreadable drop shows an alert', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(CREATE_URL);
@@ -145,6 +178,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     expect(await page.evaluate(() => document.getElementById('userfile').files.length)).toBe(0);
   });
 
+  /**
+   * Scénario: Un pilote consulte ses propres documents
+   *   Étant donné un pilote connecté
+   *   Quand il ouvre la page de ses documents
+   *   Alors la page s'affiche
+   */
   test('pilot can access their own documents page', async ({ page }) => {
     await login(page, PILOT_USER);
 
@@ -159,6 +198,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('Pilot My Documents page loaded successfully');
   });
 
+  /**
+   * Scénario: Un pilote n'accède pas à la liste des documents du club
+   *   Étant donné un pilote sans responsabilité
+   *   Quand il tente d'ouvrir la liste des documents du club
+   *   Alors cette liste ne lui est pas présentée
+   */
   test('non-admin is redirected from admin list to my_documents', async ({ page }) => {
     await login(page, PILOT_USER);
 
@@ -177,6 +222,12 @@ test.describe('Archived Documents Smoke Tests', () => {
   // Email feature tests
   // ---------------------------------------------------------------------------
 
+  /**
+   * Scénario: Un administrateur dispose de l'envoi de documents par email
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la liste des documents du club
+   *   Alors l'envoi d'un document par email est disponible
+   */
   test('admin sees email icon on admin documents list', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -199,6 +250,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('Admin sees email modal markup on admin documents list');
   });
 
+  /**
+   * Scénario: Un pilote ne dispose pas de l'envoi de documents par email
+   *   Étant donné un pilote sans responsabilité
+   *   Quand il tente d'ouvrir la liste des documents du club
+   *   Alors aucun envoi par email ne lui est proposé
+   */
   test('non-admin does not see email icon on admin list (no access to page)', async ({ page }) => {
     await login(page, PILOT_USER);
 
@@ -215,6 +272,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('Non-admin has no email buttons (redirected from admin list)');
   });
 
+  /**
+   * Scénario: Un pilote ne peut pas faire envoyer un document par email
+   *   Étant donné un pilote sans responsabilité
+   *   Quand il tente de déclencher directement l'envoi d'un document
+   *   Alors aucun envoi ne lui est confirmé
+   */
   test('non-admin cannot POST to send_email endpoint', async ({ page }) => {
     await login(page, PILOT_USER);
 
@@ -236,6 +299,13 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('Non-admin correctly denied access to send_email endpoint');
   });
 
+  /**
+   * Scénario: Le message qui accompagne un document est prérempli
+   *   Étant donné un document dans la liste du club
+   *   Quand un administrateur choisit de l'envoyer par email
+   *   Alors l'objet et le texte du message sont déjà rédigés
+   *   Et il peut ajouter une adresse de son choix
+   */
   test('admin can open email modal and it is pre-filled', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -278,6 +348,12 @@ test.describe('Archived Documents Smoke Tests', () => {
     console.log('Email modal opens correctly with pre-filled fields');
   });
 
+  /**
+   * Scénario: Un administrateur envoie un document par email
+   *   Étant donné un document dans la liste du club
+   *   Quand un administrateur l'envoie à une adresse de son choix
+   *   Alors un message confirme l'envoi
+   */
   test('admin can send document email and gets success flash message', async ({ page }) => {
     await login(page, ADMIN_USER);
 
@@ -325,6 +401,13 @@ test.describe('Archived Documents on smartphone', () => {
   const { defaultBrowserType, ...pixel } = devices['Pixel 7'];
   test.use(pixel);
 
+  /**
+   * Scénario: La fenêtre d'envoi par email s'ouvre dans la partie visible de l'écran
+   *   Étant donné un écran de téléphone et une liste de documents que l'on a fait défiler
+   *   Quand un administrateur choisit d'envoyer un document par email
+   *   Alors la fenêtre s'affiche entièrement dans la partie visible
+   *   Et elle peut être refermée
+   */
   test('email modal opens inside the visible viewport', async ({ page }) => {
     await login(page, ADMIN_USER);
 

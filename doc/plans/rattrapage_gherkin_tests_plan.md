@@ -63,7 +63,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 ## Phase 3 — Documents, communication et autres fonctions
 
 - [x] **3.1 Acceptation, suite, et messages du jour** (102) : le reste de la feature « Acceptation de documents » et la feature « Messages du jour », hors migrations
-- [ ] **3.2 Documents archivés** (79) : toute la feature, hors migrations
+- [x] **3.2 Documents archivés** (79) : toute la feature, hors migrations
 - [ ] **3.3 Alarmes et procédures** (91) : features « Alarmes et notifications » et « Procédures », hors migrations
 - [ ] **3.4 Listes de diffusion, adresses** (70) : `EmailHelperTest`, `EmailExtractTest`, `EmailListsPrivacyTest`, `Email_lists_model_smoke_test`
 - [ ] **3.5 Listes de diffusion, gestion** (87) : `EmailListsModelTest`, `EmailListsSublistsModelTest`, `EmailListsDeletionTest`, `EmailListsResolutionTest`, tous les fichiers Playwright de la feature
@@ -138,6 +138,7 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 2.6 | `Dashboard_shortcuts_test`, `Form_config_params_test` : `test_migration_*` | structure |
 | 3.1 | `AcceptanceRecordsModelTest`, `AcceptanceSignaturesModelTest`, `AcceptanceTokensModelTest` : `testImage_EmptyKey` | structure |
 | 3.1 | `migrated/motd` : `should show MOTD on first login…` | sans contrôle |
+| 3.2 | `ArchivedDocumentsModelTest` : `testDocumentTypesModel_TypeSelector`, `*_StatusBadgeClass`, `*_ReturnsArray` (3), `*_GetPilotDocumentStatus`, `*_Image_Empty` | structure |
 
 ## Anomalies relevées
 
@@ -176,3 +177,4 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 2.4 | `gaulois-users-accounts` : `should display account information on mon_compte page` | Ne contrôle rien. | Vérifier le compte affiché. |
 | 2.6 | `ConfigurationModelTest`, `SectionMenuFlagsTest` | Entièrement simulés : le code réel n'est pas exercé. | S'appuyer sur les vrais réglages, ou retirer les tests. |
 | 2.6 | `ConfigurationModelMySqlTest` | La priorité entre langue et club et l'annulation d'une modification sont annoncées, mais pas vérifiées. | Fixer le résultat attendu. |
+| 3.2 | `archived-documents-smoke` | Trois tests passent aussi quand il n'y a aucun document. | Créer un document dans le test. |

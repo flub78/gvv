@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Documents archivés
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -175,6 +179,13 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     // Tests get_section_documents : section active → seulement cette section
     // =========================================================================
 
+    /**
+     * Scénario: Les documents d'une section ne comprennent que les siens
+     *   Étant donné un document dans chacune de deux sections et un document de pilote
+     *   Quand on consulte les documents de la première section
+     *   Alors son document est présent
+     *   Mais ni celui de l'autre section ni celui du pilote ne le sont
+     */
     public function testGetSectionDocumentsRetourneSeulementLaSectionDemandee()
     {
         $docs = $this->model->get_section_documents($this->section1_id);
@@ -185,6 +196,13 @@ class ArchivedDocumentsVisibilityTest extends TestCase
         $this->assertNotContains('test/pilot.pdf', $paths, 'Doc pilote ne doit pas être présent');
     }
 
+    /**
+     * Scénario: Chaque section voit son propre document
+     *   Étant donné un document dans chacune de deux sections
+     *   Quand on consulte les documents de la seconde section
+     *   Alors son document est présent
+     *   Mais pas celui de la première
+     */
     public function testGetSectionDocumentsSection2RetourneSeulementSection2()
     {
         $docs = $this->model->get_section_documents($this->section2_id);
@@ -198,6 +216,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     // Tests get_all_section_documents : pas de section active → toutes les sections
     // =========================================================================
 
+    /**
+     * Scénario: Consulter les documents de toutes les sections
+     *   Étant donné un document dans chacune de deux sections
+     *   Quand on consulte les documents de toutes les sections
+     *   Alors les deux documents sont présents
+     */
     public function testGetAllSectionDocumentsRetourneToutesLesSections()
     {
         $docs = $this->model->get_all_section_documents();
@@ -207,6 +231,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
         $this->assertContains('test/sec_b.pdf', $paths, 'Doc section B doit être présent');
     }
 
+    /**
+     * Scénario: Les documents des pilotes ne font pas partie des documents de section
+     *   Étant donné un document de pilote
+     *   Quand on consulte les documents de toutes les sections
+     *   Alors le document du pilote n'est pas présent
+     */
     public function testGetAllSectionDocumentsExclutDocsPilotes()
     {
         $docs = $this->model->get_all_section_documents();
@@ -215,6 +245,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
         $this->assertNotContains('test/pilot.pdf', $paths, 'Doc pilote ne doit pas être dans les docs section');
     }
 
+    /**
+     * Scénario: Les documents du club ne font pas partie des documents de section
+     *   Étant donné un document commun au club
+     *   Quand on consulte les documents de toutes les sections
+     *   Alors le document du club n'est pas présent
+     */
     public function testGetAllSectionDocumentsExclutDocsClub()
     {
         $docs = $this->model->get_all_section_documents();
@@ -228,6 +264,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     // Les docs pilotes ne doivent PAS être exclus (règle membre CA)
     // =========================================================================
 
+    /**
+     * Scénario: Les documents des pilotes restent visibles quand on choisit une section
+     *   Étant donné un document de pilote
+     *   Quand on limite la liste des documents à une section
+     *   Alors le document du pilote reste présent
+     */
     public function testFiltreParSectionNExcluePasLesDocsPilotes()
     {
         $docs = $this->model->get_filtered_documents(['section_id' => $this->section1_id]);
@@ -237,6 +279,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
             'Les docs pilotes doivent rester visibles même avec un filtre section actif');
     }
 
+    /**
+     * Scénario: Les documents du club restent visibles quand on choisit une section
+     *   Étant donné un document commun au club
+     *   Quand on limite la liste des documents à une section
+     *   Alors le document du club reste présent
+     */
     public function testFiltreParSectionNExcluePasLesDocsClub()
     {
         $docs = $this->model->get_filtered_documents(['section_id' => $this->section1_id]);
@@ -246,6 +294,13 @@ class ArchivedDocumentsVisibilityTest extends TestCase
             'Les docs club doivent rester visibles même avec un filtre section actif');
     }
 
+    /**
+     * Scénario: Choisir une section masque les documents des autres sections
+     *   Étant donné un document dans chacune de deux sections
+     *   Quand on limite la liste des documents à la première section
+     *   Alors son document est présent
+     *   Mais pas celui de l'autre section
+     */
     public function testFiltreParSectionAfficheSectionDemandeeSeulement()
     {
         $docs = $this->model->get_filtered_documents(['section_id' => $this->section1_id]);
@@ -256,6 +311,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
             'Doc section B ne doit pas apparaître quand on filtre sur section A');
     }
 
+    /**
+     * Scénario: Sans choix de section, tous les documents sont visibles
+     *   Étant donné des documents de section, de pilote et du club
+     *   Quand on consulte la liste des documents sans la limiter
+     *   Alors tous les documents sont présents
+     */
     public function testSansFiltreTousLesDocumentsSontVisibles()
     {
         $docs = $this->model->get_filtered_documents([]);
@@ -271,6 +332,13 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     // Scénario A : admin sur section planeur (section_id passé explicitement)
     // =========================================================================
 
+    /**
+     * Scénario: L'administrateur d'une section ne voit pas les documents d'une autre section
+     *   Étant donné un document en section planeur et un autre en section ULM
+     *   Quand un administrateur consulte les documents depuis la section planeur
+     *   Alors le document planeur est présent
+     *   Mais pas le document ULM
+     */
     public function testAdminSectionPlaneur_NevoitPasDocsULM()
     {
         $docs = $this->model->get_filtered_documents(['section_id' => $this->section1_id]);
@@ -282,6 +350,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
             'Doc ULM ne doit PAS être visible quand le filtre est sur section planeur');
     }
 
+    /**
+     * Scénario: L'administrateur d'une section voit les documents de tous les pilotes
+     *   Étant donné un document de pilote
+     *   Quand un administrateur consulte les documents depuis la section planeur
+     *   Alors le document du pilote est présent
+     */
     public function testAdminSectionPlaneur_VoitTousDocsPilotes()
     {
         $docs = $this->model->get_filtered_documents(['section_id' => $this->section1_id]);
@@ -298,6 +372,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     // → le contrôleur passe section_id=null → toutes les sections visibles.
     // =========================================================================
 
+    /**
+     * Scénario: Choisir toutes les sections revient à n'en choisir aucune
+     *   Étant donné un utilisateur qui a choisi de voir toutes les sections
+     *   Quand on cherche sa section active
+     *   Alors aucune section n'est retenue
+     */
     public function testSectionModelRetourneVidePourIdInexistant()
     {
         // Simuler "Toutes" en session : stocker un ID hors plage (ex: 9999)
@@ -310,6 +390,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
             'section() doit retourner vide quand la session contient un ID inexistant ("Toutes")');
     }
 
+    /**
+     * Scénario: Un administrateur qui voit toutes les sections voit tous les documents
+     *   Étant donné des documents de section, de pilote et du club
+     *   Quand un administrateur les consulte sans section active
+     *   Alors tous les documents sont présents
+     */
     public function testAdminToutes_VoitToutesLesSections()
     {
         // Quand section() est vide, le contrôleur passe section_id=null
@@ -331,6 +417,12 @@ class ArchivedDocumentsVisibilityTest extends TestCase
     // (section_id présent dans l'URL mais vide = '')
     // =========================================================================
 
+    /**
+     * Scénario: Demander toutes les sections dans le filtre montre tous leurs documents
+     *   Étant donné un document dans chacune de deux sections
+     *   Quand un administrateur choisit « Toutes » dans le filtre des sections
+     *   Alors les documents des deux sections sont présents
+     */
     public function testAdminChoisitToutes_ViaFormulaire_VoitToutesLesSections()
     {
         // section_id='' envoyé par le formulaire quand "Toutes" est sélectionné

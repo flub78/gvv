@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Documents archivés
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -50,6 +54,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     // ==================== Document Types Model Tests ====================
 
+    /**
+     * Scénario: Des types de documents sont disponibles
+     *   Étant donné une application installée
+     *   Quand on consulte les types de documents utilisables
+     *   Alors au moins un type est proposé
+     */
     public function testDocumentTypesModel_GetActiveTypes()
     {
         $types = $this->document_types_model->get_active_types();
@@ -58,6 +68,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertGreaterThan(0, count($types), 'Should have at least one active document type');
     }
 
+    /**
+     * Scénario: Les types de documents peuvent être limités à ceux des pilotes
+     *   Étant donné des types de documents pour les pilotes, les sections et le club
+     *   Quand on ne demande que ceux des pilotes
+     *   Alors seuls des types destinés aux pilotes sont présentés
+     */
     public function testDocumentTypesModel_GetActiveTypes_FilterByScope()
     {
         $pilot_types = $this->document_types_model->get_active_types('pilot');
@@ -68,6 +84,12 @@ class ArchivedDocumentsModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Connaître les documents obligatoires pour un pilote
+     *   Étant donné des types de documents obligatoires et facultatifs
+     *   Quand on demande les documents obligatoires des pilotes
+     *   Alors seuls des types obligatoires et destinés aux pilotes sont présentés
+     */
     public function testDocumentTypesModel_GetRequiredPilotTypes()
     {
         $required_types = $this->document_types_model->get_required_pilot_types();
@@ -79,6 +101,12 @@ class ArchivedDocumentsModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Le certificat médical est un document obligatoire du pilote
+     *   Étant donné les types de documents prévus par l'application
+     *   Quand on cherche le certificat médical
+     *   Alors il est destiné aux pilotes et obligatoire
+     */
     public function testDocumentTypesModel_GetByCode()
     {
         $medical = $this->document_types_model->get_by_code('medical');
@@ -89,6 +117,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals(1, $medical['required']);
     }
 
+    /**
+     * Scénario: Un type de document inconnu n'est pas trouvé
+     *   Étant donné un type de document qui n'existe pas
+     *   Quand on le cherche
+     *   Alors rien n'est trouvé
+     */
     public function testDocumentTypesModel_GetByCode_NotFound()
     {
         $result = $this->document_types_model->get_by_code('nonexistent_code');
@@ -96,6 +130,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEmpty($result);
     }
 
+    /**
+     * Scénario: Un type de document est désigné par son nom
+     *   Étant donné le type certificat médical
+     *   Quand on affiche sa désignation
+     *   Alors son nom apparaît
+     */
     public function testDocumentTypesModel_Image()
     {
         // Get medical type ID
@@ -121,6 +161,12 @@ class ArchivedDocumentsModelTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Un type de document concerne les pilotes, une section ou le club
+     *   Étant donné un administrateur qui crée un type de document
+     *   Quand il choisit à qui ce type est destiné
+     *   Alors les pilotes, les sections et le club lui sont proposés
+     */
     public function testDocumentTypesModel_ScopeSelector()
     {
         $selector = $this->document_types_model->scope_selector();
@@ -133,6 +179,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     // ==================== Archived Documents Model Tests ====================
 
+    /**
+     * Scénario: Un document valable longtemps est valide
+     *   Étant donné un document qui expire dans deux mois, avec une alerte un mois avant
+     *   Quand on détermine son état
+     *   Alors il est valide
+     */
     public function testArchivedDocumentsModel_ComputeExpirationStatus_Active()
     {
         $doc = array(
@@ -145,6 +197,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals(Archived_documents_model::STATUS_ACTIVE, $status);
     }
 
+    /**
+     * Scénario: Un document proche de sa date limite expire bientôt
+     *   Étant donné un document qui expire dans quinze jours, avec une alerte un mois avant
+     *   Quand on détermine son état
+     *   Alors il est signalé comme expirant bientôt
+     */
     public function testArchivedDocumentsModel_ComputeExpirationStatus_ExpiringSoon()
     {
         $doc = array(
@@ -157,6 +215,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals(Archived_documents_model::STATUS_EXPIRING_SOON, $status);
     }
 
+    /**
+     * Scénario: Un document dont la date limite est passée est périmé
+     *   Étant donné un document qui a expiré il y a cinq jours
+     *   Quand on détermine son état
+     *   Alors il est périmé
+     */
     public function testArchivedDocumentsModel_ComputeExpirationStatus_Expired()
     {
         $doc = array(
@@ -169,6 +233,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals(Archived_documents_model::STATUS_EXPIRED, $status);
     }
 
+    /**
+     * Scénario: Un document sans date limite reste valide
+     *   Étant donné un document sans date d'expiration
+     *   Quand on détermine son état
+     *   Alors il est valide
+     */
     public function testArchivedDocumentsModel_ComputeExpirationStatus_NoExpiration()
     {
         $doc = array(
@@ -181,6 +251,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals(Archived_documents_model::STATUS_ACTIVE, $status);
     }
 
+    /**
+     * Scénario: Un document non encore contrôlé est en attente
+     *   Étant donné un document encore valable mais pas encore contrôlé par un responsable
+     *   Quand on détermine son état
+     *   Alors il est en attente
+     */
     public function testArchivedDocumentsModel_ComputeExpirationStatus_Pending()
     {
         $doc = array(
@@ -194,6 +270,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals(Archived_documents_model::STATUS_PENDING, $status);
     }
 
+    /**
+     * Scénario: Un document refusé reste refusé même s'il n'a pas expiré
+     *   Étant donné un document encore valable mais refusé par un responsable
+     *   Quand on détermine son état
+     *   Alors il est refusé
+     */
     public function testArchivedDocumentsModel_ComputeExpirationStatus_Rejected()
     {
         $doc = array(
@@ -207,6 +289,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals(Archived_documents_model::STATUS_REJECTED, $status);
     }
 
+    /**
+     * Scénario: Un document accepté et non expiré est valide
+     *   Étant donné un document encore valable et accepté par un responsable
+     *   Quand on détermine son état
+     *   Alors il est valide
+     */
     public function testArchivedDocumentsModel_ComputeExpirationStatus_Approved()
     {
         $doc = array(
@@ -236,6 +324,12 @@ class ArchivedDocumentsModelTest extends TestCase
             Archived_documents_model::status_badge_class(Archived_documents_model::STATUS_REJECTED));
     }
 
+    /**
+     * Scénario: Chaque état d'un document a un libellé compréhensible
+     *   Étant donné des documents valides, bientôt périmés, périmés, manquants, en attente et refusés
+     *   Quand on affiche leur état
+     *   Alors chaque état a son propre libellé
+     */
     public function testArchivedDocumentsModel_StatusLabel()
     {
         $this->assertEquals('Valide',
@@ -276,6 +370,12 @@ class ArchivedDocumentsModelTest extends TestCase
     /**
      * Test document creation and versioning
      * Requires a test pilot in the database
+     *
+     * Scénario: Ajouter un document à un pilote
+     *   Étant donné un pilote du club
+     *   Quand on lui ajoute un certificat médical
+     *   Alors le document est enregistré comme version en vigueur
+     *   Et son alerte d'expiration est active
      */
     public function testArchivedDocumentsModel_CreateDocument()
     {
@@ -318,6 +418,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test alarm toggle functionality
+     *
+     * Scénario: Couper puis rétablir l'alerte d'un document
+     *   Étant donné un document dont l'alerte est active
+     *   Quand on change deux fois le réglage de son alerte
+     *   Alors l'alerte est d'abord coupée
+     *   Et elle est ensuite rétablie
      */
     public function testArchivedDocumentsModel_ToggleAlarm()
     {
@@ -363,6 +469,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test versioning functionality
+     *
+     * Scénario: Un nouveau document remplace le précédent sans l'effacer
+     *   Étant donné l'attestation d'assurance d'un pilote
+     *   Quand on ajoute l'attestation de l'année suivante
+     *   Alors la nouvelle est la version en vigueur
+     *   Et l'ancienne reste dans l'historique
      */
     public function testArchivedDocumentsModel_Versioning()
     {
@@ -427,6 +539,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test get_pilot_documents adds computed expiration_status
+     *
+     * Scénario: Les documents d'un pilote sont présentés avec leur état
+     *   Étant donné un pilote à qui on vient d'ajouter un document
+     *   Quand on consulte ses documents
+     *   Alors le document est présent
+     *   Et chaque document a son état de validité
      */
     public function testArchivedDocumentsModel_GetPilotDocuments()
     {
@@ -482,6 +600,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test get_missing_documents detects obligatory types without valid document
+     *
+     * Scénario: Un document obligatoire absent est signalé comme manquant
+     *   Étant donné un document obligatoire que le pilote n'a pas fourni
+     *   Quand le pilote le fournit
+     *   Alors il était signalé comme manquant
+     *   Et il ne l'est plus ensuite
      */
     public function testArchivedDocumentsModel_GetMissingDocuments()
     {
@@ -535,6 +659,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test update_document modifies label and description in place (no new version)
+     *
+     * Scénario: Modifier la description d'un document ne crée pas de nouvelle version
+     *   Étant donné un document d'un pilote
+     *   Quand on change sa description
+     *   Alors la nouvelle description est enregistrée
+     *   Et le document reste la version en vigueur
      */
     public function testArchivedDocumentsModel_UpdateDocument()
     {
@@ -578,6 +708,11 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test delete_document by owner
+     *
+     * Scénario: Un pilote supprime son propre document
+     *   Étant donné un document appartenant à un pilote
+     *   Quand ce pilote le supprime
+     *   Alors le document n'existe plus
      */
     public function testArchivedDocumentsModel_DeleteDocument_ByOwner()
     {
@@ -613,6 +748,12 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test delete_document: pilot cannot delete another pilot's document
+     *
+     * Scénario: Un pilote ne peut pas supprimer le document d'un autre
+     *   Étant donné un document appartenant à un pilote
+     *   Quand un autre pilote veut le supprimer
+     *   Alors la suppression est refusée
+     *   Et le document existe toujours
      */
     public function testArchivedDocumentsModel_DeleteDocument_PilotCannotDeleteOthers()
     {
@@ -646,6 +787,11 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test delete_document: admin can delete any document
+     *
+     * Scénario: Un administrateur supprime le document d'un pilote
+     *   Étant donné un document appartenant à un pilote
+     *   Quand un administrateur le supprime
+     *   Alors le document n'existe plus
      */
     public function testArchivedDocumentsModel_DeleteDocument_AdminCanDeleteAny()
     {
@@ -680,6 +826,11 @@ class ArchivedDocumentsModelTest extends TestCase
 
     /**
      * Test delete_document restores previous version as current when deleting current version
+     *
+     * Scénario: Supprimer la dernière version rétablit la précédente
+     *   Étant donné un document en deux versions
+     *   Quand on supprime la version en vigueur
+     *   Alors la version précédente redevient la version en vigueur
      */
     public function testArchivedDocumentsModel_DeleteDocument_RestoresPreviousVersion()
     {
@@ -744,11 +895,23 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertEquals('', $this->archived_documents_model->image(''));
     }
 
+    /**
+     * Scénario: Un document inconnu est désigné comme tel
+     *   Étant donné un document qui n'existe pas
+     *   Quand on affiche sa désignation
+     *   Alors il est indiqué que le document est inconnu
+     */
     public function testArchivedDocumentsModel_Image_UnknownId()
     {
         $this->assertStringContainsString('document inconnu', $this->archived_documents_model->image(999999999));
     }
 
+    /**
+     * Scénario: Un document de pilote est désigné par son type, sa description et le pilote
+     *   Étant donné le certificat médical d'un pilote
+     *   Quand on affiche sa désignation
+     *   Alors le type, la description et le nom du pilote y figurent
+     */
     public function testArchivedDocumentsModel_Image_WithPilot()
     {
         $query = $this->db->query("SELECT mlogin, mnom, mprenom FROM membres LIMIT 1");
@@ -777,6 +940,13 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertStringNotContainsString('Immat:', $image);
     }
 
+    /**
+     * Scénario: Un document d'aéronef est désigné par son immatriculation
+     *   Étant donné le programme de maintenance d'un aéronef
+     *   Quand on affiche sa désignation
+     *   Alors le type, la description et l'immatriculation y figurent
+     *   Et aucun pilote n'est mentionné
+     */
     public function testArchivedDocumentsModel_Image_WithMachine()
     {
         $maintenance = $this->document_types_model->get_by_code('maintenance_programme');
@@ -799,6 +969,12 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertStringNotContainsString('Pilote:', $image);
     }
 
+    /**
+     * Scénario: Un document sans description est désigné par son nom de fichier
+     *   Étant donné un document sans description
+     *   Quand on affiche sa désignation
+     *   Alors le nom du fichier d'origine y figure
+     */
     public function testArchivedDocumentsModel_Image_FallsBackToFilename()
     {
         $medical = $this->document_types_model->get_by_code('medical');
@@ -816,6 +992,13 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertStringContainsString('image_no_description.pdf', $image);
     }
 
+    /**
+     * Scénario: Choisir un document dans une liste
+     *   Étant donné un document archivé
+     *   Quand on affiche la liste de choix des documents
+     *   Alors le document y est proposé avec sa description
+     *   Et il est possible de n'en choisir aucun
+     */
     public function testArchivedDocumentsModel_Selector()
     {
         $medical = $this->document_types_model->get_by_code('medical');
@@ -837,6 +1020,13 @@ class ArchivedDocumentsModelTest extends TestCase
         $this->assertStringContainsString('Test selector() document', $selector[$doc_id]);
     }
 
+    /**
+     * Scénario: Les anciennes versions ne sont pas proposées au choix
+     *   Étant donné un document en deux versions
+     *   Quand on affiche la liste de choix des documents
+     *   Alors la version en vigueur est proposée
+     *   Mais pas l'ancienne
+     */
     public function testArchivedDocumentsModel_Selector_ExcludesOldVersions()
     {
         $medical = $this->document_types_model->get_by_code('medical');
