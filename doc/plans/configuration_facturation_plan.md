@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-29
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -22,7 +22,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 2 ✅ | Écrans : versions, éditeur de grilles, activation | 4 (CU1) | 1 |
 | 3 ✅ | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
 | 4a ✅ | Types de vol | 2 (CU4) | — |
-| 4b | Catégories de membre | 1 (CU3) | — |
+| 4b ✅ | Catégories de membre | 1 (CU3) | — |
 | 5 | Planeur : moteur, écrans, simulateur | 3, 4 et 5, partie planeur | 2, 3, 4 |
 | 6 | Reprise club par club, puis bascule | 5 (EF18 à EF20) | 5 |
 | 7 | Agent IA | 6 (CU6) | 6 |
@@ -125,9 +125,12 @@ L'étape est faite en deux fois : les deux sujets sont indépendants, et le seco
 - Un type peut ne plus être proposé à la saisie ; il reste lisible sur les vols passés.
 - « Remise en vol » (17 vols sur gvv.net) n'était plus dans la configuration : elle est reprise, non proposée, et ces vols affichent de nouveau leur type.
 
-### 4b – Catégories de membre
+### 4b – Catégories de membre (réalisée)
 
-- Écran de gestion, suppression refusée si la catégorie est utilisée (CU3, EF13, EF14).
+- Écran « Catégories de facturation » de la trésorerie : gérer les catégories et les affecter aux membres. Une catégorie portée par un membre ne se supprime pas (CU3, EF13, EF14).
+- C'est le seul endroit où la catégorie change. La fiche, réservée au conseil d'administration, la montre sans permettre de la modifier (EF20a, ENF2).
+- Le module ACES, seul à lire la case, lit maintenant la catégorie. Les modules qui calculent l'âge ne changent pas.
+- La colonne de l'ancienne case reste en base, inutilisée, pour pouvoir revenir en arrière. À supprimer par une migration une fois l'étape déployée.
 - La catégorie de facturation remplace la case « moins de 25 ans » (EF20, EF20a). C'est un champ distinct de la catégorie actuelle du membre (Membre, Extérieur…), qui sert aux statistiques : des membres portent les deux.
 
 **Validation :** le comparateur ne montre aucun écart avant et après, et les vols existants gardent leur type.
@@ -135,7 +138,7 @@ L'étape est faite en deux fois : les deux sujets sont indépendants, et le seco
 ## 7. Étape 5 : planeur
 
 - Analyse complète des modules planeur : ce qui n'entre pas dans les grilles est signalé avant de coder.
-- Composantes lancement, moteur et crédits ; critères de hauteur, terrain, âge et catégorie ; tickets et forfaits ; quantités par tranches, plafonnées ou en barème (EF3, EF5).
+- Composantes lancement, moteur et crédits ; critères de hauteur, terrain, âge et catégorie (la suppression d'une catégorie citée dans une grille sera alors refusée, EF14) ; tickets et forfaits ; quantités par tranches, plafonnées ou en barème (EF3, EF5).
 - Mêmes écrans, simulateur et comparateur que pour l'avion.
 
 **Validation :** aucun écart avec le module ACCABS sur les 8 892 vols planeur de gvv.net. Les tickets et les forfaits dépendent de l'ordre des vols : le comparateur doit les rejouer dans l'ordre chronologique.

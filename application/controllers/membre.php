@@ -170,6 +170,19 @@ class Membre extends Gvv_Controller {
         $this->data['select_result'] = $this->garder_sections(
             $this->gvv_model->select_page(PER_PAGE, $premier, $selection));
 
+        // La catégorie de facturation ne regarde que le membre et ceux qui
+        // gèrent le club
+        if (!$this->voit_categories()) {
+            foreach ($this->data['select_result'] as &$membre) {
+                if ($membre['mlogin'] !== $this->dx_auth->get_username()) {
+                    $membre['categorie_fact_nom'] = '';
+                }
+            }
+            unset($membre);
+            $this->gvvmetadata->store_table($this->gvv_model->table,
+                $this->data['select_result']);
+        }
+
         // Now call parent with filtered data already in place
         $this->data['kid'] = $this->kid;
         $this->data['controller'] = $this->controller;
@@ -200,6 +213,15 @@ class Membre extends Gvv_Controller {
             $this->gvvmetadata->store_table($this->gvv_model->table, $membres);
         }
         return $membres;
+    }
+
+    private function gere_categories() {
+        return $this->user_has_role('tresorier')
+            || $this->user_has_role('super-tresorier');
+    }
+
+    private function voit_categories() {
+        return $this->user_has_role('ca') || $this->gere_categories();
     }
 
     /**
@@ -630,6 +652,8 @@ class Membre extends Gvv_Controller {
             $processed_data['memail'] = null;
         }
         if (empty($processed_data['photo'])) unset($processed_data['photo']);
+        // Seul le trésorier la change, sur son écran (categories_facturation)
+        unset($processed_data['categorie_facturation']);
         // Un membre ne peut pas se dispenser lui-même du contrôle
         if (!$this->user_has_role('ca')) {
             unset($processed_data['exemption_vol_recent']);
@@ -660,6 +684,7 @@ class Membre extends Gvv_Controller {
         // Only club-admin may edit identity fields (name, firstname); ca may also edit birthdate
         $this->data['has_admin_rights'] = $this->user_has_role('club-admin');
         $this->data['has_birthdate_rights'] = $this->user_has_role('ca');
+        $this->categorie_du_formulaire($action);
         $this->load->model('comptes_model');
         if ($this->user_has_role('ca')) {
             $this->data['pilote_selector'] = $this->membres_model->selector();
@@ -672,6 +697,23 @@ class Membre extends Gvv_Controller {
         $inst_all = $this->membres_model->inst_selector_all();
         $this->gvvmetadata->set_selector('inst_glider_selector', $inst_all);
         $this->gvvmetadata->set_selector('inst_airplane_selector', $inst_all);
+    }
+
+    /** Catégorie de facturation, montrée sans pouvoir être modifiée */
+    private function categorie_du_formulaire($action) {
+        $mlogin = isset($this->data['mlogin']) ? $this->data['mlogin'] : '';
+        $this->data['gere_categorie_facturation'] =
+            $action != CREATION && $this->gere_categories();
+        $this->data['voit_categorie_facturation'] = $action != CREATION
+            && ($this->voit_categories()
+                || $mlogin === $this->dx_auth->get_username());
+        $this->load->model('categories_facturation_model');
+        $membre = $this->gvv_model->get_by_id('mlogin', $mlogin);
+        $categorie = empty($membre['categorie_facturation']) ? array()
+            : $this->categories_facturation_model->get_by_id('id',
+                $membre['categorie_facturation']);
+        $this->data['nom_categorie_facturation'] =
+            $categorie ? $categorie['nom'] : '';
     }
 
     /**

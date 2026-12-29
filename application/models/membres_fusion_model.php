@@ -13,7 +13,7 @@ class Membres_fusion_model extends CI_Model {
     // mlogin et mnumero sont toujours conservés côté destination.
     private $merge_fields = array(
         'mnom', 'mprenom', 'memail', 'memailparent', 'madresse', 'cp', 'ville', 'pays',
-        'mtelf', 'mtelm', 'mdaten', 'm25ans', 'mlieun', 'msexe',
+        'mtelf', 'mtelm', 'mdaten', 'categorie_facturation', 'mlieun', 'msexe',
         'club', 'ext', 'actif', 'username', 'photo', 'comment', 'trigramme',
         'categorie', 'profession', 'inst_glider', 'inst_airplane', 'licfed',
         'place_of_birth', 'inscription_date', 'validation_date',
@@ -95,6 +95,10 @@ class Membres_fusion_model extends CI_Model {
             $src_val = isset($src[$field]) ? $src[$field] : null;
             $dst_val = isset($dst[$field]) ? $dst[$field] : null;
             $will_copy = (!$this->_is_empty($dst_val)) ? false : !$this->_is_empty($src_val);
+            if ($field === 'categorie_facturation') {
+                $src_val = $this->nom_categorie($src_val);
+                $dst_val = $this->nom_categorie($dst_val);
+            }
             $fields_comparison[] = array(
                 'field'     => $field,
                 'src_val'   => $src_val,
@@ -272,6 +276,12 @@ class Membres_fusion_model extends CI_Model {
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------
+
+    private function nom_categorie($id) {
+        $categorie = $this->db->where('id', $id)
+            ->get('categories_facturation')->row_array();
+        return $categorie ? $categorie['nom'] : null;
+    }
 
     private function _is_empty($val) {
         return ($val === null || $val === '' || $val === '0' || $val === 0);

@@ -157,7 +157,7 @@ class Event_model extends Common_Model {
     public function formation($activites = array (), $format = "html") {
 
         // Liste de pilotes actifs.
-        $select = 'mlogin, mnom, mprenom, m25ans';
+        $select = 'mlogin, mnom, mprenom';
         $actifs = $this->db->select($select)->from("membres")
         	->where("actif = \"1\" ")
         	->where("categorie <> \"1\" ")

@@ -41,22 +41,26 @@ class Membres_model extends Common_Model {
             return "pilote inconnu $key";
         }
     }
+    /**
+     * Vrai si le trésorier a donné au membre la catégorie de facturation
+     * « moins de 25 ans ». C'est lui qui la retire selon la règle du club :
+     * - soit quand le membre dépasse 25 ans
+     * - soit au moment de sa première licence plus de 25 ans
+     */
     public function age($key) {
         if ($key == "")
             return "";
-        $vals = $this->get_by_id('mlogin', $key);
-
-        if (array_key_exists('m25ans', $vals))
-            return $vals ['m25ans'];
-        else
-            return "nil";
+        return $this->db->from('membres')
+            ->join('categories_facturation c',
+                'c.id = membres.categorie_facturation')
+            ->where('membres.mlogin', $key)
+            ->where('c.role', 'moins_25_ans')
+            ->count_all_results();
     }
 
     /**
-     * Les gens sons considérés comme moins de 25 ans la case à cocher - 25 ans est active dans la fiche membre.
-     * C'est au trésorier de basculer en fonction de la règle du club
-     * - soit quand ils dépassent 25 ans
-     * - soit au moment de leur première licence plus de 25 ans
+     * Vrai si le membre a moins de 25 ans d'après sa date de naissance, pour
+     * l'année de la date donnée
      */
     public function moins_25ans($key, $date) {
         if ($key == "")
@@ -93,15 +97,21 @@ class Membres_model extends Common_Model {
      * @return objet La liste
      */
     public function select_page($nb = 1000, $debut = 0, $selection = array()) {
-        $select = $this->db->select('mlogin, mprenom, trigramme, mnom, madresse, cp, ville, mtelf, mtelm, memail, mdaten, m25ans, msexe, actif, exemption_solde, categorie, photo, place_of_birth, inscription_date, validation_date')->from($this->table)->order_by('mnom, mprenom')->where($selection)->
+        $select = $this->db->select('mlogin, mprenom, trigramme, mnom, madresse, cp, ville, mtelf, mtelm, memail, mdaten, categorie_facturation, msexe, actif, exemption_solde, categorie, photo, place_of_birth, inscription_date, validation_date')->from($this->table)->order_by('mnom, mprenom')->where($selection)->
         // ->limit($nb, $debut)
         get()->result_array();
 
         $this->load->model('sections_model');
         $this->load->model('comptes_model');
         $sections = $this->sections_model->section_list();
+        $categories = array_column(
+            $this->db->get('categories_facturation')->result_array(),
+            'nom', 'id');
 
         foreach ( $select as $key => $row ) {
+            $categorie = $row['categorie_facturation'];
+            $select[$key]['categorie_fact_nom'] = $categorie
+                ? $categories[$categorie] : '';
             $select [$key] ['image'] = "le pilote " . $row ['mprenom'] . ' ' . $row ['mnom'];
 
             $pilote = $row ['mlogin'];

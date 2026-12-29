@@ -362,7 +362,6 @@ $lang['gvv_total'] = "Totaal";
 $lang['gvv_months'] = array('Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sept', 'Okt', 'Nov', 'Dec');
 
 $lang['gvv_gender'] = array('Man' => 'M', 'Vrouw' => 'V');
-$lang['gvv_age_enum'] = array('-25 jaar' => '1', '+25 jaar' => 0);
 
 $lang['gvv_age_select'] = array(0 => 'Alle', 1 => '-25', 2 => '+25');
 $lang['gvv_owner_select'] = array(0 => 'Alle', 1 => 'Club', 2 => 'Prive', 3 => 'Ext');

@@ -269,6 +269,8 @@ Ces **types système** peuvent être renommés ou ne plus être proposés, mais 
 
 La table remplace, au début de chaque requête, les listes lues par les écrans de vols. Tant que la migration n'est pas faite, les listes du fichier de configuration restent en place.
 
+**Catégories de facturation.** Un membre a au plus une catégorie de facturation. Elle est distincte de la catégorie existante du membre (Membre, Extérieur…), qui sert aux filtres et aux statistiques : des membres portent les deux. Seul l'écran du trésorier la modifie ; la fiche du membre la montre au conseil d'administration, aux trésoriers et au membre lui-même. La catégorie « moins de 25 ans », reprise de l'ancienne case, porte un rôle qui permet au module ACES de la reconnaître quel que soit son nom.
+
 La suppression d'un type ou d'une catégorie déjà utilisé est refusée (EF14). Le contrôle porte sur les membres, les vols, toutes les versions de configuration et les achats. Pour ne plus proposer un élément qui ne sert plus, le trésorier le désactive : il disparaît des sélecteurs et reste lisible dans l'historique.
 
 ### 3.5 Coexistence et bascule

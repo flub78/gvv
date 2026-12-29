@@ -141,6 +141,16 @@ Menu **Compta**, **Types de vol**, pour les trésoriers. Cet écran définit les
 - **Ne plus proposer un type** : décochez « Proposé à la saisie ». Il disparaît des nouveaux vols et reste visible sur les vols passés.
 - **Supprimer un type** : possible seulement s'il n'est porté par aucun vol et cité dans aucune version des grilles. Les types marqués « type de GVV » ne se suppriment pas.
 
+## Catégories de facturation {#categories-facturation}
+
+Menu **Compta**, **Catégories de facturation**, pour les trésoriers. Une catégorie permet d'appliquer un tarif particulier à certains membres : moins de 25 ans, militaires… Un membre sans catégorie paie le tarif ordinaire.
+
+- **Affecter une catégorie** : choisissez le membre, la catégorie, puis « Affecter ». Pour la retirer, choisissez « Aucune » sur la ligne du membre.
+- **Moins de 25 ans** : cette catégorie remplace l'ancienne case de la fiche du membre. Les membres dont la case était cochée l'ont reçue. Elle ne s'enlève pas seule quand le membre vieillit : c'est à vous de la retirer. Elle ne sert qu'aux clubs qui facturent selon cette catégorie ; ceux qui facturent selon la date de naissance ne sont pas concernés.
+- **Supprimer une catégorie** : possible seulement si aucun membre ne la porte.
+
+La catégorie est visible sur la fiche par le conseil d'administration, les trésoriers et le membre lui-même.
+
 ## Génération de factures {#factures}
 
 ### Facturation périodique

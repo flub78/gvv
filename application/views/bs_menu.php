@@ -456,6 +456,8 @@ $CI->load->helper('pages_statiques');
                 <li><a class="dropdown-item" href="<?= controller_url("grilles_tarifaires/page") ?>"><i class="fas fa-table text-primary"></i> <?= $this->lang->line('grilles_titre') ?></a></li>
                 <?php $this->lang->load('types_vol'); ?>
                 <li><a class="dropdown-item" href="<?= controller_url("types_vol/page") ?>"><i class="fas fa-tags text-primary"></i> <?= $this->lang->line('types_vol_titre') ?></a></li>
+                <?php $this->lang->load('categories_facturation'); ?>
+                <li><a class="dropdown-item" href="<?= controller_url("categories_facturation/page") ?>"><i class="fas fa-user-tag text-primary"></i> <?= $this->lang->line('cat_fact_titre') ?></a></li>
                 <?php if ($this->config->item('gestion_rapprochements')) : ?>
                   <li><a class="dropdown-item" href="<?= controller_url('rapprochements/select_releve') ?>"><i class="fas fa-list-check text-warning"></i> <?= translation("gvv_menu_rapprochements") ?></a></li>
                 <?php endif; ?>

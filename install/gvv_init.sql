@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 204.
+-- Schéma initial de GVV, niveau de migration 205.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -676,6 +676,29 @@ CREATE TABLE `categorie` (
 LOCK TABLES `categorie` WRITE;
 /*!40000 ALTER TABLE `categorie` DISABLE KEYS */;
 /*!40000 ALTER TABLE `categorie` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `categories_facturation`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `categories_facturation` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `nom` varchar(64) NOT NULL,
+  `role` varchar(32) DEFAULT NULL COMMENT 'Sens particulier pour GVV, NULL sinon',
+  `actif` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Peut être affectée à un membre',
+  `created_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_categories_facturation_nom` (`nom`),
+  UNIQUE KEY `uk_categories_facturation_role` (`role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `categories_facturation` WRITE;
+/*!40000 ALTER TABLE `categories_facturation` DISABLE KEYS */;
+INSERT INTO `categories_facturation` VALUES (1,'Moins de 25 ans','moins_25_ans',1,NULL,'2026-12-29 21:07:22',NULL,NULL);
+/*!40000 ALTER TABLE `categories_facturation` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `ci_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2057,7 +2080,7 @@ CREATE TABLE `membres` (
   `mtelf` varchar(14) DEFAULT NULL COMMENT 'Téléphone fixe',
   `mtelm` varchar(14) DEFAULT NULL COMMENT 'Mobile',
   `mdaten` date DEFAULT NULL COMMENT 'Date de naissance',
-  `m25ans` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Moins de 25 ans',
+  `m25ans` tinyint(1) DEFAULT 0 COMMENT 'Remplacé par categorie_facturation, plus utilisé',
   `mlieun` varchar(25) DEFAULT NULL COMMENT 'Lieu de naissance',
   `msexe` char(1) NOT NULL DEFAULT 'M',
   `ext` tinyint(4) NOT NULL DEFAULT 0 COMMENT 'Pilote exterieur',
@@ -2084,9 +2107,12 @@ CREATE TABLE `membres` (
   `reminder_channel` enum('email','sms','email+sms','none') NOT NULL DEFAULT 'email',
   `reminder_period_hours` smallint(5) unsigned NOT NULL DEFAULT 24,
   `exemption_vol_recent` tinyint(1) NOT NULL DEFAULT 0,
+  `categorie_facturation` int(11) DEFAULT NULL COMMENT 'NULL = aucune catégorie particulière',
   PRIMARY KEY (`mlogin`),
   UNIQUE KEY `uk_membres_mnumero` (`mnumero`),
-  UNIQUE KEY `idx_membres_memail` (`memail`)
+  UNIQUE KEY `idx_membres_memail` (`memail`),
+  KEY `fk_membres_categorie_facturation` (`categorie_facturation`),
+  CONSTRAINT `fk_membres_categorie_facturation` FOREIGN KEY (`categorie_facturation`) REFERENCES `categories_facturation` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2148,7 +2174,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (204);
+INSERT INTO `migrations` VALUES (205);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;

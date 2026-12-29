@@ -427,7 +427,6 @@ $lang['gvv_months'] = array('Jan', 'Fev', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', '
 
 
 $lang['gvv_gender'] = array('Masculin' => 'M', 'Féminin' => 'F');
-$lang['gvv_age_enum'] = array('-25 ans' => '1', '+25 ans' => 0);
 
 $lang['gvv_age_select'] = array(0 => 'Tous', 1 => '-25', 2 => '+25');
 $lang['gvv_owner_select'] = array(0 => 'Tous', 1 => 'Club', 2 => 'Privé', 3 => 'Ext');
