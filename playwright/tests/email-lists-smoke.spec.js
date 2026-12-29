@@ -15,6 +15,8 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const LoginPage = require('./helpers/LoginPage');
+const { ouvrirDepuisLeMenu } = require('./helpers/menu');
 
 // Test configuration
 const LOGIN_URL = '/index.php/auth/login';
@@ -139,45 +141,20 @@ test.describe('Email Lists Smoke Tests', () => {
     console.log('\n✓ ALL SMOKE TESTS PASSED');
   });
 
-  test('should check menu entry exists in Dev menu', async ({ page }) => {
-    // Login
-    await page.goto(LOGIN_URL);
-    await page.waitForLoadState('networkidle');
+  /**
+   * Scénario: Les listes de diffusion s'ouvrent depuis le menu
+   *   Étant donné un responsable connecté
+   *   Quand il choisit les listes de diffusion dans le menu
+   *   Alors la page des listes de diffusion s'affiche
+   */
+  test('should open email lists from the menu', async ({ page }) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.open();
+    await loginPage.login(TEST_USER.username, TEST_USER.password);
 
-    await page.fill('input[name="username"]', TEST_USER.username);
-    await page.fill('input[name="password"]', TEST_USER.password);
-    await page.click('button[type="submit"], input[type="submit"]');
-    await page.waitForLoadState('networkidle');
-
-    // Close "Message du jour" dialog if it appears (it blocks interactions)
-    const modDialog = page.locator('.ui-dialog');
-    if (await modDialog.isVisible().catch(() => false)) {
-      const closeButton = page.locator('.ui-dialog-buttonpane button:has-text("OK")');
-      if (await closeButton.isVisible().catch(() => false)) {
-        await closeButton.click();
-        await page.waitForTimeout(500);
-      }
-    }
-
-    // Look for Dev menu
-    const devMenu = page.locator('a.nav-link:has-text("Dev")');
-    if (await devMenu.isVisible()) {
-      console.log('✓ Dev menu is visible');
-
-      // Hover over Dev menu to show dropdown
-      await devMenu.hover();
-      await page.waitForTimeout(500);
-
-      // Look for email lists entry
-      const emailListsLink = page.locator('a.dropdown-item:has-text("Listes de diffusion")');
-      if (await emailListsLink.isVisible()) {
-        console.log('✓ Email Lists entry found in Dev menu');
-      } else {
-        console.log('⚠ Email Lists entry not visible in Dev menu (may need dev_menu config)');
-      }
-    } else {
-      console.log('⚠ Dev menu not visible (may need dev_menu config enabled)');
-    }
+    await ouvrirDepuisLeMenu(page, 'email_lists');
+    await expect(page).toHaveURL(/\/email_lists$/);
+    await expect(page.locator('h3')).toContainText('Listes de diffusion');
   });
 
 });

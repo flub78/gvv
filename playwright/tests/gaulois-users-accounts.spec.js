@@ -307,34 +307,31 @@ test.describe('Gaulois Test Users - Account Verification', () => {
         console.log('\n✓ All 4 Gaulois users verified successfully!');
     });
 
-    // Test: Verify account information is displayed on mon_compte
-    test('should display account information on mon_compte page', async ({ page }) => {
+    /**
+     * Scénario: Le compte affiché est celui du membre connecté
+     *   Étant donné plusieurs membres qui ont chacun un compte
+     *   Quand chacun ouvre son compte
+     *   Alors son propre nom et son prénom y figurent
+     *   Mais ceux des autres membres n'y figurent pas
+     */
+    test('should display the account of the logged-in member', async ({ page }) => {
         const loginPage = new LoginPage(page);
 
         for (const user of GAULOIS_USERS) {
-            console.log(`\nChecking account info for ${user.username}...`);
-
             await loginPage.open();
             await loginPage.login(user.username, PASSWORD, user.defaultSection);
-            await loginPage.verifyLoggedIn();
-
-            // Go to mon_compte for section 4 (Général)
             await page.goto('/index.php/compta/mon_compte/4');
-            await page.waitForLoadState('networkidle');
-            await page.waitForTimeout(1000);
 
-            // Check if we can find the user's surname on the page
-            // User names follow pattern "FirstName LastName" - we check for "Le Gaulois"
-            const surname = user.name.split(' ').slice(1).join(' '); // "Le Gaulois"
-            const pageContent = await page.content();
-            const hasSurname = pageContent.includes(surname);
-                
-            if (hasSurname) {
-                console.log(`✓ Found surname "${surname}" on page (account format may vary)`);
-            } else {
-                console.log(`⚠ Name "${user.name}" not found on mon_compte page`);
+            const titulaire = page.locator('#body');
+            for (const { name } of GAULOIS_USERS) {
+                const prenom = new RegExp(name.split(' ')[0], 'i');
+                if (name === user.name) {
+                    await expect(titulaire).toContainText(prenom);
+                    await expect(titulaire).toContainText('Le Gaulois');
+                } else {
+                    await expect(titulaire).not.toContainText(prenom);
+                }
             }
-
             await loginPage.logout();
         }
     });

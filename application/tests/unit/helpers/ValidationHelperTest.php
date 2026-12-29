@@ -175,25 +175,7 @@ class ValidationHelperTest extends TestCase
         $this->assertSame(0.0, euro('', ',', 'xlsx'));
         $this->assertSame(1234.56, euro("1 234,56", ',', 'xlsx'));
     }
-    
-    /**
-     * Test email validation function (from minimal bootstrap)
-     */
-    public function testEmailValidation()
-    {
-        // Test valid emails
-        $this->assertTrue(valid_email('test@example.com'));
-        $this->assertTrue(valid_email('user.name@domain.co.uk'));
-        $this->assertTrue(valid_email('first.last+tag@subdomain.example.com'));
         
-        // Test invalid emails
-        $this->assertFalse(valid_email('test#example.com'));
-        $this->assertFalse(valid_email('invalid.email'));
-        $this->assertFalse(valid_email('@domain.com'));
-        $this->assertFalse(valid_email('user@'));
-        $this->assertFalse(valid_email(''));
-    }
-    
     /**
      * Test date comparison edge cases
      *

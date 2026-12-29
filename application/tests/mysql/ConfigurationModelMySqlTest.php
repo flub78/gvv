@@ -259,70 +259,6 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
     }
 
     /**
-     * Test language and club priority with real database
-     *
-     * Priority should be: specific (lang+club) > club only > lang only > global
-     */
-    public function testLanguageAndClubPriority()
-    {
-        $base_key = 'test_priority_' . time();
-
-        // Create configurations with different priority levels
-        $configs = [
-            [
-                'cle' => $base_key,
-                'valeur' => 'global_value',
-                'description' => 'Global config (no lang, no club)',
-                'lang' => null,
-                'categorie' => 'test',
-                'club' => null
-            ],
-            [
-                'cle' => $base_key,
-                'valeur' => 'french_value',
-                'description' => 'French config (lang=fr, no club)',
-                'lang' => 'fr',
-                'categorie' => 'test',
-                'club' => null
-            ],
-            [
-                'cle' => $base_key,
-                'valeur' => 'club1_value',
-                'description' => 'Club 1 config (no lang, club=1)',
-                'lang' => null,
-                'categorie' => 'test',
-                'club' => 1
-            ],
-            [
-                'cle' => $base_key,
-                'valeur' => 'french_club1_value',
-                'description' => 'French Club 1 config (lang=fr, club=1)',
-                'lang' => 'fr',
-                'categorie' => 'test',
-                'club' => 1
-            ]
-        ];
-
-        // Insert all configurations
-        foreach ($configs as $config) {
-            $id = $this->configuration_model->create($config);
-            $this->created_ids[] = $id;
-        }
-
-        // Verify all 4 configurations were inserted
-        $result = $this->CI->db->query("SELECT COUNT(*) as count FROM configuration WHERE cle = '" . $this->CI->db->escape_str($base_key) . "'");
-        $row = $result->row_array();
-        $this->assertEquals(4, $row['count'], 'All 4 priority configurations should be inserted');
-
-        // Test get_param() priority resolution
-        // Note: The current get_param implementation may need adjustment to fully support priority
-        // For now, we verify that at least one value is returned
-        $value = $this->configuration_model->get_param($base_key, 'fr');
-        $this->assertNotNull($value, 'get_param should return a value');
-        $this->assertContains($value, ['global_value', 'french_value', 'club1_value', 'french_club1_value']);
-    }
-
-    /**
      * Test transaction rollback - verify database is restored
      */
     public function testTransactionRollback()
@@ -489,6 +425,24 @@ class ConfigurationModelMySqlTest extends TransactionalTestCase
             $this->assertNull($this->configuration_model->get_file($marker . '.manquante'));
         } finally {
             unlink($file);
+        }
+    }
+
+    /**
+     * Scénario: Un réglage propre à une langue l'emporte sur le réglage général
+     *   Étant donné un réglage général
+     *   Quand on lui ajoute une valeur pour le français
+     *   Alors cette valeur est utilisée en français
+     */
+    public function testLanguageValueOverridesTheGeneralOne()
+    {
+        $cle = 'test_priorite_' . uniqid();
+        foreach (array(null => 'generale', 'fr' => 'francaise') as $lang => $valeur) {
+            $this->created_ids[] = $this->configuration_model->create(array(
+                'cle' => $cle, 'valeur' => $valeur, 'lang' => $lang ?: null,
+                'categorie' => 'test', 'club' => null));
+            $this->assertSame($valeur,
+                $this->configuration_model->get_param($cle, 'fr'));
         }
     }
 }

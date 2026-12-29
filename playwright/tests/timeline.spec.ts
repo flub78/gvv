@@ -15,7 +15,7 @@
  * @description Validates core timeline functionality including:
  * - Authentication enforcement on timeline routes
  * - API route availability and response codes
- * - Dev menu integration and navigation links
+ * - Menu entry
  */
 export const TimelineFeatureTests = {
     /**
@@ -35,14 +35,16 @@ export const TimelineFeatureTests = {
     validateTimelineRouteDefinitions: async (): Promise<void> => {},
 
     /**
-     * Test: Dev menu timeline entry visibility
-     * @description Checks that "Timeline Réservations" link appears in the Dev menu
-     * dropdown and is properly accessible to developers
+     * Test: opening the timeline from the menu
      * @returns {Promise<void>}
      */
-    verifyTimelineDevMenuEntry: async (): Promise<void> => {}
+    openTimelineFromMenu: async (): Promise<void> => {}
 };
 import { test, expect } from '@playwright/test';
+const mysql = require('mysql2/promise');
+const { DB_CONFIG } = require('./helpers/gvv-config');
+const LoginPage = require('./helpers/LoginPage');
+const { ouvrirDepuisLeMenu } = require('./helpers/menu');
 
 test.describe('Timeline Feature', () => {
     /**
@@ -91,31 +93,25 @@ test.describe('Timeline Feature', () => {
         }
     });
     
-    test('should have timeline entry in Dev menu', async ({ page }) => {
-        // Navigate to main page
-        await page.goto(`${process.env.BASE_URL}/`);
-        
-        // Wait for page load
-        await page.waitForLoadState('networkidle');
-        
-        // Look for Dev menu
-        const devMenu = page.locator('a.nav-link:has-text("Dev")');
-        if (await devMenu.isVisible()) {
-            console.log('✓ Dev menu is visible');
-            
-            // Hover over Dev menu to show dropdown
-            await devMenu.hover();
-            await page.waitForTimeout(500);
-            
-            // Look for timeline entry
-            const timelineLink = page.locator('a.dropdown-item:has-text("Timeline Réservations")');
-            if (await timelineLink.isVisible()) {
-                console.log('✓ Timeline Réservations entry found in Dev menu');
-            } else {
-                console.log('⚠ Timeline entry not visible in Dev menu');
-            }
-        } else {
-            console.log('⚠ Dev menu not visible (may need dev_menu config enabled)');
-        }
+    /**
+     * Scénario: Le planning des réservations s'ouvre depuis le menu
+     *   Étant donné un utilisateur connecté dans une section qui a des avions
+     *   Quand il choisit les réservations dans le menu des avions
+     *   Alors le planning des réservations s'affiche
+     */
+    test('should open the timeline from the menu', async ({ page }) => {
+        const connection = await mysql.createConnection(DB_CONFIG);
+        const [sections] = await connection.execute(
+            'SELECT id FROM sections WHERE gestion_avions = 1 ORDER BY id');
+        await connection.end();
+        test.skip(!sections.length, 'aucune section du club n\'a d\'avions');
+
+        const loginPage = new LoginPage(page);
+        await loginPage.open();
+        await loginPage.login('testadmin', 'password', String(sections[0].id));
+
+        await ouvrirDepuisLeMenu(page, 'reservations/timeline');
+        await expect(page).toHaveURL(/\/reservations\/timeline$/);
+        await expect(page.locator('.timeline-container')).toBeVisible();
     });
 });

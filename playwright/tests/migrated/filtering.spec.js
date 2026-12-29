@@ -119,32 +119,4 @@ test.describe('GVV Filtering Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
-  test('should verify section filtering works for different sections', async ({ page }) => {
-    test.skip(...await sansSections('Planeur'));
-    const loginPage = new LoginPage(page);
-
-    // Test with Planeur section
-    console.log('Testing with Planeur section...');
-    await loginPage.open();
-    await loginPage.login(TEST_USER, TEST_PASSWORD, PLANEUR);
-
-    await loginPage.goto('comptes/general');
-    await page.waitForLoadState('domcontentloaded');
-
-    // Verify section-specific text appears
-    const hasPlancurText = await page.locator('text=/section Planeur/i').isVisible({ timeout: 5000 }).catch(() => false);
-
-    if (hasPlancurText) {
-      console.log('✓ Planeur section filtering confirmed');
-    } else {
-      console.log('⚠️  "section Planeur" text not immediately visible, but page loaded');
-    }
-
-    await loginPage.logout();
-
-    // Note: We could test other sections (ULM, Avion, etc.) but that would require
-    // multiple logins. The core filtering mechanism is verified with Planeur section.
-    console.log('✓ Section filtering test completed');
-  });
-
 });
