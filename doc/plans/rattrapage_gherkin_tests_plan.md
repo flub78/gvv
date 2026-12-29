@@ -96,7 +96,7 @@ Traitées à part : leur scénario décrit ce que la mise à jour apporte et gar
 
 ## Clôture
 
-- [ ] **6.1 Vérification finale** : la page indique autant de tests avec scénario que de tests, et un test échoue dorénavant si un test n'a pas de scénario.
+- [ ] **6.1 Vérification finale** : chaque test a un scénario ou un motif d'exception parmi ceux de « Tests laissés sans scénario ». Un contrôle échoue dorénavant si un test n'a ni l'un ni l'autre. Pour qu'il puisse lire les exceptions, le motif est inscrit au-dessus du test ou, si tous les tests d'un fichier sont concernés, une fois pour le fichier (par exemple `@sans-scenario structure`). La page affiche le nombre d'exceptions par motif.
 - [ ] **6.2 Décision sur les doublons** : proposer un traitement des tests en double relevés pendant le rattrapage, par exemple entre `unit/enhanced/` et `unit/helpers/`.
 
 ## Tests laissés sans scénario
@@ -133,9 +133,9 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 2.3 | `AuthorizationHelperTest` : `test_logged_username_*` (3 sur 4) ; `Gvv_AuthorizationTest` : `test_library_loads_successfully`, `test_get_user_roles_caches_results`, `test_require_roles_accepts_string_or_array` ; `AuthorizationIntegrationTest::testDataAccessRulesWithScopes` ; 16 tests de `TypesRolesModelMySqlTest` | structure |
 | 2.3 | `AuthorizationControllerTest` | autonome |
 | 2.4 | `gaulois-users-accounts` : `should display account information on mon_compte page` | sans contrôle |
-| 2.6 | `ConfigurationModelTest` ; `SectionMenuFlagsTest` | autonome |
+| 2.6 | `ConfigurationModelTest` | autonome |
 | 2.6 | `ConfigurationModelMySqlTest` : `testLanguageAndClubPriority`, `testTransactionRollback` | sans contrôle |
-| 2.6 | `Dashboard_shortcuts_test`, `Form_config_params_test` : `test_migration_*` | structure |
+| 2.6 | `SectionMenuFlagsTest` ; `Dashboard_shortcuts_test`, `Form_config_params_test` : `test_migration_*` | structure |
 | 3.1 | `AcceptanceRecordsModelTest`, `AcceptanceSignaturesModelTest`, `AcceptanceTokensModelTest` : `testImage_EmptyKey` | structure |
 | 3.1 | `migrated/motd` : `should show MOTD on first login…` | sans contrôle |
 | 3.2 | `ArchivedDocumentsModelTest` : `testDocumentTypesModel_TypeSelector`, `*_StatusBadgeClass`, `*_ReturnsArray` (3), `*_GetPilotDocumentStatus`, `*_Image_Empty` | structure |
@@ -201,7 +201,7 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 2.3 | `AuthorizationControllerTest` | Exécute ses propres requêtes : les écrans de gestion des droits ne sont pas exercés. | Le remplacer par des tests des écrans réels. |
 | 2.4 | `access-control` : test annoncé pour tous les types d'utilisateurs | Ne contrôle que l'accueil de l'administrateur. | Parcourir les autres profils, ou renommer le test. |
 | 2.4 | `gaulois-users-accounts` : `should display account information on mon_compte page` | Ne contrôle rien. | Vérifier le compte affiché. |
-| 2.6 | `ConfigurationModelTest`, `SectionMenuFlagsTest` | Entièrement simulés : le code réel n'est pas exercé. | S'appuyer sur les vrais réglages, ou retirer les tests. |
+| 2.6 | `ConfigurationModelTest` | Entièrement simulé : le code réel n'est pas exercé. | S'appuyer sur les vrais réglages, ou retirer les tests. |
 | 2.6 | `ConfigurationModelMySqlTest` | La priorité entre langue et club et l'annulation d'une modification sont annoncées, mais pas vérifiées. | Fixer le résultat attendu. |
 | 3.2 | `archived-documents-smoke` | Trois tests passent aussi quand il n'y a aucun document. | Créer un document dans le test. |
 | 3.5 | `EmailListsDeletionTest::testDeleteChildList_RestrictedWhenUsedAsSublist` | Accepte toutes les issues. | Fixer le résultat attendu. |
