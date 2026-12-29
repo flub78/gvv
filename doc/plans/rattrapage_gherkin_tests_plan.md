@@ -80,7 +80,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 
 Ces tests ne décrivent pas une fonction du club. Le scénario se place au niveau de ce que voit l'utilisateur ou l'administrateur (« un montant s'affiche avec deux décimales »), jamais de la fonction appelée.
 
-- [ ] **4.1 Affichage** (92) : `MyHtmlHelperIntegrationTest`, `FormElementsIntegrationTest`, `GvvmetadataTest`
+- [x] **4.1 Affichage** (92) : `MyHtmlHelperIntegrationTest`, `FormElementsIntegrationTest`, `GvvmetadataTest`
 - [ ] **4.2 Éléments de formulaire et boutons** (91) : `FormElementsHelperTest`, `ButtonSubclassesTest`, `ButtonNewTest`, `ButtonTest`, `ButtonLibraryTest`
 - [ ] **4.3 Journaux et sécurité** (94) : `LogHelperIntegrationTest`, `LogHelperTest`, `LogLibraryTest`, `CryptoHelperTest`, `WsseHelperTest`
 - [ ] **4.4 Validation et composants** (112) : `ValidationHelperTest`, `AssetsHelperTest` (2 fichiers), `AssetsHelperIntegrationTest`, `WidgetTest`, `WidgetLibraryTest`, `CsvHelperTest` (2 fichiers), `BitfieldsHelperTest`, `BitfieldTest`
@@ -153,6 +153,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 3.12 | `DeadlinesCalendarEventsTest` : `testColorMapping_*` | autonome |
 | 3.13 | `FinancialExportsTest`, `FlightDataExportsTest` ; 13 tests de `AttachmentsControllerTest` ; 4 tests de `AttachmentStorageFeatureTest` | autonome |
 | 3.13 | `migrated/attachments` : `should navigate accounting pages…` | sans contrôle |
+| 4.1 | 65 tests de `MyHtmlHelperIntegrationTest` ; `FormElementsIntegrationTest` | interne |
+| 4.1 | `GvvmetadataTest`, sauf le dernier test | structure |
 
 ## Anomalies relevées
 

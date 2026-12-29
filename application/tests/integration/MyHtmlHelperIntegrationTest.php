@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Socle technique
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -217,6 +221,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
 
     /**
      * Test table_from_array() function with fields (headers)
+     *
+     * Scénario: Un tableau affiche le titre de ses colonnes
+     *   Étant donné des données et le titre de chaque colonne
+     *   Quand on affiche le tableau
+     *   Alors les titres apparaissent en tête de colonne
      */
     public function testTableFromArrayWithHeaders() {
         $data = [['A', 'B'], ['C', 'D']];
@@ -231,6 +240,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
 
     /**
      * Test table_from_array() function with title
+     *
+     * Scénario: Un tableau peut porter un titre
+     *   Étant donné des données et un titre
+     *   Quand on affiche le tableau
+     *   Alors le titre accompagne le tableau
      */
     public function testTableFromArrayWithTitle() {
         $data = [['A', 'B']];
@@ -341,6 +355,12 @@ class MyHtmlHelperIntegrationTest extends TestCase {
 
     /**
      * Test flatten() function with missing fields
+     *
+     * Scénario: Une information absente laisse la case vide
+     *   Étant donné une ligne à laquelle il manque un nom
+     *   Quand on prépare le tableau
+     *   Alors la case du nom est vide
+     *   Et les autres informations sont à leur place
      */
     public function testFlattenWithMissingFields() {
         $data = [['id' => 1]]; // Missing 'name' field
@@ -479,6 +499,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
     /**
      * Test attachment() function returns link with URL
      * Note: This test checks the structure, actual file checking would require real files
+     *
+     * Scénario: Un fichier texte joint s'ouvre par un lien
+     *   Étant donné un fichier texte joint
+     *   Quand on affiche les pièces jointes
+     *   Alors un lien permet de l'ouvrir dans une nouvelle page
      */
     public function testAttachmentReturnsLink() {
         // Create a temporary test file
@@ -493,6 +518,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
 
     /**
      * Test attachment() function with PDF file
+     *
+     * Scénario: Un document PDF joint est reconnaissable
+     *   Étant donné un document PDF joint
+     *   Quand on affiche les pièces jointes
+     *   Alors un symbole propre aux PDF le signale
      */
     public function testAttachmentPdf() {
         // Create a minimal PDF file
@@ -507,6 +537,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
     /**
      * Test attachment() function with CSV file
      * Note: mime_content_type() may return text/plain for simple CSV
+     *
+     * Scénario: Un fichier de données joint s'ouvre par un lien
+     *   Étant donné un fichier de données pour tableur joint
+     *   Quand on affiche les pièces jointes
+     *   Alors un lien permet de l'ouvrir
      */
     public function testAttachmentCsv() {
         $testFile = $this->makeTempFile('csv', 'col1,col2\nval1,val2');
@@ -610,6 +645,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
     /**
      * Test attachment() function with AVIF image (extension-based detection)
      * AVIF detection is special - uses extension check (line 616)
+     *
+     * Scénario: Une image au format AVIF s'affiche en aperçu
+     *   Étant donné une image au format AVIF jointe
+     *   Quand on affiche les pièces jointes
+     *   Alors un aperçu de l'image est visible
      */
     public function testAttachmentAvif() {
         $testFile = $this->makeTempFile('avif', 'test');
@@ -919,6 +959,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
     /**
      * Test flat_array() function with basic pivot table
      * This function converts a list of records into a 2D pivot table
+     *
+     * Scénario: Un tableau croisé répartit les heures par année et par aéronef
+     *   Étant donné des temps de vol de deux aéronefs sur deux années
+     *   Quand on les présente dans un tableau croisé
+     *   Alors chaque aéronef a sa colonne
      */
     public function testFlatArrayBasic() {
         // Sample data: flight records by year and aircraft
@@ -965,6 +1010,11 @@ class MyHtmlHelperIntegrationTest extends TestCase {
 
     /**
      * Test flat_array() handles sorting of rows and columns
+     *
+     * Scénario: Les lignes d'un tableau croisé sont classées par ordre alphabétique
+     *   Étant donné des données enregistrées dans le désordre
+     *   Quand on les présente dans un tableau croisé
+     *   Alors la première ligne est la première par ordre alphabétique
      */
     public function testFlatArraySorting() {
         $hash_list = [
