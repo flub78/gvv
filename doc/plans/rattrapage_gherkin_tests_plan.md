@@ -105,7 +105,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 
 - **structure** : contrôle l'existence d'une table, d'une colonne, d'une clé ou d'une classe, ou le type d'un résultat ;
 - **autonome** : évalue un calcul ou une requête écrits dans le test, sans passer par l'application ;
-- **sans contrôle** : ne vérifie rien, accepte tous les résultats ou est ignoré en permanence.
+- **sans contrôle** : ne vérifie rien, accepte tous les résultats ou est ignoré en permanence ;
+- **interne** : contrôle une brique technique (fragment de page, bouton, adresse, champ de bits) dont aucun effet n'est visible par l'utilisateur.
 
 | Étape | Tests | Motif |
 |---|---|---|
