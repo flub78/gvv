@@ -65,7 +65,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **3.1 Acceptation, suite, et messages du jour** (102) : le reste de la feature « Acceptation de documents » et la feature « Messages du jour », hors migrations
 - [x] **3.2 Documents archivés** (79) : toute la feature, hors migrations
 - [x] **3.3 Alarmes et procédures** (91) : features « Alarmes et notifications » et « Procédures », hors migrations
-- [ ] **3.4 Listes de diffusion, adresses** (70) : `EmailHelperTest`, `EmailExtractTest`, `EmailListsPrivacyTest`, `Email_lists_model_smoke_test`
+- [x] **3.4 Listes de diffusion, adresses** (70) : `EmailHelperTest`, `EmailExtractTest`, `EmailListsPrivacyTest`, `Email_lists_model_smoke_test`
 - [ ] **3.5 Listes de diffusion, gestion** (87) : `EmailListsModelTest`, `EmailListsSublistsModelTest`, `EmailListsDeletionTest`, `EmailListsResolutionTest`, tous les fichiers Playwright de la feature
 - [ ] **3.6 Newsletter** (73) : toute la feature, hors migrations
 - [ ] **3.7 Formulaires, fichiers et champs** (83) : `FormsFileStorageTest`, `FormsFieldParserTest`, `FormsRendererLocalUrlRewriteTest`, `PdfFormsScriptTest`
@@ -141,6 +141,7 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 3.2 | `ArchivedDocumentsModelTest` : `testDocumentTypesModel_TypeSelector`, `*_StatusBadgeClass`, `*_ReturnsArray` (3), `*_GetPilotDocumentStatus`, `*_Image_Empty` | structure |
 | 3.3 | `AlarmesLot2Test` : `test_catalogue_et_migration_idempotente`, `test_down_puis_up` ; `AlarmesLot3Test::test_migration_role_et_catalogue` ; `AlarmesLot4Test::test_migration_180` | structure |
 | 3.3 | `AlarmesLot4Test::test_sans_la_table_rien_n_est_desactive` | interne |
+| 3.4 | `Email_lists_model_smoke_test` | structure |
 
 ## Anomalies relevées
 

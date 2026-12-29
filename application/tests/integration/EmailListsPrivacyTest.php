@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Listes de diffusion
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -73,6 +77,11 @@ class EmailListsPrivacyTest extends TestCase
 
     /**
      * Test that a user cannot see private lists created by another user
+     *
+     * Scénario: Une liste privée est invisible pour les autres utilisateurs
+     *   Étant donné une liste de diffusion privée créée par un utilisateur
+     *   Quand un autre utilisateur consulte les listes
+     *   Alors cette liste ne lui est pas présentée
      */
     public function testUserCannotSeeOtherUsersPrivateLists()
     {
@@ -96,6 +105,11 @@ class EmailListsPrivacyTest extends TestCase
 
     /**
      * Test that a user can see their own private lists
+     *
+     * Scénario: Un utilisateur voit ses propres listes privées
+     *   Étant donné une liste de diffusion privée créée par un utilisateur
+     *   Quand il consulte les listes
+     *   Alors sa liste lui est présentée
      */
     public function testUserCanSeeOwnPrivateLists()
     {
@@ -119,6 +133,11 @@ class EmailListsPrivacyTest extends TestCase
 
     /**
      * Test that all users can see public lists
+     *
+     * Scénario: Une liste publique est visible par tous
+     *   Étant donné une liste de diffusion publique créée par un utilisateur
+     *   Quand un autre utilisateur consulte les listes
+     *   Alors cette liste lui est présentée
      */
     public function testAllUsersCanSeePublicLists()
     {
@@ -142,6 +161,11 @@ class EmailListsPrivacyTest extends TestCase
 
     /**
      * Test that admins can see all lists (both public and private)
+     *
+     * Scénario: Un administrateur voit toutes les listes
+     *   Étant donné une liste privée et une liste publique créées par un utilisateur
+     *   Quand un administrateur consulte les listes
+     *   Alors les deux listes lui sont présentées
      */
     public function testAdminCanSeeAllLists()
     {
@@ -173,6 +197,12 @@ class EmailListsPrivacyTest extends TestCase
 
     /**
      * Test that non-admin users don't see private lists of others
+     *
+     * Scénario: Un utilisateur ne voit que ses listes privées, pas celles des autres
+     *   Étant donné deux utilisateurs ayant chacun une liste privée
+     *   Quand le premier consulte les listes
+     *   Alors sa liste lui est présentée
+     *   Mais pas celle de l'autre utilisateur
      */
     public function testNonAdminFilteringWorks()
     {
