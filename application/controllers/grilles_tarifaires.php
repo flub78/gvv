@@ -13,6 +13,7 @@ if (!defined('BASEPATH'))
  * Droits (ENF2) : le trésorier d'une section gère les grilles de cette
  * section. Les grilles communes s'appliquent aux autres sections : il faut
  * être trésorier de toutes celles qui ont des avions, ou super-trésorier.
+ * Seul l'administrateur charge une configuration depuis un fichier.
  *
  * @see doc/design_notes/configuration_facturation_design.md
  */
@@ -21,7 +22,8 @@ class Grilles_tarifaires extends MY_Controller {
     const DOMAINE = 'avion';
 
     protected $post_only_methods = array('creer', 'controler',
-        'enregistrer', 'supprimer', 'archiver');
+        'enregistrer', 'supprimer', 'archiver', 'importer',
+        'importer_confirmer');
 
     function __construct() {
         parent::__construct();
@@ -70,6 +72,7 @@ class Grilles_tarifaires extends MY_Controller {
             'cibles' => $this->_cibles(),
             'module_actif' =>
                 $this->config->item('club') === 'configurable',
+            'peut_importer' => $this->user_has_role('club-admin'),
         ));
     }
 
@@ -190,7 +193,190 @@ class Grilles_tarifaires extends MY_Controller {
         }
     }
 
+    /** Essaie une version, même en brouillon, sur un vol fictif (CU2) */
+    public function simulateur($id = 0) {
+        $config = $this->_config($id);
+        if (!$config) {
+            return;
+        }
+        $section = $this->sections_model->section();
+        $possible = $section && ($config['club'] === NULL
+            || (int) $config['club'] === (int) $section['id']);
+        $data = array(
+            'grille' => $config,
+            'section' => $this->_nom_section($config['club']),
+            'possible' => $possible,
+        );
+        if ($possible) {
+            $data += $this->_simulation($config, $section);
+        }
+        $this->_afficher('grilles_tarifaires/bs_simulateur', $data);
+    }
+
+    /** Fichier CSV d'une version, modifiable dans un tableur (EF16) */
+    public function exporter($id = 0) {
+        $config = $this->_config($id);
+        if (!$config) {
+            return;
+        }
+        $this->load->library('Grilles_echange');
+        $this->load->helper('csv');
+        $connus = $this->_connus($config);
+        csv_file('', $this->grilles_echange->exporter($config,
+            $connus['types_vol'], $this->_nom_section($config['club'])),
+            TRUE, FALSE, sprintf('grilles_%s_v%d', self::DOMAINE,
+            $config['version']));
+    }
+
+    /** Lit un fichier et montre ce qu'il changerait, sans rien écrire */
+    public function importer() {
+        $club = $this->_club_import();
+        if ($club === FALSE) {
+            return;
+        }
+        $fichier = isset($_FILES['fichier']) ? $_FILES['fichier'] : NULL;
+        $this->load->library('Grilles_echange');
+        if (!$fichier || $fichier['error'] !== UPLOAD_ERR_OK
+            || $fichier['size'] > Grilles_echange::TAILLE_MAX
+            || !is_uploaded_file($fichier['tmp_name'])) {
+            $this->_retour('danger', 'grilles_echange_fichier');
+            return;
+        }
+        $connus = $this->_connus(array('domaine' => self::DOMAINE,
+            'club' => $club));
+        $lu = $this->grilles_echange->importer(
+            file_get_contents($fichier['tmp_name']), self::DOMAINE,
+            $connus['types_vol']);
+        $config = array('club' => $club) + $lu['config'];
+        $actuelle = $lu['erreurs'] ? NULL
+            : $this->grilles_tarifaires_model->en_vigueur(self::DOMAINE,
+                (int) $club, $config['date_effet']);
+        $this->_afficher('grilles_tarifaires/bs_import', array(
+            'fichier' => $fichier['name'],
+            'grille' => $config,
+            'section' => $this->_nom_section($club),
+            'erreurs' => $lu['erreurs'],
+            'a_corriger' => $lu['erreurs'] ? array()
+                : $this->grilles_validation->erreurs($config, $connus),
+            'actuelle' => $actuelle,
+            'differences' => $lu['erreurs'] ? array()
+                : $this->grilles_echange->differences($actuelle, $config,
+                    $connus['types_vol']),
+        ));
+    }
+
+    /** Crée le brouillon montré par importer() */
+    public function importer_confirmer() {
+        $club = $this->_club_import();
+        if ($club === FALSE) {
+            return;
+        }
+        $saisie = $this->_saisie(array('domaine' => self::DOMAINE,
+            'club' => $club));
+        if (!$saisie) {
+            $this->_retour('danger', 'grilles_refus_saisie');
+            return;
+        }
+        $id = $this->grilles_tarifaires_model->creer_brouillon($saisie);
+        $this->_retour('success', 'grilles_importe', 'edit/' . $id);
+    }
+
     // ------------------------------------------------------------------
+
+    /** @return int|null|false section visée, FALSE si c'est refusé */
+    private function _club_import() {
+        $club = (string) $this->input->post('club');
+        if (!$this->user_has_role('club-admin')
+            || !array_key_exists($club, $this->_cibles())) {
+            $this->_retour('danger', 'grilles_refus_import');
+            return FALSE;
+        }
+        return $club === '' ? NULL : (int) $club;
+    }
+
+    private function _nom_section($club) {
+        return $club === NULL ? $this->lang->line('grilles_commune')
+            : $this->sections_model->image($club);
+    }
+
+    /** Formulaire du simulateur et, s'il est envoyé, son résultat */
+    private function _simulation($config, $section) {
+        foreach (array('membres_model', 'avions_model', 'vols_avion_model',
+            'tarifs_model', 'achats_model') as $modele) {
+            $this->load->model($modele);
+        }
+        // Les tarifs cherchent la section dans le modèle de la page
+        $this->gvv_model = $this->tarifs_model;
+        $this->config->load('facturation');
+        $partage = $this->config->item('partage');
+        $connus = $this->_connus($config);
+        $choix = array(
+            'vamacid' => $this->avions_model->selector_with_null(
+                array('actif' => 1)),
+            'vapilid' => $this->membres_model->section_pilots(0, TRUE,
+                FALSE),
+            'vacategorie' => $connus['types_vol'],
+            'pourcentage' => $partage
+                ? array(0 => '0 %', 50 => '50 %', 100 => '100 %')
+                : array(0 => '0 %', 100 => '100 %'),
+        );
+        $choix['payeur'] = $this->config->item('payeur_non_pilote')
+            ? array('' => '') + $choix['vapilid'] : array('' => '');
+
+        $vol = array('vadate' => date('Y-m-d'), 'vamacid' => '',
+            'vapilid' => '', 'vacategorie' => 0, 'vadc' => 0,
+            'vacdeb' => '0.00', 'vaduree' => '1.00', 'payeur' => '',
+            'pourcentage' => 0, 'vaid' => 0, 'club' => $section['id']);
+        $data = array('choix' => $choix, 'refus' => '', 'achats' => NULL,
+            'appliquees' => array());
+        if ($this->input->post('simuler')) {
+            foreach (array_keys($vol) as $champ) {
+                if (!in_array($champ, array('vaid', 'club'), TRUE)) {
+                    $vol[$champ] = trim((string) $this->input->post($champ));
+                }
+            }
+            $data['refus'] = $this->_vol_invalide($vol, $choix);
+            if ($data['refus'] === '') {
+                $this->load->library('Facturation', '',
+                    'facturation_generique');
+                $this->load->library('Facturation_configurable', '',
+                    'facturation_configurable');
+                try {
+                    $data['appliquees'] = $this->facturation_configurable
+                        ->lignes_appliquees($config, $vol);
+                    $data['achats'] = $this->facturation_configurable
+                        ->essayer_vol_avion($config, $vol);
+                } catch (Exception $e) {
+                    $data['refus'] = $e->getMessage();
+                }
+            }
+        }
+        $data['vol'] = $vol;
+        return $data;
+    }
+
+    /** Met le vol au format de la base ; motif du refus s'il est invalide */
+    private function _vol_invalide(&$vol, $choix) {
+        $date = DateTime::createFromFormat('!Y-m-d', $vol['vadate']);
+        foreach (array('vacdeb', 'vaduree') as $champ) {
+            $nombre = str_replace(',', '.', $vol[$champ]);
+            if (!preg_match('/^\d{1,6}(\.\d{1,2})?$/', $nombre)) {
+                return $this->lang->line('grilles_sim_nombre');
+            }
+            $vol[$champ] = number_format((float) $nombre, 2, '.', '');
+        }
+        foreach ($choix as $champ => $valeurs) {
+            if (!isset($valeurs[$vol[$champ]])) {
+                return $this->lang->line('grilles_sim_incomplet');
+            }
+        }
+        if (!$date || $date->format('Y-m-d') !== $vol['vadate']
+            || $vol['vamacid'] === '' || $vol['vapilid'] === '') {
+            return $this->lang->line('grilles_sim_incomplet');
+        }
+        $vol['vadc'] = $vol['vadc'] === '' ? 0 : 1;
+        return '';
+    }
 
     private function _afficher($vue, $data) {
         $data['compte_rendu'] = $this->session->flashdata('grilles');
@@ -209,9 +395,7 @@ class Grilles_tarifaires extends MY_Controller {
             'erreurs' => $erreurs,
             'modifiable' => $config['statut'] === 'brouillon'
                 && $this->_peut_modifier($config['club']),
-            'section' => $config['club'] === NULL
-                ? $this->lang->line('grilles_commune')
-                : $this->sections_model->image($config['club']),
+            'section' => $this->_nom_section($config['club']),
             'connus' => $connus,
         ));
     }

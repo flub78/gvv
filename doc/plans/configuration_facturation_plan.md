@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-29
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (question 3)
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -20,7 +20,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 0 ✅ | Choix « configurable », réversible | 5 (EF21, EF22, EF22a) | — |
 | 1 ✅ | Grilles et moteur avion, comparateur | 4 et 5, partie avion | 0 |
 | 2 ✅ | Écrans : versions, éditeur de grilles, activation | 4 (CU1) | 1 |
-| 3 | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
+| 3 ✅ | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
 | 4 | Types de vol et catégories de membre | 1 et 2 (CU3, CU4) | — |
 | 5 | Planeur : moteur, écrans, simulateur | 3, 4 et 5, partie planeur | 2, 3, 4 |
 | 6 | Reprise club par club, puis bascule | 5 (EF18 à EF20) | 5 |
@@ -34,7 +34,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | :--- | :--- | :--- | :--- |
 | 1 | Supplément double commande et payeur : le module générique facture toujours le supplément au pilote, même quand un payeur prend le vol à 100 %. Il transmet le payeur à une fonction qui l'ignore. | **Décidé le 2026-12-29 : reproduire à l'identique** (EF19) ; la correction se décidera avec le choix 4 du PRD | — |
 | 2 | Réductions par catégorie (C2) | Garder des produits distincts, comme aujourd'hui ; sans effet sur l'avion générique | l'étape 5 |
-| 3 | Cas de référence (C3) | Les ajouter à l'étape 3, si les trésoriers les jugent utiles | l'étape 3 |
+| 3 | Cas de référence (C3) | Les ajouter si les trésoriers les jugent utiles. Non décidé : l'étape 3 est livrée sans eux, ils peuvent s'ajouter au simulateur | la bascule du premier club (étape 6) |
 | 4 | Carburant : « configurable » ne facture pas les prises aux pompes, seul ACES le fait | À résoudre avant la bascule d'ACES | l'étape 6 |
 
 ## 3. Étape 1 : grilles et moteur avion ✅
@@ -102,9 +102,16 @@ La comparaison prend environ 45 secondes pour 59 000 facturations simulées, soi
 
 - Simulateur avion : formulaire proche de la saisie d'un vol, lignes produites, payeur, et ligne de grille à l'origine de chaque résultat (CU2, EF11, EF12).
 - Export et import d'une configuration complète ; différences affichées et confirmation avant remplacement ; références inconnues signalées (CU5, EF16, EF17).
-- Cas de référence, s'ils sont retenus (EF26, EF27).
+- Cas de référence, s'ils sont retenus (EF26, EF27) : en attente de la question 3.
 
 **Validation :** le simulateur donne le même résultat que la facturation du même vol. Un export réimporté donne une configuration identique.
+
+### Résultat
+
+- Un test compare le simulateur aux achats réellement créés pour le même vol, sans partage, à 50 % et à 100 %.
+- Le simulateur montre aussi les lignes de grille qui correspondent au vol sans rien facturer.
+- L'échange se fait en CSV. L'aller-retour est vérifié, y compris après réenregistrement par un tableur (encodage, séparateur, dates).
+- Charger un fichier est réservé à l'administrateur (ENF2). Le chargement montre les différences, puis crée un brouillon ; il n'active rien.
 
 ## 6. Étape 4 : types de vol et catégories de membre
 

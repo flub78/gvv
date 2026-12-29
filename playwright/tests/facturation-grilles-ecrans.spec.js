@@ -237,6 +237,129 @@ test('a section treasurer cannot change the common grids', async ({ page }) => {
 });
 
 /**
+ * Scénario: Le trésorier essaie un brouillon sur un vol fictif
+ *   Étant donné un brouillon de grilles
+ *   Quand le trésorier décrit un vol au tarif de la machine
+ *   Alors il voit chaque ligne de facturation et la ligne de grille en cause
+ *   Quand il choisit un vol de découverte
+ *   Alors il est averti que ce vol n'est pas facturé, et pourquoi
+ *   Et aucun achat n'est créé
+ */
+test('a draft can be simulated', async ({ page }) => {
+  // Une machine de la section dont le tarif horaire s'applique aujourd'hui
+  const [machines] = await db.query(
+    `SELECT m.macimmat FROM machinesa m
+       JOIN produits p ON p.reference = m.maprix AND p.club = 1
+       JOIN tarifs t ON t.produit_id = p.id
+      WHERE m.club = 1 AND m.actif = 1 AND t.date <= CURDATE()
+        AND t.prix > 0 LIMIT 1`);
+  test.skip(!machines.length, 'aucune machine avec un tarif horaire');
+  const [avant] = await db.query('SELECT COALESCE(MAX(id), 0) AS n FROM achats');
+
+  await connecter(page, 'testtresorier');
+  await creerBrouillon(page);
+  await page.click('#grilles-enregistrer');
+  await expect(page.locator('#grilles-compte-rendu')).toContainText('enregistré');
+  await page.click('#grilles-simuler');
+  await page.selectOption('#sim-vamacid', machines[0].macimmat);
+  await page.selectOption('#sim-vapilid', 'testtresorier');
+  await page.fill('#sim-vaduree', '1,50');
+  await page.click('#sim-calculer');
+  const ligne = page.locator('#sim-resultat tbody tr').first();
+  await expect(ligne).toContainText('1,50');
+  await expect(ligne).toContainText('Heures de vol, ligne 6');
+
+  await page.selectOption('#sim-vacategorie', { label: 'Vol de découverte' });
+  await page.click('#sim-calculer');
+  await expect(page.locator('#sim-rien')).toBeVisible();
+  await expect(page.locator('#sim-appliquees')).toContainText('Exceptions, ligne 1');
+
+  await page.fill('#sim-vaduree', 'deux');
+  await page.click('#sim-calculer');
+  await expect(page.locator('#sim-refus')).toContainText('nombres positifs');
+
+  const [apres] = await db.query(
+    "SELECT COUNT(*) AS n FROM achats WHERE id > ? AND saisie_par = 'testtresorier'",
+    [avant[0].n]);
+  expect(apres[0].n).toBe(0);
+});
+
+/**
+ * Scénario: L'administrateur charge une version préparée dans un tableur
+ *   Étant donné une version exportée puis modifiée dans un tableur
+ *   Quand l'administrateur charge le fichier
+ *   Alors les différences avec les grilles en place lui sont montrées
+ *   Et un produit inconnu est signalé
+ *   Quand il confirme
+ *   Alors un brouillon est créé, qui ne peut pas être activé en l'état
+ */
+test('a spreadsheet can be loaded as a draft', async ({ page }) => {
+  await connecter(page, 'testadmin');
+  await creerBrouillon(page);
+  await page.click('#grilles-activer');
+  await page.click('#grilles-confirmer');
+  const version = page.locator('#grilles-versions tr', { hasText: MARQUE });
+  await expect(version.locator('.badge')).toHaveText('Active');
+
+  const [telechargement] = await Promise.all([
+    page.waitForEvent('download'),
+    version.locator('a[href*="/exporter/"]').click(),
+  ]);
+  const morceaux = [];
+  for await (const m of await telechargement.createReadStream()) {
+    morceaux.push(m);
+  }
+  const contenu = Buffer.concat(morceaux).toString('utf8');
+  const charger = async (texte) => {
+    await page.goto('/grilles_tarifaires/page');
+    await page.selectOption('#grilles-import-club', { label: 'Planeur' });
+    await page.setInputFiles('#grilles-fichier',
+      { name: 'grilles.csv', mimeType: 'text/csv', buffer: Buffer.from(texte) });
+    await page.click('#grilles-importer button[type=submit]');
+  };
+
+  await charger(contenu);
+  await expect(page.locator('#import-identique')).toBeVisible();
+
+  await charger('un texte quelconque');
+  await expect(page.locator('#import-danger')).toContainText('CSV');
+  await expect(page.locator('#import-form')).toHaveCount(0);
+
+  const lignes = contenu.trimEnd().split('\n');
+  const derniere = 'supplements;;;;produit;Produit zz inconnu;;fixe;1;Essai;payeur;non';
+  await charger([...lignes, derniere].join('\n'));
+  await expect(page.locator('#import-warning')).toContainText('Produit zz inconnu');
+  await expect(page.locator('#import-differences tbody tr')).toHaveCount(1);
+  await page.click('#import-confirmer');
+  await expect(page.locator('#grilles-statut')).toHaveText('Brouillon');
+  await expect(page.locator('#grilles-erreurs')).toContainText('Produit zz inconnu');
+  await expect(page.locator('#grilles-activer')).toBeDisabled();
+});
+
+/**
+ * Scénario: Un trésorier ne charge pas de version depuis un fichier
+ *   Étant donné un trésorier qui n'est pas administrateur
+ *   Quand il consulte les grilles tarifaires
+ *   Alors le chargement d'un fichier ne lui est pas proposé
+ *   Et une tentative est refusée avec une explication
+ */
+test('a treasurer cannot load a file', async ({ page }) => {
+  await connecter(page, 'testtresorier');
+  await page.goto('/grilles_tarifaires/page');
+  await expect(page.locator('#grilles-creer')).toBeVisible();
+  await expect(page.locator('#grilles-importer')).toHaveCount(0);
+  await page.evaluate(() => {
+    const f = document.createElement('form');
+    f.method = 'post';
+    f.action = '/grilles_tarifaires/importer_confirmer';
+    f.innerHTML = '<input name="club" value="1">';
+    document.body.appendChild(f);
+    f.requestSubmit();
+  });
+  await expect(page.locator('#grilles-compte-rendu')).toContainText('administrateur');
+});
+
+/**
  * Scénario: Un membre sans rôle de trésorier n'a pas accès aux grilles
  *   Étant donné un membre sans rôle de trésorier
  *   Quand il demande les grilles tarifaires

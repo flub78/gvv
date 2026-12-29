@@ -333,6 +333,12 @@ class Vols_avion_model extends Common_Model {
         return $conso_tab;
     }
 
+    /** Texte qui identifie un vol, même s'il n'est pas enregistré */
+    public function image_vol($vals) {
+        return date_db2ht($vals['vadate']) . " " . $vals['vacdeb']
+            . " " . $vals['vamacid'];
+    }
+
     /**
      * Retourne une chaine de caractère qui identifie une ligne de façon unique.
      * Cette chaine est utilisé dans les affichages.
@@ -348,7 +354,7 @@ class Vols_avion_model extends Common_Model {
             array_key_exists('vacdeb', $vals) &&
             array_key_exists('vadate', $vals)
         ) {
-            return date_db2ht($vals['vadate']) . " " . $vals['vacdeb']  . " " . $vals['vamacid'];
+            return $this->image_vol($vals);
         } else {
             return "Vol inconnu $key";
         }

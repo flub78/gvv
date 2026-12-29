@@ -51,6 +51,28 @@ class Grilles_moteur {
         return $resultat;
     }
 
+    /**
+     * Lignes de grille qui s'appliquent au vol, y compris celles qui ne
+     * facturent rien : c'est l'explication du résultat
+     *
+     * @return array composante => rangs
+     */
+    public function lignes_appliquees($config, $vol) {
+        $resultat = array();
+        foreach (Grilles_vocabulaire::COMPOSANTES[$config['domaine']]
+            as $composante => $politique) {
+            $rangs = array_keys(
+                $this->lignes($config, $composante, $politique, $vol));
+            if ($rangs) {
+                $resultat[$composante] = $rangs;
+                if ($composante === 'exceptions') {
+                    break;
+                }
+            }
+        }
+        return $resultat;
+    }
+
     /** Lignes d'une grille qui s'appliquent au vol, par rang (1 à n) */
     private function lignes($config, $composante, $politique, $vol) {
         $retenues = array();

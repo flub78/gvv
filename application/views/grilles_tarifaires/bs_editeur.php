@@ -89,6 +89,7 @@ $editeur = array(
     <ul class="nav nav-tabs" id="grilles-onglets"></ul>
     <div class="gvv-tab-sheet mb-3" id="grilles-feuille"></div>
     <div id="grilles-controle" aria-live="polite"></div>
+    <p><a class="btn btn-outline-primary btn-sm" id="grilles-simuler" href="<?= site_url('grilles_tarifaires/simulateur/' . $grille['id']) ?>"><i class="fas fa-calculator"></i> <?= $this->lang->line('grilles_simuler_enregistree') ?></a></p>
     <?php if ($modifiable): ?>
     <div class="d-flex flex-wrap gap-2 mb-2">
         <button type="submit" class="btn btn-primary" id="grilles-enregistrer"><i class="fas fa-save"></i> <?= $this->lang->line('grilles_enregistrer') ?></button>

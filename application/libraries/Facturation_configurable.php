@@ -61,6 +61,12 @@ class Facturation_configurable extends Facturation {
         }
     }
 
+    /** Lignes de grille qu'une configuration applique à un vol */
+    public function lignes_appliquees($config, $vol) {
+        return $this->CI->grilles_moteur->lignes_appliquees($config,
+            $this->vol_moteur($vol));
+    }
+
     public function verifie_facturable($domaine, $vol) {
         if ($domaine !== 'avion') {
             $this->refuser();
@@ -89,6 +95,11 @@ class Facturation_configurable extends Facturation {
                 'facturation_config_id' =>
                     isset($config['id']) ? $config['id'] : NULL,
             );
+            if ($this->CI->achats_model->en_simulation()) {
+                $achat['origine'] = array(
+                    'composante' => $ligne['composante'],
+                    'rang' => $ligne['rang']);
+            }
             if ($ligne['facture_a'] === 'pilote') {
                 $this->nouvel_achat($achat);
             } else {
@@ -118,13 +129,8 @@ class Facturation_configurable extends Facturation {
         $fiche = $this->CI->avions_model->get_by_id('macimmat',
             $vol['vamacid']);
         try {
-            return $this->CI->grilles_moteur->evaluer($config, array(
-                'type_vol' => (int) $vol['vacategorie'],
-                'double_commande' => empty($vol['vadc']) ? 0 : 1,
-                'machine' => $vol['vamacid'],
-                'duree' => $vol['vaduree'],
-                'image' => $this->CI->vols_avion_model->image($vol['vaid']),
-            ), $fiche, function ($produit) use ($date) {
+            return $this->CI->grilles_moteur->evaluer($config,
+                $this->vol_moteur($vol), $fiche, function ($produit) use ($date) {
                 return $this->CI->tarifs_model->get_tarif($produit, $date);
             });
         } catch (Cas_non_couvert_exception $e) {
@@ -132,6 +138,19 @@ class Facturation_configurable extends Facturation {
                 $this->CI->lang->line('grilles_cas_non_couvert'),
                 $e->getMessage()));
         }
+    }
+
+    /** Vol tel que le moteur l'attend ; un vol fictif n'a pas de vaid */
+    private function vol_moteur($vol) {
+        return array(
+            'type_vol' => (int) $vol['vacategorie'],
+            'double_commande' => empty($vol['vadc']) ? 0 : 1,
+            'machine' => $vol['vamacid'],
+            'duree' => $vol['vaduree'],
+            'image' => empty($vol['vaid'])
+                ? $this->CI->vols_avion_model->image_vol($vol)
+                : $this->CI->vols_avion_model->image($vol['vaid']),
+        );
     }
 
     private function refuser() {

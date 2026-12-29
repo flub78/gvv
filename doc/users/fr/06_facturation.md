@@ -123,6 +123,16 @@ Accès : menu **Compta**, **Grilles tarifaires des vols avion et ULM**, pour les
 
 Une version active ne se modifie plus : pour la corriger, copiez-la, modifiez la copie et activez-la. À date d'effet égale, elle remplace la précédente. Les vols déjà facturés ne changent pas tant qu'on ne les modifie pas. **Retirer** une version active l'archive : elle ne s'applique plus.
 
+### Essayer une version avec le simulateur
+
+Le bouton **Simuler** ouvre un formulaire proche de la saisie d'un vol. Il affiche ce que ce vol coûterait avec la version choisie, même si c'est un brouillon : produits, quantités, prix, payeur, et la ligne de grille en cause. Aucune facturation n'est créée. Le simulateur utilise la version enregistrée : enregistrez d'abord vos modifications. Pour les grilles propres à une section, choisissez cette section en haut de la page.
+
+### Exporter et charger un fichier
+
+Le bouton **Exporter** télécharge une version dans un fichier CSV, modifiable avec LibreOffice ou Excel. Gardez la première ligne et les titres des colonnes, et enregistrez au format CSV. Pour accepter plusieurs types de vol ou plusieurs machines, séparez-les par `|` ; une case vide les accepte tous.
+
+L'administrateur du club peut **charger** ce fichier, dans le même club ou dans un autre. GVV montre les différences avec les grilles en place et signale ce qui n'existe pas dans le club (produit, type de vol, machine). Après confirmation, un brouillon est créé ; il reste à l'activer.
+
 ## Génération de factures {#factures}
 
 ### Facturation périodique

@@ -243,6 +243,17 @@ Si un cas non prévu survient malgré tout, le vol est refusé avec un message :
 
 Le simulateur appelle le moteur en mode sans écriture sur un vol fictif. Il peut viser une configuration en brouillon (EF11, EF12). Le formulaire reprend la saisie de vol planeur ou avion, avec en plus les forfaits et les tickets du pilote.
 
+Pour l'avion, il exécute le module « configurable » lui-même, dont les achats sont collectés au lieu d'être enregistrés : il ne peut donc pas s'écarter de la facturation. Chaque achat collecté porte la ligne de grille qui l'a produit. Les tarifs étant propres à une section, la version essayée doit s'appliquer à la section affichée.
+
+#### Échange par tableur
+
+Une version s'exporte en **CSV**, qu'un tableur ouvre et enregistre et que GVV relit sans bibliothèque supplémentaire. Le fichier contient la date d'effet, le commentaire, puis une ligne par ligne de grille, avec les mots du vocabulaire (§3.2).
+
+* **Types de vol par leur nom** : leurs numéros peuvent avoir un autre sens dans un autre club. Un nom inconnu est gardé dans le brouillon, où la validation le signale et bloque l'activation (EF17).
+* **Tout ou rien** : une valeur hors du vocabulaire fait refuser le fichier, avec le numéro de la ligne.
+* **Pas de formule** : un texte qui commence comme une formule est précédé d'une apostrophe à l'export, retirée à la lecture.
+* **Rien n'est écrit avant confirmation** : le chargement montre les différences avec la version en vigueur à la date d'effet, puis crée un brouillon. L'activation suit la voie normale.
+
 ### 3.4 Types de vol et catégories de membre
 
 Ils passent de `config/program.php` à des tables de référence gérées depuis l'interface. Les types planeur et avion restent deux listes distinctes : le même numéro n'y a pas le même sens (3 = Concours en planeur, Remorquage en avion). Les identifiants existants sont conservés dans chaque domaine, pour que les vols et les membres restent valides sans migration de données.

@@ -91,6 +91,8 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
                 <i class="fas fa-eye"></i> <?= $this->lang->line('grilles_consulter') ?>
                 <?php endif; ?>
             </a>
+            <a class="btn btn-sm btn-outline-primary" href="<?= site_url('grilles_tarifaires/simulateur/' . $v['id']) ?>"><i class="fas fa-calculator"></i> <?= $this->lang->line('grilles_simuler') ?></a>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('grilles_tarifaires/exporter/' . $v['id']) ?>" title="<?= $this->lang->line('grilles_exporter_aide') ?>"><i class="fas fa-file-download"></i> <?= $this->lang->line('grilles_exporter') ?></a>
             <?php if ($cibles): ?>
             <form method="post" class="d-inline border-0 p-0 bg-transparent" action="<?= site_url('grilles_tarifaires/creer') ?>">
                 <input type="hidden" name="source" value="<?= (int) $v['id'] ?>">
@@ -135,6 +137,27 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
         <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> <?= $this->lang->line('grilles_creer') ?></button>
     </div>
 </form>
+<?php if ($peut_importer): ?>
+<h5 class="mt-3"><?= $this->lang->line('grilles_importer') ?></h5>
+<p class="text-muted"><?= $this->lang->line('grilles_importer_aide') ?></p>
+<form method="post" enctype="multipart/form-data" action="<?= site_url('grilles_tarifaires/importer') ?>" class="row g-2 align-items-end" id="grilles-importer">
+    <div class="col-auto">
+        <label class="form-label" for="grilles-import-club"><?= $this->lang->line('grilles_section') ?></label>
+        <select name="club" id="grilles-import-club" class="form-select">
+        <?php foreach ($cibles as $id => $nom): ?>
+            <option value="<?= $id ?>"><?= htmlspecialchars($nom) ?></option>
+        <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="grilles-fichier"><?= $this->lang->line('grilles_fichier') ?></label>
+        <input type="file" name="fichier" id="grilles-fichier" accept=".csv,text/csv" required class="form-control">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-file-upload"></i> <?= $this->lang->line('grilles_examiner') ?></button>
+    </div>
+</form>
+<?php endif; ?>
 <?php else: ?>
 <p class="text-muted" id="grilles-lecture-seule"><?= $this->lang->line('grilles_lecture_seule') ?></p>
 <?php endif; ?>

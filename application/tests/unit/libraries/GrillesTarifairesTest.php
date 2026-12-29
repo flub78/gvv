@@ -9,6 +9,8 @@ use PHPUnit\Framework\TestCase;
 require_once APPPATH . 'libraries/Grilles_moteur.php';
 require_once APPPATH . 'libraries/Grilles_validation.php';
 require_once APPPATH . 'libraries/Comparateur_facturation.php';
+require_once APPPATH . 'libraries/Grilles_echange.php';
+require_once APPPATH . 'helpers/csv_helper.php';
 
 /** Contrôle et évaluation des grilles tarifaires, sans base de données */
 class GrillesTarifairesTest extends TestCase
@@ -462,5 +464,163 @@ class GrillesTarifairesTest extends TestCase
             array('texte')));
         $this->assertNull(Grilles_vocabulaire::lire_lignes('avion',
             array_fill(0, 301, $ligne)));
+    }
+
+    private function version()
+    {
+        return array('commentaire' => '=Tarif "été" ; 2026',
+            'date_effet' => '2026-03-01') + $this->config(array(
+            $this->gratuit(array('type_vol' => array('1'))),
+            $this->heures(array('type_vol' => array('7'),
+                'machine' => array('F-BBBB', 'F-AAAA')),
+                array('quantite_parametre' => '0.5',
+                    'libelle' => "'{vol}; Convoyage")),
+            $this->heures(array('double_commande' => array('1'))),
+            $this->heures(array(), array('libelle' => '-10 % {vol}',
+                    'produit_defaut' => '1.50')),
+            $this->supplement(array('double_commande' => array('1')),
+                array('ignorer_prix_nul' => 1, 'facture_a' => 'pilote')),
+        ));
+    }
+
+    private function echanger($contenu, $types = NULL)
+    {
+        return (new Grilles_echange())->importer($contenu, 'avion',
+            $types ? $types : $this->connus()['types_vol']);
+    }
+
+    private function exporter()
+    {
+        return csv_file('', (new Grilles_echange())->exporter(
+            $this->version(), $this->connus()['types_vol'], 'Avion'),
+            FALSE);
+    }
+
+    private function assertMemeVersion($lu)
+    {
+        $this->assertSame(array(), $lu['erreurs']);
+        $this->assertSame('2026-03-01', $lu['config']['date_effet']);
+        $this->assertSame('=Tarif "été" ; 2026',
+            $lu['config']['commentaire']);
+        $etats = array_column((new Grilles_echange())->differences(
+            $this->version(), $lu['config'],
+            $this->connus()['types_vol']), 'etat');
+        $this->assertSame(array_fill(0, 5, '='), $etats);
+        $this->assertSame("'{vol}; Convoyage",
+            $lu['config']['lignes'][1]['libelle']);
+        $this->assertSame('-10 % {vol}',
+            $lu['config']['lignes'][3]['libelle']);
+        $this->assertSame('1.50',
+            $lu['config']['lignes'][3]['produit_defaut']);
+    }
+
+    /**
+     * Scénario: Une version exportée puis chargée est identique
+     *   Étant donné une version avec des cas particuliers dans chaque grille
+     *   Quand elle est exportée puis chargée
+     *   Alors toutes ses lignes, leur ordre et sa date sont inchangés
+     *   Et aucun texte n'est pris pour une formule par le tableur
+     */
+    public function testExportPuisImport()
+    {
+        $contenu = $this->exporter();
+        $this->assertMemeVersion($this->echanger($contenu));
+        $this->assertNotRegExp('/(^|;)"?[=+@-]/m',
+            $contenu);
+    }
+
+    /**
+     * Scénario: Un fichier réenregistré par un tableur reste lisible
+     *   Étant donné une version exportée
+     *   Quand un tableur change l'encodage, le séparateur et la date
+     *   Alors elle est chargée à l'identique
+     */
+    public function testFichierDeTableur()
+    {
+        $contenu = str_replace('2026-03-01', '01/03/2026',
+            substr($this->exporter(), 3));
+        $this->assertMemeVersion($this->echanger(mb_convert_encoding(
+            str_replace("\n", "\r\n", $contenu), 'Windows-1252', 'UTF-8')));
+
+        $flux = fopen('php://temp', 'r+');
+        foreach (explode("\n", trim($contenu)) as $ligne) {
+            fputcsv($flux, str_getcsv($ligne, ';', '"', ''), ',', '"', '');
+        }
+        rewind($flux);
+        $this->assertMemeVersion($this->echanger(
+            stream_get_contents($flux)));
+    }
+
+    /**
+     * Scénario: Un fichier incompris n'est pas chargé
+     *   Étant donné un fichier qui n'est pas une version exportée, ou dont
+     *     une valeur, une colonne ou la date est fausse
+     *   Quand on le charge
+     *   Alors l'erreur est signalée, avec la ligne en cause
+     */
+    public function testFichierRefuse()
+    {
+        $bon = $this->exporter();
+        foreach (array(
+            'version de grilles' => str_replace('tarifaires;avion',
+                'tarifaires;planeur', $bon),
+            'Ligne 8 du fichier' => str_replace('0,5', 'moitié', $bon),
+            'libelle' => str_replace(';libelle;', ';', $bon),
+            'intrus' => str_replace(';libelle;', ';intrus;', $bon),
+            "date d'effet" => str_replace('2026-03-01', '2026-02-30', $bon),
+        ) as $attendu => $contenu) {
+            $lu = $this->echanger($contenu);
+            $this->assertNotSame(array(), $lu['erreurs'], $attendu);
+            $this->assertStringContainsString($attendu, $lu['erreurs'][0]);
+        }
+        $this->assertCount(1, $this->echanger('a;b;c')['erreurs']);
+    }
+
+    /**
+     * Scénario: Les types de vol sont retrouvés par leur nom
+     *   Étant donné un autre club, où les types de vol sont numérotés
+     *     autrement et où l'un d'eux n'existe pas
+     *   Quand il charge la version
+     *   Alors les types connus prennent leur numéro dans ce club
+     *   Et le type inconnu est signalé et empêche l'activation
+     */
+    public function testTypesDUnAutreClub()
+    {
+        $types = array(0 => 'Standard', 5 => 'découverte');
+        $lu = $this->echanger($this->exporter(), $types);
+        $this->assertSame(array(), $lu['erreurs']);
+        $lignes = $lu['config']['lignes'];
+        $this->assertSame(array('5'), $lignes[0]['criteres']['type_vol']);
+
+        $erreurs = (new Grilles_validation())->erreurs(
+            $lu['config'] + array('club' => NULL),
+            array('types_vol' => $types,
+                'produits' => array('Heure', 'Double', '1.50'))
+                + $this->connus());
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('Convoyage', $erreurs[0]);
+    }
+
+    /**
+     * Scénario: Les changements d'une version chargée sont montrés
+     *   Étant donné une version en place
+     *   Quand une ligne est modifiée et une autre déplacée
+     *   Alors seules ces lignes apparaissent retirées et ajoutées
+     */
+    public function testDifferences()
+    {
+        $avant = $this->version();
+        $apres = $avant;
+        $apres['lignes'][1]['quantite_parametre'] = 0.75;
+        list($apres['lignes'][2], $apres['lignes'][3]) =
+            array($avant['lignes'][3], $avant['lignes'][2]);
+        $etats = array_count_values(array_column(
+            (new Grilles_echange())->differences($avant, $apres,
+                $this->connus()['types_vol']), 'etat'));
+        $this->assertSame(array('=' => 3, '-' => 2, '+' => 2), array(
+            '=' => $etats['='], '-' => $etats['-'], '+' => $etats['+']));
+        $this->assertSame(array_fill(0, 5, '+'), array_column(
+            (new Grilles_echange())->differences(NULL, $avant,
+                $this->connus()['types_vol']), 'etat'));
     }
 }

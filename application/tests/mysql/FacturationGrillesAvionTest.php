@@ -379,4 +379,51 @@ class FacturationGrillesAvionTest extends TransactionalTestCase
         $statuts = array_column($model->lister('avion'), 'statut', 'id');
         $this->assertSame('archivee', $statuts[$id]);
     }
+
+    /**
+     * Scénario: Le simulateur annonce ce qui sera réellement facturé
+     *   Étant donné des grilles en vigueur
+     *   Quand un vol est simulé avant d'être saisi, avec ou sans partage
+     *   Alors les produits, quantités, prix, libellés et payeurs annoncés
+     *     sont ceux des achats créés à la saisie du vol
+     *   Et chaque ligne annoncée indique la ligne de grille en cause
+     */
+    public function testSimulationIdentiqueALaFacturation()
+    {
+        $this->activer($this->reprise());
+        $config = $this->CI->grilles_tarifaires_model->en_vigueur('avion',
+            $this->section, self::DATE);
+        $champs = array_flip(array('date', 'produit', 'quantite', 'prix',
+            'description', 'pilote', 'machine'));
+        $reduire = function ($achats) use ($champs) {
+            return array_map(function ($a) use ($champs) {
+                $a = array_intersect_key($a, $champs);
+                ksort($a);
+                $a['quantite'] = sprintf('%.2f', $a['quantite']);
+                $a['prix'] = sprintf('%.2f', $a['prix']);
+                return $a;
+            }, $achats);
+        };
+        foreach (array(0, 50, 100) as $part) {
+            $vol = $this->vol(array('vadc' => 1, 'pourcentage' => $part,
+                'payeur' => $part ? 'zzpayeur' : ''));
+            $simules = $this->CI->grilles->essayer_vol_avion($config,
+                $vol + array('vaid' => 0));
+            $this->assertSame(array('composante' => 'heures', 'rang' => 6),
+                $simules[0]['origine']);
+            $this->assertSame(
+                array('heures' => array(6), 'supplements' => array(1)),
+                array_map(function ($rangs) {
+                    return array_slice($rangs, 0, 1);
+                }, $this->CI->grilles->lignes_appliquees($config,
+                    $vol + array('vaid' => 0))));
+
+            $this->choisir('configurable');
+            $vaid = $this->CI->vols_avion_model->create($vol);
+            $reels = $this->CI->db->where('vol_avion', $vaid)
+                ->order_by('id')->get('achats')->result_array();
+            $this->assertNotEmpty($reels);
+            $this->assertSame($reduire($reels), $reduire($simules));
+        }
+    }
 }
