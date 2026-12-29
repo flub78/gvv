@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-29
-**Statut :** étape 0 réalisée (PR 182), étape 1 en cours
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée, étape 2 en cours
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -18,7 +18,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | Étape | Contenu | Lots du PRD | Dépend de |
 | :--- | :--- | :--- | :--- |
 | 0 ✅ | Choix « configurable », réversible | 5 (EF21, EF22, EF22a) | — |
-| 1 | Grilles et moteur avion, comparateur | 4 et 5, partie avion | 0 |
+| 1 ✅ | Grilles et moteur avion, comparateur | 4 et 5, partie avion | 0 |
 | 2 | Écrans : versions, éditeur de grilles, activation | 4 (CU1) | 1 |
 | 3 | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
 | 4 | Types de vol et catégories de membre | 1 et 2 (CU3, CU4) | — |
@@ -37,7 +37,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 3 | Cas de référence (C3) | Les ajouter à l'étape 3, si les trésoriers les jugent utiles | l'étape 3 |
 | 4 | Carburant : « configurable » ne facture pas les prises aux pompes, seul ACES le fait | À résoudre avant la bascule d'ACES | l'étape 6 |
 
-## 3. Étape 1 : grilles et moteur avion
+## 3. Étape 1 : grilles et moteur avion ✅
 
 ### Tâches
 
@@ -64,6 +64,17 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | Suppléments | double commande cochée, sauf remise en vol ; vol solo supervisé ; vol DC | durée, au tarif double commande de la machine, si son prix n'est pas nul |
 
 Le libellé reprend le vol et une mention selon le type (« Convoyage », « Remise en vol »…). Celui du supplément est la description du tarif.
+
+### Résultat
+
+Comparaison du 2026-12-29 sur gvv.net, avec la configuration équivalente au module générique : 16 630 vols, 17 218 achats, **aucun écart**.
+
+- 3 736 vols sont identiques avec les tarifs de leur date.
+- 12 894 vols n'ont plus de tarif à leur date : les deux méthodes les refusent. Ils sont identiques avec les tarifs du jour.
+
+La comparaison prend environ 45 secondes pour 59 000 facturations simulées, soit moins d'une milliseconde chacune en moyenne (ENF3).
+
+Il n'y a pas encore d'écran : une configuration ne peut être ni modifiée ni activée depuis GVV avant l'étape 2.
 
 ### Validation
 

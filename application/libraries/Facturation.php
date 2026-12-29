@@ -105,8 +105,24 @@ class Facturation {
      *
      * Appelée avant de modifier un vol, donc avant que sa facturation
      * précédente soit supprimée. Un module de club est toujours prêt.
+     *
+     * @param string $domaine avion ou planeur
+     * @param array $vol le vol tel qu'il serait enregistré
      */
-    public function verifie_facturable() {
+    public function verifie_facturable($domaine, $vol) {
+    }
+
+    /**
+     * Achats que créerait la facturation d'un vol avion, sans rien écrire
+     *
+     * @param array $vol même structure que facture_vol_avion()
+     * @return array achats, avec leur prix unitaire
+     */
+    public function simuler_vol_avion($vol) {
+        $this->CI->load->model('achats_model');
+        return $this->CI->achats_model->simuler(function () use ($vol) {
+            $this->facture_vol_avion($vol);
+        });
     }
 
     /**
@@ -481,6 +497,10 @@ class Facturation {
         $res = $this->CI->achats_model->create($data);
         if (! $res) {
             throw new Exception($this->CI->lang->line("facturation_purchase_error") . " " . var_export($data, true));
+        }
+
+        if ($this->CI->achats_model->en_simulation()) {
+            return $res;
         }
 
         $vol_id = "";

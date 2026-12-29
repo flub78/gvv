@@ -549,7 +549,8 @@ class Vols_avion_model extends Common_Model {
         $this->load->model('achats_model');
         $this->achats_model->check_billing_modifiable(array('vol_avion' => $data[$keyid]), $data['vadate']);
         // Refus aussi avant de perdre la facturation en place
-        $this->module_facturation()->verifie_facturable();
+        $this->module_facturation()->verifie_facturable(
+            'avion', $data);
 
         $this->inject_audit_fields($data, FALSE);
         // detruit les lignes d'achat correspondante

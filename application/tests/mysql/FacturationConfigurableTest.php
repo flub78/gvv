@@ -32,6 +32,9 @@ class FacturationConfigurableTest extends TransactionalTestCase
         $this->CI->config->load('club', FALSE, TRUE);
         $this->CI->lang->load('facturation', 'french');
         $this->club = $this->CI->config->item('club');
+        // Le club testé peut avoir des grilles actives (transaction annulée)
+        $this->CI->db->where('statut', 'active')
+            ->update('facturation_configs', array('statut' => 'archivee'));
 
         $this->pilot = $this->first('membres', 'mlogin');
         $this->plane = $this->first('machinesa', 'macimmat');

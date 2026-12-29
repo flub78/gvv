@@ -1,0 +1,114 @@
+<?php
+if (!defined('BASEPATH'))
+    exit('No direct script access allowed');
+
+require_once __DIR__ . '/Grilles_vocabulaire.php';
+
+/** Vol qu'aucune ligne de la grille des heures ne couvre */
+class Cas_non_couvert_exception extends Exception {
+}
+
+/**
+ * Moteur des grilles tarifaires : décide quoi facturer pour un vol.
+ *
+ * Il ne lit pas la base et n'écrit rien : il renvoie des lignes de
+ * facturation, enregistrées ou non par l'appelant.
+ */
+class Grilles_moteur {
+
+    /**
+     * @param array $config configuration (voir Grilles_vocabulaire)
+     * @param array $vol type_vol, double_commande, machine, duree, et
+     *     image (texte qui identifie le vol dans les libellés)
+     * @param array $fiche fiche de la machine, avec ses tarifs
+     * @param callable $tarif référence de produit => tarif à la date du
+     *     vol (prix, description), vide s'il n'y en a pas
+     * @return array lignes : composante, rang, produit, quantite,
+     *     description, facture_a
+     * @throws Cas_non_couvert_exception
+     */
+    public function evaluer($config, $vol, $fiche, $tarif) {
+        $domaine = $config['domaine'];
+        $resultat = array();
+        foreach (Grilles_vocabulaire::COMPOSANTES[$domaine]
+            as $composante => $politique) {
+            $lignes = $this->lignes($config, $composante, $politique, $vol);
+            if ($composante === 'exceptions' && $lignes) {
+                return array();
+            }
+            if ($composante === 'heures' && !$lignes) {
+                throw new Cas_non_couvert_exception($vol['image']);
+            }
+            foreach ($lignes as $rang => $ligne) {
+                $ligne = $this->facturer($ligne, $domaine, $vol, $fiche,
+                    $tarif);
+                if ($ligne) {
+                    $resultat[] = array('composante' => $composante,
+                        'rang' => $rang) + $ligne;
+                }
+            }
+        }
+        return $resultat;
+    }
+
+    /** Lignes d'une grille qui s'appliquent au vol, par rang (1 à n) */
+    private function lignes($config, $composante, $politique, $vol) {
+        $retenues = array();
+        $rang = 0;
+        foreach ($config['lignes'] as $ligne) {
+            if ($ligne['composante'] !== $composante) {
+                continue;
+            }
+            $rang++;
+            $ligne += Grilles_vocabulaire::LIGNE;
+            if (!Grilles_vocabulaire::correspond($ligne['criteres'], $vol)) {
+                continue;
+            }
+            $retenues[$rang] = $ligne;
+            if ($politique === Grilles_vocabulaire::PREMIERE) {
+                break;
+            }
+        }
+        return $retenues;
+    }
+
+    private function facturer($ligne, $domaine, $vol, $fiche, $tarif) {
+        $source = $ligne['produit_source'];
+        if ($source === Grilles_vocabulaire::AUCUN) {
+            return NULL;
+        }
+        if ($source === Grilles_vocabulaire::PRODUIT) {
+            $produit = $ligne['produit'];
+        } else {
+            $colonne = Grilles_vocabulaire::TARIFS_MACHINE[$domaine][$source];
+            $produit = empty($fiche[$colonne])
+                ? $ligne['produit_defaut'] : $fiche[$colonne];
+        }
+
+        $description = '';
+        if ($ligne['ignorer_prix_nul']
+            || strpos($ligne['libelle'], '{description}') !== FALSE) {
+            $applicable = $tarif($produit);
+            if ($ligne['ignorer_prix_nul']
+                && (empty($applicable) || $applicable['prix'] <= 0)) {
+                return NULL;
+            }
+            $description = empty($applicable)
+                ? '' : (string) $applicable['description'];
+        }
+
+        $quantite = (float) $ligne['quantite_parametre'];
+        if ($ligne['quantite_fonction'] === 'duree') {
+            $quantite *= (float) $vol['duree'];
+        }
+        return array(
+            'produit' => $produit,
+            'quantite' => $quantite,
+            'description' => strtr($ligne['libelle'], array(
+                '{vol}' => $vol['image'],
+                '{description}' => $description,
+            )),
+            'facture_a' => $ligne['facture_a'],
+        );
+    }
+}

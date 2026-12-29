@@ -23,28 +23,119 @@ if (! defined('BASEPATH'))
     exit('No direct script access allowed');
 
 /**
- * Facturation pilotée par une configuration, et non par du code de club.
+ * Facturation pilotée par des grilles tarifaires, et non par du code de
+ * club.
  *
  * Elle est choisie par le réglage « Module de facturation », comme les
  * modules historiques : on passe de l'une aux autres dans les deux sens.
  *
- * Aucune configuration ne peut encore être définie : la facturation est
- * donc toujours refusée, plutôt que d'enregistrer des vols non facturés.
+ * Le moteur décide quoi facturer ; les achats sont créés par les fonctions
+ * communes de Facturation. Sans configuration en vigueur, un vol est refusé
+ * plutôt qu'enregistré sans être facturé. C'est toujours le cas des vols
+ * planeur, qui n'ont pas encore de grilles.
  *
  * Voir doc/design_notes/configuration_facturation_design.md
  */
 class Facturation_configurable extends Facturation {
 
-    public function verifie_facturable() {
-        throw new Exception(
-            $this->CI->lang->line('facturation_no_configuration'));
+    /** Configuration à essayer à la place de celle en vigueur */
+    private $a_essayer = NULL;
+
+    function __construct() {
+        parent::__construct();
+        $this->CI->load->model('grilles_tarifaires_model');
+        $this->CI->load->library('grilles_moteur');
+        $this->CI->lang->load('grilles');
+    }
+
+    /**
+     * Achats que donnerait une configuration, même en brouillon, sans rien
+     * écrire
+     */
+    public function essayer_vol_avion($config, $vol) {
+        $this->a_essayer = $config;
+        try {
+            return $this->simuler_vol_avion($vol);
+        } finally {
+            $this->a_essayer = NULL;
+        }
+    }
+
+    public function verifie_facturable($domaine, $vol) {
+        if ($domaine !== 'avion') {
+            $this->refuser();
+        }
+        $this->lignes_avion($this->configuration_avion($vol), $vol);
     }
 
     public function facture_vol_planeur($vol) {
-        $this->verifie_facturable();
+        $this->refuser();
     }
 
     public function facture_vol_avion($vol) {
-        $this->verifie_facturable();
+        $config = $this->configuration_avion($vol);
+        $payeur = isset($vol['payeur']) ? $vol['payeur'] : '';
+        $pourcentage = isset($vol['pourcentage']) ? $vol['pourcentage'] : 0;
+
+        foreach ($this->lignes_avion($config, $vol) as $ligne) {
+            $achat = array(
+                'date' => $vol['vadate'],
+                'produit' => $ligne['produit'],
+                'quantite' => $ligne['quantite'],
+                'description' => $ligne['description'],
+                'pilote' => $vol['vapilid'],
+                'machine' => $vol['vamacid'],
+                'vol_avion' => $vol['vaid'],
+                'facturation_config_id' =>
+                    isset($config['id']) ? $config['id'] : NULL,
+            );
+            if ($ligne['facture_a'] === 'pilote') {
+                $this->nouvel_achat($achat);
+            } else {
+                $this->nouvel_achat_partage($achat, $vol['vapilid'], $payeur,
+                    $pourcentage);
+            }
+        }
+    }
+
+    private function configuration_avion($vol) {
+        if ($this->a_essayer) {
+            return $this->a_essayer;
+        }
+        $section = $this->CI->sections_model->section();
+        $section_id = !empty($vol['club']) ? $vol['club']
+            : ($section ? $section['id'] : 0);
+        $config = $this->CI->grilles_tarifaires_model->en_vigueur('avion',
+            $section_id, $vol['vadate']);
+        if (!$config) {
+            $this->refuser();
+        }
+        return $config;
+    }
+
+    private function lignes_avion($config, $vol) {
+        $date = $vol['vadate'];
+        $fiche = $this->CI->avions_model->get_by_id('macimmat',
+            $vol['vamacid']);
+        try {
+            return $this->CI->grilles_moteur->evaluer($config, array(
+                'type_vol' => (int) $vol['vacategorie'],
+                'double_commande' => empty($vol['vadc']) ? 0 : 1,
+                'machine' => $vol['vamacid'],
+                'duree' => $vol['vaduree'],
+                'image' => $this->CI->vols_avion_model->image($vol['vaid']),
+            ), $fiche, function ($produit) use ($date) {
+                return $this->CI->tarifs_model->get_tarif($produit, $date);
+            });
+        } catch (Cas_non_couvert_exception $e) {
+            throw new Exception(sprintf(
+                $this->CI->lang->line('grilles_cas_non_couvert'),
+                $e->getMessage()));
+        }
+    }
+
+    private function refuser() {
+        throw new Exception(
+            $this->CI->lang->line('facturation_no_configuration'));
     }
 }

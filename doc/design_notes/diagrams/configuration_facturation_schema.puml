@@ -1,0 +1,55 @@
+@startuml configuration_facturation_schema
+hide circle
+entity facturation_configs {
+  * id
+  --
+  domaine : avion ou planeur
+  club : section, vide si commune
+  version
+  statut : brouillon, active, archivee
+  date_effet
+  commentaire
+}
+entity facturation_lignes {
+  * id
+  --
+  config_id
+  composante
+  rang
+  produit_source
+  produit
+  produit_defaut
+  quantite_fonction
+  quantite_parametre
+  libelle
+  facture_a
+  ignorer_prix_nul
+}
+entity facturation_criteres {
+  * id
+  --
+  ligne_id
+  critere
+  valeur
+}
+entity achats {
+  * id
+  --
+  facturation_config_id
+}
+entity sections {
+  * id
+}
+sections |o--o{ facturation_configs : club
+facturation_configs ||--o{ facturation_lignes : config_id
+facturation_lignes ||--o{ facturation_criteres : ligne_id
+facturation_configs |o--o{ achats : facturation_config_id
+note bottom of facturation_criteres
+  Une ligne par valeur acceptée.
+  Critère absent : tout est accepté.
+end note
+note bottom of facturation_configs
+  Les colonnes d'audit des trois
+  tables ne sont pas dessinées.
+end note
+@enduml

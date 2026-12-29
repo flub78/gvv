@@ -186,6 +186,33 @@ class Achats_model extends Common_Model {
     }
 
     /**
+     * Achats collectés au lieu d'être enregistrés, NULL hors simulation.
+     * Commun à toutes les instances du modèle : aucune ne doit écrire.
+     */
+    private static $simulation = NULL;
+
+    /**
+     * Exécute une facturation sans rien écrire : les achats demandés
+     * pendant l'action sont collectés avec leur prix, et renvoyés.
+     *
+     * @param callable $action facturation à simuler
+     * @return array achats qui auraient été créés
+     */
+    public function simuler($action) {
+        self::$simulation = array();
+        try {
+            $action();
+            return self::$simulation;
+        } finally {
+            self::$simulation = NULL;
+        }
+    }
+
+    public function en_simulation() {
+        return self::$simulation !== NULL;
+    }
+
+    /**
      *	Ajoute un achat
      *
      * @param hash des valeurs
@@ -213,6 +240,11 @@ class Achats_model extends Common_Model {
         // Use product description if data description is not set
         if (!isset($data['description']) || $data['description'] === '') {
             $data['description'] = $product_info['description'];
+        }
+
+        if ($this->en_simulation()) {
+            self::$simulation[] = $data;
+            return count(self::$simulation);
         }
 
         $this->check_billing_modifiable(array(), $data['date']);

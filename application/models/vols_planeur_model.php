@@ -643,7 +643,8 @@ if ($where) {
         $this->load->model('achats_model');
         $this->achats_model->check_billing_modifiable(array('vol_planeur' => $data[$keyid]), $data['vpdate']);
         // Refus aussi avant de perdre la facturation en place
-        $this->module_facturation()->verifie_facturable();
+        $this->module_facturation()->verifie_facturable(
+            'planeur', $data);
 
         $this->inject_audit_fields($data, FALSE);
 

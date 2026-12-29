@@ -181,9 +181,7 @@ C'est un complément, pas une fondation. Une IA est non déterministe, dépend d
 
 L'agent fonctionne avec l'une ou l'autre option de C1.
 
-## 3. Architecture commune
-
-Ces éléments ne dépendent pas des choix ouverts.
+## 3. Architecture
 
 ![Composants](diagrams/configuration_facturation_composants.png)
 
@@ -191,11 +189,49 @@ Ces éléments ne dépendent pas des choix ouverts.
 
 Chaque version d'une configuration est conservée, avec son statut (brouillon, active, archivée), son auteur et sa **date d'effet** (EF9, EF10, EF10a). Une configuration est **commune** au club ou propre à une **section** (EF10b). Pour un vol, le moteur retient la configuration de la section du vol en vigueur à la date du vol, et à défaut la configuration commune.
 
+Plusieurs versions sont donc actives en même temps, chacune pour sa période. Activer une version archive celle de même section et de même date d'effet. Une version activée ne change plus : une correction passe par un nouveau brouillon. Une version qui a facturé au moins un achat ne peut pas être supprimée.
+
+![Schéma des grilles tarifaires](diagrams/configuration_facturation_schema.png)
+
+*Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#entité-association).*
+
 ### 3.2 Moteur
 
 Le moteur ne remplace que la **décision**, c'est-à-dire quoi facturer et combien. Il réutilise les primitives communes de la classe `Facturation` existante : création d'un achat au tarif en vigueur à la date du vol, partage avec un payeur (EF6), décompte de ticket, annulation de la facturation d'un vol. Les montants restent donc calculés comme aujourd'hui.
 
-Le moteur a un mode « sans écriture », où les lignes sont collectées au lieu d'être enregistrées. Chaque achat qu'il produit enregistre la version de configuration appliquée.
+La décision elle-même ne lit pas la base et n'écrit rien : elle reçoit le vol, la fiche de la machine et les tarifs, et renvoie des lignes. Le mode « sans écriture » se situe à la création des achats, qui sont collectés au lieu d'être enregistrés. Il vaut ainsi pour toutes les méthodes de facturation, y compris les modules historiques, sans les modifier. Chaque achat enregistre la version de configuration appliquée.
+
+#### Vocabulaire de l'avion
+
+Ces listes sont fermées. Un besoin nouveau leur ajoute un élément, disponible pour tous les clubs.
+
+| Grille | Application | Rôle |
+| :--- | :--- | :--- |
+| Exceptions | première ligne | vols pour lesquels rien n'est facturé ; les autres grilles sont alors ignorées |
+| Heures de vol | première ligne | facturation principale ; chaque cas doit être prévu |
+| Suppléments | toutes les lignes | s'ajoutent aux heures de vol |
+
+| Élément d'une ligne | Valeurs |
+| :--- | :--- |
+| Critères | type de vol, double commande, machine |
+| Produit | aucun ; un produit nommé ; le tarif horaire, double commande ou propriétaire de la machine, avec un produit à défaut |
+| Quantité | fixe ; durée du vol multipliée par un coefficient |
+| Libellé | texte, avec `{vol}` (date, horamètre et machine) et `{description}` (celle du produit) |
+| Facturé à | payeur (partage habituel) ; pilote seulement |
+| Prix nul | la ligne peut être ignorée si le tarif est nul ou absent |
+
+Le « facturé à » permet d'exprimer l'anomalie du supplément double commande, toujours facturé au pilote (PRD §1.4), comme un choix de la configuration et non du code.
+
+#### Validation
+
+Une configuration n'est activée que si elle est valide. Les contrôles portent sur :
+
+* les éléments inconnus : produit, machine, type de vol, critère, élément de libellé ;
+* les cas oubliés : toutes les combinaisons de critères sont énumérées, et chacune doit être une exception ou avoir une ligne d'heures de vol ;
+* les contradictions : deux lignes qui se recouvrent en partie avec des résultats différents. Une ligne particulière placée avant une ligne générale n'en est pas une : c'est la façon normale d'écrire un cas particulier ;
+* les lignes jamais appliquées, et les suppléments facturés deux fois.
+
+Si un cas non prévu survient malgré tout, le vol est refusé avec un message : il n'est jamais enregistré sans être facturé.
 
 ### 3.3 Simulateur
 
@@ -231,7 +267,11 @@ Les modules historiques restent en place, pour permettre le retour en arrière. 
 
 Le **comparateur** refacture en mode sans écriture tous les vols d'un déploiement, une fois avec le module historique et une fois avec la configuration générée (C4). Il compare ensuite produits, quantités, montants, libellés et payeurs, et liste chaque écart.
 
-Une configuration de club n'est activée qu'avec un écart nul sur l'historique complet du club (EF19, critère d'acceptation 1). Pour cela, les modules historiques doivent eux aussi pouvoir s'exécuter sans écrire : c'est la seule modification à leur apporter.
+Un vol que les deux méthodes refusent ne prouve rien. C'est le cas quand les tarifs de l'époque ne sont plus en base. Le comparateur le rejoue alors avec les tarifs du jour, et le compte à part.
+
+Pour les vols avion, il se lance par `bin/gvv_facturation_comparer.php`, qui peut aussi enregistrer en brouillon la configuration équivalente au module générique.
+
+Une configuration de club n'est activée qu'avec un écart nul sur l'historique complet du club (EF19, critère d'acceptation 1).
 
 Les catégories affectées aux membres lors de la reprise (EF20) sont déduites de ce que les modules historiques testent aujourd'hui. Le comparateur vérifie qu'elles sont correctes.
 
