@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Documents archivés
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -72,6 +76,12 @@ class AuditDocumentsEmailMigrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: La mise à jour reprend la date des anciens emails
+     *   Étant donné un ancien email dont on connaît la date d'envoi
+     *   Quand l'application est mise à jour
+     *   Alors cette date est reprise comme date de création et de modification
+     */
     public function testMigration095BackfillsLegacyFields()
     {
         $this->runMigrationUp();

@@ -90,7 +90,7 @@ Ces tests ne décrivent pas une fonction du club. Le scénario se place au nivea
 
 Traitées à part : leur scénario décrit ce que la mise à jour apporte et garantit (données conservées, retour arrière possible), pas la structure créée.
 
-- [ ] **5.1 Migrations des documents et de la communication** (74) : acceptation (41), documents archivés (21), alarmes (6), newsletter (3), messages du jour (3)
+- [x] **5.1 Migrations des documents et de la communication** (74) : acceptation (41), documents archivés (21), alarmes (6), newsletter (3), messages du jour (3)
 - [ ] **5.2 Migrations des modules fonctionnels** (76) : formulaires (26), maintenance (22), paiements (15), listes de diffusion (13)
 - [ ] **5.3 Autres migrations** (58) : vols de découverte (13), sauvegarde et migrations (13), membres (10), calendrier (8), formation (6), facturation (2), comptabilité (2), saisie des vols (2), autorisations (2)
 
@@ -161,6 +161,7 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 4.4 | `ValidationHelperTest` : `testEmailValidation`, `testMinuteToTimeWithNegativeValues` | sans contrôle |
 | 4.5 | `CommonModelQueryFailureTest` ; 5 tests de `DatabaseHelperTest` | interne |
 | 4.5 | `LanguageCompletenessTest` ; `migrated/filtering` : `should verify section filtering works…` ; `migrated/smoke` : `should handle form interactions…`, `should handle different screen sizes` | sans contrôle |
+| 5.1 | `AcceptanceSystemMigrationTest`, `ArchivedDocumentsMigrationTest`, `NewsletterMigrationTest` ; tests de création et de répétition des autres fichiers de l'étape | structure |
 
 ## Anomalies relevées
 

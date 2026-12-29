@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Acceptation de documents
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -57,6 +61,13 @@ class AcceptanceItemRolesMigrationTest extends TestCase
         $this->assertTrue($this->db->table_exists('acceptance_item_roles'));
     }
 
+    /**
+     * Scénario: Un document à accepter peut viser plusieurs rôles
+     *   Étant donné un document à accepter
+     *   Quand on vise un rôle dans toutes les sections, puis le même rôle dans une section
+     *   Alors les deux choix sont conservés
+     *   Et ils disparaissent avec le document
+     */
     public function testMigration170DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();

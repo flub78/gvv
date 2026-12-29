@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Messages du jour
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -60,6 +64,13 @@ class MotdMessagesDismissibleMigrationTest extends TestCase
         $this->assertTrue($this->columnExists('motd_messages', 'dismissible'));
     }
 
+    /**
+     * Scénario: Un message du jour peut être masqué par défaut
+     *   Étant donné un nouveau message du jour
+     *   Quand un administrateur décide qu'il ne peut pas être masqué
+     *   Alors il pouvait l'être au départ
+     *   Et le choix de l'administrateur est enregistré
+     */
     public function testMigration172DefaultsAndDownRoundtrip()
     {
         $this->runMigrationUp();
