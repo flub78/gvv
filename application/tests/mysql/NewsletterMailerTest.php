@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Newsletter
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -79,6 +83,13 @@ class NewsletterMailerTest extends TestCase
         return $this->CI->newsletter_model->get($id);
     }
 
+    /**
+     * Scénario: Le message de bienvenue annonce le dernier numéro paru
+     *   Étant donné un nouvel abonné et une newsletter publiée
+     *   Quand on prépare son message de bienvenue
+     *   Alors le message présente le dernier numéro et sa période
+     *   Et il contient l'adresse de contact et un lien de désinscription
+     */
     public function test_welcome_message_announces_latest_issue(): void
     {
         $sub = $this->subscriber();
@@ -93,18 +104,37 @@ class NewsletterMailerTest extends TestCase
         $this->assertStringContainsString('01/01/2099', $msg['subject']);
     }
 
+    /**
+     * Scénario: L'envoi habituel ne contient pas le texte de bienvenue
+     *   Étant donné un abonné et une newsletter publiée
+     *   Quand on prépare l'envoi habituel du numéro
+     *   Alors le message ne contient pas le texte de bienvenue
+     */
     public function test_regular_message_keeps_standard_intro(): void
     {
         $msg = $this->mailer->message($this->published(NULL), $this->subscriber(), array(), 'Club test');
         $this->assertStringNotContainsString($this->CI->lang->line('nl_mail_welcome_intro'), $msg['body']);
     }
 
+    /**
+     * Scénario: Le dernier numéro est celui publié le plus récemment
+     *   Étant donné une newsletter publiée après toutes les autres
+     *   Quand on cherche le dernier numéro paru
+     *   Alors cette newsletter est retenue
+     */
     public function test_latest_published_is_most_recent(): void
     {
         $nl = $this->published(NULL);
         $this->assertSame((int) $nl['id'], (int) $this->mailer->latest_published()['id']);
     }
 
+    /**
+     * Scénario: Un numéro déjà reçu n'est pas renvoyé
+     *   Étant donné un abonné qui a déjà reçu le dernier numéro
+     *   Quand on demande à lui envoyer le dernier numéro
+     *   Alors le numéro est reconnu comme déjà reçu
+     *   Et il n'est pas renvoyé
+     */
     public function test_send_latest_skips_issue_already_received(): void
     {
         $sub = $this->subscriber();
@@ -113,6 +143,13 @@ class NewsletterMailerTest extends TestCase
         $this->assertSame(Newsletter_mailer::LATEST_ALREADY, $this->mailer->send_latest($sub));
     }
 
+    /**
+     * Scénario: Le dernier numéro n'est pas envoyé si son PDF est introuvable
+     *   Étant donné un dernier numéro dont le document PDF est introuvable
+     *   Quand on l'envoie à un abonné
+     *   Alors l'envoi est signalé en échec
+     *   Et l'abonné n'est pas considéré comme l'ayant reçu
+     */
     public function test_send_latest_fails_without_pdf_and_records_nothing(): void
     {
         $sub = $this->subscriber();
@@ -121,6 +158,13 @@ class NewsletterMailerTest extends TestCase
         $this->assertFalse($this->CI->newsletter_subscribers_model->already_sent($nl['id'], $sub['id']));
     }
 
+    /**
+     * Scénario: Une newsletter sans PDF ne peut pas être envoyée
+     *   Étant donné une newsletter publiée sans document PDF
+     *   Quand on l'envoie à un abonné
+     *   Alors l'envoi est refusé
+     *   Et l'abonné n'est pas considéré comme l'ayant reçu
+     */
     public function test_send_refuses_newsletter_without_pdf(): void
     {
         $sub = $this->subscriber();
@@ -129,6 +173,14 @@ class NewsletterMailerTest extends TestCase
         $this->assertFalse($this->CI->newsletter_subscribers_model->already_sent($nl['id'], $sub['id']));
     }
 
+    /**
+     * Scénario: Un nouvel abonné ne reçoit pas les anciens numéros
+     *   Étant donné deux numéros publiés avant l'arrivée d'un abonné
+     *   Quand on cherche à qui chaque numéro reste à envoyer
+     *   Alors l'abonné attend encore le dernier numéro
+     *   Mais pas le numéro précédent
+     *   Et il n'attend plus rien une fois le dernier numéro reçu
+     */
     public function test_not_sent_includes_later_subscribers_for_latest_issue_only(): void
     {
         // Numéro antérieur, puis dernier numéro, tous deux publiés avant la confirmation de l'abonné
@@ -145,6 +197,13 @@ class NewsletterMailerTest extends TestCase
         $this->assertNotContains((int) $sub['id'], $ids($this->mailer->not_sent($latest)), 'déjà reçu');
     }
 
+    /**
+     * Scénario: Un lien de confirmation ne sert qu'une fois
+     *   Étant donné une personne qui vient de demander son abonnement
+     *   Quand elle confirme son abonnement avec le lien reçu
+     *   Alors le lien permettait de retrouver sa demande avant la confirmation
+     *   Mais il n'est plus reconnu ensuite
+     */
     public function test_get_by_confirmation_token(): void
     {
         $res = $this->CI->newsletter_subscribers_model->subscribe(array(

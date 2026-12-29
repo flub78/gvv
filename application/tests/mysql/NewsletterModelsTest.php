@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Newsletter
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -58,6 +62,12 @@ class NewsletterModelsTest extends TestCase
     // newsletter_model
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Créer une édition de newsletter
+     *   Étant donné une période sans newsletter
+     *   Quand on crée une édition avec un titre et une période
+     *   Alors l'édition est enregistrée
+     */
     public function test_create_returns_id(): void
     {
         $id = $this->CI->newsletter_model->create(array(
@@ -69,6 +79,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertGreaterThan(0, $id);
     }
 
+    /**
+     * Scénario: Une nouvelle édition est un brouillon
+     *   Étant donné une édition qui vient d'être créée
+     *   Quand on la consulte
+     *   Alors elle a le titre choisi et l'état de brouillon
+     *   Et elle n'a encore fait l'objet d'aucune relecture
+     */
     public function test_get_returns_newsletter(): void
     {
         $id = $this->CI->newsletter_model->create(array(
@@ -82,6 +99,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertSame(0, (int) $nl['review_iteration']);
     }
 
+    /**
+     * Scénario: Mettre un brouillon en relecture
+     *   Étant donné une édition à l'état de brouillon
+     *   Quand on la met en relecture
+     *   Alors elle passe à l'état de relecture
+     *   Et son premier tour de relecture commence
+     */
     public function test_transition_draft_to_reviewing(): void
     {
         $id = $this->CI->newsletter_model->create(array(
@@ -96,6 +120,12 @@ class NewsletterModelsTest extends TestCase
         $this->assertSame(1, (int) $nl['review_iteration']);
     }
 
+    /**
+     * Scénario: Chaque mise en relecture ouvre un nouveau tour
+     *   Étant donné une édition déjà mise en relecture une fois
+     *   Quand on la remet en relecture
+     *   Alors elle en est à son deuxième tour de relecture
+     */
     public function test_transition_increments_iteration_on_second_review(): void
     {
         $id = $this->CI->newsletter_model->create(array(
@@ -109,6 +139,12 @@ class NewsletterModelsTest extends TestCase
         $this->assertSame(2, (int) $nl['review_iteration']);
     }
 
+    /**
+     * Scénario: Un brouillon ne passe pas en validation sans relecture
+     *   Étant donné une édition à l'état de brouillon
+     *   Quand on veut la passer directement en validation
+     *   Alors le changement est refusé
+     */
     public function test_transition_invalid_sequence_returns_false(): void
     {
         $id = $this->CI->newsletter_model->create(array(
@@ -121,6 +157,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertFalse($ok);
     }
 
+    /**
+     * Scénario: Une édition suit toutes les étapes jusqu'à la publication
+     *   Étant donné une édition à l'état de brouillon
+     *   Quand elle est relue, mise en validation, approuvée puis publiée
+     *   Alors elle est à l'état publié
+     *   Et sa date de publication est enregistrée
+     */
     public function test_full_workflow(): void
     {
         $id = $this->CI->newsletter_model->create(array(
@@ -139,6 +182,12 @@ class NewsletterModelsTest extends TestCase
         $this->assertNotNull($nl['published_at']);
     }
 
+    /**
+     * Scénario: Enregistrer la remarque d'un relecteur
+     *   Étant donné une édition en relecture
+     *   Quand un relecteur envoie une remarque
+     *   Alors la remarque est enregistrée avec l'édition
+     */
     public function test_add_review_and_get_reviews(): void
     {
         $id = $this->CI->newsletter_model->create(array(
@@ -158,6 +207,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertSame('Super newsletter !', $reviews[0]['content']);
     }
 
+    /**
+     * Scénario: Seules les newsletters publiées figurent dans l'archive
+     *   Étant donné une newsletter publiée et une autre à l'état de brouillon
+     *   Quand on consulte les newsletters publiées
+     *   Alors la première y figure
+     *   Mais pas le brouillon
+     */
     public function test_get_published_returns_only_published(): void
     {
         $id1 = $this->CI->newsletter_model->create(array(
@@ -182,6 +238,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertNotContains((string) $id2, $ids);
     }
 
+    /**
+     * Scénario: Supprimer une édition supprime aussi ses remarques
+     *   Étant donné un brouillon et une newsletter publiée qui a reçu une remarque
+     *   Quand on supprime les deux éditions
+     *   Alors elles n'existent plus, ni la remarque
+     *   Et supprimer une seconde fois la même édition est refusé
+     */
     public function test_delete_any_status_with_cascade(): void
     {
         $m = $this->CI->newsletter_model;
@@ -202,6 +265,12 @@ class NewsletterModelsTest extends TestCase
     // newsletter_subscribers_model
     // -------------------------------------------------------------------------
 
+    /**
+     * Scénario: Une demande d'abonnement doit être confirmée
+     *   Étant donné une personne qui n'est pas abonnée
+     *   Quand une personne demande à s'abonner à la newsletter
+     *   Alors un moyen de confirmer sa demande lui est attribué
+     */
     public function test_subscribe_returns_token(): void
     {
         $result = $this->CI->newsletter_subscribers_model->subscribe(array(
@@ -214,6 +283,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertNotEmpty($result['confirmation_token']);
     }
 
+    /**
+     * Scénario: Confirmer son abonnement
+     *   Étant donné une personne qui a demandé son abonnement
+     *   Quand elle confirme sa demande
+     *   Alors son abonnement est actif
+     *   Et le lien de confirmation n'est plus valable
+     */
     public function test_confirm_activates_subscriber(): void
     {
         $result = $this->CI->newsletter_subscribers_model->subscribe(array(
@@ -228,6 +304,12 @@ class NewsletterModelsTest extends TestCase
         $this->assertNull($sub['confirmation_token']);
     }
 
+    /**
+     * Scénario: Une personne déjà abonnée ne peut pas s'abonner de nouveau
+     *   Étant donné une personne dont l'abonnement est confirmé
+     *   Quand elle demande de nouveau à s'abonner
+     *   Alors la demande est refusée
+     */
     public function test_subscribe_twice_returns_false_when_confirmed(): void
     {
         $result = $this->CI->newsletter_subscribers_model->subscribe(array(
@@ -244,6 +326,12 @@ class NewsletterModelsTest extends TestCase
         $this->assertFalse($result2);
     }
 
+    /**
+     * Scénario: Se désabonner de la newsletter
+     *   Étant donné une personne abonnée
+     *   Quand elle utilise son lien de désinscription
+     *   Alors sa désinscription est enregistrée avec sa date
+     */
     public function test_unsubscribe_by_token(): void
     {
         $result = $this->CI->newsletter_subscribers_model->subscribe(array(
@@ -259,6 +347,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertNotNull($sub2['unsubscribed_at']);
     }
 
+    /**
+     * Scénario: Seuls les abonnés confirmés reçoivent la newsletter
+     *   Étant donné une personne qui a confirmé son abonnement et une autre qui ne l'a pas fait
+     *   Quand on cherche les abonnés actifs
+     *   Alors la première en fait partie
+     *   Mais pas la seconde
+     */
     public function test_get_active_returns_only_confirmed_and_subscribed(): void
     {
         // Abonné confirmé
@@ -282,6 +377,12 @@ class NewsletterModelsTest extends TestCase
         $this->assertNotContains('zztest_newsletter_f@example.invalid', $emails);
     }
 
+    /**
+     * Scénario: L'envoi d'un numéro à un abonné est retenu
+     *   Étant donné un abonné qui n'a pas reçu un numéro
+     *   Quand ce numéro lui est envoyé
+     *   Alors il est ensuite reconnu comme l'ayant déjà reçu
+     */
     public function test_record_sending_and_already_sent(): void
     {
         $nl_id = $this->CI->newsletter_model->create(array(
@@ -302,6 +403,13 @@ class NewsletterModelsTest extends TestCase
         $this->assertTrue($this->CI->newsletter_subscribers_model->already_sent($nl_id, $sub['id']));
     }
 
+    /**
+     * Scénario: Reprendre l'envoi d'un numéro pour les seuls abonnés non servis
+     *   Étant donné un numéro et trois abonnés, dont un déjà servi et un inscrit après la publication
+     *   Quand on cherche à qui le numéro reste à envoyer
+     *   Alors l'abonné déjà servi n'est pas retenu
+     *   Et l'abonné inscrit après la publication est écarté si l'on tient compte de la date de publication
+     */
     public function test_get_not_sent_skips_reached_and_later_subscribers(): void
     {
         $nl_id = $this->CI->newsletter_model->create(array(

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Newsletter
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -74,6 +78,12 @@ class NewsletterImporterTest extends TestCase
 
     // ── Lecture des métadonnées ───────────────────────────────────────────
 
+    /**
+     * Scénario: Le titre, la période et la version sont lus dans le brouillon
+     *   Étant donné un brouillon de newsletter qui indique son titre, sa période et sa version
+     *   Quand on analyse ce brouillon
+     *   Alors le titre, les dates de début et de fin et le numéro de version sont reconnus
+     */
     public function test_parse_meta_reads_title_period_and_version(): void
     {
         $meta = Newsletter_importer::parse_meta($this->draft(3));
@@ -81,6 +91,13 @@ class NewsletterImporterTest extends TestCase
                                 'period_end' => '1990-01-30', 'version' => 3), $meta);
     }
 
+    /**
+     * Scénario: La période est reconnue sous ses différentes écritures
+     *   Étant donné des brouillons qui écrivent leur période en toutes lettres ou en chiffres
+     *   Quand on analyse ces brouillons
+     *   Alors les dates de début et de fin sont reconnues dans tous les cas
+     *   Et un texte sans titre, période ni version n'en donne aucun
+     */
     public function test_parse_meta_period_formats(): void
     {
         $cases = array(
@@ -99,6 +116,14 @@ class NewsletterImporterTest extends TestCase
 
     // ── Newsletter_files ──────────────────────────────────────────────────
 
+    /**
+     * Scénario: Chaque version d'un brouillon est conservée avec ses images
+     *   Étant donné une édition de newsletter
+     *   Quand on enregistre une version avec une image, puis une version plus récente
+     *   Alors les deux versions sont conservées
+     *   Et une version déjà enregistrée ne peut pas être remplacée
+     *   Et l'image ne donne pas accès aux fichiers d'une autre version
+     */
     public function test_versions_are_stored_with_images(): void
     {
         $p3 = $this->files->save_version(42, 3, 'trois', array('logo.png' => 'PNG'));
@@ -111,12 +136,25 @@ class NewsletterImporterTest extends TestCase
         $this->assertNull($this->files->image_path(42, 3, '../../v5/brouillon.md'));
     }
 
+    /**
+     * Scénario: Seuls les fichiers des newsletters peuvent être lus
+     *   Étant donné l'espace de rangement des newsletters
+     *   Quand on tente de lire un fichier situé hors de l'espace des newsletters
+     *   Alors la lecture est refusée
+     */
     public function test_read_refuses_paths_outside_storage(): void
     {
         $this->assertFalse($this->files->read(APPPATH . 'config/config.php'));
         $this->assertFalse($this->files->read($this->dir . '/../../etc/passwd'));
     }
 
+    /**
+     * Scénario: Les notes internes sont retirées du texte publié
+     *   Étant donné un brouillon qui contient un avertissement et des notes de rédaction
+     *   Quand on prépare le texte à publier
+     *   Alors l'avertissement et les notes ont disparu
+     *   Et les articles sont conservés
+     */
     public function test_remove_internal_notes(): void
     {
         $md = "# Veille\n\n<!-- BROUILLON -->\n> **BROUILLON v9 – NON VALIDÉ.** À relire.\n>\n> suite de l'avertissement\n<!-- /BROUILLON -->\n\nIntro\n\n"
@@ -129,18 +167,37 @@ class NewsletterImporterTest extends TestCase
         $this->assertStringEndsWith("Texte\n", $clean);
     }
 
+    /**
+     * Scénario: La mention de validation est ajoutée à la fin de la newsletter
+     *   Étant donné un texte de newsletter validé
+     *   Quand on ajoute la mention de validation
+     *   Alors le texte se termine par la date de validation et le nom du valideur
+     */
     public function test_append_validation(): void
     {
         $this->assertSame("Texte\n\n*Validé le 25/10/2026 par Jean Dupont*\n",
                           Newsletter_files::append_validation("Texte\n\n", 'Validé le 25/10/2026 par Jean Dupont'));
     }
 
+    /**
+     * Scénario: Retirer une partie interne ne touche pas à la partie suivante
+     *   Étant donné un brouillon où une partie interne précède une partie destinée aux lecteurs
+     *   Quand on prépare le texte à publier
+     *   Alors la partie interne est retirée
+     *   Et la partie suivante est conservée
+     */
     public function test_internal_section_stops_at_next_section_of_same_level(): void
     {
         $md = "## SECTION INTERNE\n\nnote\n\n## Parutions\n\nPlaneur Info\n";
         $this->assertSame("## Parutions\n\nPlaneur Info\n", Newsletter_files::remove_internal_notes($md));
     }
 
+    /**
+     * Scénario: Les mentions restant à compléter sont signalées
+     *   Étant donné un brouillon avec des mentions à compléter, un lien, une image et des notes internes
+     *   Quand on cherche les mentions à compléter
+     *   Alors seules les vraies mentions à compléter sont signalées
+     */
     public function test_find_open_mentions_ignores_links_images_and_comments(): void
     {
         $md = "Voir [la fiche](https://bea.aero/x) ![Planeur](img/p.svg) [À compléter : date] et [ ]. <!-- [caché] --> {{ note [date] }}";
@@ -149,6 +206,13 @@ class NewsletterImporterTest extends TestCase
 
     // ── Newsletter_importer ───────────────────────────────────────────────
 
+    /**
+     * Scénario: Importer un brouillon crée une nouvelle édition
+     *   Étant donné aucune édition pour la période du brouillon
+     *   Quand on importe le brouillon
+     *   Alors une édition est créée à l'état de brouillon, avec le titre et la période lus dans le texte
+     *   Et le texte importé est conservé à l'identique
+     */
     public function test_import_markdown_creates_edition(): void
     {
         $r = $this->importer->import('brouillon.md', $this->draft(2));
@@ -164,6 +228,14 @@ class NewsletterImporterTest extends TestCase
         $this->assertSame($this->draft(2), $this->files->read($nl['draft_path']));
     }
 
+    /**
+     * Scénario: Importer un brouillon accompagné de ses images
+     *   Étant donné une archive contenant un brouillon et deux de ses trois images
+     *   Quand on importe l'archive
+     *   Alors les deux images sont conservées avec le brouillon et y apparaissent
+     *   Et l'image absente est signalée
+     *   Et les autres fichiers de l'archive sont ignorés
+     */
     public function test_import_zip_resolves_images_and_rewrites_references(): void
     {
         $md = $this->draft(1, "\n![Planeur](../../assets/img/planeur.svg) REX\n\n![Photo](photos/piste.png)\n\n![Absente](img/absente.png)\n");
@@ -185,6 +257,13 @@ class NewsletterImporterTest extends TestCase
         $this->assertSame(array('piste.png', 'planeur.svg'), array_keys($this->files->list_images($nl['id'], 1)));
     }
 
+    /**
+     * Scénario: Une nouvelle version rejoint l'édition existante, qui redevient un brouillon
+     *   Étant donné une édition en cours de relecture
+     *   Quand on importe une version plus récente de son brouillon
+     *   Alors la version est ajoutée à cette édition, qui repasse à l'état de brouillon
+     *   Et importer une seconde fois la même version est refusé
+     */
     public function test_next_version_joins_edition_and_returns_to_draft(): void
     {
         $r1 = $this->importer->import('v1.md', $this->draft(1));
@@ -205,6 +284,13 @@ class NewsletterImporterTest extends TestCase
         $this->assertSame(array(1, 3), array_column($this->files->list_versions($nl['id']), 'version'));
     }
 
+    /**
+     * Scénario: Une édition validée n'accepte plus de nouvelle version
+     *   Étant donné une édition validée
+     *   Quand on importe une nouvelle version de son brouillon
+     *   Alors l'import est refusé
+     *   Et l'édition garde sa version d'origine
+     */
     public function test_import_refused_for_validated_edition(): void
     {
         $r1 = $this->importer->import('v1.md', $this->draft(1));
@@ -245,6 +331,13 @@ class NewsletterImporterTest extends TestCase
         $this->assertSame('reste', file_get_contents($orphan . Newsletter_files::DRAFT_FILE));
     }
 
+    /**
+     * Scénario: Un import invalide est refusé sans laisser de trace
+     *   Étant donné un brouillon sans titre ni période, un fichier d'un autre type, une archive illisible, une archive de deux brouillons et une archive piégée
+     *   Quand on tente de les importer
+     *   Alors chaque import est refusé
+     *   Et aucune édition ni aucun fichier n'est créé
+     */
     public function test_import_rejects_invalid_input_without_side_effects(): void
     {
         $before = $this->countNewsletters();
@@ -264,6 +357,13 @@ class NewsletterImporterTest extends TestCase
         $this->assertFalse(is_dir($this->dir . '/editions'));
     }
 
+    /**
+     * Scénario: Une archive trop volumineuse est refusée
+     *   Étant donné des archives dont le texte ou une image est trop gros, ou qui contiennent trop de fichiers
+     *   Quand on tente de les importer
+     *   Alors chaque import est refusé
+     *   Et aucune édition ni aucun fichier n'est créé
+     */
     public function test_import_rejects_oversized_or_crowded_archives(): void
     {
         $before = $this->countNewsletters();

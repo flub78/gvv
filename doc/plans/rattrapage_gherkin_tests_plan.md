@@ -67,7 +67,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **3.3 Alarmes et procédures** (91) : features « Alarmes et notifications » et « Procédures », hors migrations
 - [x] **3.4 Listes de diffusion, adresses** (70) : `EmailHelperTest`, `EmailExtractTest`, `EmailListsPrivacyTest`, `Email_lists_model_smoke_test`
 - [x] **3.5 Listes de diffusion, gestion** (87) : `EmailListsModelTest`, `EmailListsSublistsModelTest`, `EmailListsDeletionTest`, `EmailListsResolutionTest`, tous les fichiers Playwright de la feature
-- [ ] **3.6 Newsletter** (73) : toute la feature, hors migrations
+- [x] **3.6 Newsletter** (73) : toute la feature, hors migrations
 - [ ] **3.7 Formulaires, fichiers et champs** (83) : `FormsFileStorageTest`, `FormsFieldParserTest`, `FormsRendererLocalUrlRewriteTest`, `PdfFormsScriptTest`
 - [ ] **3.8 Formulaires, affichage et soumissions** (103) : le reste de la feature, hors migrations
 - [ ] **3.9 Formation, programmes et suivi** (90) : `FormationMarkdownParserTest`, `SuiviSeanceModelTest`, `SuiviProgrammeModelTest`, `FormationProgrammeSectionFilterMySqlTest`, `formation/programmes`, `formation/progressions`, `FormationProgressionTest`, `FormationInscriptionMysqlTest`, `formation/inscriptions`, `FormationEleveRoleTest`
