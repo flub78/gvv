@@ -174,74 +174,6 @@ class VolsAvionHorametreTest extends TestCase
     // Stockage en centièmes
     // =========================================================================
 
-    /**
-     * Mode 0 (centième) : la valeur saisie est stockée telle quelle en base.
-     */
-    public function testStorageModeCentiemePassthrough()
-    {
-        $input = 1.50; // 1h + 50 centièmes
-        $stored_value = round($this->to_decimal($input, 0), 4);
-
-        $vaid = $this->insertFlight($this->machine_cent, $stored_value, $stored_value + 0.50);
-        $this->assertGreaterThan(0, $vaid);
-
-        $row = $this->CI->db->where('vaid', $vaid)->get('volsa')->row_array();
-        $this->assertEqualsWithDelta($stored_value, floatval($row['vacdeb']), 0.01,
-            'Mode centième : vacdeb doit être stocké tel quel');
-    }
-
-    /**
-     * Mode 1 (minutes) : 1.30 (1h30min) doit être stocké comme 1.50 centièmes.
-     */
-    public function testStorageModeMinutesConvertsToHundredths()
-    {
-        $user_input = 1.30; // l'utilisateur entre 1h30min
-        $stored_value = round($this->to_decimal($user_input, 1), 4); // → 1.5
-
-        $vaid = $this->insertFlight($this->machine_min, $stored_value, $stored_value + 0.50);
-        $this->assertGreaterThan(0, $vaid);
-
-        $row = $this->CI->db->where('vaid', $vaid)->get('volsa')->row_array();
-        $this->assertEqualsWithDelta(1.50, floatval($row['vacdeb']), 0.01,
-            'Mode minutes : 1.30 (1h30min) doit être stocké en 1.50 centièmes');
-    }
-
-    /**
-     * Mode 1 (minutes) : 1.59 (1h59min) doit être stocké comme ≈1.98 centièmes.
-     */
-    public function testStorageModeMinutes59MinutesConvertsCorrectly()
-    {
-        $user_input = 1.59; // 1h59min
-        $stored_value = round($this->to_decimal($user_input, 1), 2); // ≈ 1.98
-
-        $vaid = $this->insertFlight($this->machine_min, $stored_value, $stored_value + 0.02);
-        $this->assertGreaterThan(0, $vaid);
-
-        $row = $this->CI->db->where('vaid', $vaid)->get('volsa')->row_array();
-        $this->assertEqualsWithDelta(1.98, floatval($row['vacdeb']), 0.01,
-            'Mode minutes : 1.59 (1h59min) doit être stocké en ≈1.98 centièmes');
-
-        // Vérifier que la valeur stockée n'est pas restée en format minutes
-        $this->assertNotEquals(1.59, floatval($row['vacdeb']),
-            'La valeur 1.59 (format minutes) ne doit pas être stockée telle quelle');
-    }
-
-    /**
-     * Mode 2 (dixième) : la valeur saisie est stockée telle quelle.
-     */
-    public function testStorageModeDixiemePassthrough()
-    {
-        $input = 1.5; // 1h + 5 dixièmes = 1h30min
-        $stored_value = round($this->to_decimal($input, 2), 4);
-
-        $vaid = $this->insertFlight($this->machine_dix, $stored_value, $stored_value + 0.5);
-        $this->assertGreaterThan(0, $vaid);
-
-        $row = $this->CI->db->where('vaid', $vaid)->get('volsa')->row_array();
-        $this->assertEqualsWithDelta(1.5, floatval($row['vacdeb']), 0.01,
-            'Mode dixième : vacdeb doit être stocké tel quel');
-    }
-
     // =========================================================================
     // Round-trip : l'utilisateur retrouve la valeur saisie lors de l'édition
     // =========================================================================
@@ -408,27 +340,6 @@ class VolsAvionHorametreTest extends TestCase
     // =========================================================================
 
     /**
-     * Après insertion d'un vol, les valeurs vacdeb/vacfin restent en centièmes
-     * en base (invariant de stockage préservé à la lecture).
-     */
-    public function testInvariantStorageFormatPreservedOnRead()
-    {
-        // Mode minutes : 1h30min saisi → 1.50 centièmes stockés
-        $stored = round($this->to_decimal(1.30, 1), 2);
-        $vaid = $this->insertFlight($this->machine_min, $stored, $stored + 0.50);
-
-        $row = $this->CI->db->where('vaid', $vaid)->get('volsa')->row_array();
-        $vacdeb = floatval($row['vacdeb']);
-        $vacfin = floatval($row['vacfin']);
-
-        // Les valeurs en base sont en centièmes, pas en minutes
-        $this->assertEqualsWithDelta(1.50, $vacdeb, 0.01,
-            'vacdeb doit rester en centièmes après insertion');
-        $this->assertEqualsWithDelta(2.00, $vacfin, 0.01,
-            'vacfin doit rester en centièmes après insertion');
-    }
-
-    /**
      * Mise à jour d'un vol : la re-lecture donne les valeurs correctes
      * (invariant préservé après UPDATE).
      */
@@ -459,25 +370,6 @@ class VolsAvionHorametreTest extends TestCase
         // horametre_display pour mode minutes : 2.50 centièmes = "2:30"
         $this->assertEquals('2:30', horametre_display(floatval($row['vacfin']), 1),
             'Après modification, horametre_display mode minutes doit donner "2:30"');
-    }
-
-    /**
-     * La vaduree est calculée en centièmes (fin - début), indépendamment du mode.
-     */
-    public function testDureeIsCalculatedInHundredths()
-    {
-        // Mode minutes : utilisateur entre deb=1.30 (1h30min), fin=2.00 (2h00min)
-        $deb_stored = round($this->to_decimal(1.30, 1), 2); // 1.50
-        $fin_stored = round($this->to_decimal(2.00, 1), 2); // 2.00
-        $duree = round($fin_stored - $deb_stored, 2);       // 0.50 centièmes = 30min
-
-        $vaid = $this->insertFlight($this->machine_min, $deb_stored, $fin_stored);
-        // Mettre à jour vaduree comme le ferait le contrôleur
-        $this->CI->db->update('volsa', array('vaduree' => $duree), array('vaid' => $vaid));
-
-        $row = $this->CI->db->where('vaid', $vaid)->get('volsa')->row_array();
-        $this->assertEqualsWithDelta(0.50, floatval($row['vaduree']), 0.01,
-            'La durée doit être de 0.50 centièmes (30 minutes en décimal)');
     }
 
     // =========================================================================

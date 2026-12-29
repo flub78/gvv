@@ -440,16 +440,4 @@ test.describe('Formation Inscriptions Workflow', () => {
 
     console.log('✓ Closed inscription appears in list');
   });
-
-  test('Step 9: Complete workflow validation', async ({ page }) => {
-    // This test just verifies the whole workflow completed
-    test.skip(!inscriptionId, 'Workflow did not complete');
-
-    console.log(`✓ Complete workflow validated for inscription ID: ${inscriptionId}`);
-    console.log('  - Created inscription');
-    console.log('  - Viewed details');
-    console.log('  - Suspended');
-    console.log('  - Reactivated');
-    console.log('  - Closed (success)');
-  });
 });

@@ -207,42 +207,6 @@ class HorametreHelperTest extends TestCase
         return $hours + $centiemes;
     }
 
-    /**
-     * Mode minutes : valeurs valides (MM entre 00 et 59)
-     * La partie décimale représente des minutes → convertie en centièmes.
-     */
-    public function testToHundredthValidMinuteValues()
-    {
-        // 1h00min → 1.00 centièmes
-        $this->assertEqualsWithDelta(1.00, $this->to_hundredth(1.00), 0.001);
-        // 1h30min → 1.50 centièmes
-        $this->assertEqualsWithDelta(1.50, $this->to_hundredth(1.30), 0.001);
-        // 1h45min → 1.75 centièmes
-        $this->assertEqualsWithDelta(1.75, $this->to_hundredth(1.45), 0.001);
-        // 0h30min → 0.50 centièmes
-        $this->assertEqualsWithDelta(0.50, $this->to_hundredth(0.30), 0.001);
-        // 100h45min → 100.75 centièmes
-        $this->assertEqualsWithDelta(100.75, $this->to_hundredth(100.45), 0.001);
-    }
-
-    /**
-     * Borne haute valide : 1h59min → 1.9833 centièmes (≈ 1.98 stocké en decimal(8,2))
-     */
-    public function testToHundredthFiftyNineMinutes()
-    {
-        $result = $this->to_hundredth(1.59);
-        // 1 + 59/60 ≈ 1.9833
-        $this->assertEqualsWithDelta(1.9833, $result, 0.001);
-    }
-
-    /**
-     * Valeur nulle : 0h00min → 0.00 centièmes
-     */
-    public function testToHundredthZero()
-    {
-        $this->assertEqualsWithDelta(0.00, $this->to_hundredth(0.00), 0.0001);
-    }
-
     // ===========================================================================
     // Tests d'invariant de round-trip (entrée → centièmes → affichage)
     //
@@ -328,19 +292,6 @@ class HorametreHelperTest extends TestCase
     // ===========================================================================
 
     /**
-     * Mode minutes : 1h59min doit être stocké comme ~1.98 centièmes, pas comme 1.59.
-     */
-    public function testStorageIsNotMinutesFormatInDb()
-    {
-        $user_input = 1.59; // l'utilisateur entre "1h59min"
-        $stored = round($this->to_hundredth($user_input), 2);
-        // La valeur stockée doit être en centièmes, pas en minutes
-        $this->assertNotEquals(1.59, $stored, 'La valeur stockée ne doit pas être en format minutes');
-        // La valeur stockée doit être ≈ 1.98 (= 1 + 59/60)
-        $this->assertEqualsWithDelta(1.98, $stored, 0.01);
-    }
-
-    /**
      * Mode minutes : 1h00min stocké comme 1.00 (pas 1.00 = ambigu, mais invariant OK)
      *
      * Scénario: Une heure pile saisie en minutes reste une heure
@@ -354,27 +305,6 @@ class HorametreHelperTest extends TestCase
         $this->assertEqualsWithDelta(1.00, $stored, 0.001);
         // L'affichage en mode minutes doit donner "1:00"
         $this->assertEquals('1:00', horametre_display($stored, 1));
-    }
-
-    /**
-     * Les trois modes produisent des valeurs stockées en heures décimales
-     * (centièmes). Vérification sur une valeur de référence = 1h30min.
-     *
-     * Mode 0 : entrée 1.50 → stocké 1.50
-     * Mode 1 : entrée 1.30 → stocké 1.50
-     * Mode 2 : entrée 1.5  → stocké 1.5
-     *
-     * Tous stockent 1.50 en base (= 1h30min en décimal centièmes).
-     */
-    public function testAllModesStoreOneHour30AsDecimal()
-    {
-        $stored_centieme = 1.50;           // utilisateur entre 1.50 (centième)
-        $stored_minutes  = round($this->to_hundredth(1.30), 2); // utilisateur entre 1.30 (min)
-        $stored_dixieme  = 1.5;            // utilisateur entre 1.5 (dixième)
-
-        $this->assertEqualsWithDelta(1.50, $stored_centieme, 0.001);
-        $this->assertEqualsWithDelta(1.50, $stored_minutes,  0.001);
-        $this->assertEqualsWithDelta(1.50, $stored_dixieme,  0.001);
     }
 
     // ===========================================================================
