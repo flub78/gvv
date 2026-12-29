@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Authentification et autorisations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,6 +33,12 @@ class DXAuthIsPasswordTest extends TestCase
         $this->dx_auth->ci = $fake_ci;
     }
 
+    /**
+     * Scénario: Une panne de lecture des comptes refuse le mot de passe
+     *   Étant donné une liste des comptes momentanément illisible
+     *   Quand on vérifie le mot de passe d'un utilisateur
+     *   Alors il est refusé sans interrompre l'application
+     */
     public function test_returns_false_instead_of_crashing_when_lookup_query_fails()
     {
         $this->dx_auth->ci->users->result = FALSE; // simulates $this->db->get() failure
@@ -36,6 +46,12 @@ class DXAuthIsPasswordTest extends TestCase
         $this->assertFalse($this->dx_auth->is_password('someuser', 'somepassword'));
     }
 
+    /**
+     * Scénario: Le mot de passe d'un utilisateur inconnu est refusé
+     *   Étant donné un identifiant qui n'existe pas
+     *   Quand on vérifie son mot de passe
+     *   Alors il est refusé
+     */
     public function test_returns_false_when_user_not_found()
     {
         $this->dx_auth->ci->users->result = new FakeDbResultForDXAuthTest(array());

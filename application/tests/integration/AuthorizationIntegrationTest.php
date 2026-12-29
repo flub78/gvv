@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Authentification et autorisations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -231,6 +235,12 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * Test granting and revoking roles
+     *
+     * Scénario: Un rôle peut être attribué puis retiré
+     *   Étant donné un utilisateur sans rôle
+     *   Quand on lui attribue un rôle, puis on le lui retire
+     *   Alors il le possède, puis ne le possède plus
+     *   Et une seconde attribution du même rôle est signalée comme déjà faite
      */
     public function testGrantAndRevokeRole()
     {
@@ -303,6 +313,12 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * Test getting user roles with global vs section scope
+     *
+     * Scénario: Les rôles d'un utilisateur sont propres à chaque section
+     *   Étant donné un utilisateur ayant un rôle différent dans deux sections
+     *   Quand on demande ses rôles dans la première
+     *   Alors seul le rôle de cette section est donné
+     *   Et ses rôles de toutes les sections restent consultables
      */
     public function testGetUserRolesWithScope()
     {
@@ -341,6 +357,11 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * Test has_role and has_any_role methods
+     *
+     * Scénario: Les rôles attribués déterminent ce que l'utilisateur peut faire
+     *   Étant donné un utilisateur planchiste d'une section
+     *   Quand on vérifie ses rôles
+     *   Alors il est reconnu planchiste, mais pas administrateur
      */
     public function testHasRoleMethods()
     {
@@ -415,6 +436,12 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * Test can_access_data method with row-level security
+     *
+     * Scénario: Un membre n'accède qu'à ses propres données
+     *   Étant donné un membre limité à sa propre fiche
+     *   Quand il veut consulter sa fiche puis celle d'un autre
+     *   Alors la première lui est accessible
+     *   Et la seconde lui est refusée
      */
     public function testCanAccessDataWithRowLevelSecurity()
     {
@@ -468,6 +495,11 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * Test that audit log records role grants
+     *
+     * Scénario: L'attribution d'un rôle est tracée
+     *   Étant donné un utilisateur du club
+     *   Quand un administrateur lui attribue un rôle
+     *   Alors l'opération est ajoutée à l'historique avec le nom de l'utilisateur concerné
      */
     public function testAuditLogRecordsRoleGrants()
     {
@@ -498,6 +530,11 @@ class AuthorizationIntegrationTest extends TestCase
 
     /**
      * Test audit log filtering
+     *
+     * Scénario: L'historique des droits peut être filtré par type d'opération
+     *   Étant donné un rôle attribué puis retiré
+     *   Quand on ne demande que les attributions
+     *   Alors seules les attributions sont présentées
      */
     public function testAuditLogFiltering()
     {

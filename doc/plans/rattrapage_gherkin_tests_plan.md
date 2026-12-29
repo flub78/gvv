@@ -55,7 +55,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 
 - [x] **2.1 Gestion des membres** (85) : `MembresFusionTest`, `membres-fusion-smoke`, `RenameMembreTest`, `membre-renommer-smoke`, `MembreMnumeroModelTest`, `MembresSelectorActifTest`, `MembresSelectorAllSectionsTest`, `membre-create-smoke`, `membre-checkboxes-smoke`, `membre-signature-status-smoke`, `membre-email-vide-smoke`, `actif-par-section-smoke`
 - [x] **2.2 Statistiques d'adhérents et cartes de membre** (76) : `AdherentsStatsTest`, `AdherentsStatsIntegrationTest`, `adherents_report`, `cartes-membre-smoke`, `CartesMemberModelTest`
-- [ ] **2.3 Autorisations, règles** (99) : `Gvv_AuthorizationTest`, `TypesRolesModelMySqlTest`, `AuthorizationSmokeTest`, `AuthorizationIntegrationTest`, `AuthorizationHelperTest`, `AuthorizationControllerTest`, `LoginAttemptsWindowTest`, `DXAuthIsPasswordTest`
+- [x] **2.3 Autorisations, règles** (99) : `Gvv_AuthorizationTest`, `TypesRolesModelMySqlTest`, `AuthorizationSmokeTest`, `AuthorizationIntegrationTest`, `AuthorizationHelperTest`, `AuthorizationControllerTest`, `LoginAttemptsWindowTest`, `DXAuthIsPasswordTest`
 - [ ] **2.4 Autorisations, parcours et comptes de test** (95) : `obelix-authorization`, `asterix-authorization`, `migrated/access-control`, `gaulois-users-accounts`, `legacy-users-accounts`, `migrated/login`, `navigation-policy`, `auth-login`, `*-recursive-authorizations`
 - [ ] **2.5 Autorisations, comptes restants** (81) : `abraracourcix-authorization`, `goudurix-authorization`. Reprendre les formulations de l'étape 2.4 quand le comportement vérifié est le même.
 - [ ] **2.6 Sections, tableau de bord et configuration** (87) : features « Sections », « Tableau de bord » et « Configuration »
@@ -130,6 +130,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 1.10 | `timeline` : `should have timeline routes defined`, `should have timeline entry in Dev menu` | sans contrôle |
 | 2.1 | `MembresSelectorActifTest::testSelectorWithActifReturnsArray` | structure |
 | 2.2 | `CartesMemberModelTest` : `testGetYears*`, `testGetMembresActifsAnneeReturnsArray`, `testGetAllMembresActifsReturnsOnlyActive` | structure |
+| 2.3 | `AuthorizationHelperTest` : `test_logged_username_*` (3 sur 4) ; `Gvv_AuthorizationTest` : `test_library_loads_successfully`, `test_get_user_roles_caches_results`, `test_require_roles_accepts_string_or_array` ; `AuthorizationIntegrationTest::testDataAccessRulesWithScopes` ; 16 tests de `TypesRolesModelMySqlTest` | structure |
+| 2.3 | `AuthorizationControllerTest` | autonome |
 
 ## Anomalies relevées
 
@@ -163,3 +165,4 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 1.9 | `vols-decouverte-public` | Un test contient une condition toujours vraie, un autre ne contrôle pas le bouton de partage annoncé par son nom. | Corriger les vérifications. |
 | 1.9 | `BriefingDateVolUpdateTest` | Un test accepte toutes les issues. | Fixer le résultat attendu. |
 | 1.10 | `ReservationSchedulerTest::testSchedulerSkipsReservationNotYetInReminderWindow` | N'appelle pas l'envoi des rappels : la règle annoncée n'est pas vérifiée. | Appeler l'envoi avec une réservation trop lointaine. |
+| 2.3 | `AuthorizationControllerTest` | Exécute ses propres requêtes : les écrans de gestion des droits ne sont pas exercés. | Le remplacer par des tests des écrans réels. |

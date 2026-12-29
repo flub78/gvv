@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Authentification et autorisations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -51,6 +55,12 @@ class LoginAttemptsWindowTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Seuls les échecs de connexion récents sont comptés
+     *   Étant donné deux échecs récents et deux échecs anciens
+     *   Quand on compte les échecs de connexion
+     *   Alors seuls les deux échecs récents sont comptés
+     */
     public function test_seuls_les_echecs_recents_sont_comptes(): void
     {
         $this->addAttempt(60);
@@ -61,6 +71,13 @@ class LoginAttemptsWindowTest extends TestCase
         $this->assertEquals(2, $this->model->check_attempts(self::TEST_IP)->num_rows());
     }
 
+    /**
+     * Scénario: Les échecs de connexion peuvent être comptés sans limite de durée
+     *   Étant donné un club qui n'a pas fixé de durée limite
+     *   Et un échec récent et un échec de la veille
+     *   Quand on compte les échecs de connexion
+     *   Alors les deux sont comptés
+     */
     public function test_fenetre_nulle_compte_tous_les_echecs(): void
     {
         $this->CI->config->set_item('DX_login_attempts_window', 0);
@@ -70,6 +87,13 @@ class LoginAttemptsWindowTest extends TestCase
         $this->assertEquals(2, $this->model->check_attempts(self::TEST_IP)->num_rows());
     }
 
+    /**
+     * Scénario: Une durée limite s'applique même si le club ne l'a pas réglée
+     *   Étant donné une installation ancienne sans réglage de durée
+     *   Et un échec récent et un échec de la veille
+     *   Quand on compte les échecs de connexion
+     *   Alors seul l'échec récent est compté
+     */
     public function test_fenetre_par_defaut_si_non_configuree(): void
     {
         // Installations dont dx_auth.php ne définit pas encore le réglage
@@ -80,6 +104,12 @@ class LoginAttemptsWindowTest extends TestCase
         $this->assertEquals(1, $this->model->check_attempts(self::TEST_IP)->num_rows());
     }
 
+    /**
+     * Scénario: Le compteur d'échecs de connexion peut être remis à zéro
+     *   Étant donné deux échecs de connexion récents
+     *   Quand on remet le compteur à zéro
+     *   Alors plus aucun échec n'est compté
+     */
     public function test_clear_attempts_vide_le_compteur(): void
     {
         $this->addAttempt(60);
