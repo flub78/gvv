@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Facturation et tarifs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -73,6 +77,13 @@ class ProduitsTarifsInlineTest extends TestCase
         );
     }
 
+    /**
+     * Scénario: Un produit ne peut pas être créé sans tarif
+     *   Étant donné la saisie d'un nouveau produit sans aucun tarif
+     *   Quand on l'enregistre
+     *   Alors un message indique qu'au moins un tarif est requis
+     *   Et le produit n'est pas créé
+     */
     public function testCreateWithoutTarifIsRejected()
     {
         $reference = 'ZZI_NOTARIF_' . uniqid();
@@ -93,6 +104,12 @@ class ProduitsTarifsInlineTest extends TestCase
         $this->assertEquals(0, $count, 'Aucun produit ne doit être créé sans tarif.');
     }
 
+    /**
+     * Scénario: Un produit est créé avec son premier tarif
+     *   Étant donné la saisie d'un nouveau produit avec un tarif daté
+     *   Quand on l'enregistre
+     *   Alors le produit est créé avec ce seul tarif, son prix et sa date
+     */
     public function testCreateWithOneTarifPersistsProductAndTarif()
     {
         $reference = 'ZZI_TARIF1_' . uniqid();
@@ -115,6 +132,12 @@ class ProduitsTarifsInlineTest extends TestCase
         $this->assertEquals('2026-01-01', $tarifs[0]['date']);
     }
 
+    /**
+     * Scénario: Les tarifs existants sont présents à la modification d'un produit
+     *   Étant donné un produit ayant un tarif
+     *   Quand on ouvre sa modification
+     *   Alors le tarif est présenté avec sa date et son prix
+     */
     public function testEditPagePrefillsExistingTarifs()
     {
         $reference = 'ZZI_PREFILL_' . uniqid();
@@ -143,6 +166,13 @@ class ProduitsTarifsInlineTest extends TestCase
         $this->assertStringContainsString('"prix":"130.00"', $body);
     }
 
+    /**
+     * Scénario: Les tarifs d'un produit peuvent être modifiés, ajoutés et supprimés
+     *   Étant donné un produit ayant un tarif
+     *   Quand on change ce tarif et on en ajoute un second
+     *   Alors les deux tarifs sont enregistrés avec leur prix
+     *   Et un tarif retiré ensuite de la liste est supprimé
+     */
     public function testUpdateSyncsAddModifyAndDeleteTarifs()
     {
         $reference = 'ZZI_SYNC_' . uniqid();
@@ -192,6 +222,13 @@ class ProduitsTarifsInlineTest extends TestCase
         $this->assertEquals($secondTarifId, $remaining[0]['id']);
     }
 
+    /**
+     * Scénario: Le dernier tarif d'un produit ne peut pas être retiré
+     *   Étant donné un produit ayant un seul tarif
+     *   Quand on enregistre le produit après avoir retiré ce tarif
+     *   Alors un message indique qu'au moins un tarif est requis
+     *   Et le tarif est conservé
+     */
     public function testUpdateCannotDropToZeroTarifs()
     {
         $reference = 'ZZI_KEEP1_' . uniqid();

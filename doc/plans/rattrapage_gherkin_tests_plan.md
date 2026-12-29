@@ -42,7 +42,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 
 - [x] **1.1 Paiements en ligne, cœur** (86) : `HelloassoLibraryTest`, `PaiementsEnLigneModelTest`, `PaiementsEnLigneWebhookTest`, `paiements-en-ligne-webhook`, `PaiementsEnLigneProvisionTest`, `PaiementGeneriqueTest`, `paiement-generique-smoke`, `SectionsHelloAssoFlagsRegressionTest`
 - [x] **1.2 Paiements en ligne, parcours** (79) : `PaiementsEnLignePublicVdTest`, `PaiementsEnLigneBarTest`, `PaiementsEnLigneBarExterneTest`, `PaiementsEnLigneCotisationPiloteTest`, `PaiementsEnLigneHistoriqueTest`, `PaiementsEnLigneListeTest`, `paiements-en-ligne-base`, `paiements-en-ligne-admin-config`, `paiements-en-ligne-ef1-demande`, `paiements-en-ligne-ef3-mon-compte`, `paiements-en-ligne-ef4-liste`, `paiements-en-ligne-uc2-bar-externe`, `paiements-en-ligne-uc3-cotisation-pilote`, `paiements-en-ligne-uc4-decouverte`
-- [ ] **1.3 Facturation et tarifs** (78) : tous les fichiers de la feature, sauf `TarifsIsCotisationMigrationTest`
+- [x] **1.3 Facturation et tarifs** (78) : tous les fichiers de la feature, sauf `TarifsIsCotisationMigrationTest`
 - [ ] **1.4 Cotisations, licences et relances** (67) : features « Cotisations et licences » et « Relances »
 - [ ] **1.5 Comptabilité, écritures et journaux** (98) : `EcritureUpdateFreezeDateTest`, `EcritureAttachmentDeletionTest`, `compta_journal_serverside`, `grand-journal-compte-selector`, `EcrituresModelSoldeCompteGestionMySqlTest`, `EcrituresBalanceTest`, `EcritureSelectorCompteMasqueTest`, `journal-compte-soldes-pagination`, `journal-compte-soldes-simple`, `ComptesModelSectionTest`, `compta-attachments-non-tresorier`, `compta_frozen_entry_buttons`, `compta_journal_search`, `compta_modification_date_gel`, `compte-411-pilote-required`, `migrated/compta`, `compta_inverser_comptes`, `compta-journal-xlsx-export`
 - [ ] **1.6 Comptabilité, bilans et rapprochements** (98) : `BalanceHelperTest`, `CategorieModelMySqlTest`, `CategorieModelIntegrationTest`, `ReportsModelMySqlTest`, `SmartAdjustorCorrelationIntegrationTest`, `ComptesResultatPdfExportTest`, `rapprochements-*`, `comptes-*-xlsx-export`, `resultat-*`, `resultat_par_sections_detail_links`, `balance-search-debug`
@@ -111,6 +111,7 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 |---|---|---|
 | 1.2 | `PaiementsEnLignePublicVdTest` : `testMigration101_*`, `testMigration102_*` ; `PaiementsEnLigneBarTest` : `testMigration096*` | structure |
 | 1.2 | `PaiementsEnLigneBarTest` : `testBarPayment*`, `testSection*BarOption` ; `PaiementsEnLigneCotisationPiloteTest::testCotisationDebitSoldeInsuffisant` ; `PaiementsEnLigneHistoriqueTest::testNumCheque*` | autonome |
+| 1.3 | `AchatsTest` : `testSelectRecords`, `testAchatsDeFunction`, `testTableStructure`, `testInitialCountTracking` ; `ProduitsModelMySqlTest::testModelInstantiation` ; 10 tests de `TypesTicketModelMySqlTest` ; `FacturationDateGelTest::test_date_achat_controlee_*` | structure |
 
 ## Anomalies relevées
 

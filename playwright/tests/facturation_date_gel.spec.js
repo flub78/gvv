@@ -12,6 +12,8 @@
  * Usage:
  *   cd playwright
  *   npx playwright test tests/facturation_date_gel.spec.js --reporter=line
+ *
+ * @feature Facturation et tarifs
  */
 
 const { test, expect } = require('@playwright/test');
@@ -69,6 +71,13 @@ test.describe('Facturation et date de gel', () => {
         { label: 'avion', url: 'vols_avion', table: 'volsa', key: 'vaid', field: 'vol_avion' },
         { label: 'planeur', url: 'vols_planeur', table: 'volsp', key: 'vpid', field: 'vol_planeur' },
     ]) {
+        /**
+         * Scénario: Un vol facturé dans une période clôturée n'est plus modifiable
+         *   Étant donné un vol planeur ou avion facturé dans une période clôturée
+         *   Quand on ouvre sa fiche
+         *   Alors un avertissement explique qu'il est verrouillé
+         *   Et il est impossible de l'enregistrer
+         */
         test(`un vol ${label} facturé dans une période clôturée s'ouvre en lecture seule`, async ({ page }) => {
             test.skip(!freezeDate, `Pas de date de gel pour la section ${SECTION_ID}`);
             const [rows] = await connection.query(
@@ -86,6 +95,13 @@ test.describe('Facturation et date de gel', () => {
         });
     }
 
+    /**
+     * Scénario: Un vol facturé dans la période ouverte reste modifiable
+     *   Étant donné un vol avion facturé dans la période ouverte
+     *   Quand on ouvre sa fiche
+     *   Alors aucun avertissement de verrouillage n'apparaît
+     *   Et il est possible de l'enregistrer
+     */
     test('un vol avion facturé dans la période ouverte reste modifiable', async ({ page }) => {
         test.skip(!freezeDate, `Pas de date de gel pour la section ${SECTION_ID}`);
         const [rows] = await connection.query(
@@ -105,6 +121,13 @@ test.describe('Facturation et date de gel', () => {
         expect(await enabledSubmitCount(page)).toBeGreaterThan(0);
     });
 
+    /**
+     * Scénario: Un pilote consulte son vol planeur sans pouvoir le modifier
+     *   Étant donné un pilote qui n'a pas le droit de saisir les vols planeur
+     *   Quand il ouvre la fiche d'un de ses vols
+     *   Alors la fiche s'affiche
+     *   Et il est impossible de l'enregistrer
+     */
     test('le propriétaire non planchiste d\'un vol planeur le consulte en lecture seule', async ({ page }) => {
         // abraracourcix (CA, instructeur) n'a pas le droit de saisir les vols planeur
         const [rows] = await connection.query(
@@ -120,6 +143,13 @@ test.describe('Facturation et date de gel', () => {
         expect(await enabledSubmitCount(page)).toBe(0);
     });
 
+    /**
+     * Scénario: Un achat daté dans la période clôturée est refusé avec une explication
+     *   Étant donné un exercice clôturé jusqu'à une date
+     *   Quand on saisit un achat à cette date
+     *   Alors un message indique que la date est trop ancienne
+     *   Et aucun achat n'est créé
+     */
     test('un achat daté dans une période clôturée est refusé', async ({ page }) => {
         test.skip(!freezeDate, `Pas de date de gel pour la section ${SECTION_ID}`);
         const [[{ now }]] = await connection.query('SELECT NOW() AS now');

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Facturation et tarifs
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -67,6 +71,11 @@ class TypesTicketModelMySqlTest extends TestCase
 
     /**
      * Test image() method returns ticket type name
+     *
+     * Scénario: Un type de ticket est désigné par son nom
+     *   Étant donné un type de ticket existant
+     *   Quand il est cité dans l'application
+     *   Alors c'est son nom qui apparaît
      */
     public function testImageMethodReturnsName()
     {
@@ -96,6 +105,11 @@ class TypesTicketModelMySqlTest extends TestCase
 
     /**
      * Test get_by_id() retrieves ticket type by ID
+     *
+     * Scénario: Un type de ticket peut être consulté
+     *   Étant donné un type de ticket existant
+     *   Quand on le consulte
+     *   Alors c'est bien lui qui est présenté, avec son nom
      */
     public function testGetByIdRetrievesTicketType()
     {
@@ -166,6 +180,11 @@ class TypesTicketModelMySqlTest extends TestCase
 
     /**
      * Test selector() returns array suitable for dropdowns
+     *
+     * Scénario: Les types de ticket sont proposés par leur nom dans les listes de choix
+     *   Étant donné des types de ticket existants
+     *   Quand une liste de choix les propose
+     *   Alors chaque choix porte un libellé
      */
     public function testSelectorReturnsArray()
     {

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Facturation et tarifs
+ */
+
 require_once __DIR__ . '/../integration/TransactionalTestCase.php';
 
 /**
@@ -274,6 +278,11 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
 
     /**
      * Quand le payeur est à 100 %, seul le payeur doit être débité.
+     *
+     * Scénario: Le payeur à 100 % est seul débité
+     *   Étant donné un vol planeur entièrement pris en charge par une autre personne
+     *   Quand le vol est facturé
+     *   Alors tous les achats sont au nom du payeur
      */
     public function testPayeur100PourcentEstSeulDebite(): void
     {
@@ -299,6 +308,11 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
     /**
      * Quand le payeur est à 50 %, pilote et payeur sont chacun débités
      * d'une demi-quantité.
+     *
+     * Scénario: Un vol partagé débite le pilote et le payeur
+     *   Étant donné un vol planeur pris en charge à 50 % par une autre personne
+     *   Quand le vol est facturé
+     *   Alors le pilote et le payeur sont tous deux débités
      */
     public function testPayeur50PourcentPartageEntrePiloteEtPayeur(): void
     {
@@ -321,6 +335,11 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
 
     /**
      * Sans payeur, seul le pilote est débité (non-régression).
+     *
+     * Scénario: Sans payeur, le pilote est seul débité
+     *   Étant donné un vol planeur sans payeur
+     *   Quand le vol est facturé
+     *   Alors tous les achats sont au nom du pilote
      */
     public function testSansPayeurPiloteSeulEstDebite(): void
     {
@@ -347,6 +366,11 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
 
     /**
      * Un vol standard créé via le modèle est facturé au pilote.
+     *
+     * Scénario: La saisie d'un vol planeur le facture au pilote
+     *   Étant donné un vol planeur standard sans payeur
+     *   Quand il est enregistré
+     *   Alors il est facturé au pilote
      */
     public function testVolStandardFactureAuPiloteViaModele(): void
     {
@@ -365,6 +389,12 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
     /**
      * Modifier la durée du vol via le modèle recalcule la facturation :
      * les anciens achats sont remplacés et les quantités augmentent.
+     *
+     * Scénario: Changer la durée d'un vol recalcule sa facturation
+     *   Étant donné un vol planeur d'une heure déjà facturé
+     *   Quand on porte sa durée à deux heures
+     *   Alors l'ancienne facturation est remplacée
+     *   Et la quantité facturée augmente
      */
     public function testModificationDureeRecalculeLaFacturation(): void
     {
@@ -460,6 +490,12 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
     /**
      * Changer le pilote via le modèle refacture au nouveau pilote
      * et supprime la facturation de l'ancien.
+     *
+     * Scénario: Changer le pilote d'un vol change la personne facturée
+     *   Étant donné un vol planeur facturé à un pilote
+     *   Quand on le remplace par un autre pilote
+     *   Alors le nouveau pilote est facturé
+     *   Et l'ancien ne l'est plus
      */
     public function testChangementPiloteRefacture(): void
     {
@@ -488,6 +524,12 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
      *
      * C'est le cas exact du bug signalé (vol 9280) : pourcentage doit être 100
      * pour que la logique de facturation impute l'achat au payeur.
+     *
+     * Scénario: Ajouter un payeur à 100 % transfère la facturation
+     *   Étant donné un vol planeur facturé au pilote
+     *   Quand on indique un payeur à 100 %
+     *   Alors le payeur est facturé
+     *   Et le pilote ne l'est plus
      */
     public function testChangementPayeur100PourcentRefacture(): void
     {
@@ -516,6 +558,11 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
     /**
      * Changer le payeur à 50 % via le modèle facture à la fois
      * le pilote et le payeur (chacun pour moitié).
+     *
+     * Scénario: Ajouter un payeur à 50 % partage la facturation
+     *   Étant donné un vol planeur facturé au pilote
+     *   Quand on indique un payeur à 50 %
+     *   Alors le pilote et le payeur sont tous deux facturés
      */
     public function testChangementPayeur50PourcentRefacture(): void
     {
@@ -538,6 +585,11 @@ class VolsPlaneurePayeurFacturationTest extends TransactionalTestCase
 
     /**
      * Supprimer un vol via le modèle efface entièrement sa facturation.
+     *
+     * Scénario: Supprimer un vol supprime sa facturation
+     *   Étant donné un vol planeur facturé
+     *   Quand on le supprime
+     *   Alors il ne reste aucun achat pour ce vol
      */
     public function testSuppressionVolDefacture(): void
     {

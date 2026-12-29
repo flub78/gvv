@@ -10,6 +10,8 @@
  * - Delete achat records
  * 
  * @covers Achats_model
+ *
+ * @feature Facturation et tarifs
  */
 
 use PHPUnit\Framework\TestCase;
@@ -61,6 +63,11 @@ class AchatsTest extends TestCase {
 
     /**
      * Test: Insert a new achat record
+     *
+     * Scénario: Un achat peut être enregistré
+     *   Étant donné un achat de deux remorqués par un pilote
+     *   Quand il est enregistré
+     *   Alors il reçoit un identifiant
      */
     public function testInsertAchat(): void {
         $data = array(
@@ -88,6 +95,11 @@ class AchatsTest extends TestCase {
 
     /**
      * Test: Verify record count increases after insert
+     *
+     * Scénario: Chaque achat enregistré s'ajoute aux précédents
+     *   Étant donné un nombre d'achats connu
+     *   Quand un nouvel achat est enregistré
+     *   Alors il y a un achat de plus
      */
     public function testRecordCountAfterInsert(): void {
         $data = array(
@@ -113,6 +125,11 @@ class AchatsTest extends TestCase {
 
     /**
      * Test: Retrieve inserted record by ID
+     *
+     * Scénario: Un achat enregistré se retrouve à l'identique
+     *   Étant donné un achat de trois unités d'un produit
+     *   Quand on le consulte
+     *   Alors le produit et la quantité sont ceux saisis
      */
     public function testGetInsertedRecord(): void {
         $data = array(
@@ -140,6 +157,11 @@ class AchatsTest extends TestCase {
 
     /**
      * Test: Update an achat record
+     *
+     * Scénario: Un achat peut être modifié
+     *   Étant donné un achat enregistré
+     *   Quand on change sa description et sa quantité
+     *   Alors les nouvelles valeurs sont conservées
      */
     public function testUpdateAchat(): void {
         // Insert initial record
@@ -177,6 +199,11 @@ class AchatsTest extends TestCase {
 
     /**
      * Test: Delete an achat record
+     *
+     * Scénario: Un achat peut être supprimé
+     *   Étant donné un achat enregistré
+     *   Quand on le supprime
+     *   Alors il n'existe plus
      */
     public function testDeleteAchat(): void {
         // Insert record
