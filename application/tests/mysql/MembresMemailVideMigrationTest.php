@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -43,6 +47,12 @@ class MembresMemailVideMigrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une adresse email vide est enregistrée comme absente
+     *   Étant donné un membre dont l'adresse email a été enregistrée vide
+     *   Quand l'application est mise à jour
+     *   Alors le membre est considéré comme sans adresse email
+     */
     public function testUpConvertsEmptyEmailsToNull()
     {
         // Libère la valeur '' pour pouvoir créer le membre de test avec un email vide

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Membres
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,6 +35,11 @@ class MnumeroAutoIncrementMigrationTest extends TestCase
 
     /**
      * Test that migration 108 ensures no NULL mnumero values exist
+     *
+     * Scénario: Tous les membres ont un numéro
+     *   Étant donné les membres enregistrés dans l'application
+     *   Quand on consulte leur numéro de membre
+     *   Alors chacun en a un
      */
     public function testMigration108_NoNullMnumeroAfterMigration()
     {
@@ -75,6 +84,11 @@ class MnumeroAutoIncrementMigrationTest extends TestCase
 
     /**
      * Test that mjumero values are unique
+     *
+     * Scénario: Deux membres n'ont jamais le même numéro
+     *   Étant donné les membres enregistrés dans l'application
+     *   Quand on compare leurs numéros
+     *   Alors ils sont tous différents
      */
     public function testMigration108_MnumeroValuesAreUnique()
     {

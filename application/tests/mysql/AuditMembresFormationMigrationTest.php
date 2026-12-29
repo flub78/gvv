@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Formation
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -252,6 +256,12 @@ class AuditMembresFormationMigrationTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: La mise à jour reprend la date de création des programmes de formation
+     *   Étant donné un programme de formation dont on connaît la date de création
+     *   Quand l'application est mise à jour
+     *   Alors cette date est conservée comme date de création
+     */
     public function testMigration094BackfillsFromDateCreation()
     {
         $this->runUp093();

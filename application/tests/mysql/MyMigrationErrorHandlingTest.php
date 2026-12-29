@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Sauvegarde et migrations
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -63,6 +67,13 @@ class MyMigrationErrorHandlingTest extends TestCase
         };
     }
 
+    /**
+     * Scénario: Une mise à jour qui échoue explique pourquoi
+     *   Étant donné une mise à jour dont une instruction échoue sans rien signaler
+     *   Quand on l'applique
+     *   Alors elle est interrompue
+     *   Et le message indique la mise à jour, l'étape et l'instruction en cause
+     */
     public function testSilentSqlErrorThrowsDetailedException()
     {
         // db_debug=FALSE en production : query() retourne FALSE sans lever
@@ -90,6 +101,12 @@ class MyMigrationErrorHandlingTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: L'erreur annoncée par une mise à jour est transmise avec son origine
+     *   Étant donné une mise à jour qui annonce elle-même une erreur
+     *   Quand on l'applique
+     *   Alors le message reprend l'erreur et indique la mise à jour en cause
+     */
     public function testExplicitExceptionIsWrappedWithContext()
     {
         $this->writeFixture('001_test_throwing.php', 'Test_throwing', '
@@ -113,6 +130,12 @@ class MyMigrationErrorHandlingTest extends TestCase
         }
     }
 
+    /**
+     * Scénario: Une mise à jour correcte se termine normalement
+     *   Étant donné une mise à jour sans erreur
+     *   Quand on l'applique
+     *   Alors l'application passe au nouveau niveau
+     */
     public function testSuccessfulMigrationDoesNotThrow()
     {
         $this->writeFixture('001_test_ok.php', 'Test_ok', '
