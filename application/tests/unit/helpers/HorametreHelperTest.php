@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Saisie des vols
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,6 +25,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Zéro → "0:00"
+     *
+     * Scénario: Une durée nulle s'affiche « 0:00 »
+     *   Étant donné une durée de vol nulle
+     *   Quand elle est affichée en heures et minutes
+     *   Alors on lit « 0:00 »
      */
     public function testCentiemeToHhmmZero()
     {
@@ -30,6 +39,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Cas de l'exemple de la docstring : 10692.32 → "10692:19"
+     *
+     * Scénario: Un grand horamètre s'affiche en heures et minutes
+     *   Étant donné un horamètre de 10692,32 heures
+     *   Quand il est affiché en heures et minutes
+     *   Alors on lit « 10692:19 »
      */
     public function testCentiemeToHhmmDocstringExample()
     {
@@ -38,6 +52,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Valeurs standard du mode centième (0-99 pour la partie décimale)
+     *
+     * Scénario: Les centièmes d'heure sont convertis en minutes
+     *   Étant donné une durée de 1,20 heure
+     *   Quand elle est affichée en heures et minutes
+     *   Alors on lit « 1:12 »
      */
     public function testCentiemeToHhmmStandardValues()
     {
@@ -55,6 +74,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Borne haute de la partie décimale (99 centièmes ≈ 59.4 min → arrondi à 59)
+     *
+     * Scénario: 99 centièmes d'heure n'arrondissent pas à l'heure suivante
+     *   Étant donné une durée de 0,99 heure
+     *   Quand elle est affichée en heures et minutes
+     *   Alors on lit « 0:59 »
      */
     public function testCentiemeToHhmmHighDecimal()
     {
@@ -67,6 +91,11 @@ class HorametreHelperTest extends TestCase
     /**
      * Valeurs stockées issues d'une conversion depuis le mode minutes
      * ex : utilisateur entre 1.30 (1h30min) → stocké 1.50 centièmes
+     *
+     * Scénario: Une durée saisie en minutes se relit en minutes
+     *   Étant donné une saisie de 1 h 30 enregistrée en heures décimales
+     *   Quand elle est affichée en heures et minutes
+     *   Alors on lit « 1:30 »
      */
     public function testCentiemeToHhmmFromMinutesConversion()
     {
@@ -77,6 +106,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Valeurs nulles / non numériques → "0:00"
+     *
+     * Scénario: Une durée absente ou illisible s'affiche « 0:00 »
+     *   Étant donné une durée vide ou qui n'est pas un nombre
+     *   Quand elle est affichée en heures et minutes
+     *   Alors on lit « 0:00 »
      */
     public function testCentiemeToHhmmInvalidInputs()
     {
@@ -87,6 +121,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Grande valeur d'horamètre (milliers d'heures)
+     *
+     * Scénario: Un horamètre de plus de mille heures s'affiche entièrement
+     *   Étant donné un horamètre de 1000,50 heures
+     *   Quand il est affiché en heures et minutes
+     *   Alors on lit « 1000:30 »
      */
     public function testCentiemeToHhmmLargeValue()
     {
@@ -100,6 +139,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Mode 0 (centième) : la valeur est retournée telle quelle
+     *
+     * Scénario: Un horamètre au centième s'affiche tel quel
+     *   Étant donné un avion dont l'horamètre est gradué en centièmes
+     *   Quand une valeur est affichée
+     *   Alors elle est identique à la valeur enregistrée
      */
     public function testHorametreDisplayModeCentieme()
     {
@@ -111,6 +155,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Mode 1 (minutes) : appel de centieme_to_hhmm → "HH:MM"
+     *
+     * Scénario: Un horamètre en minutes s'affiche en heures et minutes
+     *   Étant donné un avion dont l'horamètre est gradué en minutes
+     *   Quand une valeur de 1,50 heure est affichée
+     *   Alors on lit « 1:30 »
      */
     public function testHorametreDisplayModeMinutes()
     {
@@ -126,6 +175,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Mode 2 (dixième) : la valeur est retournée telle quelle
+     *
+     * Scénario: Un horamètre au dixième s'affiche tel quel
+     *   Étant donné un avion dont l'horamètre est gradué en dixièmes
+     *   Quand une valeur est affichée
+     *   Alors elle est identique à la valeur enregistrée
      */
     public function testHorametreDisplayModeDixieme()
     {
@@ -199,6 +253,11 @@ class HorametreHelperTest extends TestCase
     /**
      * Mode centième : round-trip parfait (stockage = entrée)
      * Exemple : l'utilisateur entre 1.50, lit 1.50 en édition.
+     *
+     * Scénario: La saisie d'un horamètre au centième se retrouve à l'identique
+     *   Étant donné un avion dont l'horamètre est gradué en centièmes
+     *   Quand une valeur saisie est relue
+     *   Alors elle est inchangée
      */
     public function testRoundTripModeCentieme()
     {
@@ -216,6 +275,11 @@ class HorametreHelperTest extends TestCase
      * Mode minutes : round-trip via centièmes
      * Exemple : l'utilisateur entre 1.30 (1h30min),
      * stocké en 1.50 centièmes, affiché "1:30" (HH:MM).
+     *
+     * Scénario: La saisie d'un horamètre en minutes se retrouve à l'identique
+     *   Étant donné un avion dont l'horamètre est gradué en minutes
+     *   Quand une saisie de 1 h 30 est relue
+     *   Alors on lit « 1:30 »
      */
     public function testRoundTripModeMinutes()
     {
@@ -240,6 +304,11 @@ class HorametreHelperTest extends TestCase
     /**
      * Mode dixième : round-trip parfait (stockage = entrée en heures décimales)
      * Exemple : l'utilisateur entre 1.5, stocké en 1.5, affiché 1.5.
+     *
+     * Scénario: La saisie d'un horamètre au dixième se retrouve à l'identique
+     *   Étant donné un avion dont l'horamètre est gradué en dixièmes
+     *   Quand une valeur saisie est relue
+     *   Alors elle est inchangée
      */
     public function testRoundTripModeDixieme()
     {
@@ -273,6 +342,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * Mode minutes : 1h00min stocké comme 1.00 (pas 1.00 = ambigu, mais invariant OK)
+     *
+     * Scénario: Une heure pile saisie en minutes reste une heure
+     *   Étant donné un avion dont l'horamètre est gradué en minutes
+     *   Quand une saisie de 1 h 00 est relue
+     *   Alors on lit « 1:00 »
      */
     public function testStorageOneHourZeroMinutes()
     {
@@ -311,6 +385,11 @@ class HorametreHelperTest extends TestCase
      * En liste, les valeurs sont en heures décimales (mode 0 et 2 = valeur brute,
      * mode 1 = HH:MM pour lisibilité). La valeur brute (centièmes) reste la valeur
      * de référence pour le tri et les calculs.
+     *
+     * Scénario: Les listes de vols affichent les heures décimales des horamètres décimaux
+     *   Étant donné des avions dont l'horamètre est gradué en centièmes ou en dixièmes
+     *   Quand leurs vols sont listés
+     *   Alors une durée d'une heure et demie est affichée 1,5
      */
     public function testListDisplayModesCentiemeAndDixieme()
     {
@@ -322,6 +401,11 @@ class HorametreHelperTest extends TestCase
 
     /**
      * En liste mode minutes, les centièmes stockés s'affichent en HH:MM.
+     *
+     * Scénario: Les listes de vols affichent les heures et minutes des horamètres en minutes
+     *   Étant donné un avion dont l'horamètre est gradué en minutes
+     *   Quand ses vols sont listés
+     *   Alors une durée d'une heure et demie est affichée « 1:30 »
      */
     public function testListDisplayModeMinutes()
     {

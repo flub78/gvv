@@ -46,7 +46,7 @@ Priorité aux fonctions où une régression coûte le plus cher.
 - [x] **1.4 Cotisations, licences et relances** (67) : features « Cotisations et licences » et « Relances »
 - [x] **1.5 Comptabilité, écritures et journaux** (98) : `EcritureUpdateFreezeDateTest`, `EcritureAttachmentDeletionTest`, `compta_journal_serverside`, `grand-journal-compte-selector`, `EcrituresModelSoldeCompteGestionMySqlTest`, `EcrituresBalanceTest`, `EcritureSelectorCompteMasqueTest`, `journal-compte-soldes-pagination`, `journal-compte-soldes-simple`, `ComptesModelSectionTest`, `compta-attachments-non-tresorier`, `compta_frozen_entry_buttons`, `compta_journal_search`, `compta_modification_date_gel`, `compte-411-pilote-required`, `migrated/compta`, `compta_inverser_comptes`, `compta-journal-xlsx-export`
 - [x] **1.6 Comptabilité, bilans et rapprochements** (98) : `BalanceHelperTest`, `CategorieModelMySqlTest`, `CategorieModelIntegrationTest`, `ReportsModelMySqlTest`, `SmartAdjustorCorrelationIntegrationTest`, `ComptesResultatPdfExportTest`, `rapprochements-*`, `comptes-*-xlsx-export`, `resultat-*`, `resultat_par_sections_detail_links`, `balance-search-debug`
-- [ ] **1.7 Saisie des vols avion** (100) : `VolsAvionValidationTest`, `HorametreHelperTest`, `VolsAvionHorametreTest`, `VolsAvionCategoriesTest`, `vols-avion-horametre-widget`, `bugfix-vols-avion-form-validation`, `VolsAvionSumRoundingTest`, `VolsAvionVolsPlaneurAuditMySqlTest`, `audit-fields-vols-avion-create`, `migrated/plane_flight`
+- [x] **1.7 Saisie des vols avion** (100) : `VolsAvionValidationTest`, `HorametreHelperTest`, `VolsAvionHorametreTest`, `VolsAvionCategoriesTest`, `vols-avion-horametre-widget`, `bugfix-vols-avion-form-validation`, `VolsAvionSumRoundingTest`, `VolsAvionVolsPlaneurAuditMySqlTest`, `audit-fields-vols-avion-create`, `migrated/plane_flight`
 - [ ] **1.8 Vols planeur et carnets de route** (61) : `migrated/glider-flights`, `migrated/planeur`, `VolsPlaneurDernierVolTest`, `PreparationCardsModelTest`, feature « Carnets de route »
 - [ ] **1.9 Vols de découverte et briefing passager** (99) : les deux features, sauf `VolsDecouverteMigrationTest` et `VolsDecouverteLooksMigrationTest`
 - [ ] **1.10 Réservations** (111) : toute la feature
@@ -120,6 +120,8 @@ Un scénario inventé pour ces tests décrirait un comportement qu'ils ne vérif
 | 1.6 | `BalanceHelperTest` : `testBalanceAccordionItemWithDotsInCodec`, `testBalanceDetailDatatableUniqueIds` ; 8 tests de `CategorieModelMySqlTest` ; 10 tests de `ReportsModelMySqlTest` | structure |
 | 1.6 | `CategorieModelIntegrationTest` : `testDatabaseConstraints`, `testTransactionRollback` | sans contrôle |
 | 1.6 | `SmartAdjustorCorrelationIntegrationTest`, `ComptesResultatPdfExportTest` | autonome |
+| 1.7 | `HorametreHelperTest` : `testToHundredth*` (3), `testStorageIsNotMinutesFormatInDb`, `testAllModesStoreOneHour30AsDecimal` ; 10 tests de `VolsAvionHorametreTest` ; `VolsAvionValidationTest` : `testFlightDuration*` (2), `testFlight*Autonomie*` (3), `testNoAutonomieSetSkipsCheck`, `testAutonomieFieldIsReadable` | autonome |
+| 1.7 | `plane_flight` : 3 tests d'accessibilité | sans contrôle |
 
 ## Anomalies relevées
 
@@ -148,3 +150,4 @@ Tests sans comportement vérifiable, noms trompeurs ou défauts révélés penda
 | 1.6 | `SmartAdjustorCorrelationIntegrationTest` | Vérifie seulement que la corrélation est comprise entre 0 et 1. | Contrôler le classement des rapprochements proposés. |
 | 1.6 | `CategorieModelIntegrationTest` | `testDatabaseConstraints` accepte les deux issues, `testTransactionRollback` ne vérifie pas l'annulation. | Fixer le résultat attendu. |
 | 1.6 | `rapprochements-search` | Se termine sans rien vérifier s'il n'y a pas d'opération à rapprocher. | Créer ses propres opérations. |
+| 1.7 | `VolsAvionValidationTest`, `VolsAvionHorametreTest` | Les limites de durée et d'autonomie et la conversion des horamètres sont recalculées dans les tests. | Tester la saisie réelle d'un vol au-delà des limites. |

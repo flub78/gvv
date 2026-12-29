@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Saisie des vols
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -119,6 +123,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Pilote libre : aucun vol existant → pas de conflit.
+     *
+     * Scénario: Un pilote libre peut voler
+     *   Étant donné un pilote sans aucun vol ce jour-là
+     *   Quand on saisit un vol pour lui
+     *   Alors aucun conflit n'est signalé
      */
     public function testPilotAvailableWhenNoFlight()
     {
@@ -134,6 +143,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Pilote déjà en vol avec chevauchement total.
+     *
+     * Scénario: Un pilote ne peut pas être dans deux vols à la fois
+     *   Étant donné un pilote en vol de 9 h à 10 h
+     *   Quand on saisit pour lui un vol qui commence à 9 h 30
+     *   Alors un conflit est signalé
      */
     public function testPilotAlreadyInFlightFullOverlap()
     {
@@ -153,6 +167,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Pilote en vol comme instructeur dans un autre vol → conflit.
+     *
+     * Scénario: Un pilote déjà en vol comme instructeur n'est pas disponible
+     *   Étant donné un pilote instructeur sur un vol de 10 h à 11 h
+     *   Quand on le saisit comme pilote d'un vol qui commence à 10 h 30
+     *   Alors un conflit est signalé
      */
     public function testPilotAsInstructorConflict()
     {
@@ -172,6 +191,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Vols adjacents (non chevauchants) : pas de conflit.
+     *
+     * Scénario: Un pilote peut enchaîner deux vols
+     *   Étant donné un pilote en vol de 9 h à 10 h
+     *   Quand on saisit pour lui un vol qui commence à 10 h
+     *   Alors aucun conflit n'est signalé
      */
     public function testPilotAdjacentFlightsNoConflict()
     {
@@ -191,6 +215,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Modification d'un vol existant : on doit l'exclure du check.
+     *
+     * Scénario: Un vol modifié n'est pas en conflit avec lui-même pour le pilote
+     *   Étant donné un vol déjà enregistré
+     *   Quand on le modifie sans changer ses heures
+     *   Alors aucun conflit n'est signalé
      */
     public function testExcludeOwnFlightWhenEditing()
     {
@@ -211,6 +240,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Vol sur une autre date : pas de conflit.
+     *
+     * Scénario: Un vol d'un autre jour ne gêne pas le pilote
+     *   Étant donné un pilote en vol de 9 h à 10 h
+     *   Quand on saisit pour lui un vol aux mêmes heures le lendemain
+     *   Alors aucun conflit n'est signalé
      */
     public function testNoPilotConflictOnDifferentDate()
     {
@@ -230,6 +264,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Heures non renseignées (0) : pas de vérification.
+     *
+     * Scénario: Sans heure de début ou de fin, la disponibilité n'est pas contrôlée
+     *   Étant donné un pilote en vol de 9 h à 10 h
+     *   Quand on saisit pour lui un vol sans heure de début ou sans heure de fin
+     *   Alors aucun conflit n'est signalé
      */
     public function testSkipCheckWhenTimesAreMissing()
     {
@@ -262,6 +301,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Machine libre : pas de conflit.
+     *
+     * Scénario: Un avion libre peut voler
+     *   Étant donné un avion sans aucun vol ce jour-là
+     *   Quand on saisit un vol avec cet avion
+     *   Alors aucun conflit n'est signalé
      */
     public function testMachineAvailableWhenNoFlight()
     {
@@ -277,6 +321,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Machine déjà en vol : conflit attendu.
+     *
+     * Scénario: Un avion ne peut pas faire deux vols à la fois
+     *   Étant donné un avion en vol de 14 h à 15 h
+     *   Quand on saisit avec cet avion un vol qui commence à 14 h 30
+     *   Alors un conflit est signalé
      */
     public function testMachineAlreadyInFlight()
     {
@@ -296,6 +345,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Machine différente : pas de conflit.
+     *
+     * Scénario: Le vol d'un avion n'empêche pas un autre avion de voler
+     *   Étant donné un avion en vol de 14 h à 15 h
+     *   Quand on saisit un vol aux mêmes heures avec un autre avion
+     *   Alors aucun conflit n'est signalé
      */
     public function testMachineNoConflictDifferentAircraft()
     {
@@ -330,6 +384,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Modification de la machine : exclure son propre vol.
+     *
+     * Scénario: Un vol modifié n'est pas en conflit avec lui-même pour l'avion
+     *   Étant donné un vol déjà enregistré
+     *   Quand on le modifie sans changer d'avion ni d'heures
+     *   Alors aucun conflit n'est signalé
      */
     public function testExcludeOwnFlightForMachine()
     {
@@ -348,6 +407,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Machine avec vols adjacents : pas de conflit.
+     *
+     * Scénario: Un avion peut enchaîner deux vols
+     *   Étant donné un avion en vol de 14 h à 15 h
+     *   Quand on saisit avec cet avion un vol qui commence à 15 h
+     *   Alors aucun conflit n'est signalé
      */
     public function testMachineAdjacentFlightsNoConflict()
     {
@@ -398,6 +462,11 @@ class VolsAvionValidationTest extends TestCase
      * pour les nouvelles insertions (la vérification est côté contrôleur).
      * Ce test vérifie que les méthodes du modèle ne gèrent pas elles-mêmes
      * la limite de durée (c'est fait dans le callback valid_vol_duration).
+     *
+     * Scénario: Un vol très long n'est pas un conflit en soi
+     *   Étant donné un pilote sans aucun vol ce jour-là
+     *   Quand on saisit pour lui un vol de neuf heures
+     *   Alors aucun conflit de disponibilité n'est signalé
      */
     public function testModelDoesNotCheckDurationLimit()
     {
@@ -419,6 +488,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Nouveau vol inclus dans un vol existant.
+     *
+     * Scénario: Un vol compris dans un autre est en conflit
+     *   Étant donné un pilote en vol de 8 h à 16 h
+     *   Quand on saisit pour lui un vol de 10 h à 12 h
+     *   Alors un conflit est signalé
      */
     public function testPilotNewFlightIncludedInExisting()
     {
@@ -438,6 +512,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Nouveau vol englobe un vol existant.
+     *
+     * Scénario: Un vol qui en englobe un autre est en conflit
+     *   Étant donné un pilote en vol de 10 h à 11 h
+     *   Quand on saisit pour lui un vol de 9 h à 12 h
+     *   Alors un conflit est signalé
      */
     public function testPilotNewFlightEnglobingExisting()
     {
@@ -457,6 +536,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Instructeur déjà en vol comme instructeur dans un autre vol → conflit.
+     *
+     * Scénario: Un instructeur ne peut pas instruire sur deux vols à la fois
+     *   Étant donné un instructeur en instruction de 11 h à 12 h
+     *   Quand on le saisit comme instructeur d'un vol qui commence à 11 h 30
+     *   Alors un conflit est signalé
      */
     public function testInstructorAlreadyInFlightAsInstructor()
     {
@@ -476,6 +560,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Instructeur déjà pilote dans un autre vol → conflit quand assigné comme instructeur.
+     *
+     * Scénario: Un instructeur en train de piloter ne peut pas instruire
+     *   Étant donné un instructeur pilote d'un vol de 13 h à 14 h
+     *   Quand on le saisit comme instructeur d'un vol qui commence à 13 h 30
+     *   Alors un conflit est signalé
      */
     public function testInstructorAlreadyInFlightAsPilot()
     {
@@ -495,6 +584,11 @@ class VolsAvionValidationTest extends TestCase
 
     /**
      * Instructeur : vérification quand login vide → pas de check.
+     *
+     * Scénario: Un vol sans instructeur n'est pas contrôlé sur l'instructeur
+     *   Étant donné un vol existant de 9 h à 10 h
+     *   Quand on saisit un autre vol aux mêmes heures sans instructeur
+     *   Alors aucun conflit d'instructeur n'est signalé
      */
     public function testSkipCheckWhenInstructorIsEmpty()
     {

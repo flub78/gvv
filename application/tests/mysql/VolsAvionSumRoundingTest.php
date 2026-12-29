@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * @feature Saisie des vols
+ */
+
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -106,6 +110,11 @@ class VolsAvionSumRoundingTest extends TestCase
      * 3 vols de 0.01h (36s) chacun : affichés individuellement "0:01" (round(0.6)=1),
      * soit "0:03" au total en additionnant les lignes. La somme brute (0.03h) arrondie
      * une seule fois donne round(0.03*60)=round(1.8)="0:02" — c'est le bug rapporté.
+     *
+     * Scénario: Le total des heures est la somme des durées affichées
+     *   Étant donné trois vols très courts affichés chacun « 0:01 »
+     *   Quand on affiche le total
+     *   Alors il indique « 0:03 »
      */
     public function test_sum_matches_addition_of_displayed_lines(): void
     {
@@ -122,6 +131,12 @@ class VolsAvionSumRoundingTest extends TestCase
             'Le total doit correspondre à la somme des lignes affichées (3x "0:01"), pas à l\'arrondi de la somme brute ("0:02")');
     }
 
+    /**
+     * Scénario: Le sous-total par type de vol est la somme des durées affichées
+     *   Étant donné trois vols très courts d'un même type affichés chacun « 0:01 »
+     *   Quand on affiche le sous-total de ce type
+     *   Alors il indique « 0:03 »
+     */
     public function test_stats_by_category_hours_matches_addition_of_displayed_lines(): void
     {
         $this->insertFlight(0.01, 2);
@@ -138,6 +153,12 @@ class VolsAvionSumRoundingTest extends TestCase
             'Le sous-total par catégorie doit lui aussi sommer les minutes déjà arrondies par ligne');
     }
 
+    /**
+     * Scénario: Le total de durées exactes reste exact
+     *   Étant donné un vol d'une heure et demie et un vol d'une demi-heure
+     *   Quand on affiche le total
+     *   Alors il indique « 2:00 »
+     */
     public function test_sum_unaffected_when_no_rounding_drift(): void
     {
         // 1h30 pile : aucune dérive possible, le total doit rester exact.
