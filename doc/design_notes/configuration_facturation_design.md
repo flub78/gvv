@@ -1,6 +1,6 @@
 # Conception : Configuration de la facturation
 
-*Statut : document de consultation — 2026-11-26. Plusieurs choix restent ouverts (§2). Ils seront tranchés au lot 3, après l'avis des trésoriers et l'analyse détaillée des modules de facturation existants.*
+*Statut : document de consultation — 2026-11-26. Le choix C1 est tranché depuis le 2026-12-29 : grilles tarifaires (option B). Les choix C2 à C4 restent ouverts (§2). Ils seront tranchés au lot 3, après l'avis des trésoriers et l'analyse détaillée des modules de facturation existants.*
 
 Exigences : [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 
@@ -26,14 +26,14 @@ Il applique ensuite des exceptions selon le type de vol et la catégorie du pilo
 
 | Choix | Options | Recommandation | Avis attendu |
 | :--- | :--- | :--- | :--- |
-| C1 – Forme de la configuration | A : règles libres et langage texte · B : composantes fixes et tables de décision | B | Trésoriers (lisibilité), mainteneurs (couverture des modules) |
+| C1 – Forme de la configuration | A : règles libres et langage texte · B : composantes fixes et tables de décision | **Décidé le 2026-12-29 : B** | — |
 | C2 – Réductions par catégorie | Produits distincts par catégorie · Prix du produit variant selon la catégorie | À trancher au lot 3 | Trésoriers |
 | C3 – Cas de référence tenus par le trésorier | Oui · Non | Oui | Trésoriers |
 | C4 – Génération des configurations historiques | Traduction des modules · Déduction à partir de l'historique · Les deux | Les deux | Mainteneurs |
 
 ### 2.1 C1 – Forme de la configuration
 
-#### Option A : règles libres et langage texte (DSL)
+#### Option A : règles libres et langage texte (DSL) (non retenue)
 
 Une configuration est découpée en blocs (lancement, heures de vol, moteur, suppléments). Chaque bloc est une suite de règles « si … sinon si … alors … » dont seule la première vraie s'applique, et tous les blocs s'appliquent l'un après l'autre. Le modèle a deux représentations équivalentes :
 
@@ -59,7 +59,7 @@ lancement :
   * on ne peut pas vérifier automatiquement qu'un cas n'est couvert par aucune règle, ou par deux règles contradictoires ;
   * il faut concevoir, documenter et maintenir une grammaire et son analyseur, dans un langage qu'aucun trésorier n'aura rencontré ailleurs.
 
-#### Option B : composantes fixes et tables de décision (recommandée)
+#### Option B : composantes fixes et tables de décision (retenue)
 
 La structure de la facturation est fixée par GVV : lancement, heures de vol, temps moteur, suppléments, exceptions. Le trésorier configure le contenu de chaque **composante**, sous la forme d'une **table de décision**, c'est-à-dire une grille tarifaire :
 
@@ -82,7 +82,7 @@ Chaque table a une **politique d'application** explicite : « première ligne qu
   * un besoin qui ne rentre dans aucune composante oblige à faire évoluer GVV : une colonne ou une composante de plus, ajoutée pour tous les clubs ;
   * c'est moins compact qu'un texte quand une exception touche plusieurs composantes, par exemple « vol d'essai : rien n'est facturé » doit figurer dans chaque table concernée.
 
-**Pourquoi B est recommandée** : le constat du §1 indique que la souplesse supplémentaire de A ne sert pas aux clubs actuels, alors que sa difficulté est payée par chaque trésorier. Si l'analyse du lot 3 trouvait un module qui ne rentre pas dans des composantes, la question serait rouverte.
+**Pourquoi B est retenue** : le constat du §1 indique que la souplesse supplémentaire de A ne sert pas aux clubs actuels, alors que sa difficulté est payée par chaque trésorier. Si l'analyse du lot 3 trouvait un module qui ne rentre pas dans des composantes, la question serait rouverte.
 
 #### Couverture de l'inventaire des modules existants
 
@@ -217,9 +217,15 @@ La suppression d'un type ou d'une catégorie déjà utilisé est refusée (EF14)
 
 ### 3.5 Coexistence et bascule
 
-La bascule est une **date**, et non un simple interrupteur : c'est la date d'effet de la première configuration du club. Un vol antérieur à cette date est facturé, et refacturé, par le module historique ; un vol postérieur l'est par le moteur (EF21, EF22). Un vol ne change donc jamais de mécanisme, et la date peut être alignée sur une date de gel existante pour qu'aucun vol de la période ouverte ne soit concerné.
+La facturation se choisit par le réglage existant « Module de facturation » (paramètres, onglet Finances). La valeur `configurable` désigne la nouvelle facturation ; les autres (`accabs`, `cpta`…) désignent les modules historiques. L'administrateur passe de l'une à l'autre dans les deux sens, à tout moment (EF21, EF22).
 
-Les modules historiques restent en place tant qu'ils servent aux vols antérieurs à la bascule. Ils restent aussi en place pour la facturation du carburant, qui est hors périmètre.
+Le réglage s'applique à tous les vols facturés ou refacturés tant qu'il est en place, quelle que soit leur date. Pour refacturer un ancien vol avec l'ancienne méthode, l'administrateur rebascule sur le module du club. Changer le réglage ne refacture rien par lui-même. La date d'effet (§3.1) ne départage que les versions de la configuration, pas les méthodes.
+
+La facturation configurable est la classe `Facturation_configurable`, au même niveau que les modules historiques : les vols appellent l'une ou les autres de la même façon. Si aucune configuration ne s'applique, elle refuse le vol avec un message, avant toute modification : un vol existant garde sa facturation.
+
+Le même réglage choisit aussi le menu « Aide » du club : la valeur `configurable` a un menu sans lien propre à un club.
+
+Les modules historiques restent en place, pour permettre le retour en arrière. La facturation du carburant est hors périmètre : `configurable` ne facture pas les prises aux pompes. Seul le module ACES le fait aujourd'hui ; ce point est à résoudre avant de basculer ce club.
 
 ### 3.6 Non-régression
 
@@ -241,9 +247,9 @@ Les catégories affectées aux membres lors de la reprise (EF20) sont déduites 
 | :--- | :--- |
 | 1 | Table des catégories de membre (§3.4) et catégorie de facturation du membre, qui remplace la case à cocher « moins de 25 ans ». Seul le module qui lit cette case est modifié ; les modules qui calculent l'âge ne changent pas |
 | 2 | Table des types de vol et rôles système (§3.4) |
-| 3 | Analyse des modules existants (composantes, critères, fonctions de quantité, formes de libellé) ; décision sur C1 à C4 après avis des trésoriers |
-| 4 | Modèle retenu en C1, éditeur et format d'échange, moteur en mode sans écriture, simulateur, cas de référence si C3 est retenu (§2.1 à §2.3, §3.1 à §3.3) |
-| 5 | Moteur en écriture, date de bascule, génération des configurations historiques et comparateur (§2.4, §3.5, §3.6) |
+| 3 | Analyse des modules existants (composantes, critères, fonctions de quantité, formes de libellé) ; décision sur C2 à C4 après avis des trésoriers |
+| 4 | Grilles tarifaires (C1), éditeur et format d'échange, moteur en mode sans écriture, simulateur, cas de référence si C3 est retenu (§2.1 à §2.3, §3.1 à §3.3) |
+| 5 | Moteur en écriture, génération des configurations historiques et comparateur (§2.4, §3.5, §3.6) |
 | 6 | Agent IA (§2.6) |
 
 Les lots 1 et 2 obligent les modules historiques à lire les catégories et les types dans les nouvelles tables. Le comparateur du §3.6 est donc utile dès ces lots pour vérifier qu'ils ne changent aucune facturation.

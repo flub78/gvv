@@ -529,6 +529,20 @@ if ($where) {
         return $res;
     }
 
+    /**
+     * Module de facturation choisi dans les paramètres, à défaut le module
+     * générique
+     */
+    private function module_facturation() {
+        $this->load->library("Facturation", '', 'facturation_generique');
+        $club = $this->config->item('club');
+        if (!$club) {
+            return $this->facturation_generique;
+        }
+        $this->load->library("Facturation_" . $club, '', "facturation_club");
+        return $this->facturation_club;
+    }
+
     /*
      * Facture le vol
      *
@@ -542,18 +556,9 @@ if ($where) {
         $vols = $this->vols_planeur_model->a_facturer($id);
 
         // Active la facturation
-        $this->load->library("Facturation", '', 'facturation_generique');
-        $club = $this->config->item('club');
-        if ($club) {
-            $facturation_module = "Facturation_" . $club;
-            $this->load->library($facturation_module, '', "facturation_club");
-            foreach ( $vols as $vol ) {
-                $this->facturation_club->facture_vol_planeur($vol);
-            }
-        } else {
-            foreach ( $vols as $vol ) {
-                $this->facturation_generique->facture_vol_planeur($vol);
-            }
+        $facturation = $this->module_facturation();
+        foreach ( $vols as $vol ) {
+            $facturation->facture_vol_planeur($vol);
         }
     }
 
@@ -637,6 +642,8 @@ if ($where) {
         // Refus avant toute modification si la facturation touche une période clôturée
         $this->load->model('achats_model');
         $this->achats_model->check_billing_modifiable(array('vol_planeur' => $data[$keyid]), $data['vpdate']);
+        // Refus aussi avant de perdre la facturation en place
+        $this->module_facturation()->verifie_facturable();
 
         $this->inject_audit_fields($data, FALSE);
 

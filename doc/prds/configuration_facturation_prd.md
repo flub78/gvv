@@ -1,6 +1,6 @@
 # PRD : Configuration de la facturation
 
-*Statut : document de consultation — 2026-11-26.*
+*Statut : document de consultation — 2026-11-26. Forme de la configuration et mode de bascule décidés le 2026-12-29 (§9.1).*
 
 > **À l'attention des trésoriers relecteurs.** Ce document décrit ce que la configuration de la facturation doit permettre. Plusieurs choix restent ouverts et nous souhaitons votre avis avant de les trancher : ils sont regroupés au §9.2. Les exigences marquées « proposition » (CU7, EF26 et EF27) sont elles aussi soumises à votre avis.
 
@@ -272,7 +272,8 @@ En tant que trésorier, je veux enregistrer des vols types avec la facturation q
 * **EF20** : Lors de la reprise des catégories de membre, chaque membre existant reçoit une catégorie qui permet de refacturer ses vols avec le nouveau système sans impact sur ses factures.
 * **EF20a** : La catégorie de facturation d'un membre ne change que par une action du trésorier. Pour un critère qui doit évoluer seul avec le temps, la configuration s'appuie sur l'âge du pilote à la date du vol. Chaque club choisit le critère qui correspond à sa pratique.
 * **EF21** : Tant qu'un club n'a pas basculé, son module historique continue de fonctionner sans changement.
-* **EF22** : Le passage au nouveau système se fait à une date de bascule. Les vols antérieurs à cette date restent facturés, et refacturés, par le module historique ; les vols à partir de cette date le sont par la configuration. La date de bascule peut être alignée sur une date de gel des comptes, sans que ce soit obligatoire.
+* **EF22** : L'administrateur choisit la méthode de facturation dans les paramètres : « configurable » pour le nouveau système, ou l'un des modules historiques (« cpta », « accabs »…). Le choix est réversible à tout moment, dans tous les sens. Il s'applique à tout vol facturé ou refacturé ensuite, quelle que soit sa date : pour refacturer un ancien vol avec l'ancienne méthode, l'administrateur rebascule sur le module du club.
+* **EF22a** : Si « configurable » est choisi sans qu'aucune configuration s'applique, la saisie ou la modification d'un vol est refusée avec un message explicite, et la facturation déjà en place est conservée.
 
 ### 6.6 Configuration par un agent IA (lot ultérieur)
 
@@ -305,7 +306,9 @@ En tant que trésorier, je veux enregistrer des vols types avec la facturation q
 
 * **Carburant** : hors périmètre (§3.2).
 * **Sections** : configuration commune au club, avec possibilité d'une configuration propre à une section (EF10b). Un club a déjà dû faire converger la facturation de l'ULM et de l'avion faute de cette possibilité.
-* **Date d'effet** : chaque configuration a une date d'effet (EF10a) et la bascule se fait à une date (EF22). Comme les exigences de non-régression imposent des résultats identiques, ce choix n'a pas d'effet sur les montants. Il rend en revanche la bascule maîtrisable, et cohérente avec les dates de gel : un club en exploitation ne refacture pas un vol antérieur à sa date de gel.
+* **Date d'effet** : chaque configuration a une date d'effet (EF10a), qui départage les versions de la configuration.
+* **Bascule** (décision du 2026-12-29) : un simple choix de méthode dans les paramètres, réversible, sans date de bascule (EF22). L'exigence de résultats identiques (EF19) demeure : un ancien vol doit pouvoir être refacturé à l'identique avec le nouveau système.
+* **Forme de la configuration** (décision du 2026-12-29) : des grilles tarifaires, une par élément facturé (option B du §9.2, choix 1). L'option A, des règles en texte, n'est pas retenue.
 * **Agent IA** : pas dans la première version. Il viendra dans un lot tardif et s'appuiera sur les mécanismes déjà en place (§10).
 
 * **Tarif moins de 25 ans** (décision du 2026-11-26, susceptible d'être revue) : les modules historiques appliquent deux pratiques.
@@ -316,7 +319,7 @@ En tant que trésorier, je veux enregistrer des vols types avec la facturation q
 
 ### 9.2 Choix soumis à l'avis des trésoriers
 
-Ces choix seront tranchés au lot 3. Les options et leurs conséquences techniques sont détaillées dans la [conception](../design_notes/configuration_facturation_design.md), au §2.
+Le choix 1 est tranché : grilles tarifaires (§9.1) ; ses deux options restent décrites pour mémoire. Les autres choix seront tranchés au lot 3. Les options et leurs conséquences techniques sont détaillées dans la [conception](../design_notes/configuration_facturation_design.md), au §2.
 
 1. **Sous quelle forme préférez-vous décrire votre facturation ?**
    * *Option A – des règles* : « si le pilote a moins de 25 ans et que le vol est treuillé, alors facturer une treuillée -25 ans ». Les règles s'enchaînent, et on peut les écrire sous forme de texte ou les construire avec des menus. C'est très souple, mais l'effet combiné de plusieurs règles peut être difficile à prévoir.
@@ -338,7 +341,7 @@ Ces choix seront tranchés au lot 3. Les options et leurs conséquences techniqu
    * *Par des produits distincts*, comme aujourd'hui : « Remorqué 500 m » et « Remorqué 500 m -25 ans ».
    * *Par un prix qui dépend de la catégorie* : un seul produit « Remorqué 500 m », dont le prix diffère pour les moins de 25 ans. La configuration est plus courte, mais la gestion des tarifs change.
 3. **Les cas de référence (CU7) vous seraient-ils utiles ?** Accepteriez-vous d'en tenir quelques dizaines pour votre club ?
-4. **Faut-il reproduire les anomalies relevées au §1.4 ?** EF19 impose aujourd'hui des résultats identiques, anomalies comprises. Pour les clubs concernés (ULM, Vichy), préférez-vous que la nouvelle configuration corrige ces comportements à partir de la date de bascule ?
+4. **Faut-il reproduire les anomalies relevées au §1.4 ?** EF19 impose aujourd'hui des résultats identiques, anomalies comprises. Pour les clubs concernés (ULM, Vichy), préférez-vous que la nouvelle configuration corrige ces comportements ?
 
 ## 10. Livraison par lots
 
@@ -346,9 +349,9 @@ Ces choix seront tranchés au lot 3. Les options et leurs conséquences techniqu
 | :--- | :--- | :--- |
 | 1 | Remplacement de la case à cocher « moins de 25 ans » par une catégorie de facturation du membre, et gestion des catégories de membre depuis l'interface. Le calcul par date de naissance reste inchangé | CU3, EF13, EF14, EF20, EF20a |
 | 2 | Gestion des types de vol depuis l'interface, en remplacement de leur définition dans le fichier de configuration du serveur | CU4, EF13, EF14, EF15 |
-| 3 | Analyse des configurations de facturation existantes, recueil de l'avis des trésoriers et choix du mécanisme de configuration | §9.2 |
+| 3 | Analyse des configurations de facturation existantes, recueil de l'avis des trésoriers sur les choix encore ouverts | §9.2 |
 | 4 | Définition et maintenance de la nouvelle configuration, simulateur, chargement et remplacement, cas de référence si ce choix est retenu | CU1, CU2, CU5, CU7, EF1–EF12, EF16, EF17, EF26, EF27 |
-| 5 | Génération automatique des configurations des clubs à partir de leur configuration historique, remplacement de la facturation historique et bascule | EF18, EF18a, EF19, EF21, EF22 |
+| 5 | Génération automatique des configurations des clubs à partir de leur configuration historique, remplacement de la facturation historique et bascule | EF18, EF18a, EF19, EF21, EF22, EF22a |
 | 6 | Définition de la configuration par dialogue avec un agent IA | CU6, EF23–EF25 |
 
 Les lots 1 et 2 apportent un bénéfice par eux-mêmes, même si la suite est différée.
@@ -359,7 +362,7 @@ Les lots 1 et 2 apportent un bénéfice par eux-mêmes, même si la suite est di
 
 ## Annexe A. Langage de description envisagé (option A)
 
-*Ébauche soumise à l'avis des trésoriers. La syntaxe définitive sera fixée au lot 4 si l'option A est retenue.*
+*Option non retenue (§9.1), conservée pour mémoire.*
 
 ### A.1 Principes
 

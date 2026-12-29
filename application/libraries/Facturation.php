@@ -101,6 +101,15 @@ class Facturation {
     }
 
     /**
+     * Lève une exception si le module n'est pas en état de facturer un vol.
+     *
+     * Appelée avant de modifier un vol, donc avant que sa facturation
+     * précédente soit supprimée. Un module de club est toujours prêt.
+     */
+    public function verifie_facturable() {
+    }
+
+    /**
      * Facturation d'un vol planeur
      * Génère les achats correspondants.
      *

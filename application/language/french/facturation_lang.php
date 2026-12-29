@@ -14,3 +14,4 @@ $lang['facturation_paid_for'] = "payé pour";
 $lang['facturation_shared_50'] = "partagé 50%";
 
 $lang['facturation_purchase_error'] = "Erreur lors de la création d'un achat";
+$lang['facturation_no_configuration'] = "Aucune configuration de facturation n'est active : le vol n'est pas enregistré. Un administrateur peut choisir un autre module de facturation dans les paramètres, onglet Finances.";

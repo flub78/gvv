@@ -470,6 +470,20 @@ class Vols_avion_model extends Common_Model {
         return $result;
     }
 
+    /**
+     * Module de facturation choisi dans les paramètres, à défaut le module
+     * générique
+     */
+    private function module_facturation() {
+        $this->load->library("Facturation", '', 'facturation_generique');
+        $club = $this->config->item('club');
+        if (!$club) {
+            return $this->facturation_generique;
+        }
+        $this->load->library("Facturation_" . $club, '', "facturation_club");
+        return $this->facturation_club;
+    }
+
     /*
      * Facture le vol
      *
@@ -477,15 +491,7 @@ class Vols_avion_model extends Common_Model {
      */
     public function facture($vol) {
         // Active la facturation
-        $this->load->library("Facturation", '', 'facturation_generique');
-        $club = $this->config->item('club');
-        if ($club) {
-            $facturation_module = "Facturation_" . $club;
-            $this->load->library($facturation_module, '', "facturation_club");
-            $data['logs'] = $this->facturation_club->facture_vol_avion($vol);
-        } else {
-            $data['logs'] = $this->facturation_generique->facture_vol_avion($vol);
-        }
+        $this->module_facturation()->facture_vol_avion($vol);
     }
 
     /*
@@ -542,6 +548,8 @@ class Vols_avion_model extends Common_Model {
         // Refus avant toute modification si la facturation touche une période clôturée
         $this->load->model('achats_model');
         $this->achats_model->check_billing_modifiable(array('vol_avion' => $data[$keyid]), $data['vadate']);
+        // Refus aussi avant de perdre la facturation en place
+        $this->module_facturation()->verifie_facturable();
 
         $this->inject_audit_fields($data, FALSE);
         // detruit les lignes d'achat correspondante
