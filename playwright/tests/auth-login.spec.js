@@ -8,6 +8,8 @@
  *
  * Usage:
  *   npx playwright test tests/auth-login.spec.js
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -22,6 +24,13 @@ const TEST_USER = {
 
 test.describe('GVV Authentication Tests', () => {
 
+  /**
+   * Scénario: Un utilisateur se connecte puis se déconnecte
+   *   Étant donné un utilisateur ayant un compte
+   *   Quand il saisit son identifiant et son mot de passe
+   *   Alors il accède à l'application
+   *   Et après déconnexion, il revient à la page de connexion
+   */
   test('should successfully login with correct credentials and logout', async ({ page }) => {
     // Navigate to login page
     await page.goto(LOGIN_URL);
@@ -96,6 +105,12 @@ test.describe('GVV Authentication Tests', () => {
     }
   });
 
+  /**
+   * Scénario: Un mauvais mot de passe empêche la connexion
+   *   Étant donné un utilisateur ayant un compte
+   *   Quand il saisit un mot de passe erroné
+   *   Alors il n'accède pas à l'application
+   */
   test('should deny login with incorrect password', async ({ page }) => {
     // Navigate to login page
     await page.goto(LOGIN_URL);
@@ -145,6 +160,12 @@ test.describe('GVV Authentication Tests', () => {
     });
   });
 
+  /**
+   * Scénario: La page de connexion demande un identifiant et un mot de passe
+   *   Étant donné un visiteur non connecté
+   *   Quand il ouvre la page de connexion
+   *   Alors il peut saisir son identifiant et son mot de passe, puis valider
+   */
   test('should show login form elements', async ({ page }) => {
     // Navigate to login page
     await page.goto(LOGIN_URL);

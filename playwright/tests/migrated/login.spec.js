@@ -11,6 +11,8 @@
  * 
  * Usage:
  *   npx playwright test tests/migrated/login.spec.js
+ *
+ * @feature Authentification et autorisations
  */
 
 const { test, expect } = require('@playwright/test');
@@ -23,6 +25,12 @@ const WRONG_PASSWORD = 'wrongpassword';
 
 test.describe('GVV Login Tests (Migrated from Dusk)', () => {
 
+  /**
+   * Scénario: La page d'accueil est accessible à tous
+   *   Étant donné un visiteur non connecté
+   *   Quand il ouvre le site
+   *   Alors le nom de l'application est affiché
+   */
   test('should access home page and see basic elements', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -39,6 +47,12 @@ test.describe('GVV Login Tests (Migrated from Dusk)', () => {
     console.log('Home page access verified');
   });
 
+  /**
+   * Scénario: Un utilisateur parcourt l'application puis se déconnecte
+   *   Étant donné un utilisateur ayant un compte
+   *   Quand il se connecte puis se déconnecte
+   *   Alors il accède à l'application, puis en sort
+   */
   test('should perform complete login and logout workflow', async ({ page }) => {
     const loginPage = new LoginPage(page);
     
@@ -72,6 +86,12 @@ test.describe('GVV Login Tests (Migrated from Dusk)', () => {
     console.log('Login/logout workflow completed successfully');
   });
 
+  /**
+   * Scénario: Un utilisateur connecté voit les rubriques qui lui sont ouvertes
+   *   Étant donné un administrateur connecté
+   *   Quand il ouvre la liste des vols planeur
+   *   Alors au moins une rubrique de gestion est visible
+   */
   test('should verify basic access for connected users', async ({ page }) => {
     const loginPage = new LoginPage(page);
     
@@ -100,6 +120,12 @@ test.describe('GVV Login Tests (Migrated from Dusk)', () => {
     await loginPage.logout();
   });
 
+  /**
+   * Scénario: Un mot de passe erroné est refusé
+   *   Étant donné un utilisateur ayant un compte
+   *   Quand il se connecte avec un mot de passe erroné
+   *   Alors il reste sur la page de connexion ou un message signale l'erreur
+   */
   test('should deny access with wrong password', async ({ page }) => {
     const loginPage = new LoginPage(page);
     
@@ -122,6 +148,13 @@ test.describe('GVV Login Tests (Migrated from Dusk)', () => {
     }
   });
 
+  /**
+   * Scénario: La connexion permet de choisir sa section
+   *   Étant donné un visiteur non connecté
+   *   Quand il ouvre la page de connexion
+   *   Alors il peut saisir son identifiant et son mot de passe
+   *   Et il peut choisir sa section si le club en a plusieurs
+   */
   test('should show all required login form elements', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
@@ -151,6 +184,12 @@ test.describe('GVV Login Tests (Migrated from Dusk)', () => {
     console.log('All required login form elements verified');
   });
 
+  /**
+   * Scénario: Un utilisateur peut se connecter dans différentes sections
+   *   Étant donné un club ayant plusieurs sections
+   *   Quand un utilisateur se connecte en choisissant une section
+   *   Alors il accède à l'application
+   */
   test('should handle different section selections', async ({ page }) => {
     const loginPage = new LoginPage(page);
 
