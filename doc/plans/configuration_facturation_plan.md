@@ -199,7 +199,7 @@ Reste à faire :
 - Bascule d'un club seulement avec zéro écart, ou des écarts acceptés par son trésorier.
 - Retour au module historique toujours possible (EF22).
 - Guide du trésorier dans `doc/users/fr/`, et mise à jour de [drawbacks.md](../drawbacks.md).
-- **CPTA doit d'abord mettre GVV à jour** : sa base est au niveau de migration 20. L'essai sur une copie a demandé deux préparations : départager 6 adresses email partagées par plusieurs fiches, et créer les tables du calendrier et de la formation, absentes de la sauvegarde.
+- **CPTA doit d'abord mettre GVV à jour** : sa base est au niveau de migration 20. Essai fait sur une copie, par les fonctions de restauration et de migration de GVV : la base arrive au niveau 207 une fois départagées 6 adresses email partagées par plusieurs fiches, ce que propose la page de migration. Une sauvegarde de cette époque ne contient pas le calendrier : ses données sont perdues si la mise à jour part d'une sauvegarde.
 
 L'étape 7 (agent IA) sera planifiée après les premières bascules.
 
