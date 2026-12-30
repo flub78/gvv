@@ -45,6 +45,7 @@ $lang['grilles_erreur_nom_double_commande'] = 'dual instruction';
 $lang['grilles_erreur_statut'] = 'Only a draft configuration can be activated.';
 $lang['grilles_titre'] = 'Price grids';
 $lang['grilles_aide'] = 'The grids say which products to bill for each flight, and in what quantity. Prices are still defined in the price list.';
+$lang['grilles_guide'] = 'Guide: prepare the grids and switch over (in French)';
 $lang['grilles_module_actif'] = 'Configurable billing is selected in the settings: all flights, aeroplane, microlight and glider, are billed with these grids. A flight without a grid in force is refused.';
 $lang['grilles_module_inactif'] = 'The club uses another billing module: these grids are being prepared, but bill no flight until "configurable" is selected in the settings, Finance tab.';
 $lang['grilles_en_vigueur'] = 'Grids applied to today\'s flights';

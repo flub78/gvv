@@ -4,14 +4,14 @@ Ce guide présente la gestion de la flotte d'aéronefs dans GVV : planeurs et av
 
 ## Table des matières
 
-1. [Vue d'ensemble](#vue-ensemble)
-2. [Gestion des planeurs](#planeurs)
-3. [Gestion des avions remorqueurs](#avions)
-4. [Ajout d'un nouvel aéronef](#ajout)
-5. [Statut actif/inactif](#statut)
-6. [Informations techniques](#techniques)
+1. [Vue d'ensemble](#vue-densemble)
+2. [Gestion des planeurs](#gestion-des-planeurs)
+3. [Gestion des avions remorqueurs](#gestion-des-avions-remorqueurs)
+4. [Ajout d'un nouvel aéronef](#ajout-dun-nouvel-aéronef)
+5. [Statut actif/inactif](#statut-actifinactif)
+6. [Informations techniques](#informations-techniques)
 
-## Vue d'ensemble {#vue-ensemble}
+## Vue d'ensemble
 
 GVV distingue deux types d'aéronefs :
 - **Planeurs** : Aéronefs de vol à voile
@@ -26,7 +26,7 @@ Pour gérer les aéronefs :
 2. Utilisez les menus **"Planeurs"** ou **"Avions"** dans la navigation principale
 3. Ou naviguez directement vers `/planeur` ou `/avion`
 
-## Gestion des planeurs {#planeurs}
+## Gestion des planeurs
 
 ### Liste des planeurs
 
@@ -51,7 +51,7 @@ Pour chaque planeur, vous voyez :
 - **Actions** : Boutons pour chaque planeur
 - **Pagination** : Navigation entre les pages si nécessaire
 
-## Gestion des avions remorqueurs {#avions}
+## Gestion des avions remorqueurs
 
 ### Liste des avions
 
@@ -74,7 +74,7 @@ Les avions sont principalement utilisés pour :
 - **Formation** pilote avion
 - **Vols découverte** motorisés
 
-## Ajout d'un nouvel aéronef {#ajout}
+## Ajout d'un nouvel aéronef
 
 ### Procédure générale
 
@@ -112,7 +112,7 @@ Pour ajouter un aéronef (processus similaire pour planeurs et avions) :
 - **Vitesse de remorquage**
 - **Autonomie**
 
-## Statut actif/inactif {#statut}
+## Statut actif/inactif
 
 ### Gestion du statut
 
@@ -136,7 +136,7 @@ Chaque aéronef peut être :
 
 > **⚠️ Important** : Un aéronef inactif n'apparaît plus dans les sélecteurs de vol mais reste visible dans l'historique.
 
-## Informations techniques {#techniques}
+## Informations techniques
 
 ### Fiche technique
 

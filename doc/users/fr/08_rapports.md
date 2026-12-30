@@ -4,15 +4,15 @@ Ce guide présente les fonctionnalités de reporting de GVV. Vous apprendrez à 
 
 ## Table des matières
 
-1. [Vue d'ensemble](#vue-ensemble)
-2. [Types de rapports](#types-rapports)
-3. [Statistiques adhérents](#statistiques-adherents)
-4. [Génération de rapports](#generation)
-5. [Formats d'export](#formats)
-6. [Analyses statistiques](#statistiques)
-7. [Tableaux de bord](#tableaux-bord)
+1. [Vue d'ensemble](#vue-densemble)
+2. [Types de rapports](#types-de-rapports)
+3. [Statistiques adhérents](#statistiques-adhérents)
+4. [Génération de rapports](#génération-de-rapports)
+5. [Formats d'export](#formats-dexport)
+6. [Analyses statistiques](#analyses-statistiques)
+7. [Tableaux de bord](#tableaux-de-bord)
 
-## Vue d'ensemble {#vue-ensemble}
+## Vue d'ensemble
 
 Le module de rapports GVV propose :
 - **Rapports prédéfinis** pour les besoins courants
@@ -31,7 +31,7 @@ Les rapports sont accessibles via :
 - **Tableaux de bord** de synthèse
 - **Exports** automatisés
 
-## Types de rapports {#types-rapports}
+## Types de rapports
 
 ### Rapports d'activité
 
@@ -101,7 +101,7 @@ Les rapports sont accessibles via :
 - **Optimisation** des plannings
 - **Prévisions** d'activité
 
-## Statistiques adhérents {#statistiques-adherents}
+## Statistiques adhérents
 
 La page **Statistiques adhérents** décrit la population des adhérents d'une année : âges, répartition hommes / femmes, évolution sur plusieurs années, fidélisation et ancienneté, par section et pour le club.
 
@@ -179,7 +179,7 @@ L'ancienneté est calculée à partir de la plus ancienne des deux dates : date 
 
 > **Limite** : pour les membres saisis à la mise en service de GVV, la date d'inscription est souvent celle de la création de la fiche et non celle de l'adhésion réelle. L'ancienneté est alors faussée ; corriger la date d'inscription dans la fiche membre si nécessaire.
 
-## Génération de rapports {#generation}
+## Génération de rapports
 
 ### Interface de génération
 
@@ -244,7 +244,7 @@ L'ancienneté est calculée à partir de la plus ancienne des deux dates : date 
 - **Modification** des paramètres
 - **Automatisation** de la génération
 
-## Formats d'export {#formats}
+## Formats d'export
 
 ### Formats disponibles
 
@@ -298,7 +298,7 @@ quel que soit le format.
 - **Publication** sur site web
 - **Archivage** automatique
 
-## Analyses statistiques {#statistiques}
+## Analyses statistiques
 
 ### Indicateurs de performance
 
@@ -348,7 +348,7 @@ quel que soit le format.
 - **Optimisation** des paramètres
 - **Aide** à la décision
 
-## Tableaux de bord {#tableaux-bord}
+## Tableaux de bord
 
 ### Dashboard temps réel
 

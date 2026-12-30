@@ -7,6 +7,8 @@
  * @feature Facturation et tarifs
  */
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 const mysql = require('mysql2/promise');
 const LoginPage = require('./helpers/LoginPage');
 const { DB_CONFIG } = require('./helpers/gvv-config');
@@ -108,6 +110,7 @@ test('forgotten case blocks activation until fixed', async ({ page }) => {
  *   Quand il ouvre le tableau de bord de la trésorerie
  *   Alors une carte le mène aux grilles tarifaires
  *   Et le menu de la comptabilité les propose aussi
+ *   Et la page le renvoie à un chapitre du guide qui existe
  */
 test('the treasurer reaches the grids from dashboard and menu', async ({ page }) => {
   await connecter(page, 'testtresorier');
@@ -117,6 +120,13 @@ test('the treasurer reaches the grids from dashboard and menu', async ({ page })
   await page.locator('.nav-link.dropdown-toggle', { hasText: 'Compta' }).click();
   await page.click('.dropdown-menu a[href*="grilles_tarifaires"]');
   await expect(page.locator('#grilles-en-vigueur')).toBeVisible();
+
+  const guide = await page.locator('#grilles-guide').getAttribute('href');
+  const [fichier, ancre] = guide.split('/blob/main/')[1].split('#');
+  const titres = fs.readFileSync(path.join(__dirname, '../..', fichier), 'utf8')
+    .split('\n').filter((l) => /^#+ /.test(l))
+    .map((l) => l.replace(/^#+ /, '').toLowerCase().replace(/ /g, '-'));
+  expect(titres).toContain(ancre);
 });
 
 /**

@@ -4,14 +4,14 @@ Ce guide vous accompagne dans vos premiers pas avec l'application GVV (Gestion V
 
 ## Table des matières
 
-1. [Connexion à l'application](#connexion)
-2. [Interface principale](#interface)
-3. [Navigation dans les menus](#navigation)
-4. [Gestion de votre profil](#profil)
-5. [Concept de sections](#sections)
-6. [Récupération de mot de passe](#mot-de-passe)
+1. [Connexion à l'application](#connexion-à-lapplication)
+2. [Interface principale](#interface-principale)
+3. [Navigation dans les menus](#navigation-dans-les-menus)
+4. [Gestion de votre profil](#gestion-de-votre-profil)
+5. [Concept de sections](#concept-de-sections)
+6. [Récupération de mot de passe](#récupération-de-mot-de-passe)
 
-## Connexion à l'application {#connexion}
+## Connexion à l'application
 
 ### Accès à GVV
 
@@ -28,7 +28,7 @@ Pour accéder à votre application GVV, rendez-vous à l'adresse fournie par vot
 
 > **💡 Conseil** : Votre identifiant est généralement votre nom d'utilisateur ou votre adresse email selon la configuration de votre club.
 
-## Interface principale {#interface}
+## Interface principale
 
 Une fois connecté, vous arrivez sur le tableau de bord principal de GVV.
 
@@ -43,7 +43,7 @@ L'interface se compose de plusieurs zones :
 3. **Zone de contenu centrale** (calendrier, listes, formulaires)
 4. **Sélecteur de section** (si votre club gère plusieurs sections)
 
-## Navigation dans les menus {#navigation}
+## Navigation dans les menus
 
 ### Menu principal
 
@@ -73,7 +73,7 @@ Options disponibles :
 - **Validité licence** : Vérifier la validité de vos licences
 - **Quitter** : Se déconnecter de l'application
 
-## Gestion de votre profil {#profil}
+## Gestion de votre profil
 
 ### Accès au profil
 
@@ -88,7 +88,7 @@ Selon vos droits, vous pouvez généralement modifier :
 
 > **⚠️ Important** : Certaines informations (nom, qualifications, rôles) ne peuvent être modifiées que par un administrateur.
 
-## Concept de sections {#sections}
+## Concept de sections
 
 Si votre club gère plusieurs activités (planeur, avion, ULM), GVV utilise le concept de **sections**.
 
@@ -114,7 +114,7 @@ Si votre club gère plusieurs activités (planeur, avion, ULM), GVV utilise le c
 2. Choisissez la section souhaitée
 3. L'interface se met à jour avec les données de cette section
 
-## Récupération de mot de passe {#mot-de-passe}
+## Récupération de mot de passe
 
 Si vous avez oublié votre mot de passe, GVV propose un système de récupération.
 

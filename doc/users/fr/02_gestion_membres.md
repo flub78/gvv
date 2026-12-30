@@ -4,16 +4,16 @@ Ce guide détaille la gestion complète des membres dans GVV : consultation, cr�
 
 ## Table des matières
 
-1. [Vue d'ensemble](#vue-ensemble)
-2. [Consulter la liste des membres](#consultation)
-3. [Créer un nouveau membre](#creation)
-4. [Consulter les détails d'un membre](#details)
-5. [Modifier un membre](#modification)
-6. [Recherche et filtres](#recherche)
-7. [Gestion des rôles et permissions](#roles)
-8. [Désactiver/Supprimer un membre](#suppression)
+1. [Vue d'ensemble](#vue-densemble)
+2. [Consulter la liste des membres](#consulter-la-liste-des-membres)
+3. [Créer un nouveau membre](#créer-un-nouveau-membre)
+4. [Consulter les détails d'un membre](#consulter-les-détails-dun-membre)
+5. [Modifier un membre](#modifier-un-membre)
+6. [Recherche et filtres](#recherche-et-filtres)
+7. [Gestion des rôles et permissions](#gestion-des-rôles-et-permissions)
+8. [Désactiver/Supprimer un membre](#désactiversupprimer-un-membre)
 
-## Vue d'ensemble {#vue-ensemble}
+## Vue d'ensemble
 
 La gestion des membres est au cœur de GVV. Chaque membre peut :
 - Avoir un profil complet (coordonnées, qualifications, licences)
@@ -28,7 +28,7 @@ Pour accéder à la gestion des membres :
 2. Cliquez sur **"Membres"** dans le menu principal
 3. Ou naviguez directement vers `/membre`
 
-## Consulter la liste des membres {#consultation}
+## Consulter la liste des membres
 
 ### Vue principale
 
@@ -54,7 +54,7 @@ Le tableau des membres affiche généralement :
 - **Nombre d'éléments** : Choisissez le nombre de membres par page
 - **Actions** : Boutons pour voir, modifier, ou supprimer
 
-## Créer un nouveau membre {#creation}
+## Créer un nouveau membre
 
 ### Accès au formulaire
 
@@ -89,7 +89,7 @@ Vous pouvez également renseigner :
 
 > **💡 Conseil** : Le login doit être unique dans la base. GVV vous préviendra en cas de doublon.
 
-## Consulter les détails d'un membre {#details}
+## Consulter les détails d'un membre
 
 ### Accès aux détails
 
@@ -123,7 +123,7 @@ La fiche membre comprend plusieurs sections :
 - Solde actuel
 - Historique des factures
 
-## Modifier un membre {#modification}
+## Modifier un membre
 
 ### Accès à la modification
 
@@ -151,7 +151,7 @@ Certains champs peuvent être protégés :
 2. Cliquez sur **"Enregistrer"** ou **"Mettre à jour"**
 3. Les modifications sont immédiatement prises en compte
 
-## Recherche et filtres {#recherche}
+## Recherche et filtres
 
 ### Outils de recherche
 
@@ -186,7 +186,7 @@ GVV propose plusieurs moyens de trouver rapidement un membre.
 - **Combinez les filtres** pour affiner
 - **Exportez** les résultats si nécessaire
 
-## Gestion des rôles et permissions {#roles}
+## Gestion des rôles et permissions
 
 ### Système de rôles
 
@@ -216,7 +216,7 @@ GVV utilise un système de rôles pour contrôler l'accès aux fonctionnalités.
 | Responsable | ✓ | ✓ | ✓ (section) | ❌ |
 | CA | ✓ | ✓ | ✓ | ✓ |
 
-## Désactiver/Supprimer un membre {#suppression}
+## Désactiver/Supprimer un membre
 
 ### Différence entre désactivation et suppression
 

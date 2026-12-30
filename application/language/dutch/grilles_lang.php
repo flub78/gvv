@@ -45,6 +45,7 @@ $lang['grilles_erreur_nom_double_commande'] = 'dubbele besturing';
 $lang['grilles_erreur_statut'] = 'Alleen een conceptconfiguratie kan worden geactiveerd.';
 $lang['grilles_titre'] = 'Tarieftabellen';
 $lang['grilles_aide'] = 'De tabellen bepalen welke producten voor elke vlucht worden gefactureerd, en in welke hoeveelheid. De prijzen blijven in de tarieven staan.';
+$lang['grilles_guide'] = 'Handleiding: tarieftabellen voorbereiden en overschakelen (in het Frans)';
 $lang['grilles_module_actif'] = 'Configureerbare facturatie is gekozen in de instellingen: alle vluchten, vliegtuig, ULM en zweefvliegtuig, worden met deze tabellen gefactureerd. Een vlucht zonder geldende tabel wordt geweigerd.';
 $lang['grilles_module_inactif'] = 'De club gebruikt een andere facturatiemodule: deze tabellen worden voorbereid, maar factureren geen enkele vlucht zolang "configurable" niet is gekozen in de instellingen, tabblad Financiën.';
 $lang['grilles_en_vigueur'] = 'Tabellen die op de vluchten van vandaag worden toegepast';

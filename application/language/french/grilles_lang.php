@@ -45,6 +45,7 @@ $lang['grilles_erreur_nom_double_commande'] = 'double commande';
 $lang['grilles_erreur_statut'] = 'Seule une configuration en brouillon peut être activée.';
 $lang['grilles_titre'] = 'Grilles tarifaires';
 $lang['grilles_aide'] = 'Les grilles disent quels produits facturer pour chaque vol, et en quelle quantité. Les prix restent définis dans les tarifs.';
+$lang['grilles_guide'] = 'Guide : préparer les grilles et basculer';
 $lang['grilles_module_actif'] = 'La facturation configurable est choisie dans les paramètres : tous les vols, avion, ULM et planeur, sont facturés avec ces grilles. Un vol sans grille en vigueur est refusé.';
 $lang['grilles_module_inactif'] = 'Le club utilise un autre module de facturation : ces grilles sont préparées, mais ne facturent aucun vol tant que « configurable » n\'est pas choisi dans les paramètres, onglet Finances.';
 $lang['grilles_en_vigueur'] = 'Grilles appliquées aux vols d\'aujourd\'hui';

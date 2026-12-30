@@ -4,16 +4,16 @@ Ce guide détaille le système complet de gestion des autorisations dans GVV : r
 
 ## Table des matières
 
-1. [Vue d'ensemble](#vue-ensemble)
-2. [Tableau de bord des autorisations](#dashboard)
-3. [Gestion des rôles](#roles)
-4. [Gestion des utilisateurs et rôles](#users)
-5. [Permissions des rôles](#permissions)
-6. [Règles d'accès aux données](#data-access)
-7. [Journal d'audit](#audit)
+1. [Vue d'ensemble](#vue-densemble)
+2. [Tableau de bord des autorisations](#tableau-de-bord-des-autorisations)
+3. [Gestion des rôles](#gestion-des-rôles)
+4. [Gestion des utilisateurs et rôles](#gestion-des-utilisateurs-et-rôles)
+5. [Permissions des rôles](#permissions-des-rôles)
+6. [Règles d'accès aux données](#règles-daccès-aux-données)
+7. [Journal d'audit](#journal-daudit)
 8. [Bonnes pratiques](#bonnes-pratiques)
 
-## Vue d'ensemble {#vue-ensemble}
+## Vue d'ensemble
 
 Le système d'autorisations de GVV repose sur plusieurs concepts clés :
 
@@ -32,7 +32,7 @@ Pour accéder à la gestion des autorisations :
 
 > **Important** : Seuls les utilisateurs ayant le rôle "admin" peuvent gérer les autorisations.
 
-## Tableau de bord des autorisations {#dashboard}
+## Tableau de bord des autorisations
 
 Le tableau de bord offre une vue d'ensemble du système d'autorisations et permet d'accéder rapidement aux différentes fonctionnalités.
 
@@ -48,7 +48,7 @@ Le tableau de bord propose quatre sections principales :
 4. **Règles d'accès** : Contrôler l'accès aux données par section
 5. **Journal d'audit** : Consulter l'historique des modifications
 
-## Gestion des rôles {#roles}
+## Gestion des rôles
 
 Les rôles permettent de regrouper des permissions et de les assigner facilement aux utilisateurs.
 
@@ -99,7 +99,7 @@ Pour supprimer un rôle :
 
 > **Attention** : Les rôles système (admin, user) ne peuvent pas être supprimés.
 
-## Gestion des utilisateurs et rôles {#users}
+## Gestion des utilisateurs et rôles
 
 Cette section permet d'assigner des rôles aux utilisateurs et de gérer leurs autorisations par section.
 
@@ -119,7 +119,7 @@ Dans la liste des utilisateurs, la colonne **Mot de passe** indique :
 - **À jour** : le mot de passe est enregistré au format actuel ;
 - **Ancien format** : l'utilisateur ne s'est pas connecté depuis la mise à jour de GVV. Son mot de passe reste valable et sera converti à sa prochaine connexion.
 
-Quand un administrateur attribue un mot de passe à un utilisateur, les règles sont les mêmes que si l'utilisateur le choisissait (voir [Choisir un mot de passe](01_demarrage.md#mot-de-passe)). Laisser le champ vide conserve le mot de passe actuel.
+Quand un administrateur attribue un mot de passe à un utilisateur, les règles sont les mêmes que si l'utilisateur le choisissait (voir [Choisir un mot de passe](01_demarrage.md#récupération-de-mot-de-passe)). Laisser le champ vide conserve le mot de passe actuel.
 
 ### Exiger un changement de mot de passe
 
@@ -204,7 +204,7 @@ Pour retirer un rôle à un utilisateur :
 2. Décochez les cases correspondant aux rôles à retirer
 3. Cliquez sur **"Enregistrer"**
 
-## Permissions des rôles {#permissions}
+## Permissions des rôles
 
 Les permissions définissent les fonctionnalités accessibles à chaque rôle.
 
@@ -265,7 +265,7 @@ Certains rôles héritent automatiquement des permissions d'autres rôles :
 - Le rôle **admin** possède toujours toutes les permissions
 - Le rôle **ca** hérite généralement des permissions du rôle **bureau**
 
-## Règles d'accès aux données {#data-access}
+## Règles d'accès aux données
 
 Les règles d'accès aux données permettent de contrôler précisément quelles données un utilisateur peut voir selon sa section.
 
@@ -312,7 +312,7 @@ Pour configurer une règle :
 | pilote | Section propre | Activité de sa section |
 | user | Section propre | Usage standard |
 
-## Journal d'audit {#audit}
+## Journal d'audit
 
 Le journal d'audit enregistre toutes les modifications apportées au système d'autorisations.
 
@@ -365,7 +365,7 @@ Pour exporter le journal d'audit :
 
 > **Conformité** : Le journal d'audit est essentiel pour la traçabilité et peut être requis pour des audits de sécurité.
 
-## Bonnes pratiques {#bonnes-pratiques}
+## Bonnes pratiques
 
 ### Principe du moindre privilège
 

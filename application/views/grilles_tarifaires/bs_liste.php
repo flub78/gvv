@@ -32,7 +32,9 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
 <div id="body" class="body container-fluid">
 <h3><i class="fas fa-table text-primary me-2"></i><?= $this->lang->line('grilles_titre') ?></h3>
 <?php $this->load->view('grilles_tarifaires/bs_compte_rendu'); ?>
-<p class="text-muted"><?= $this->lang->line('grilles_aide') ?></p>
+<p class="text-muted"><?= $this->lang->line('grilles_aide') ?>
+    <a href="https://github.com/flub78/gvv/blob/main/doc/users/fr/06_facturation.md#basculer-vers-la-facturation-configurable" target="_blank" rel="noopener noreferrer" id="grilles-guide"><i class="fas fa-book"></i> <?= $this->lang->line('grilles_guide') ?></a>
+</p>
 <div class="alert alert-<?= $module_actif ? 'info' : 'secondary' ?>" id="grilles-module">
     <i class="fas fa-info-circle me-1"></i>
     <?= $this->lang->line($module_actif ? 'grilles_module_actif' : 'grilles_module_inactif') ?>
