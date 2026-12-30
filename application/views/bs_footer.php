@@ -56,15 +56,6 @@ $footer_css = 'background-color: ' . $CI->banniere_club->couleur()
                 });
             }
         });
-        // Barres d'onglets en une rangée : amener l'onglet actif en vue sur écran étroit.
-        document.querySelectorAll('.nav-tabs').forEach(function (bar) {
-            var active = bar.querySelector('.nav-link.active');
-            if (active && bar.scrollWidth > bar.clientWidth) {
-                // Positions à l'écran : indépendant des parents positionnés, et sans
-                // défilement vertical de la page (contrairement à scrollIntoView).
-                bar.scrollLeft += active.getBoundingClientRect().left - bar.getBoundingClientRect().left - 16;
-            }
-        });
 
         var execute = function() {
             //$("#dialog").parent().hide();

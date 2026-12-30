@@ -133,20 +133,15 @@ code {
    Onglets en fiches cartonnées (toutes les pages)
    Les onglets dépassent du haut de la fiche ; l'onglet actif est blanc et
    fait corps avec la fiche (.tab-content qui suit la barre, ou .gvv-tab-sheet).
-   Une seule rangée, défilement horizontal sur écran étroit (bs_footer.php
-   amène l'onglet actif en vue). Le widget de signature garde son style.
+   Fenêtre étroite : les onglets passent sur plusieurs rangées, pour rester
+   tous visibles. Le widget de signature garde son style.
    ========================================================================== */
 .nav-tabs:not(.gvv-sig-tabs) {
     border-bottom: 0;
     gap: 2px;
     padding-left: .5rem;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
+    align-items: flex-end;
 }
-.nav-tabs:not(.gvv-sig-tabs)::-webkit-scrollbar { display: none; }
-.nav-tabs:not(.gvv-sig-tabs) > .nav-item { flex: 0 0 auto; }
 .nav-tabs:not(.gvv-sig-tabs) .nav-link {
     background: #e9ecef;
     color: #495057;
@@ -166,7 +161,26 @@ code {
     margin-top: 0;
     padding-top: calc(.35rem + 4px);
     position: relative;
+}
+/* Au-dessus de la fiche : efface sa bordure sous l'onglet actif. Derrière la
+   fiche : ferme le bas de l'onglet, visible s'il est sur une autre rangée. */
+.nav-tabs:not(.gvv-sig-tabs) .nav-link.active::before,
+.nav-tabs:not(.gvv-sig-tabs) .nav-link.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+}
+.nav-tabs:not(.gvv-sig-tabs) .nav-link.active::before {
+    bottom: 0;
     z-index: 2;
+    background: #fff;
+}
+.nav-tabs:not(.gvv-sig-tabs) .nav-link.active::after {
+    bottom: -1px;
+    z-index: 0;
+    background: #ced4da;
 }
 /* La barre colle à la fiche qui la suit, même si la page lui a donné une marge. */
 .nav-tabs:not(.gvv-sig-tabs):has(~ .tab-content, ~ .gvv-tab-sheet) { margin-bottom: 0 !important; }
