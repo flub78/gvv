@@ -190,6 +190,33 @@ class RoleMembersPageTest extends TestCase
             $this->roles_affiches());
     }
 
+    /**
+     * Scénario: L'administrateur ne règle les droits que par les rôles
+     *   Étant donné un administrateur du club
+     *   Quand il consulte la gestion des autorisations et la liste des rôles
+     *   Alors rien ne lui propose de définir des règles d'accès aux données
+     *   Et l'ancienne adresse de cet écran ne mène plus à rien
+     */
+    public function testDataAccessRulesScreenIsGone()
+    {
+        foreach (array('authorization', 'authorization/roles') as $adresse) {
+            $page = GvvTestHttp::get(
+                GvvTestHttp::base_url() . $adresse, $this->cookie);
+            $this->assertSame(200, $page['status']);
+            $this->assertStringNotContainsString(
+                'A PHP Error was encountered', $page['body']);
+            $this->assertStringContainsString(
+                'authorization/' . ($adresse === 'authorization'
+                    ? 'user_roles' : 'role_members/'), $page['body']);
+            $this->assertStringNotContainsString(
+                "Règles d'accès aux données",
+                html_entity_decode($page['body'], ENT_QUOTES));
+        }
+        $page = GvvTestHttp::get(GvvTestHttp::base_url()
+            . 'authorization/data_access_rules', $this->cookie);
+        $this->assertSame(404, $page['status']);
+    }
+
     /** Rôles de la personne sur la page des utilisateurs : nom => section */
     private function roles_affiches()
     {

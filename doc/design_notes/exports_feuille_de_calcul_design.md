@@ -95,7 +95,6 @@ Autres listes identifiées (rendu HTML manuel), sans export :
 | Documents archivés | `archived_documents/bs_my_documents.php` | 3 sous-listes | |
 | Documents archivés | `archived_documents/bs_pending.php` | 7 | |
 | Autorisations | `authorization/bs_audit_log.php` | 8 | paginé |
-| Autorisations | `authorization/bs_data_access_rules.php` | 5 | par rôle |
 | Autorisations | `authorization/bs_new_auth_users.php` | 6 | |
 | Autorisations | `authorization/bs_role_members.php` | 2-3 | faible volume |
 | Autorisations | `authorization/bs_roles.php` | 5 | |

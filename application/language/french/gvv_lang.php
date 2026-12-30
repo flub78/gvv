@@ -188,7 +188,6 @@ $lang['authorization_title'] = "Gestion des autorisations";
 $lang['authorization_roles'] = "Rôles";
 $lang['authorization_users'] = "Utilisateurs";
 $lang['authorization_audit_log'] = "Journal d'audit";
-$lang['authorization_data_access_rules'] = "Règles d'accès aux données";
 $lang['authorization_scope_global'] = "Global";
 $lang['authorization_scope_section'] = "Section";
 $lang['authorization_access_denied'] = "Accès refusé";
@@ -237,26 +236,9 @@ $lang['authorization_all_actions'] = "Toutes les actions";
 $lang['authorization_wildcard_all_actions'] = "* (toutes)";
 
 # Authorization - Data Access Rules
-$lang['authorization_data_rules'] = "Règles d'accès aux données";
-$lang['authorization_add_data_rule'] = "Ajouter une règle d'accès";
-$lang['authorization_current_rules'] = "Règles actuelles";
-$lang['authorization_no_rules'] = "Aucune règle d'accès définie pour ce rôle";
-$lang['authorization_table_name'] = "Nom de la table";
-$lang['authorization_access_scope'] = "Portée d'accès";
-$lang['authorization_field_name'] = "Nom du champ";
-$lang['authorization_section_field'] = "Champ section";
 $lang['authorization_description'] = "Description";
-$lang['authorization_rule_description_placeholder'] = "Description de la règle";
-$lang['authorization_field_name_help'] = "Nom du champ contenant l'ID utilisateur";
-$lang['authorization_section_field_help'] = "Nom du champ contenant l'ID de section";
 
 # Authorization - Access Scopes
-$lang['authorization_scope_own'] = "Propres données";
-$lang['authorization_scope_all'] = "Toutes les données";
-$lang['authorization_scope_help_title'] = "Aide sur les portées d'accès";
-$lang['authorization_scope_own_desc'] = "L'utilisateur ne peut accéder qu'à ses propres enregistrements";
-$lang['authorization_scope_section_desc'] = "L'utilisateur peut accéder aux enregistrements de sa section";
-$lang['authorization_scope_all_desc'] = "L'utilisateur peut accéder à tous les enregistrements";
 
 # Authorization - Audit Log
 $lang['authorization_audit_entries'] = "Entrées d'audit";
@@ -279,7 +261,6 @@ $lang['authorization_grant_role_for'] = "Attribuer un rôle à";
 $lang['authorization_revoke_role_for'] = "Révoquer un rôle de";
 $lang['authorization_available_roles'] = "Rôles disponibles";
 $lang['authorization_roles_defined_by_migration'] = "Les rôles sont définis par les migrations et ne peuvent pas être modifiés.";
-$lang['authorization_continue'] = "Continuer";
 $lang['authorization_current_roles'] = "Rôles actuels";
 $lang['authorization_email'] = "Email";
 $lang['authorization_name'] = "Nom";
@@ -287,13 +268,10 @@ $lang['authorization_no'] = "Non";
 $lang['authorization_no_roles'] = "Aucun rôle défini";
 $lang['authorization_no_section'] = "Aucune section";
 $lang['authorization_notes'] = "Notes";
-$lang['authorization_please_select_role'] = "Veuillez sélectionner un rôle";
 $lang['authorization_role_description'] = "Description du rôle";
 $lang['authorization_role_name'] = "Nom du rôle";
 $lang['authorization_role_scope'] = "Portée du rôle";
 $lang['authorization_role_system'] = "Système de rôle";
-$lang['authorization_select_role'] = "Sélectionner un rôle";
-$lang['authorization_select_role_desc'] = "Choisissez un rôle pour gérer ses permissions";
 $lang['authorization_select_role_to_revoke'] = "Sélectionner un rôle à révoquer";
 $lang['authorization_select_section'] = "Sélectionner une section";
 $lang['authorization_username'] = "Nom d'utilisateur";
@@ -950,7 +928,6 @@ $lang['gvv_button_select'] = "Choisir";
 $lang['gvv_button_back'] = "Retour";
 $lang['gvv_button_change'] = "Changer";
 $lang['gvv_error_access_denied'] = "Accès refusé.";
-$lang['authorization_data_access_rules_desc'] = "Données que chaque rôle peut consulter ou modifier";
 $lang['role_treuillard'] = "Treuillard";
 $lang['role_treuillard_desc'] = "Pilote ou aide habilité à conduire le treuil";
 $lang['role_gestion_vd_desc'] = "Gère les vols de découverte de la section";

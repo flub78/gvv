@@ -52,7 +52,6 @@ $this->load->view('bs_banner');
                         <th><?= $this->lang->line('authorization_role_description') ?></th>
                         <th><?= $this->lang->line('authorization_role_scope') ?></th>
                         <th><?= $this->lang->line('authorization_members') ?></th>
-                        <th><?= $this->lang->line('authorization_data_rules') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -83,13 +82,6 @@ $this->load->view('bs_banner');
                                    class="btn btn-sm btn-secondary"
                                    title="<?= $this->lang->line('authorization_members') ?>">
                                     <i class="fas fa-users"></i> <?= $this->lang->line('authorization_members') ?>
-                                </a>
-                            </td>
-                            <td>
-                                <a href="<?= site_url('authorization/data_access_rules/' . $role['id']) ?>"
-                                   class="btn btn-sm btn-info"
-                                   title="<?= $this->lang->line('authorization_data_rules') ?>">
-                                    <i class="fas fa-database"></i> <?= $this->lang->line('authorization_data_rules') ?>
                                 </a>
                             </td>
                         </tr>

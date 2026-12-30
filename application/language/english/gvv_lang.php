@@ -170,7 +170,6 @@ $lang['authorization_title'] = "Authorization Management";
 $lang['authorization_roles'] = "Roles";
 $lang['authorization_users'] = "Users";
 $lang['authorization_audit_log'] = "Audit Log";
-$lang['authorization_data_access_rules'] = "Data Access Rules";
 $lang['authorization_scope_global'] = "Global";
 $lang['authorization_scope_section'] = "Section";
 $lang['authorization_access_denied'] = "Access Denied";
@@ -219,26 +218,9 @@ $lang['authorization_all_actions'] = "All actions";
 $lang['authorization_wildcard_all_actions'] = "* (all)";
 
 # Authorization - Data Access Rules
-$lang['authorization_data_rules'] = "Data Access Rules";
-$lang['authorization_add_data_rule'] = "Add Data Access Rule";
-$lang['authorization_current_rules'] = "Current Rules";
-$lang['authorization_no_rules'] = "No data access rules defined for this role";
-$lang['authorization_table_name'] = "Table Name";
-$lang['authorization_access_scope'] = "Access Scope";
-$lang['authorization_field_name'] = "Field Name";
-$lang['authorization_section_field'] = "Section Field";
 $lang['authorization_description'] = "Description";
-$lang['authorization_rule_description_placeholder'] = "Rule description";
-$lang['authorization_field_name_help'] = "Field name containing user ID";
-$lang['authorization_section_field_help'] = "Field name containing section ID";
 
 # Authorization - Access Scopes
-$lang['authorization_scope_own'] = "Own data";
-$lang['authorization_scope_all'] = "All data";
-$lang['authorization_scope_help_title'] = "Access Scope Help";
-$lang['authorization_scope_own_desc'] = "User can only access their own records";
-$lang['authorization_scope_section_desc'] = "User can access records from their section";
-$lang['authorization_scope_all_desc'] = "User can access all records";
 
 # Authorization - Audit Log
 $lang['authorization_audit_entries'] = "Audit Entries";
@@ -475,7 +457,6 @@ $lang['authorization_grant_role_for'] = "Grant role to";
 $lang['authorization_revoke_role_for'] = "Revoke role from";
 $lang['authorization_available_roles'] = "Available roles";
 $lang['authorization_roles_defined_by_migration'] = "Roles are defined by migrations and cannot be modified.";
-$lang['authorization_continue'] = "Continue";
 $lang['authorization_current_roles'] = "Current roles";
 $lang['authorization_email'] = "Email";
 $lang['authorization_name'] = "Name";
@@ -483,13 +464,10 @@ $lang['authorization_no'] = "No";
 $lang['authorization_no_roles'] = "No roles defined";
 $lang['authorization_no_section'] = "No section";
 $lang['authorization_notes'] = "Notes";
-$lang['authorization_please_select_role'] = "Please select a role";
 $lang['authorization_role_description'] = "Role description";
 $lang['authorization_role_name'] = "Role name";
 $lang['authorization_role_scope'] = "Role scope";
 $lang['authorization_role_system'] = "Role system";
-$lang['authorization_select_role'] = "Select a role";
-$lang['authorization_select_role_desc'] = "Choose a role to manage its permissions";
 $lang['authorization_select_role_to_revoke'] = "Select a role to revoke";
 $lang['authorization_select_section'] = "Select a section";
 $lang['authorization_username'] = "Username";
@@ -940,7 +918,6 @@ $lang['gvv_button_select'] = "Select";
 $lang['gvv_button_back'] = "Back";
 $lang['gvv_button_change'] = "Change";
 $lang['gvv_error_access_denied'] = "Access denied.";
-$lang['authorization_data_access_rules_desc'] = "Data each role can view or edit";
 $lang['role_treuillard'] = "Winch operator";
 $lang['role_treuillard_desc'] = "Authorised to operate the winch";
 $lang['role_gestion_vd_desc'] = "Manages the discovery flights of the section";
