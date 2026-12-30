@@ -111,7 +111,7 @@ class ButtonSubclassesTest extends TestCase
         $this->assertInstanceOf(Button::class, $button, "ButtonView should extend Button");
         $this->assertEquals('Consulter', $button->get('label'), "ButtonView default label");
         $this->assertEquals('view', $button->get('action'), "ButtonView default action");
-        $this->assertStringContainsString('eye.png', $button->get('image'), "ButtonView should use eye icon");
+        $this->assertStringContainsString('fa-eye', $button->image(), "ButtonView should use eye icon");
     }
 
     /**
@@ -200,6 +200,12 @@ class ButtonSubclassesTest extends TestCase
 
     /**
      * Test all buttons have appropriate icons
+     *
+     * @feature Socle technique
+     * Scénario: Les boutons d'action montrent toujours leur icône
+     *   Étant donné un club, quel que soit son thème
+     *   Quand une page propose de consulter, modifier ou supprimer un élément
+     *   Alors chaque bouton montre une icône qui ne dépend pas du thème
      */
     public function testAllButtonsHaveImages()
     {
@@ -207,15 +213,14 @@ class ButtonSubclassesTest extends TestCase
         $delete = new ButtonDelete();
         $view = new ButtonView();
 
-        // ButtonEdit and ButtonDelete use Bootstrap icons
+        // Aucune image de thème : toutes les icônes viennent de Font Awesome
         $this->assertNotEmpty($edit->get('bs_icon'));
         $this->assertNotEmpty($delete->get('bs_icon'));
         $this->assertStringContainsString('fa-', $edit->get('bs_icon'));
         $this->assertStringContainsString('fa-', $delete->get('bs_icon'));
 
-        // ButtonView still uses image
-        $this->assertNotEmpty($view->get('image'));
-        $this->assertStringContainsString('.png', $view->get('image'));
+        $this->assertStringContainsString('fa-', $view->get('bs_icon'));
+        $this->assertStringNotContainsString('.png', $view->image());
     }
 
     /**

@@ -40,7 +40,7 @@ class ButtonView extends Button
 		// Defaults
 		$attrs['label'] = 'Consulter';
 		$attrs['action'] = 'view';
-		$attrs['image'] = theme() . "/images/eye.png";
+		$attrs['bs_icon'] = 'fas fa-eye';
 		parent::__construct($attrs);
 	}
 }

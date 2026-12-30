@@ -314,7 +314,7 @@ $(document).ready(function() {
         var sizeStr = size > 0 ? ' (' + formatBytes(size) + ')' : '';
         var loadingClass = isLoading ? 'file-item-loading' : '';
         var removeBtn = isLoading ? '' :
-            '<a href="#" onclick="removeFile(\'' + tempId + '\'); return false;"><img class="icon" src="<?= base_url() ?>themes/binary-news/images/delete.png" title="<?= $this->lang->line("gvv_confirm_remove_file") ?>" alt=""></a>';
+            '<a href="#" class="btn btn-sm btn-danger" title="<?= $this->lang->line("gvv_confirm_remove_file") ?>" onclick="removeFile(\'' + tempId + '\'); return false;"><i class="fas fa-trash" aria-hidden="true"></i></a>';
 
         // PRD CA1.9: Add description input field
         var descriptionField = isLoading ? '' :
@@ -343,7 +343,7 @@ $(document).ready(function() {
 
         // PRD CA1.9: Add remove button and description field
         $item.find('.file-item-header').append(
-            '<a href="#" onclick="removeFile(\'' + fileInfo.temp_id + '\'); return false;"><img class="icon" src="<?= base_url() ?>themes/binary-news/images/delete.png" title="<?= $this->lang->line("gvv_confirm_remove_file") ?>" alt=""></a>'
+            '<a href="#" class="btn btn-sm btn-danger" title="<?= $this->lang->line("gvv_confirm_remove_file") ?>" onclick="removeFile(\'' + fileInfo.temp_id + '\'); return false;"><i class="fas fa-trash" aria-hidden="true"></i></a>'
         );
 
         $item.append(

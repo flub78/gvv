@@ -2206,9 +2206,10 @@ abstract class Metadata {
                 if (isset($this->field[$table][$field]['Title']))
                     $attrs['title'] = $this->field[$table][$field]['Title'];
                 $input = form_input($attrs);
-                if ('email' == $subtype) {
-                    $image = theme() . "/images/email.png";
-                    $input .= nbs(2) . mailto(texte_html($value), img($image));
+                if ('email' == $subtype && $value) {
+                    $input .= nbs(2) . mailto(texte_html($value),
+                        '<i class="fas fa-envelope" aria-hidden="true"></i>',
+                        array('title' => texte_html($value)));
                 }
             }
             return $input;
