@@ -33,5 +33,6 @@ $lang['cat_fact_refus_citee'] = 'La catégorie « %s » ne peut pas être suppri
 $lang['cat_fact_refus_utilisee'] = 'La catégorie « %s » ne peut pas être supprimée : %d membre(s) la portent (%s).';
 $lang['cat_fact_refus_inactive'] = 'La catégorie « %s » ne peut plus être affectée. Modifiez-la pour la proposer de nouveau.';
 $lang['cat_fact_echec'] = 'La catégorie « %s » n\'a pas pu être supprimée. Réessayez.';
+$lang['cat_fact_echec_enregistrer'] = 'La base de données a refusé l\'opération : rien n\'est enregistré. Réessayez.';
 $lang['cat_fact_erreur_nom'] = 'Le nom est obligatoire, 64 caractères au plus.';
 $lang['cat_fact_erreur_pris'] = 'Une autre catégorie porte déjà ce nom.';

@@ -265,7 +265,9 @@ Une configuration n'est activée que si elle est valide. Les contrôles portent 
 * les contradictions : deux lignes qui se recouvrent en partie avec des résultats différents, hors des cas déjà traités par une ligne placée avant elles. Une ligne particulière placée avant une ligne générale n'en est pas une : c'est la façon normale d'écrire un cas particulier ;
 * les lignes jamais appliquées, et les suppléments facturés deux fois.
 
-Si un cas non prévu survient malgré tout, le vol est refusé avec un message : il n'est jamais enregistré sans être facturé.
+Un produit qu'une section n'a pas, dans une configuration commune, est signalé sans bloquer l'activation : la ligne peut ne viser que les vols d'une autre section.
+
+Si un cas non prévu survient malgré tout, le vol est refusé avec un message : il n'est jamais enregistré sans être facturé. Avant de modifier un vol, sa nouvelle facturation est donc simulée, avec le module choisi quel qu'il soit : si elle échoue, faute de grille ou de tarif, le vol et sa facturation restent en place.
 
 ### 3.3 Simulateur
 

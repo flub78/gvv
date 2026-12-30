@@ -426,4 +426,98 @@ class FacturationGrillesAvionTest extends TransactionalTestCase
             $this->assertSame($reduire($reels), $reduire($simules));
         }
     }
+
+    /**
+     * Scénario: Un vol garde sa facturation si sa modification est refusée
+     *   Étant donné un vol déjà facturé
+     *   Quand on le déplace à une date où ses produits n'ont pas de tarif
+     *   Alors la modification est refusée avec une explication
+     *   Et le vol et sa facturation sont inchangés
+     *
+     * @dataProvider modules
+     */
+    public function testRefusSansTarifConserveLaFacturation($module)
+    {
+        $this->activer($this->reprise());
+        $this->choisir($module);
+        $vol = $this->vol();
+        $vol['vaid'] = $this->CI->vols_avion_model->create($vol);
+        $achats = function () use ($vol) {
+            return $this->CI->db->where('vol_avion', $vol['vaid'])
+                ->order_by('id')->get('achats')->result_array();
+        };
+        $avant = $achats();
+        $this->assertCount(1, $avant);
+
+        $message = '';
+        try {
+            $this->CI->vols_avion_model->update('vaid',
+                array('vadate' => '2089-06-15') + $vol);
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+        }
+        $this->assertStringContainsString('zz heure', $message);
+        $this->assertSame($avant, $achats());
+        $enregistre = $this->CI->db->where('vaid', $vol['vaid'])
+            ->get('volsa')->row_array();
+        $this->assertSame(self::DATE, $enregistre['vadate']);
+    }
+
+    public function modules()
+    {
+        return array('module générique' => array(''),
+            'configurable' => array('configurable'));
+    }
+
+    /**
+     * Scénario: Un brouillon modifié ailleurs n'est pas écrasé
+     *   Étant donné un brouillon affiché par deux personnes
+     *   Quand l'une l'enregistre, puis l'autre
+     *   Alors le second enregistrement est refusé
+     *   Et le brouillon garde la première modification
+     */
+    public function testModificationSimultaneeRefusee()
+    {
+        $model = $this->CI->grilles_tarifaires_model;
+        $id = $model->creer_brouillon($this->reprise());
+        $affiche = $model->charger($id);
+        $vu = $model->empreinte($affiche);
+
+        $this->assertTrue($model->modifier_brouillon($id,
+            array('commentaire' => 'première') + $affiche, $vu));
+        $this->assertFalse($model->modifier_brouillon($id,
+            array('commentaire' => 'seconde') + $affiche, $vu));
+        $relu = $model->charger($id);
+        $this->assertSame('première', $relu['commentaire']);
+    }
+
+    /**
+     * Scénario: Le trésorier est averti d'un produit absent d'une section
+     *   Étant donné des grilles communes à deux sections
+     *   Quand une ligne facture un produit que l'une d'elles n'a pas
+     *   Alors ce produit est signalé pour cette section seulement
+     *   Mais il ne l'est pas si la ligne a un remplaçant dans cette section
+     *   Et il ne l'est pas pour des grilles propres à une section
+     */
+    public function testProduitAbsentDUneSection()
+    {
+        $autre = $this->inserer('sections', array('nom' => 'zz autre'));
+        $this->inserer('produits', array('reference' => 'zz ailleurs',
+            'compte' => $this->compte('zz autre', '706', NULL),
+            'description' => 'x', 'club' => $autre));
+        $sections = array($this->section => 'Ici', $autre => 'Là-bas');
+        $absents = function ($ligne, $club = NULL) use ($sections) {
+            return $this->CI->grilles_tarifaires_model->produits_absents(
+                $this->reprise(array('club' => $club, 'lignes' => array(
+                    $ligne + Grilles_vocabulaire::LIGNE))), $sections);
+        };
+        $ligne = array('composante' => 'heures',
+            'produit_source' => 'produit', 'produit' => 'zz heure');
+
+        $this->assertSame(array('Là-bas' => array('zz heure')),
+            $absents($ligne));
+        $this->assertSame(array(), $absents(
+            array('produit_defaut' => 'zz ailleurs') + $ligne));
+        $this->assertSame(array(), $absents($ligne, $autre));
+    }
 }

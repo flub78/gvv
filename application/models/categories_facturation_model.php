@@ -44,16 +44,24 @@ class Categories_facturation_model extends Common_Model {
     }
 
     public function creer($valeurs) {
-        $this->db->insert($this->table, $valeurs + array(
+        $this->exiger($this->db->insert($this->table, $valeurs + array(
             'created_at' => date('Y-m-d H:i:s'),
-            'created_by' => $this->current_username()));
+            'created_by' => $this->current_username())));
         return (int) $this->db->insert_id();
     }
 
     public function modifier($id, $valeurs) {
-        $this->db->where('id', $id)->update($this->table, $valeurs + array(
-            'updated_at' => date('Y-m-d H:i:s'),
-            'updated_by' => $this->current_username()));
+        $this->exiger($this->db->where('id', $id)->update($this->table,
+            $valeurs + array('updated_at' => date('Y-m-d H:i:s'),
+                'updated_by' => $this->current_username())));
+    }
+
+    /** Un échec de la base ne doit pas passer pour une réussite */
+    private function exiger($resultat) {
+        if (!$resultat) {
+            throw new RuntimeException("{$this->table} : "
+                . $this->db->_error_message());
+        }
     }
 
     public function supprimer($id) {
@@ -67,10 +75,11 @@ class Categories_facturation_model extends Common_Model {
 
     /** @param int|null $id catégorie, NULL pour aucune */
     public function affecter($mlogin, $id) {
-        $this->db->where('mlogin', $mlogin)->update('membres', array(
-            'categorie_facturation' => $id,
-            'updated_at' => date('Y-m-d H:i:s'),
-            'updated_by' => $this->current_username()));
+        $this->exiger($this->db->where('mlogin', $mlogin)
+            ->update('membres', array(
+                'categorie_facturation' => $id,
+                'updated_at' => date('Y-m-d H:i:s'),
+                'updated_by' => $this->current_username())));
         gvv_info("Categorie de facturation de $mlogin : "
             . ($id === NULL ? 'aucune' : $id)
             . ' par ' . $this->current_username());

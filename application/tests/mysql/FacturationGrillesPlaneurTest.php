@@ -628,4 +628,60 @@ class FacturationGrillesPlaneurTest extends TransactionalTestCase
             array_column($modele->versions_citant('categorie', $categorie),
                 'id')));
     }
+
+    /**
+     * Scénario: Un vol planeur garde sa facturation si sa modification est
+     *     refusée
+     *   Étant donné un vol déjà facturé, pour lequel un ticket est décompté
+     *   Quand on le déplace à une date où ses produits n'ont pas de tarif
+     *   Alors la modification est refusée avec une explication
+     *   Et le vol, sa facturation et le ticket décompté sont inchangés
+     *
+     * @dataProvider modulesDeFacturation
+     */
+    public function testRefusSansTarifConserveLaFacturation($module)
+    {
+        $this->types_ticket(TRUE);
+        $this->tickets('zzvieux', 2);
+        if (!$this->CI->db->where('oaci', 'LFOI')
+            ->count_all_results('terrains')) {
+            $this->inserer('terrains', array('oaci' => 'LFOI'));
+        }
+        // Dates sans aucun tarif, même celui d'un produit du club
+        $this->CI->db->where('date <', '2090-01-01')->delete('tarifs');
+        $modele = $this->CI->grilles_tarifaires_model;
+        $this->assertSame(array(), $modele->activer(
+            $modele->creer_brouillon($this->configuration('accabs'))));
+        $this->CI->config->set_item('club', $module);
+        unset($this->CI->facturation_club);
+
+        $vol = $this->vol();
+        $vol['vpid'] = $this->CI->vols_planeur_model->create($vol);
+        $solde = $this->CI->tickets_model->solde('zzvieux', self::TICKET);
+        $this->assertEquals(1, $solde);
+        $avant = $this->resume($vol['vpid']);
+        $this->assertNotEmpty($avant);
+
+        $message = '';
+        try {
+            $this->CI->vols_planeur_model->update('vpid',
+                array('vpdate' => '2089-06-15') + $vol);
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+        }
+        $this->assertStringContainsString("n'existe pas dans les tarifs",
+            $message);
+        $this->assertSame($avant, $this->resume($vol['vpid']));
+        $this->assertEquals($solde,
+            $this->CI->tickets_model->solde('zzvieux', self::TICKET));
+        $enregistre = $this->CI->db->where('vpid', $vol['vpid'])
+            ->get('volsp')->row_array();
+        $this->assertSame(self::DATE, $enregistre['vpdate']);
+    }
+
+    public function modulesDeFacturation()
+    {
+        return array('module Abbeville' => array('accabs'),
+            'configurable' => array('configurable'));
+    }
 }

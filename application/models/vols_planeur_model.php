@@ -282,6 +282,36 @@ if ($where) {
     }
 
     /**
+     * Vol tel que a_facturer() le donnerait une fois modifié
+     *
+     * @param array $data valeurs à enregistrer, avec vpid
+     * @return array vide si le vol, son pilote ou sa machine est inconnu :
+     *     il n'est alors pas facturé
+     */
+    private function vol_modifie($data) {
+        $vol = $this->db->where('vpid', $data['vpid'])
+            ->get('volsp')->row_array();
+        if (!$vol) {
+            return array();
+        }
+        $vol = $data + $vol;
+        $machine = $this->db->select('mpprive as prive, mprix,'
+            . ' mprix_forfait, mprix_moteur, mmax_facturation')
+            ->where('mpimmat', $vol['vpmacid'])
+            ->get('machinesp')->row_array();
+        $pilote = $this->db->select('mnom, mprenom')
+            ->where('mlogin', $vol['vppilid'])
+            ->get('membres')->row_array();
+        if (!$machine || !$pilote) {
+            return array();
+        }
+        return $machine + array(
+            'instructeur' => $vol['vpinst'],
+            'pilote' => $pilote['mprenom'] . ' ' . $pilote['mnom'],
+        ) + $vol;
+    }
+
+    /**
      * Retourne le dernier ou le premier vol
      *
      * @param array $where conditions supplémentaires, par exemple l'année
@@ -647,14 +677,6 @@ if ($where) {
         // Refus avant toute modification si la facturation touche une période clôturée
         $this->load->model('achats_model');
         $this->achats_model->check_billing_modifiable(array('vol_planeur' => $data[$keyid]), $data['vpdate']);
-        // Refus aussi avant de perdre la facturation en place
-        $this->module_facturation()->verifie_facturable(
-            'planeur', $data);
-
-        $this->inject_audit_fields($data, FALSE);
-
-        // detruit les lignes d'achat correspondante
-        $this->delete_facture($data [$keyid]);
 
         // Si ce n'est pas un remorqué, efface le remorqueur
         if (isset($data ['vpautonome'])) {
@@ -666,6 +688,17 @@ if ($where) {
                 $data ['pilote_remorqueur'] = '';
             }
         }
+
+        // Refus aussi avant de perdre la facturation en place
+        $vol = $this->vol_modifie($data);
+        if ($vol) {
+            $this->module_facturation()->verifie_facturable('planeur', $vol);
+        }
+
+        $this->inject_audit_fields($data, FALSE);
+
+        // detruit les lignes d'achat correspondante
+        $this->delete_facture($data [$keyid]);
 
         // MAJ du vol
         $keyvalue = $data [$keyid];

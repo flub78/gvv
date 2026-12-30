@@ -129,8 +129,7 @@ class Grilles_tarifaires extends MY_Controller {
                 $this->lang->line('grilles_copie_de'), $config['version']);
         }
         $config['club'] = $club;
-        $id = $this->grilles_tarifaires_model->creer_brouillon($config);
-        $this->_retour('success', 'grilles_brouillon_cree', 'edit/' . $id);
+        $this->_creer_brouillon($config, 'grilles_brouillon_cree');
     }
 
     /** Éditeur d'un brouillon, consultation d'une autre version */
@@ -148,7 +147,8 @@ class Grilles_tarifaires extends MY_Controller {
         $saisie = $config ? $this->_saisie($config) : NULL;
         if ($saisie) {
             $reponse = array('erreurs' => $this->grilles_validation->details(
-                $saisie, $this->_connus($config)));
+                $saisie, $this->_connus($config)),
+                'avertissements' => $this->_avertissements($saisie));
         } else {
             $reponse = array('refus' => $this->lang->line($config
                 ? 'grilles_refus_saisie' : 'grilles_inconnue'));
@@ -170,23 +170,35 @@ class Grilles_tarifaires extends MY_Controller {
                 $this->lang->line('grilles_refus_saisie')));
             return;
         }
-        if ($empreinte
-            !== $this->grilles_tarifaires_model->empreinte($config)) {
+        try {
+            $enregistre = $this->grilles_tarifaires_model
+                ->modifier_brouillon($id, $saisie, $empreinte);
+        } catch (RuntimeException $e) {
+            gvv_error($e->getMessage());
             $this->_editeur($saisie, $empreinte, array(
-                $this->lang->line('grilles_refus_simultane')));
+                $this->lang->line('grilles_echec')));
             return;
         }
-
-        if (!$this->grilles_tarifaires_model->modifier_brouillon($id,
-            $saisie)) {
-            $this->_retour('warning', 'grilles_refus_statut');
+        if (!$enregistre) {
+            $actuel = $this->grilles_tarifaires_model->charger((int) $id);
+            if ($actuel && $actuel['statut'] === 'brouillon') {
+                $this->_editeur($saisie, $empreinte, array(
+                    $this->lang->line('grilles_refus_simultane')));
+            } else {
+                $this->_retour('warning', 'grilles_refus_statut');
+            }
             return;
         }
         if (!$this->input->post('activer')) {
             $this->_retour('success', 'grilles_enregistre', 'edit/' . $id);
             return;
         }
-        $erreurs = $this->grilles_tarifaires_model->activer($id);
+        try {
+            $erreurs = $this->grilles_tarifaires_model->activer($id);
+        } catch (RuntimeException $e) {
+            $this->_echec($e, 'edit/' . $id);
+            return;
+        }
         if ($erreurs) {
             // Le détail est affiché par l'éditeur, qui contrôle la grille
             $this->_retour('warning', 'grilles_non_active', 'edit/' . $id);
@@ -198,7 +210,12 @@ class Grilles_tarifaires extends MY_Controller {
     public function supprimer($id = 0) {
         $config = $this->_config($id);
         if ($config && $this->_exiger_brouillon($config)) {
-            $this->grilles_tarifaires_model->supprimer_brouillon($id);
+            try {
+                $this->grilles_tarifaires_model->supprimer_brouillon($id);
+            } catch (RuntimeException $e) {
+                $this->_echec($e);
+                return;
+            }
             $this->_retour('success', 'grilles_supprime');
         }
     }
@@ -213,7 +230,12 @@ class Grilles_tarifaires extends MY_Controller {
         } elseif ($config['statut'] !== 'active') {
             $this->_retour('warning', 'grilles_refus_statut');
         } else {
-            $this->grilles_tarifaires_model->archiver($id);
+            try {
+                $this->grilles_tarifaires_model->archiver($id);
+            } catch (RuntimeException $e) {
+                $this->_echec($e);
+                return;
+            }
             $this->_retour('success', 'grilles_archive');
         }
     }
@@ -301,11 +323,40 @@ class Grilles_tarifaires extends MY_Controller {
             $this->_retour('danger', 'grilles_refus_saisie');
             return;
         }
-        $id = $this->grilles_tarifaires_model->creer_brouillon($saisie);
-        $this->_retour('success', 'grilles_importe', 'edit/' . $id);
+        $this->_creer_brouillon($saisie, 'grilles_importe');
     }
 
     // ------------------------------------------------------------------
+
+    /** Enregistre un brouillon et l'ouvre dans l'éditeur */
+    private function _creer_brouillon($config, $cle) {
+        try {
+            $id = $this->grilles_tarifaires_model->creer_brouillon($config);
+        } catch (RuntimeException $e) {
+            $this->_echec($e);
+            return;
+        }
+        $this->_retour('success', $cle, 'edit/' . $id);
+    }
+
+    /** La base a refusé : rien n'est enregistré, et on le dit */
+    private function _echec($exception, $page = 'page') {
+        gvv_error($exception->getMessage());
+        $this->_retour('danger', 'grilles_echec', $page);
+    }
+
+    /** Ce qui n'empêche pas d'activer, mais ferait refuser des vols */
+    private function _avertissements($config) {
+        $this->domaine = $config['domaine'];
+        $textes = array();
+        foreach ($this->grilles_tarifaires_model->produits_absents($config,
+            $this->_sections()) as $section => $produits) {
+            $textes[] = sprintf(
+                $this->lang->line('grilles_produits_absents'), $section,
+                implode(', ', $produits));
+        }
+        return $textes;
+    }
 
     /** @return int|null|false section visée, FALSE si c'est refusé */
     private function _club_import() {

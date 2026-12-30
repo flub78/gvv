@@ -82,16 +82,6 @@ class Facturation_configurable extends Facturation {
                 : $this->vol_avion($vol));
     }
 
-    public function verifie_facturable($domaine, $vol) {
-        $config = $this->configuration($domaine, $vol,
-            $vol[$domaine === 'avion' ? 'vadate' : 'vpdate']);
-        if ($domaine === 'avion') {
-            $this->lignes_avion($config, $vol);
-        } else {
-            $this->lignes_planeur($config, $vol);
-        }
-    }
-
     public function facture_vol_avion($vol) {
         $config = $this->configuration('avion', $vol, $vol['vadate']);
         foreach ($this->lignes_avion($config, $vol) as $ligne) {

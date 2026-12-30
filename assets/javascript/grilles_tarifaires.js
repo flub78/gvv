@@ -26,6 +26,7 @@
         return l;
     });
     var erreurs = [];
+    var avertissements = [];
     var modifie = d.saisieRefusee;
     var numero = 0;
     var attente;
@@ -479,6 +480,7 @@
         if (!erreurs.length) {
             zone.replaceChildren(el('div', {'class': 'alert alert-success',
                 id: 'grilles-valide'}, t.valide));
+            avertir();
             return;
         }
         zone.replaceChildren(el('div', {'class': 'alert alert-warning',
@@ -495,6 +497,18 @@
                 }
                 return li;
             }))));
+        avertir();
+    }
+
+    /** N'empêche pas d'activer */
+    function avertir() {
+        if (avertissements.length) {
+            zone.appendChild(el('div', {'class': 'alert alert-warning',
+                id: 'grilles-avertissements'}, el('ul', {'class': 'mb-0'},
+                avertissements.map(function (a) {
+                    return el('li', {}, a);
+                }))));
+        }
     }
 
     /** Saisie que le serveur ne peut pas lire : l'enregistrer la perdrait */
@@ -529,6 +543,7 @@
             }
             bloquer(false);
             erreurs = r.erreurs;
+            avertissements = r.avertissements;
             signaler();
             afficherErreurs();
             if (activer) {

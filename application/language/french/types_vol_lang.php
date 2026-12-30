@@ -30,3 +30,4 @@ $lang['types_vol_dans_grilles'] = 'grilles tarifaires, version(s) %s';
 $lang['types_vol_erreur_nom'] = 'Le nom (64 caractères au plus) et l\'abrégé (10 au plus) sont obligatoires.';
 $lang['types_vol_erreur_pris'] = 'Un autre type porte déjà ce nom.';
 $lang['types_vol_erreur_standard'] = 'Ce type est celui d\'un vol ordinaire : il doit rester proposé à la saisie.';
+$lang['types_vol_echec'] = 'La base de données a refusé l\'opération : rien n\'est enregistré. Réessayez.';

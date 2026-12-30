@@ -33,5 +33,6 @@ $lang['cat_fact_refus_citee'] = 'De categorie "%s" kan niet worden verwijderd: z
 $lang['cat_fact_refus_utilisee'] = 'De categorie "%s" kan niet worden verwijderd: %d lid/leden hebben ze (%s).';
 $lang['cat_fact_refus_inactive'] = 'De categorie "%s" kan niet meer worden toegekend. Wijzig ze om ze opnieuw aan te bieden.';
 $lang['cat_fact_echec'] = 'De categorie "%s" kon niet worden verwijderd. Probeer opnieuw.';
+$lang['cat_fact_echec_enregistrer'] = 'De database heeft de bewerking geweigerd: er is niets opgeslagen. Probeer opnieuw.';
 $lang['cat_fact_erreur_nom'] = 'De naam is verplicht, hoogstens 64 tekens.';
 $lang['cat_fact_erreur_pris'] = 'Een andere categorie heeft deze naam al.';

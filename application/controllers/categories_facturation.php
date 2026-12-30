@@ -82,10 +82,16 @@ class Categories_facturation extends MY_Controller {
             $this->_formulaire($saisie + $categorie, $erreur);
             return;
         }
-        if ($id) {
-            $this->categories_facturation_model->modifier($id, $saisie);
-        } else {
-            $this->categories_facturation_model->creer($saisie);
+        try {
+            if ($id) {
+                $this->categories_facturation_model->modifier($id, $saisie);
+            } else {
+                $this->categories_facturation_model->creer($saisie);
+            }
+        } catch (RuntimeException $e) {
+            gvv_error($e->getMessage());
+            $this->_formulaire($saisie + $categorie, 'echec_enregistrer');
+            return;
         }
         $this->_retour('success', 'enregistree', $saisie['nom']);
     }
@@ -142,8 +148,9 @@ class Categories_facturation extends MY_Controller {
         $nom = $membre['mnom'] . ' ' . $membre['mprenom'];
         $id = (string) $this->input->post('categorie');
         if ($id === '') {
-            $this->categories_facturation_model->affecter($mlogin, NULL);
-            $this->_retour('success', 'retiree', $nom);
+            if ($this->_affecter($mlogin, NULL)) {
+                $this->_retour('success', 'retiree', $nom);
+            }
             return;
         }
         $categorie = $this->_categorie($id);
@@ -155,11 +162,24 @@ class Categories_facturation extends MY_Controller {
             $this->_retour('danger', 'refus_inactive', $categorie['nom']);
             return;
         }
-        $this->categories_facturation_model->affecter($mlogin, (int) $id);
-        $this->_retour('success', 'affectee', $nom, $categorie['nom']);
+        if ($this->_affecter($mlogin, (int) $id)) {
+            $this->_retour('success', 'affectee', $nom, $categorie['nom']);
+        }
     }
 
     // ------------------------------------------------------------------
+
+    /** @return bool FALSE si la base a refusé, ce qui est alors annoncé */
+    private function _affecter($mlogin, $id) {
+        try {
+            $this->categories_facturation_model->affecter($mlogin, $id);
+        } catch (RuntimeException $e) {
+            gvv_error($e->getMessage());
+            $this->_retour('danger', 'echec_enregistrer');
+            return FALSE;
+        }
+        return TRUE;
+    }
 
     private function _formulaire($categorie, $erreur = '') {
         $this->_afficher('categories_facturation/bs_formulaire',

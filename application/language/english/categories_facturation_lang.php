@@ -33,5 +33,6 @@ $lang['cat_fact_refus_citee'] = 'The category "%s" cannot be deleted: it is used
 $lang['cat_fact_refus_utilisee'] = 'The category "%s" cannot be deleted: %d member(s) have it (%s).';
 $lang['cat_fact_refus_inactive'] = 'The category "%s" can no longer be assigned. Edit it to offer it again.';
 $lang['cat_fact_echec'] = 'The category "%s" could not be deleted. Try again.';
+$lang['cat_fact_echec_enregistrer'] = 'The database refused the operation: nothing has been saved. Try again.';
 $lang['cat_fact_erreur_nom'] = 'The name is required, at most 64 characters.';
 $lang['cat_fact_erreur_pris'] = 'Another category already has this name.';

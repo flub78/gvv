@@ -51,52 +51,69 @@ class Grilles_tarifaires_model extends Common_Model {
             $this->db->trans_complete();
             throw $e;
         }
-        $this->db->trans_complete();
+        $this->exiger($this->db->trans_complete(), $this->table);
         return $id;
     }
 
     /**
      * Remplace le contenu d'un brouillon (date d'effet, commentaire, lignes)
      *
-     * @return bool FALSE si la version n'est pas, ou plus, un brouillon
+     * @param string|null $empreinte contenu que l'on croit remplacer, NULL
+     *     pour ne pas le vérifier
+     * @return bool FALSE si la version n'est pas, ou plus, un brouillon, ou
+     *     si son contenu a changé
+     * @throws RuntimeException rien n'est alors enregistré
      */
-    public function modifier_brouillon($id, $config) {
+    public function modifier_brouillon($id, $config, $empreinte = NULL) {
         $this->db->trans_start();
-        // Verrou : la version ne peut pas être activée pendant ce temps
-        $brouillon = $this->db->query('SELECT id FROM facturation_configs'
-            . " WHERE id = ? AND statut = 'brouillon' FOR UPDATE",
-            array($id))->num_rows() > 0;
-        if (!$brouillon) {
-            $this->db->trans_complete();
-            return FALSE;
-        }
         try {
-            $this->db->where('id', $id)->update($this->table, array(
+            // Verrou : la version ne peut être ni activée ni modifiée
+            // ailleurs pendant ce temps
+            $lu = $this->db->query('SELECT id FROM facturation_configs'
+                . " WHERE id = ? AND statut = 'brouillon' FOR UPDATE",
+                array($id));
+            $this->exiger($lu, $this->table);
+            if (!$lu->num_rows() || ($empreinte !== NULL
+                && $empreinte !== $this->empreinte($this->charger($id)))) {
+                $this->db->trans_complete();
+                return FALSE;
+            }
+            $this->exiger($this->db->where('id', $id)
+                ->update($this->table, array(
                     'date_effet' => $config['date_effet'],
                     'commentaire' => $config['commentaire'],
-                ) + $this->audit());
-            $this->db->delete('facturation_lignes',
-                array('config_id' => $id));
+                ) + $this->audit()), $this->table);
+            $this->exiger($this->db->delete('facturation_lignes',
+                array('config_id' => $id)), 'facturation_lignes');
             $this->inserer_lignes($id, $config['lignes']);
         } catch (Exception $e) {
             $this->db->_trans_status = FALSE;
             $this->db->trans_complete();
             throw $e;
         }
-        $this->db->trans_complete();
+        $this->exiger($this->db->trans_complete(), $this->table);
         return TRUE;
     }
 
     public function supprimer_brouillon($id) {
-        $this->db->delete($this->table,
-            array('id' => $id, 'statut' => 'brouillon'));
+        $this->exiger($this->db->delete($this->table,
+            array('id' => $id, 'statut' => 'brouillon')), $this->table);
+    }
+
+    /** Un échec de la base ne doit pas passer pour une réussite */
+    private function exiger($resultat, $table) {
+        if (!$resultat) {
+            throw new RuntimeException("$table : "
+                . $this->db->_error_message());
+        }
     }
 
     /** Retire une version active : elle ne s'applique plus à aucun vol */
     public function archiver($id) {
-        $this->db->where('id', $id)->where('statut', 'active')
-            ->update($this->table,
-                array('statut' => 'archivee') + $this->audit());
+        $this->exiger($this->db->where('id', $id)
+            ->where('statut', 'active')->update($this->table,
+                array('statut' => 'archivee') + $this->audit()),
+            $this->table);
         $this->cache = array();
     }
 
@@ -152,10 +169,7 @@ class Grilles_tarifaires_model extends Common_Model {
     private function inserer($table, $data) {
         $data['created_at'] = date('Y-m-d H:i:s');
         $data['created_by'] = $this->current_username();
-        if (!$this->db->insert($table, $data)) {
-            throw new RuntimeException("$table : "
-                . $this->db->_error_message());
-        }
+        $this->exiger($this->db->insert($table, $data), $table);
         return (int) $this->db->insert_id();
     }
 
@@ -280,6 +294,39 @@ class Grilles_tarifaires_model extends Common_Model {
             );
         }
         return $connus;
+    }
+
+    /**
+     * Produits d'une configuration commune qu'une section n'a pas : ses vols
+     * concernés seraient refusés. Ce n'est pas une erreur, car une ligne peut
+     * ne viser que les vols d'une autre section.
+     *
+     * @param array $sections sections qui ont ces vols : id => nom
+     * @return array nom de section => produits absents
+     */
+    public function produits_absents($config, $sections) {
+        if ($config['club'] !== NULL) {
+            return array();
+        }
+        $absents = array();
+        foreach ($sections as $id => $nom) {
+            $connus = array_column($this->db->select('reference')
+                ->where('club', $id)->get('produits')->result_array(),
+                'reference');
+            $manque = array();
+            foreach ($config['lignes'] as $ligne) {
+                // Un remplaçant suffit si le produit n'a pas de tarif
+                $cites = array_filter(array($ligne['produit'],
+                    $ligne['produit_defaut']), 'strlen');
+                if ($cites && !array_intersect($cites, $connus)) {
+                    $manque[] = reset($cites);
+                }
+            }
+            if ($manque) {
+                $absents[$nom] = array_values(array_unique($manque));
+            }
+        }
+        return $absents;
     }
 
     /** Versions en service ou en préparation qui citent une valeur */

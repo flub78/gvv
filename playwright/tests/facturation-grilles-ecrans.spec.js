@@ -631,3 +631,39 @@ test('a plain member is denied', async ({ page }) => {
   await expect(page.locator('#grilles-creer')).toHaveCount(0);
   await expect(page.locator('#grilles-en-vigueur')).toHaveCount(0);
 });
+
+/**
+ * Scénario: Un produit absent d'une section est signalé dans les grilles communes
+ *   Étant donné un produit qui n'existe que dans une section du club
+ *   Quand un super-trésorier facture ce produit dans des grilles communes
+ *   Alors il est averti que les vols des autres sections seraient refusés
+ *   Mais il peut quand même activer les grilles
+ */
+test('a product missing in a section is reported', async ({ page }) => {
+  const produit = 'zz test absent';
+  const [sections] = await db.query(
+    'SELECT id FROM sections WHERE gestion_avions = 1 ORDER BY id');
+  test.skip(sections.length < 2, 'il faut deux sections avec des vols avion');
+  const [comptes] = await db.query('SELECT MIN(id) AS id FROM comptes');
+  await db.execute(
+    `INSERT INTO produits (reference, description, compte, club)
+       VALUES (?, 'test', ?, ?)`, [produit, comptes[0].id, sections[0].id]);
+  try {
+    await connecter(page, 'testadmin');
+    await page.goto('/grilles_tarifaires/page/avion');
+    await page.selectOption('#grilles-club', '');
+    await page.selectOption('#grilles-source', 'generique');
+    await page.click('#grilles-creer button[type=submit]');
+    await expect(page.locator('#grilles-valide')).toBeVisible();
+
+    const derniere = page.locator('table[data-table=heures] tbody tr').last();
+    await derniere.locator('[data-champ=produit_source]')
+      .selectOption('produit');
+    await derniere.locator('[data-champ=produit]').selectOption(produit);
+    await expect(page.locator('#grilles-avertissements'))
+      .toContainText(produit);
+    await expect(page.locator('#grilles-activer')).toBeEnabled();
+  } finally {
+    await db.execute('DELETE FROM produits WHERE reference = ?', [produit]);
+  }
+});

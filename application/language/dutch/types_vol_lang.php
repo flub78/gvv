@@ -30,3 +30,4 @@ $lang['types_vol_dans_grilles'] = 'tarieftabellen, versie(s) %s';
 $lang['types_vol_erreur_nom'] = 'De naam (hoogstens 64 tekens) en de afkorting (hoogstens 10) zijn verplicht.';
 $lang['types_vol_erreur_pris'] = 'Een ander type heeft deze naam al.';
 $lang['types_vol_erreur_standard'] = 'Dit is het type van een gewone vlucht: het moet bij de invoer aangeboden blijven.';
+$lang['types_vol_echec'] = 'De database heeft de bewerking geweigerd: er is niets opgeslagen. Probeer opnieuw.';

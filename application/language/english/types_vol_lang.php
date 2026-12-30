@@ -30,3 +30,4 @@ $lang['types_vol_dans_grilles'] = 'price grids, version(s) %s';
 $lang['types_vol_erreur_nom'] = 'The name (at most 64 characters) and short name (at most 10) are required.';
 $lang['types_vol_erreur_pris'] = 'Another type already has this name.';
 $lang['types_vol_erreur_standard'] = 'This is the type of an ordinary flight: it must remain offered on entry.';
+$lang['types_vol_echec'] = 'The database refused the operation: nothing has been saved. Try again.';

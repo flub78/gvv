@@ -90,10 +90,16 @@ class Types_vol extends MY_Controller {
             $this->_formulaire($saisie + $type, $erreur);
             return;
         }
-        if ($id) {
-            $this->types_vol_model->modifier($id, $saisie);
-        } else {
-            $this->types_vol_model->creer($type['domaine'], $saisie);
+        try {
+            if ($id) {
+                $this->types_vol_model->modifier($id, $saisie);
+            } else {
+                $this->types_vol_model->creer($type['domaine'], $saisie);
+            }
+        } catch (RuntimeException $e) {
+            gvv_error($e->getMessage());
+            $this->_formulaire($saisie + $type, 'echec');
+            return;
         }
         $this->_retour('success', 'enregistre', $saisie['nom']);
     }
@@ -122,7 +128,13 @@ class Types_vol extends MY_Controller {
                 implode(' ; ', $ou));
             return;
         }
-        $this->types_vol_model->supprimer($id);
+        try {
+            $this->types_vol_model->supprimer($id);
+        } catch (RuntimeException $e) {
+            gvv_error($e->getMessage());
+            $this->_retour('danger', 'echec');
+            return;
+        }
         $this->_retour('success', 'supprime', $type['nom']);
     }
 

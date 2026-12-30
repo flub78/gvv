@@ -104,21 +104,29 @@ class Types_vol_model extends CI_Model {
         if ($numero > self::NUMERO_MAX) {
             throw new RuntimeException("Plus de numéro de type $domaine");
         }
-        $this->db->insert($this->table, $valeurs + array(
+        $this->exiger($this->db->insert($this->table, $valeurs + array(
             'domaine' => $domaine, 'numero' => $numero,
             'created_at' => date('Y-m-d H:i:s'),
-            'created_by' => $this->utilisateur()));
+            'created_by' => $this->utilisateur())));
         return (int) $this->db->insert_id();
     }
 
     public function modifier($id, $valeurs) {
-        $this->db->where('id', $id)->update($this->table, $valeurs + array(
-            'updated_at' => date('Y-m-d H:i:s'),
-            'updated_by' => $this->utilisateur()));
+        $this->exiger($this->db->where('id', $id)->update($this->table,
+            $valeurs + array('updated_at' => date('Y-m-d H:i:s'),
+                'updated_by' => $this->utilisateur())));
     }
 
     public function supprimer($id) {
-        $this->db->delete($this->table, array('id' => $id));
+        $this->exiger($this->db->delete($this->table, array('id' => $id)));
+    }
+
+    /** Un échec de la base ne doit pas passer pour une réussite */
+    private function exiger($resultat) {
+        if (!$resultat) {
+            throw new RuntimeException("{$this->table} : "
+                . $this->db->_error_message());
+        }
     }
 
     public function nom_pris($domaine, $nom, $sauf_id = 0) {

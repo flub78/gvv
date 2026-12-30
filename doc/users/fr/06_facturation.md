@@ -140,6 +140,8 @@ Le trésorier d'une section gère les grilles de sa section. Pour les grilles co
 ![Cas oublié signalé sous les grilles](../screenshots/06_facturation/03_grilles_cas_oublie.png)
 *Un cas oublié : le bouton ajoute la ligne qui manque*
 
+Dans les grilles communes, un avertissement signale aussi les produits qu'une section n'a pas : ses vols seraient refusés si la ligne s'y applique. Il n'empêche pas d'activer, car la ligne peut ne viser que les vols d'une autre section.
+
 Une version active ne se modifie plus : pour la corriger, copiez-la, modifiez la copie et activez-la. À date d'effet égale, elle remplace la précédente. Les vols déjà facturés ne changent pas tant qu'on ne les modifie pas. **Retirer** une version active l'archive : elle ne s'applique plus.
 
 ### Particularités des vols planeur

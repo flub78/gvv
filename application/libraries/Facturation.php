@@ -101,15 +101,22 @@ class Facturation {
     }
 
     /**
-     * Lève une exception si le module n'est pas en état de facturer un vol.
+     * Lève une exception si un vol ne peut pas être facturé : grille ou
+     * tarif absent, par exemple.
      *
      * Appelée avant de modifier un vol, donc avant que sa facturation
-     * précédente soit supprimée. Un module de club est toujours prêt.
+     * précédente soit supprimée. Le vol est facturé sans rien écrire.
      *
      * @param string $domaine avion ou planeur
-     * @param array $vol le vol tel qu'il serait enregistré
+     * @param array $vol le vol tel qu'il serait enregistré, même structure
+     *     que facture_vol_avion() ou facture_vol_planeur()
      */
     public function verifie_facturable($domaine, $vol) {
+        if ($domaine === 'avion') {
+            $this->simuler_vol_avion($vol);
+        } else {
+            $this->simuler_vol_planeur($vol);
+        }
     }
 
     /**
