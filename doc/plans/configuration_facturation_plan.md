@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-30
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée (PR 188), étape 5b réalisée (PR 189), étape 5c réalisée
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée (PR 188), étape 5b réalisée (PR 189), étape 5c réalisée (PR 190), étape 6 commencée
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -38,7 +38,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 1 | Supplément double commande et payeur : le module générique facture toujours le supplément au pilote, même quand un payeur prend le vol à 100 %. Il transmet le payeur à une fonction qui l'ignore. | **Décidé le 2026-12-29 : reproduire à l'identique** (EF19) ; la correction se décidera avec le choix 4 du PRD | — |
 | 2 | Réductions par catégorie (C2) | **Décidé le 2026-12-29 : produits distincts**, comme aujourd'hui | — |
 | 3 | Cas de référence (C3) | Les ajouter si les trésoriers les jugent utiles. Non décidé : l'étape 3 est livrée sans eux, ils peuvent s'ajouter au simulateur | la bascule du premier club (étape 6) |
-| 4 | Carburant : « configurable » ne facture pas les prises aux pompes, seul ACES le fait | À résoudre avant la bascule d'ACES | l'étape 6 |
+| 4 | Carburant : « configurable » ne facture pas les prises aux pompes, seul ACES le fait | Sans objet tant qu'ACES garde son module | la bascule d'ACES |
 
 ## 3. Étape 1 : grilles et moteur avion ✅
 
@@ -147,8 +147,8 @@ L'étape est faite en deux fois : les deux sujets sont indépendants, et le seco
 | ULM | forfait cherché dans l'année en cours | 5a |
 | DAC | franchise de 30 min ; un produit par hauteur | 5c |
 | CPTA | forfait de 15 ou 30 h puis tarif horaire ; propriétaire d'un planeur banalisé ; crédit au treuillard | 5c |
-| Vichy | tranches d'heures cumulées ; 7 tickets contre une treuillée | étape 6, avec le club |
-| ACES | barème de durée ; forfaits en minutes et de 10 vols ; chaque part d'un vol partagé suit la situation de celui qui la paie | étape 6, avec le club |
+| Vichy | tranches d'heures cumulées ; 7 tickets contre une treuillée | avec le club, plus tard |
+| ACES | barème de durée ; forfaits en minutes et de 10 vols ; chaque part d'un vol partagé suit la situation de celui qui la paie | avec le club, plus tard |
 
 ### 5a – Moteur et comparateur (réalisée)
 
@@ -175,14 +175,31 @@ L'étape est faite en deux fois : les deux sujets sont indépendants, et le seco
 - Configurations équivalentes à CPTA et DAC, proposées comme départ d'un brouillon et comparables par `bin/gvv_facturation_comparer.php --module=cpta` ou `dac`.
 - DAC cherche un produit par hauteur de remorqué. Une hauteur sans produit est signalée comme un cas oublié : le trésorier en fixe le prix avant d'activer.
 
-**Résultat** : aucun écart sur les cas construits par les tests (forfaits seuls ou cumulés, entamés ou épuisés, planeur banalisé, crédits, franchise, plafond). **La comparaison sur des vols réels reste à faire** avec les données de ces clubs, à l'étape 6 : gvv.net n'a pas leurs produits. Les deux méthodes lisent les mêmes heures déjà achetées : le comparateur n'a donc pas besoin de rejouer les vols dans l'ordre.
+**Résultat** : aucun écart sur les cas construits par les tests (forfaits seuls ou cumulés, entamés ou épuisés, planeur banalisé, crédits, franchise, plafond). La comparaison sur les vols réels de CPTA est faite à l'étape 6 ; celle de DAC attend ses données. Les deux méthodes lisent les mêmes heures déjà achetées : le comparateur n'a donc pas besoin de rejouer les vols dans l'ordre.
 
 ## 8. Étape 6 : reprise des clubs et bascule
 
-- Une configuration générée par module de club, comparée à l'historique **du club concerné** : la base de gvv.net ne suffit pas pour CPTA, ACES, DAC, ULM et Vichy. L'accès aux données de chaque club est à demander.
+**Clubs concernés** : Abbeville et CPTA, les seuls dont les tarifs sont connus (décidé le 2026-12-30). ACES, DAC et Vichy gardent leur module historique ; leur reprise attend que ces clubs fournissent leurs données et leurs règles.
+
+**Livrables** (EF18b), dans `install/grilles_tarifaires/` :
+
+| Fichier | Contenu | Comparaison avec l'historique du club |
+| :--- | :--- | :--- |
+| `abbeville_planeur.csv` | module ACCABS | 8 892 vols, 0 écart |
+| `abbeville_avion_ulm.csv` | module générique | 16 630 vols, 0 écart |
+| `cpta_planeur.csv` | module CPTA | 9 425 vols, 0 écart ; 6 vols refusés par les deux méthodes |
+| `cpta_avion.csv` | module générique | 984 vols, 0 écart |
+
+Les fichiers contiennent des règles et des noms de produits, ni prix ni donnée personnelle. Chaque comparaison est faite avec la configuration **relue depuis le fichier**. CPTA est comparé sur sa sauvegarde du 14 décembre 2026.
+
+Les 6 vols refusés utilisent le planeur F-0000, dont le produit « Heure de vol Abbeville » n'existe pas.
+
+Reste à faire :
+
 - Bascule d'un club seulement avec zéro écart, ou des écarts acceptés par son trésorier.
 - Retour au module historique toujours possible (EF22).
 - Guide du trésorier dans `doc/users/fr/`, et mise à jour de [drawbacks.md](../drawbacks.md).
+- **CPTA doit d'abord mettre GVV à jour** : sa base est au niveau de migration 20. L'essai sur une copie a demandé deux préparations : départager 6 adresses email partagées par plusieurs fiches, et créer les tables du calendrier et de la formation, absentes de la sauvegarde.
 
 L'étape 7 (agent IA) sera planifiée après les premières bascules.
 

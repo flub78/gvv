@@ -1,0 +1,15 @@
+﻿gvv_grilles_tarifaires;avion;
+section;Toutes les sections (grilles communes);
+date_effet;1900-01-01;
+commentaire;Équivalent du module avion;
+;
+grille;type_vol;double_commande;machine;produit_source;produit;produit_defaut;quantite_fonction;quantite_parametre;libelle;facture_a;ignorer_prix_nul;
+exceptions;Remorquage | Vol BIA | Vol d'essai | Vol de découverte | Vol de standardisation | Vol porte ouverte;;;aucun;;;duree;1;;payeur;non;
+heures;Vol propriétaire;;;machine_proprio;;;duree;1;{vol};payeur;non;
+heures;Convoyage;;;machine_heure;;;duree;0,5;{vol} Convoyage;payeur;non;
+heures;Remise en vol;;;machine_heure;;;duree;1;{vol} Remise en vol;payeur;non;
+heures;Vol solo supervisé;;;machine_heure;;;duree;1;{vol} Solo supervisé;payeur;non;
+heures;Vol DC;;;machine_heure;;;duree;1;{vol} DC;payeur;non;
+heures;;;;machine_heure;;;duree;1;{vol};payeur;non;
+supplements;Convoyage | Standard pilote breveté | Vol propriétaire;oui;;machine_dc;;;duree;1;{description};pilote;oui;
+supplements;Vol DC | Vol solo supervisé;;;machine_dc;;;duree;1;{description};pilote;oui;

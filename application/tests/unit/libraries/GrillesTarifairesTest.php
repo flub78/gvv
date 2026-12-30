@@ -470,6 +470,64 @@ class GrillesTarifairesTest extends TestCase
             array_fill(0, 301, $ligne)));
     }
 
+    /**
+     * Scénario: Le produit de remplacement d'une ligne planeur est gardé
+     *   Étant donné une ligne « Heure », ou « Double » s'il n'y a pas de
+     *     tarif « Heure » à la date du vol
+     *   Quand le trésorier enregistre la grille, ou la recharge depuis un
+     *     fichier
+     *   Alors le produit de remplacement n'est pas perdu
+     */
+    public function testProduitDeRemplacementGarde()
+    {
+        $ligne = $this->planeur('lancement', array(), array(
+            'produit_source' => 'produit', 'produit' => 'Heure',
+            'produit_defaut' => 'Double'));
+        $lu = Grilles_vocabulaire::lire_lignes('planeur', array($ligne));
+        $this->assertSame('Double', $lu[0]['produit_defaut']);
+
+        $config = array('domaine' => 'planeur',
+            'date_effet' => '2026-03-01', 'commentaire' => '')
+            + $this->config(array($ligne));
+        $echange = new Grilles_echange();
+        $lu = $echange->importer(csv_file('', $echange->exporter($config,
+            $this->connus(), ''), FALSE), 'planeur',
+            $this->connus());
+        $this->assertSame(array(), $lu['erreurs']);
+        $this->assertSame('Double',
+            $lu['config']['lignes'][0]['produit_defaut']);
+    }
+
+    /**
+     * Scénario: Les grilles livrées avec GVV se chargent
+     *   Étant donné les fichiers de grilles d'Abbeville et de CPTA livrés
+     *     avec GVV
+     *   Et un club qui a le type de ticket « treuillé » de CPTA
+     *   Quand un administrateur en charge un
+     *   Alors toutes ses lignes sont lues, sans erreur
+     *
+     * @dataProvider grillesLivrees
+     */
+    public function testGrillesLivrees($fichier, $domaine, $lignes)
+    {
+        $lu = (new Grilles_echange())->importer(file_get_contents(
+            __DIR__ . '/../../../../install/grilles_tarifaires/'
+            . $fichier), $domaine, array('noms_tickets' =>
+                array(1 => 'treuillé')) + $this->connus());
+        $this->assertSame(array(), $lu['erreurs']);
+        $this->assertCount($lignes, $lu['config']['lignes']);
+    }
+
+    public function grillesLivrees()
+    {
+        return array(
+            array('abbeville_planeur.csv', 'planeur', 17),
+            array('abbeville_avion_ulm.csv', 'avion', 9),
+            array('cpta_planeur.csv', 'planeur', 14),
+            array('cpta_avion.csv', 'avion', 9),
+        );
+    }
+
     private function version()
     {
         return array('commentaire' => '=Tarif "été" ; 2026',

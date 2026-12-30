@@ -125,6 +125,7 @@ $lang['grilles_ed_col_double_commande'] = 'Double commande';
 $lang['grilles_ed_col_machine'] = 'Machine';
 $lang['grilles_ed_col_produit'] = 'Produit facturé';
 $lang['grilles_ed_col_defaut'] = 'Si la machine n\'a pas ce tarif :';
+$lang['grilles_ed_col_remplacant'] = 'Si ce produit n\'a pas de tarif ce jour-là :';
 $lang['grilles_ed_col_quantite'] = 'Quantité';
 $lang['grilles_ed_col_libelle'] = 'Libellé';
 $lang['grilles_ed_col_facture_a'] = 'Facturé à';

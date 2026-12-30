@@ -125,6 +125,7 @@ $lang['grilles_ed_col_double_commande'] = 'Dual';
 $lang['grilles_ed_col_machine'] = 'Aircraft';
 $lang['grilles_ed_col_produit'] = 'Product billed';
 $lang['grilles_ed_col_defaut'] = 'If the aircraft has no such rate:';
+$lang['grilles_ed_col_remplacant'] = 'If this product has no rate on that day:';
 $lang['grilles_ed_col_quantite'] = 'Quantity';
 $lang['grilles_ed_col_libelle'] = 'Label';
 $lang['grilles_ed_col_facture_a'] = 'Billed to';

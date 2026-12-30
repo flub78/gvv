@@ -543,12 +543,19 @@ test('yearly quota, free minutes and ticket credits', async ({ page }) => {
  *   Étant donné des grilles planeur exportées
  *   Quand l'administrateur charge ce fichier dans l'onglet des planeurs
  *   Alors le contenu lui est montré et il peut en faire un brouillon
+ *   Et les produits de remplacement des moins de 25 ans sont gardés
  *   Quand il le charge dans l'onglet des avions
  *   Alors il est refusé, avec l'onglet à utiliser
  */
 test('glider grids can be exchanged by file', async ({ page }) => {
   await connecter(page, 'testadmin');
   await creerBrouillon(page, 'planeur', 'accabs');
+  const remplacants = () => page.locator(
+    'table[data-table=lancement] [data-champ=produit_defaut]')
+    .evaluateAll((l) => l.map((s) => s.value).filter((v) => v));
+  await page.click('[data-grille=lancement]');
+  const attendus = await remplacants();
+  expect(attendus).toContain('Remorqué 500m');
   await page.click('#grilles-enregistrer');
   await expect(page.locator('#grilles-compte-rendu')).toContainText('enregistré');
   await page.goto('/grilles_tarifaires/page/planeur');
@@ -575,7 +582,8 @@ test('glider grids can be exchanged by file', async ({ page }) => {
   await expect(page.locator('#import-differences')).toContainText('Treuillé');
   await page.click('#import-confirmer');
   await expect(page.locator('#grilles-statut')).toHaveText('Brouillon');
-  await expect(page.locator('[data-grille=lancement]')).toBeVisible();
+  await page.click('[data-grille=lancement]');
+  expect(await remplacants()).toEqual(attendus);
 });
 
 /**

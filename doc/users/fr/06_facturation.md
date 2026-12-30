@@ -145,6 +145,8 @@ Le bouton **Exporter** télécharge une version dans un fichier CSV, modifiable 
 
 L'administrateur du club peut **charger** ce fichier, dans le même club ou dans un autre. GVV montre les différences avec les grilles en place et signale ce qui n'existe pas dans le club (produit, type de vol, machine). Après confirmation, un brouillon est créé ; il reste à l'activer.
 
+GVV est livré avec les grilles d'Abbeville et de CPTA, dans le dossier `install/grilles_tarifaires` : un fichier pour les vols planeur et un pour les vols avion et ULM. Elles peuvent servir de modèle à un autre club, qui remplacera les noms de produits par les siens. Le fichier planeur de CPTA demande un type de ticket nommé « treuillé ».
+
 ## Types de vol {#types-vol}
 
 Menu **Compta**, **Types de vol**, pour les trésoriers. Cet écran définit les types proposés à la saisie des vols avion, ULM et planeur, sur lesquels s'appuie la facturation.

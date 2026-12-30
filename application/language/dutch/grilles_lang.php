@@ -125,6 +125,7 @@ $lang['grilles_ed_col_double_commande'] = 'Dubbele besturing';
 $lang['grilles_ed_col_machine'] = 'Toestel';
 $lang['grilles_ed_col_produit'] = 'Gefactureerd product';
 $lang['grilles_ed_col_defaut'] = 'Als het toestel dit tarief niet heeft:';
+$lang['grilles_ed_col_remplacant'] = 'Als dit product die dag geen tarief heeft:';
 $lang['grilles_ed_col_quantite'] = 'Hoeveelheid';
 $lang['grilles_ed_col_libelle'] = 'Omschrijving';
 $lang['grilles_ed_col_facture_a'] = 'Gefactureerd aan';

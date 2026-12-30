@@ -301,9 +301,11 @@
             produit.push(choix(d.produits, ligne.produit || '', 'produit',
                 t.choisir, regler('produit', false)));
         }
-        if (ligne.produit_source !== 'produit') {
+        // Au planeur, un produit nommé peut aussi avoir un remplaçant
+        if (ligne.produit_source !== 'produit' || d.tickets) {
             produit.push(el('label', {'class': 'form-text d-block'},
-                [t.col_defaut, choix(d.produits, ligne.produit_defaut || '',
+                [ligne.produit_source === 'produit' ? t.col_remplacant
+                    : t.col_defaut, choix(d.produits, ligne.produit_defaut || '',
                     'produit_defaut', t.aucun_defaut,
                     regler('produit_defaut', false))]));
         }

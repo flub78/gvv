@@ -23,7 +23,7 @@ foreach (array('tous', 'oui', 'non', 'ajouter', 'monter', 'descendre',
     'retirer', 'vide', 'cas_ajouter', 'valide', 'controle_impossible',
     'au_tarif', 'critere_ajouter', 'hauteur_min', 'hauteur_max', 'seuil',
     'pas', 'franchise', 'quota', 'filtrer', 'col_ticket', 'col_paiement', 'col_produit',
-    'col_defaut', 'col_quantite', 'col_libelle', 'col_facture_a',
+    'col_defaut', 'col_remplacant', 'col_quantite', 'col_libelle', 'col_facture_a',
     'col_prix_nul', 'choisir', 'aucun_defaut') as $cle) {
     $textes[$cle] = $this->lang->line('grilles_ed_' . $cle);
 }

@@ -272,6 +272,7 @@ En tant que trésorier, je veux enregistrer des vols types avec la facturation q
 
 * **EF18** : Une fois le mécanisme en place, une nouvelle configuration est **générée automatiquement** pour chaque configuration historique existante, c'est-à-dire pour chaque module de facturation de club. Le trésorier du club n'a pas à la saisir.
 * **EF18a** : Chaque configuration générée est vérifiée contre l'historique de facturation du club (EF19). Les écarts éventuels sont listés et corrigés avant toute activation.
+* **EF18b** : La livraison comprend les configurations d'Abbeville et de CPTA sous forme de fichiers exportés (EF16), prêts à être chargés par ces clubs et utilisables comme exemples par les autres.
 * **EF19** : L'activation du nouveau système ne change ni les montants ni les libellés des lignes facturées, y compris quand on refacture des vols existants avec le nouveau système.
 * **EF20** : Lors de la reprise des catégories de membre, chaque membre existant reçoit une catégorie qui permet de refacturer ses vols avec le nouveau système sans impact sur ses factures.
 * **EF20a** : La catégorie de facturation d'un membre ne change que par une action du trésorier. Pour un critère qui doit évoluer seul avec le temps, la configuration s'appuie sur l'âge du pilote à la date du vol. Chaque club choisit le critère qui correspond à sa pratique.

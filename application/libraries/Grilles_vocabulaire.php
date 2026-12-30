@@ -258,6 +258,10 @@ class Grilles_vocabulaire {
         $defaut = (string) $r['produit_defaut'];
         $machine = isset(
             self::TARIFS_MACHINE[$domaine][$r['produit_source']]);
+        // Au planeur, un produit nommé peut ne pas avoir de tarif à la date
+        // du vol : lui aussi accepte un remplaçant
+        $remplacable = $machine || ($domaine === 'planeur'
+            && $r['produit_source'] === self::PRODUIT);
         return array(
             'composante' => $r['composante'],
             'criteres' => array_map('array_values',
@@ -266,7 +270,7 @@ class Grilles_vocabulaire {
             // Un champ sans objet pour cette source n'est pas gardé
             'produit' => $r['produit_source'] === self::PRODUIT
                 && $produit !== '' ? $produit : NULL,
-            'produit_defaut' => $machine && $defaut !== ''
+            'produit_defaut' => $remplacable && $defaut !== ''
                 ? $defaut : NULL,
             'quantite_fonction' => $r['quantite_fonction'],
             'quantite_parametre' => $quantite,
