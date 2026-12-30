@@ -16,6 +16,8 @@
     var zone = document.getElementById('grilles-controle');
     var activer = document.getElementById('grilles-activer');
     var courante = 'heures';
+    // Critères affichés à la demande, par grille
+    var ajoutes = {};
     var lignes = d.lignes.map(function (l) {
         // PHP écrit un tableau de critères vide comme une liste
         l.criteres = Object.assign({}, l.criteres);
@@ -50,6 +52,10 @@
         return lignes.filter(function (l) { return l.composante === cle; });
     }
 
+    function laGrille(cle) {
+        return d.grilles.filter(function (g) { return g.cle === cle; })[0];
+    }
+
     function change(redessiner) {
         modifie = true;
         if (redessiner) {
@@ -70,6 +76,7 @@
             liste = liste.concat([[valeur, valeur + ' ?']]);
         }
         var s = el('select', {'class': 'form-select form-select-sm w-auto',
+            style: 'max-width: 13rem',
             'data-champ': champ, disabled: !d.modifiable},
             liste.map(function (o) {
                 return el('option', {value: o[0], selected: o[0] === valeur},
@@ -94,7 +101,7 @@
         }
         resumer();
         return el('details', {'data-champ': critere}, [resume].concat(
-            liste.map(function (o) {
+            filtrable(liste.map(function (o) {
                 var c = el('input', {type: 'checkbox', value: o[0],
                     'class': 'form-check-input me-1',
                     checked: valeurs.indexOf(o[0]) >= 0,
@@ -116,28 +123,102 @@
                 });
                 return el('label', {'class': 'd-block text-nowrap'},
                     [c, o[1]]);
-            })));
+            }))));
     }
 
-    function doubleCommande(ligne) {
-        var v = ligne.criteres.double_commande || [];
+    /** Une longue liste défile et se filtre */
+    function filtrable(choix) {
+        if (choix.length <= 15) {
+            return choix;
+        }
+        var filtre = el('input', {type: 'search', placeholder: t.filtrer,
+            'aria-label': t.filtrer,
+            'class': 'form-control form-control-sm mb-1'});
+        filtre.addEventListener('input', function () {
+            var texte = filtre.value.toLowerCase();
+            choix.forEach(function (c) {
+                c.classList.toggle('d-none',
+                    c.textContent.toLowerCase().indexOf(texte) < 0);
+                c.classList.toggle('d-block',
+                    !c.classList.contains('d-none'));
+            });
+        });
+        return [filtre, el('div', {style:
+            'max-height: 15rem; overflow-y: auto'}, choix)];
+    }
+
+    function ouiNon(ligne, critere) {
+        var v = ligne.criteres[critere] || [];
         return choix([['1', t.oui], ['0', t.non]],
-            v.length === 1 ? String(v[0]) : '', 'double_commande', t.tous,
+            v.length === 1 ? String(v[0]) : '', critere, t.tous,
             function (valeur) {
                 if (valeur === '') {
-                    delete ligne.criteres.double_commande;
+                    delete ligne.criteres[critere];
                 } else {
-                    ligne.criteres.double_commande = [valeur];
+                    ligne.criteres[critere] = [valeur];
                 }
                 change(false);
             });
+    }
+
+    /** Intervalles « min-max » ; une borne vide est sans limite */
+    function hauteur(ligne) {
+        var valeurs = (ligne.criteres.hauteur || ['']).slice();
+        return el('div', {}, valeurs.map(function (valeur, i) {
+            var bornes = String(valeur).split('-');
+            return el('div', {'class': 'd-flex gap-1 align-items-center'},
+                [0, 1].map(function (n) {
+                    var nom = n ? t.hauteur_max : t.hauteur_min;
+                    var saisie = el('input', {type: 'number', min: '0',
+                        max: '99999', 'class':
+                        'form-control form-control-sm', style: 'width: 5rem',
+                        'data-champ': n ? 'hauteur_max' : 'hauteur_min',
+                        disabled: !d.modifiable});
+                    saisie.value = bornes[n] || '';
+                    saisie.addEventListener('input', function () {
+                        bornes[n] = saisie.value;
+                        valeurs[i] = (bornes[0] || '') + '-'
+                            + (bornes[1] || '');
+                        var gardees = valeurs.filter(function (v) {
+                            return v !== '' && v !== '-';
+                        });
+                        if (gardees.length) {
+                            ligne.criteres.hauteur = gardees;
+                        } else {
+                            delete ligne.criteres.hauteur;
+                        }
+                        change(false);
+                    });
+                    return el('label', {'class':
+                        'd-flex gap-1 align-items-center'}, [nom, saisie]);
+                }));
+        }));
+    }
+
+    function critere(ligne, c) {
+        if (c.choix) {
+            return multiple(ligne, c.cle, c.choix);
+        }
+        return c.cle === 'hauteur' ? hauteur(ligne) : ouiNon(ligne, c.cle);
+    }
+
+    /** Critères habituels de la grille, utilisés, ou ajoutés à la main */
+    function criteresAffiches(grille) {
+        var utiles = grille.criteres.concat(ajoutes[grille.cle] || []);
+        deLaGrille(grille.cle).forEach(function (l) {
+            utiles = utiles.concat(Object.keys(l.criteres));
+        });
+        return d.criteres.filter(function (c) {
+            return utiles.indexOf(c.cle) >= 0;
+        });
     }
 
     function champ(ligne, nom, attributs) {
         var i = el('input', Object.assign({type: 'text', 'data-champ': nom,
             'class': 'form-control form-control-sm',
             disabled: !d.modifiable}, attributs));
-        i.value = ligne[nom];
+        i.value = ligne[nom] === null || ligne[nom] === undefined
+            ? '' : ligne[nom];
         i.addEventListener('input', function () {
             ligne[nom] = i.value;
             change(false);
@@ -193,32 +274,54 @@
             ligne.ignorer_prix_nul = nul.checked ? 1 : 0;
             change(false);
         });
+        var tranches = [['quantite_seuil', t.seuil], ['quantite_pas', t.pas]]
+            .filter(function () {
+                return ligne.quantite_fonction === 'tranches';
+            }).map(function (c) {
+                return el('label', {'class': 'form-text d-block'}, [c[1],
+                    champ(ligne, c[0], {inputmode: 'numeric', maxLength: 5,
+                        style: 'width: 5rem'})]);
+            });
         return [
             el('td', {}, produit),
-            el('td', {}, el('div', {'class': 'd-flex gap-1'}, [
+            el('td', {}, [el('div', {'class': 'd-flex gap-1'}, [
                 choix(d.quantites, ligne.quantite_fonction,
                     'quantite_fonction', null,
-                    regler('quantite_fonction', false)),
+                    regler('quantite_fonction', true)),
                 champ(ligne, 'quantite_parametre', {inputmode: 'decimal',
                     size: 5, maxLength: 9, 'aria-label': t.col_quantite,
-                    style: 'width: 5rem'})])),
+                    style: 'width: 5rem'})])].concat(tranches)),
             el('td', {}, champ(ligne, 'libelle', {maxLength: 80,
                 'aria-label': t.col_libelle, style: 'min-width: 14rem'})),
             el('td', {}, [
                 choix(d.facture_a, ligne.facture_a, 'facture_a', null,
-                    regler('facture_a', false)),
+                    regler('facture_a', false))
+            ].concat(paiement(ligne), [
                 el('label', {'class': 'form-text d-block'},
-                    [nul, t.col_prix_nul])])
+                    [nul, t.col_prix_nul])]))
         ];
+    }
+
+    function paiement(ligne) {
+        if (!d.tickets) {
+            return [];
+        }
+        return [el('label', {'class': 'form-text d-block'}, [t.col_paiement,
+            choix(d.tickets, ligne.paiement === 'ticket'
+                ? String(ligne.ticket_type) : '', 'paiement', t.au_tarif,
+                function (v) {
+                    ligne.paiement = v ? 'ticket' : 'tarif';
+                    ligne.ticket_type = v || null;
+                    change(false);
+                })])];
     }
 
     function dessinerLigne(ligne, rang, grille) {
         var tr = el('tr', {'data-rang': String(rang)}, [
-            el('td', {}, String(rang)),
-            el('td', {}, multiple(ligne, 'type_vol', d.types)),
-            el('td', {}, doubleCommande(ligne)),
-            el('td', {}, multiple(ligne, 'machine', d.machines))
-        ].concat(facturation(ligne, grille)));
+            el('td', {}, String(rang))
+        ].concat(criteresAffiches(grille).map(function (c) {
+            return el('td', {}, critere(ligne, c));
+        }), facturation(ligne, grille)));
         if (d.modifiable) {
             tr.appendChild(el('td', {'class': 'text-nowrap'}, [
                 bouton('fa-arrow-up', t.monter, 'btn-outline-secondary',
@@ -236,17 +339,17 @@
     }
 
     function ajouter(composante, criteres) {
-        var gratuite = composante === 'exceptions';
+        var grille = laGrille(composante);
         lignes.push({composante: composante, criteres: criteres || {},
-            produit_source: gratuite ? 'aucun'
-                : composante === 'heures' ? 'machine_heure' : 'produit',
-            produit: '', produit_defaut: '', quantite_fonction: 'duree',
-            quantite_parametre: '1', libelle: gratuite ? ''
-                : composante === 'heures' ? '{vol}' : '{description}',
-            facture_a: 'payeur', ignorer_prix_nul: 0});
-        if (composante === 'heures' && criteres) {
+            produit_source: grille.nouvelle[0], produit: '',
+            produit_defaut: '', quantite_fonction: grille.nouvelle[1],
+            quantite_parametre: '1', quantite_seuil: null,
+            quantite_pas: null, libelle: grille.nouvelle[2],
+            facture_a: 'payeur', paiement: 'tarif', ticket_type: null,
+            ignorer_prix_nul: 0});
+        if (grille.premiere && criteres) {
             // Un cas particulier passe avant les lignes générales
-            var premiere = lignes.indexOf(deLaGrille('heures')[0]);
+            var premiere = lignes.indexOf(deLaGrille(composante)[0]);
             lignes.splice(premiere, 0, lignes.pop());
         }
         courante = composante;
@@ -267,13 +370,12 @@
             return el('li', {'class': 'nav-item'}, a);
         }));
 
-        var grille = d.grilles.filter(function (g) {
-            return g.cle === courante;
-        })[0];
-        var colonnes = ['type_vol', 'double_commande', 'machine'];
+        var grille = laGrille(courante);
+        var affiches = criteresAffiches(grille);
+        var colonnes = affiches.map(function (c) { return c.nom; });
         if (grille.sources.length > 1) {
-            colonnes = colonnes.concat(['produit', 'quantite', 'libelle',
-                'facture_a']);
+            colonnes = colonnes.concat([t.col_produit, t.col_quantite,
+                t.col_libelle, t.col_facture_a]);
         }
         var contenu = deLaGrille(courante);
         var table = el('table', {'class':
@@ -281,7 +383,7 @@
             'data-table': courante}, [
             el('thead', {}, el('tr', {}, [el('th', {}, '#')].concat(
                 colonnes.map(function (c) {
-                    return el('th', {}, t['col_' + c]);
+                    return el('th', {}, c);
                 }), d.modifiable ? [el('th', {})] : []))),
             el('tbody', {}, contenu.map(function (l, i) {
                 return dessinerLigne(l, i + 1, grille);
@@ -296,8 +398,26 @@
             plus.addEventListener('click', function () {
                 ajouter(courante);
             });
-            feuille.appendChild(plus);
+            var caches = d.criteres.filter(function (c) {
+                return affiches.indexOf(c) < 0;
+            });
+            feuille.appendChild(el('div', {'class': 'd-flex gap-2'},
+                [plus].concat(caches.length && contenu.length
+                    ? [ajoutCritere(caches)] : [])));
         }
+    }
+
+    /** Liste qui ajoute une colonne à la grille affichée */
+    function ajoutCritere(caches) {
+        var s = choix(caches.map(function (c) { return [c.cle, c.nom]; }),
+            '', 'critere', t.critere_ajouter, function (v) {
+                ajoutes[courante] = (ajoutes[courante] || []).concat(v);
+                dessiner();
+                signaler();
+            });
+        s.id = 'grilles-critere';
+        s.setAttribute('aria-label', t.critere_ajouter);
+        return s;
     }
 
     /** Montre les erreurs du dernier contrôle, par onglet et par ligne */

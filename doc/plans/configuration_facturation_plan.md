@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-30
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée (PR 188), étape 5b réalisée
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -24,7 +24,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 4a ✅ | Types de vol | 2 (CU4) | — |
 | 4b ✅ | Catégories de membre | 1 (CU3) | — |
 | 5a ✅ | Planeur : moteur, comparateur, grilles ACCABS et ULM | 3, 4 et 5, partie planeur | 1, 4 |
-| 5b | Planeur : écrans, simulateur, échange par tableur | 4, partie planeur | 5a |
+| 5b ✅ | Planeur : écrans, simulateur, échange par tableur | 4, partie planeur | 5a |
 | 5c | Planeur : ce qui manque à CPTA et DAC | 5, partie planeur | 5a |
 | 6 | Reprise club par club, puis bascule | 5 (EF18 à EF20) | 5 |
 | 7 | Agent IA | 6 (CU6) | 6 |
@@ -96,7 +96,7 @@ La comparaison prend environ 45 secondes pour 59 000 facturations simulées, soi
 
 ### Résultat
 
-- Accès : tableau de bord Trésorerie et menu Compta, « Grilles tarifaires des vols avion et ULM ».
+- Accès : tableau de bord Trésorerie et menu Compta, « Grilles tarifaires ».
 - Le parcours de validation est couvert par `facturation-grilles-ecrans.spec.js`, avec la copie d'une version, la modification simultanée et les droits.
 - Un brouillon se prépare à partir du module générique ou d'une version existante. Il peut être enregistré incomplet.
 - Une version active peut être retirée : elle est archivée et ne s'applique plus.
@@ -160,9 +160,13 @@ L'étape est faite en deux fois : les deux sujets sont indépendants, et le seco
 
 **Résultat** sur gvv.net : 8 892 vols, **aucun écart** avec ACCABS ni avec ULM. Pour ACCABS, 2 459 vols n'ont plus de tarif à leur date et sont comparés aux tarifs du jour. Les tickets ne sont pas éprouvés par ces vols (la base n'a plus de type « Remorqué ») : des tests les couvrent, avec les deux modules.
 
-### 5b – Écrans
+### 5b – Écrans (réalisée)
 
-- Mêmes écrans, simulateur et échange par tableur que pour l'avion. Les espaces au début et à la fin d'un libellé comptent pour une reprise à l'identique : l'éditeur et le tableur doivent les garder.
+- Mêmes écrans que pour l'avion, avec un onglet par domaine : avion et ULM, planeur (CU1, EF9). Un brouillon planeur part de l'équivalent d'ACCABS, d'ULM, ou d'une version existante.
+- Éditeur : les critères habituels d'une grille sont affichés, les autres s'ajoutent à la demande.
+- Simulateur : les forfaits, l'âge, la catégorie et les tickets sont ceux du pilote choisi. Les tickets sont annoncés, pas décomptés (EF11, EF12).
+- Tableur : catégories et tickets y sont écrits par leur nom, comme les types de vol (EF16, EF17).
+- Les espaces au début et à la fin d'un libellé sont gardés par l'éditeur et le tableur : ils comptent pour une reprise à l'identique.
 
 ### 5c – CPTA et DAC
 

@@ -30,10 +30,10 @@ async function connecter(page, login) {
 }
 
 /** Crée un brouillon pour la section du trésorier et lui donne sa date */
-async function creerBrouillon(page) {
-  await page.goto('/grilles_tarifaires/page');
+async function creerBrouillon(page, domaine = 'avion', depart = 'generique') {
+  await page.goto(`/grilles_tarifaires/page/${domaine}`);
   await page.selectOption('#grilles-club', { label: 'Planeur' });
-  await page.selectOption('#grilles-source', 'generique');
+  await page.selectOption('#grilles-source', depart);
   await page.click('#grilles-creer button[type=submit]');
   await expect(page.locator('#grilles-statut')).toHaveText('Brouillon');
   await page.fill('#grilles-date', DATE);
@@ -334,6 +334,180 @@ test('a spreadsheet can be loaded as a draft', async ({ page }) => {
   await expect(page.locator('#grilles-statut')).toHaveText('Brouillon');
   await expect(page.locator('#grilles-erreurs')).toContainText('Produit zz inconnu');
   await expect(page.locator('#grilles-activer')).toBeDisabled();
+});
+
+/**
+ * Scénario: Le trésorier prépare et essaie des grilles pour les planeurs
+ *   Étant donné un brouillon équivalent à la facturation planeur actuelle
+ *   Quand le trésorier ajoute un tarif de remorqué selon la hauteur
+ *   Alors la hauteur, les tranches et le libellé sont enregistrés tels
+ *     quels, espaces compris
+ *   Quand il décrit un vol remorqué plus haut
+ *   Alors il voit le prix du remorqué, et la ligne de grille en cause
+ *   Et une heure mal écrite est refusée avec une explication
+ *   Et aucun achat n'est créé
+ */
+test('glider grids can be edited and simulated', async ({ page }) => {
+  const [[machine]] = await db.query(
+    `SELECT m.mpimmat FROM machinesp m
+       JOIN produits p ON p.reference = m.mprix AND p.club = m.club
+       JOIN tarifs t ON t.produit_id = p.id
+      WHERE m.club = 1 AND m.actif = 1 AND m.mpprive = 0
+        AND t.date <= CURDATE() AND t.prix > 0 LIMIT 1`);
+  const [[produit]] = await db.query(
+    `SELECT p.reference FROM produits p JOIN tarifs t ON t.produit_id = p.id
+      WHERE p.club = 1 AND t.date <= CURDATE() AND t.prix > 0 LIMIT 1`);
+  test.skip(!machine || !produit, 'aucun planeur ou produit avec un tarif');
+  const [[avant]] = await db.query('SELECT COALESCE(MAX(id), 0) AS n FROM achats');
+
+  await connecter(page, 'testtresorier');
+  await creerBrouillon(page, 'planeur', 'ulm');
+  await page.click('[data-grille=lancement]');
+  const lignes = page.locator('table[data-table=lancement] tbody tr');
+  const nombre = await lignes.count();
+  await page.click('#grilles-ajouter');
+  await expect(lignes).toHaveCount(nombre + 1);
+  for (let i = nombre; i > 0; i--) {
+    await lignes.nth(i).locator('button:has(.fa-arrow-up)').click();
+  }
+  const ligne = lignes.first();
+  await ligne.locator('details[data-champ=lancement] summary').click();
+  await ligne.locator('details[data-champ=lancement] input[value="3"]').check();
+  await ligne.locator('[data-champ=hauteur_min]').fill('700');
+  await ligne.locator('[data-champ=produit]').selectOption(produit.reference);
+  await ligne.locator('[data-champ=quantite_fonction]').selectOption('tranches');
+  await ligne.locator('[data-champ=quantite_seuil]').fill('500');
+  await ligne.locator('[data-champ=quantite_pas]').fill('100');
+  await ligne.locator('[data-champ=libelle]').fill('  Haut {heure} ');
+
+  // Un critère peu courant s'affiche à la demande
+  await expect(ligne.locator('[data-champ=categorie]')).toHaveCount(0);
+  await page.selectOption('#grilles-critere', 'categorie');
+  await expect(ligne.locator('[data-champ=categorie]')).toBeVisible();
+
+  await page.click('#grilles-enregistrer');
+  await expect(page.locator('#grilles-compte-rendu')).toContainText('enregistré');
+  await page.click('[data-grille=lancement]');
+  await expect(ligne.locator('[data-champ=hauteur_min]')).toHaveValue('700');
+  await expect(ligne.locator('[data-champ=hauteur_max]')).toHaveValue('');
+  await expect(ligne.locator('[data-champ=quantite_pas]')).toHaveValue('100');
+  await expect(ligne.locator('[data-champ=libelle]')).toHaveValue('  Haut {heure} ');
+
+  await page.click('#grilles-simuler');
+  await page.selectOption('#sim-vpmacid', machine.mpimmat);
+  await page.selectOption('#sim-vppilid', 'testtresorier');
+  await page.fill('#sim-vpaltrem', '850');
+  await page.fill('#sim-vpduree', '1:30');
+  await page.click('#sim-calculer');
+  const remorque = page.locator('#sim-resultat tbody tr', { hasText: 'Haut 14h00' });
+  await expect(remorque).toContainText('3,00');
+  await expect(remorque).toContainText('Lancement, ligne 1');
+  await expect(page.locator('#sim-resultat tbody tr', { hasText: 'Heures de vol' }))
+    .toContainText('1,50');
+
+  await page.fill('#sim-vpduree', '90');
+  await page.click('#sim-calculer');
+  await expect(page.locator('#sim-refus')).toContainText('par exemple 1:30');
+
+  const [[apres]] = await db.query(
+    "SELECT COUNT(*) AS n FROM achats WHERE id > ? AND saisie_par = 'testtresorier'",
+    [avant.n]);
+  expect(apres.n).toBe(0);
+});
+
+/**
+ * Scénario: Le simulateur annonce les tickets sans les décompter
+ *   Étant donné un pilote qui a un ticket de remorqué
+ *   Et un brouillon où le remorqué se paie avec un ticket
+ *   Quand le trésorier essaie un vol remorqué de ce pilote
+ *   Alors il voit qu'un ticket serait décompté
+ *   Et le pilote a toujours son ticket
+ */
+test('the simulator shows tickets without using them', async ({ page }) => {
+  const [[machine]] = await db.query(
+    'SELECT mpimmat FROM machinesp WHERE club = 1 AND actif = 1 LIMIT 1');
+  test.skip(!machine, 'aucun planeur');
+  const [[max]] = await db.query(
+    'SELECT COALESCE(MAX(id), 0) + 1 AS id FROM type_ticket');
+  try {
+    await db.execute('INSERT INTO type_ticket (id, nom) VALUES (?, ?)',
+      [max.id, 'zz remorqué']);
+    await db.execute(
+      `INSERT INTO tickets (date, pilote, quantite, description, saisie_par,
+         club, type) VALUES (CURDATE(), 'testtresorier', 1, 'test',
+         'testtresorier', 1, ?)`, [max.id]);
+
+    await connecter(page, 'testtresorier');
+    await creerBrouillon(page, 'planeur', 'ulm');
+    await page.click('[data-grille=lancement]');
+    const lignes = page.locator('table[data-table=lancement] tbody tr');
+    while (await lignes.count() > 0) {
+      await lignes.first().locator('button:has(.fa-trash)').click();
+    }
+    await page.click('#grilles-ajouter');
+    await lignes.first().locator('[data-champ=produit]').selectOption({ index: 1 });
+    await lignes.first().locator('[data-champ=paiement]')
+      .selectOption(String(max.id));
+    await page.click('#grilles-enregistrer');
+    await expect(page.locator('#grilles-compte-rendu')).toContainText('enregistré');
+    await page.click('[data-grille=lancement]');
+    await expect(lignes.first().locator('[data-champ=paiement]'))
+      .toHaveValue(String(max.id));
+
+    await page.click('#grilles-simuler');
+    await page.selectOption('#sim-vpmacid', machine.mpimmat);
+    await page.selectOption('#sim-vppilid', 'testtresorier');
+    await page.click('#sim-calculer');
+    await expect(page.locator('#sim-tickets')).toContainText('1 ticket « zz remorqué »');
+    const [[solde]] = await db.query(
+      'SELECT SUM(quantite) AS n, COUNT(*) AS lignes FROM tickets WHERE type = ?',
+      [max.id]);
+    expect(Number(solde.n)).toBe(1);
+    expect(solde.lignes).toBe(1);
+  } finally {
+    await db.execute('DELETE FROM tickets WHERE type = ?', [max.id]);
+    await db.execute('DELETE FROM type_ticket WHERE id = ?', [max.id]);
+  }
+});
+
+/**
+ * Scénario: Les grilles planeur s'échangent par fichier
+ *   Étant donné des grilles planeur exportées
+ *   Quand l'administrateur charge ce fichier dans l'onglet des planeurs
+ *   Alors le contenu lui est montré et il peut en faire un brouillon
+ *   Quand il le charge dans l'onglet des avions
+ *   Alors il est refusé, avec l'onglet à utiliser
+ */
+test('glider grids can be exchanged by file', async ({ page }) => {
+  await connecter(page, 'testadmin');
+  await creerBrouillon(page, 'planeur', 'accabs');
+  await page.click('#grilles-enregistrer');
+  await expect(page.locator('#grilles-compte-rendu')).toContainText('enregistré');
+  await page.goto('/grilles_tarifaires/page/planeur');
+  const [telechargement] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#grilles-versions tr', { hasText: MARQUE })
+      .locator('a[href*="/exporter/"]').click(),
+  ]);
+  const morceaux = [];
+  for await (const m of await telechargement.createReadStream()) {
+    morceaux.push(m);
+  }
+  const charger = async (domaine) => {
+    await page.goto(`/grilles_tarifaires/page/${domaine}`);
+    await page.selectOption('#grilles-import-club', { label: 'Planeur' });
+    await page.setInputFiles('#grilles-fichier', { name: 'grilles.csv',
+      mimeType: 'text/csv', buffer: Buffer.concat(morceaux) });
+    await page.click('#grilles-importer button[type=submit]');
+  };
+
+  await charger('avion');
+  await expect(page.locator('#import-danger')).toContainText('Planeur');
+  await charger('planeur');
+  await expect(page.locator('#import-differences')).toContainText('Treuillé');
+  await page.click('#import-confirmer');
+  await expect(page.locator('#grilles-statut')).toHaveText('Brouillon');
+  await expect(page.locator('[data-grille=lancement]')).toBeVisible();
 });
 
 /**

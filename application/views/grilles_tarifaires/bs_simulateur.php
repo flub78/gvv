@@ -6,10 +6,13 @@
  * @var array  $grille   version essayée
  * @var string $section  sections où elle s'applique
  * @var bool   $possible la section affichée est concernée
- * @var array  $vol      saisie
- * @var array  $choix    listes : champ => (valeur => texte)
+ * @var array  $champs   nom => (type, valeur initiale, choix)
+ * @var array  $libelles nom => libellé
+ * @var array  $saisie   nom => texte saisi
+ * @var array  $pilotes  identifiant => nom
  * @var string $refus    motif du refus, vide sinon
  * @var array|null $achats résultat, NULL si rien n'est calculé
+ * @var array  $tickets  tickets décomptés : pilote, quantite, nom
  * @var array  $appliquees grille => rangs des lignes qui correspondent
  */
 $ligne = function ($composante, $rang) {
@@ -19,27 +22,18 @@ $ligne = function ($composante, $rang) {
 $nombre = function ($valeur) {
     return number_format((float) $valeur, 2, ',', ' ');
 };
-$libelles = array('vamacid' => 'grilles_ed_col_machine',
-    'vacategorie' => 'grilles_ed_col_type_vol');
-$liste = function ($champ) use ($choix, $libelles, &$vol) {
-    $cle = isset($libelles[$champ]) ? $libelles[$champ] : "grilles_sim_$champ";
-    $html = '<div class="col-12 col-md-4"><label class="form-label" for="sim-' . $champ . '">'
-        . $this->lang->line($cle) . '</label><select class="form-select" name="'
-        . $champ . '" id="sim-' . $champ . '">';
-    foreach ($choix[$champ] as $valeur => $texte) {
-        $html .= '<option value="' . htmlspecialchars($valeur) . '"'
-            . ((string) $valeur === (string) $vol[$champ] ? ' selected' : '')
-            . '>' . htmlspecialchars((string) $texte) . '</option>';
-    }
-    return $html . '</select></div>';
-};
+$types = array('date' => 'type="date"',
+    'nombre' => 'type="text" inputmode="decimal"',
+    'entier' => 'type="text" inputmode="numeric"',
+    'heure' => 'type="text" placeholder="14:05"',
+    'duree' => 'type="text" placeholder="1:30"');
 ?>
 <div id="body" class="body container-fluid">
 <p class="mb-2">
-    <a href="<?= site_url('grilles_tarifaires/page') ?>" class="btn btn-outline-primary btn-sm"><i class="fas fa-arrow-left me-1"></i><?= $this->lang->line('grilles_retour') ?></a>
+    <a href="<?= site_url('grilles_tarifaires/page/' . $grille['domaine']) ?>" class="btn btn-outline-primary btn-sm"><i class="fas fa-arrow-left me-1"></i><?= $this->lang->line('grilles_retour') ?></a>
     <a href="<?= site_url('grilles_tarifaires/edit/' . $grille['id']) ?>" class="btn btn-outline-primary btn-sm"><i class="fas fa-table me-1"></i><?= sprintf($this->lang->line('grilles_version'), $grille['version']) ?></a>
 </p>
-<h3><?= $this->lang->line('grilles_sim_titre') ?> —
+<h3><?= $this->lang->line('grilles_sim_titre') ?> (<?= $this->lang->line('grilles_domaine_' . $grille['domaine']) ?>) —
     <?= sprintf($this->lang->line('grilles_version'), $grille['version']) ?>
     <span class="fs-6"><?php $this->load->view('grilles_tarifaires/bs_statut', array('statut' => $grille['statut'])); ?></span></h3>
 <p><?= $this->lang->line('grilles_section') ?> : <strong><?= htmlspecialchars($section) ?></strong></p>
@@ -49,31 +43,29 @@ $liste = function ($champ) use ($choix, $libelles, &$vol) {
 <p class="text-muted"><?= $this->lang->line('grilles_sim_aide') ?></p>
 <form method="post" id="sim-form" action="<?= site_url('grilles_tarifaires/simulateur/' . $grille['id']) ?>">
     <div class="row g-2">
-        <div class="col-12 col-md-4">
-            <label class="form-label" for="sim-vadate"><?= $this->lang->line('grilles_sim_vadate') ?></label>
-            <input type="date" class="form-control" name="vadate" id="sim-vadate" required value="<?= htmlspecialchars($vol['vadate']) ?>">
-        </div>
-        <?= $liste('vamacid') ?>
-        <?= $liste('vapilid') ?>
-        <?php foreach (array('vacdeb', 'vaduree') as $champ): ?>
-        <div class="col-12 col-md-4">
-            <label class="form-label" for="sim-<?= $champ ?>"><?= $this->lang->line('grilles_sim_' . $champ) ?></label>
-            <input type="text" inputmode="decimal" class="form-control" name="<?= $champ ?>" id="sim-<?= $champ ?>" required value="<?= htmlspecialchars(str_replace('.', ',', $vol[$champ])) ?>">
-        </div>
-        <?php endforeach; ?>
-        <?= $liste('vacategorie') ?>
+        <?php foreach ($champs as $nom => $champ): ?>
+        <?php if ($champ[0] === 'case'): ?>
         <div class="col-12 col-md-4 d-flex align-items-end">
             <div class="form-check">
-                <input type="checkbox" class="form-check-input" name="vadc" id="sim-vadc" value="1"<?= $vol['vadc'] ? ' checked' : '' ?>>
-                <label class="form-check-label" for="sim-vadc"><?= $this->lang->line('grilles_ed_col_double_commande') ?></label>
+                <input type="checkbox" class="form-check-input" name="<?= $nom ?>" id="sim-<?= $nom ?>" value="1"<?= $saisie[$nom] !== '' ? ' checked' : '' ?>>
+                <label class="form-check-label" for="sim-<?= $nom ?>"><?= $libelles[$nom] ?></label>
             </div>
         </div>
-        <?php if (count($choix['payeur']) > 1): ?>
-        <?= $liste('payeur') ?>
-        <?= $liste('pourcentage') ?>
         <?php else: ?>
-        <input type="hidden" name="pourcentage" value="0">
+        <div class="col-12 col-md-4">
+            <label class="form-label" for="sim-<?= $nom ?>"><?= $libelles[$nom] ?></label>
+            <?php if (isset($types[$champ[0]])): ?>
+            <input <?= $types[$champ[0]] ?> class="form-control" name="<?= $nom ?>" id="sim-<?= $nom ?>" required value="<?= htmlspecialchars($saisie[$nom]) ?>">
+            <?php else: ?>
+            <select class="form-select" name="<?= $nom ?>" id="sim-<?= $nom ?>">
+                <?php foreach ($champ[2] as $valeur => $texte): ?>
+                <option value="<?= htmlspecialchars($valeur) ?>"<?= (string) $valeur === (string) $saisie[$nom] ? ' selected' : '' ?>><?= htmlspecialchars((string) $texte) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php endif; ?>
+        </div>
         <?php endif; ?>
+        <?php endforeach; ?>
     </div>
     <button type="submit" name="simuler" value="1" class="btn btn-primary mt-3" id="sim-calculer"><i class="fas fa-calculator"></i> <?= $this->lang->line('grilles_sim_calculer') ?></button>
 </form>
@@ -82,9 +74,9 @@ $liste = function ($champ) use ($choix, $libelles, &$vol) {
 <div class="alert alert-danger mt-3" id="sim-refus"><strong><?= $this->lang->line('grilles_sim_refuse') ?></strong> <?= htmlspecialchars($refus) ?></div>
 <?php elseif ($achats !== NULL): ?>
 <h5 class="mt-3"><?= $this->lang->line('grilles_sim_resultat') ?></h5>
-<?php if (!$achats): ?>
+<?php if (!$achats && !$tickets): ?>
 <div class="alert alert-info" id="sim-rien"><?= $this->lang->line('grilles_sim_rien') ?></div>
-<?php else: ?>
+<?php elseif ($achats): ?>
 <div class="table-responsive">
 <table class="table table-sm table-striped" id="sim-resultat">
     <thead><tr>
@@ -104,7 +96,8 @@ $liste = function ($champ) use ($choix, $libelles, &$vol) {
         <td class="text-end"><?= $nombre($a['prix']) ?> €</td>
         <td class="text-end"><?= $nombre($montant) ?> €</td>
         <td><?= htmlspecialchars($a['description']) ?></td>
-        <td><?= htmlspecialchars($choix['vapilid'][$a['pilote']]) ?></td>
+        <td><?= htmlspecialchars(isset($pilotes[$a['pilote']])
+            ? $pilotes[$a['pilote']] : $a['pilote']) ?></td>
         <td><?= $ligne($a['origine']['composante'], $a['origine']['rang']) ?></td>
     </tr>
     <?php endforeach; ?>
@@ -116,6 +109,14 @@ $liste = function ($champ) use ($choix, $libelles, &$vol) {
     </tr></tfoot>
 </table>
 </div>
+<?php endif; ?>
+<?php if ($tickets): ?>
+<p id="sim-tickets"><strong><?= $this->lang->line('grilles_sim_tickets') ?></strong> :
+    <?= htmlspecialchars(implode(', ', array_map(function ($t) use ($pilotes) {
+        return sprintf($this->lang->line('grilles_sim_ticket'),
+            abs($t['quantite']), $t['nom'], isset($pilotes[$t['pilote']])
+                ? $pilotes[$t['pilote']] : $t['pilote']);
+    }, $tickets))) ?></p>
 <?php endif; ?>
 <p class="mb-0"><?= $this->lang->line('grilles_sim_appliquees') ?></p>
 <ul id="sim-appliquees">

@@ -167,11 +167,12 @@ class GrillesTarifairesTest extends TestCase
      *   Étant donné une ligne pour le convoyage et une pour la double
      *     commande, qui ne facturent pas la même chose
      *   Quand le trésorier fait contrôler la grille
-     *   Alors la contradiction est signalée pour un convoyage en double
+     *   Alors la contradiction est signalée, avec un convoyage en double
+     *     commande comme exemple
      */
     public function testContradiction()
     {
-        $this->assertErreur('contredit la ligne 1', array(
+        $this->assertErreur('Exemple : Convoyage, double commande', array(
             $this->heures(array('type_vol' => array(7)),
                 array('quantite_parametre' => 0.5)),
             $this->heures(array('double_commande' => array(1)),
@@ -489,13 +490,14 @@ class GrillesTarifairesTest extends TestCase
     private function echanger($contenu, $types = NULL)
     {
         return (new Grilles_echange())->importer($contenu, 'avion',
-            $types ? $types : $this->connus()['types_vol']);
+            ($types ? array('types_vol' => $types) : array())
+                + $this->connus());
     }
 
     private function exporter()
     {
         return csv_file('', (new Grilles_echange())->exporter(
-            $this->version(), $this->connus()['types_vol'], 'Avion'),
+            $this->version(), $this->connus(), 'Avion'),
             FALSE);
     }
 
@@ -507,7 +509,7 @@ class GrillesTarifairesTest extends TestCase
             $lu['config']['commentaire']);
         $etats = array_column((new Grilles_echange())->differences(
             $this->version(), $lu['config'],
-            $this->connus()['types_vol']), 'etat');
+            $this->connus()), 'etat');
         $this->assertSame(array_fill(0, 5, '='), $etats);
         $this->assertSame("'{vol}; Convoyage",
             $lu['config']['lignes'][1]['libelle']);
@@ -619,12 +621,12 @@ class GrillesTarifairesTest extends TestCase
             array($avant['lignes'][3], $avant['lignes'][2]);
         $etats = array_count_values(array_column(
             (new Grilles_echange())->differences($avant, $apres,
-                $this->connus()['types_vol']), 'etat'));
+                $this->connus()), 'etat'));
         $this->assertSame(array('=' => 3, '-' => 2, '+' => 2), array(
             '=' => $etats['='], '-' => $etats['-'], '+' => $etats['+']));
         $this->assertSame(array_fill(0, 5, '+'), array_column(
             (new Grilles_echange())->differences(NULL, $avant,
-                $this->connus()['types_vol']), 'etat'));
+                $this->connus()), 'etat'));
     }
 
     private function planeur($composante, $criteres = array(),
@@ -661,6 +663,67 @@ class GrillesTarifairesTest extends TestCase
                 return $produit === 'Heure'
                     ? array('prix' => 1, 'description' => '') : array();
             });
+    }
+
+    /**
+     * Scénario: Des grilles planeur exportées puis chargées sont identiques
+     *   Étant donné des grilles qui utilisent tous les critères des vols
+     *     planeur, des tranches de hauteur et des tickets
+     *   Quand elles sont exportées puis chargées
+     *   Alors toutes leurs lignes sont inchangées
+     *   Et les espaces au début et à la fin des libellés sont gardés
+     */
+    public function testExportPuisImportPlaneur()
+    {
+        $connus = array('noms_tickets' => array(0 => 'Remorqué'))
+            + $this->connus();
+        $lignes = $this->planeur_complet(array(
+            $this->planeur('lancement', array(
+                'type_vol' => array('0', '7'), 'lancement' => array('3'),
+                'hauteur' => array('-350', '501-'),
+                'terrain' => array('LFAA'), 'double_commande' => array('1'),
+                'machine' => array('F-AAAA', 'F-BBBB'),
+                'propriete' => array('0', '2'), 'moins_25ans' => array('0'),
+                'categorie' => array('0', '1'), 'forfait' => array('Double'),
+                'forfait_en_cours' => array('Heure')),
+                array('paiement' => 'ticket', 'ticket_type' => 0,
+                    'libelle' => ' à {heure}  sur {machine} ')),
+            $this->planeur('lancement', array('hauteur' => array('351-500')),
+                array('quantite_fonction' => 'tranches',
+                    'quantite_seuil' => 500, 'quantite_pas' => 100,
+                    'facture_a' => 'payeur_sans_mention')),
+        ));
+        $config = array('domaine' => 'planeur') + $this->config($lignes);
+        $config += array('commentaire' => '');
+        $echange = new Grilles_echange();
+        $contenu = csv_file('', $echange->exporter($config, $connus,
+            'Planeur'), FALSE);
+        $lu = $echange->importer($contenu, 'planeur', $connus);
+
+        $this->assertSame(array(), $lu['erreurs']);
+        $this->assertSame(array_fill(0, 5, '='), array_column(
+            $echange->differences($config, $lu['config'], $connus), 'etat'));
+        $trier = function ($criteres) {
+            ksort($criteres);
+            return array_map(function ($valeurs) {
+                sort($valeurs);
+                return $valeurs;
+            }, $criteres);
+        };
+        foreach ($lignes as $i => $ligne) {
+            $lue = $lu['config']['lignes'][$i];
+            $this->assertSame($trier($ligne['criteres']),
+                $trier($lue['criteres']));
+            unset($ligne['criteres']);
+            foreach ($ligne as $champ => $valeur) {
+                $this->assertSame($valeur, $lue[$champ], $champ);
+            }
+        }
+
+        // Le même fichier, chargé avec les grilles des vols avion
+        $erreurs = $echange->importer($contenu, 'avion', $connus)['erreurs'];
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('Planeur', $erreurs[0]);
     }
 
     /**

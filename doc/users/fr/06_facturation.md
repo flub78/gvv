@@ -108,24 +108,33 @@ Les tarifs sont appliqués automatiquement :
 
 ## Grilles tarifaires (facturation configurable) {#grilles-tarifaires}
 
-Les grilles tarifaires disent quels produits facturer pour chaque vol avion ou ULM, et en quelle quantité. Les prix restent définis dans les tarifs. Elles ne facturent les vols que si la valeur « configurable » est choisie dans la [configuration](21_configuration.md), onglet Finances ; on peut les préparer avant. Les vols planeur ne sont pas encore pris en charge : avec « configurable », ils sont refusés.
+Les grilles tarifaires disent quels produits facturer pour chaque vol avion, ULM ou planeur, et en quelle quantité. Les prix restent définis dans les tarifs. Elles ne facturent les vols que si la valeur « configurable » est choisie dans la [configuration](21_configuration.md), onglet Finances ; on peut les préparer avant. Un vol sans grille en vigueur est alors refusé : préparez les grilles de tous les vols du club, avion et planeur.
 
-Accès : menu **Compta**, **Grilles tarifaires des vols avion et ULM**, pour les trésoriers. Le trésorier d'une section gère les grilles de sa section. Pour les grilles communes à toutes les sections, il faut être trésorier de toutes les sections qui ont des avions, ou super-trésorier.
+Accès : menu **Compta**, **Grilles tarifaires**, pour les trésoriers. Un onglet sert aux vols avion et ULM, l'autre aux vols planeur. Le trésorier d'une section gère les grilles de sa section. Pour les grilles communes à toutes les sections, il faut être trésorier de toutes les sections qui ont ces vols, ou super-trésorier.
 
-1. **Créer un brouillon**, à partir de la facturation générique de GVV ou d'une version existante. Le bouton **Copier** sert aussi à restaurer une ancienne version.
-2. **Régler la date d'effet** : la version s'applique aux vols à partir de cette date. Un brouillon issu de la facturation générique commence au 01/01/1900, donc pour tous les vols.
-3. **Remplir les trois onglets** :
+1. **Créer un brouillon**, à partir de la facturation générique de GVV (avion), de l'équivalent du module « accabs » ou « ulm » (planeur), ou d'une version existante. Le bouton **Copier** sert aussi à restaurer une ancienne version.
+2. **Régler la date d'effet** : la version s'applique aux vols à partir de cette date. Un brouillon issu d'un module de facturation commence au 01/01/1900, donc pour tous les vols.
+3. **Remplir les onglets** :
    - *Exceptions* : les vols qui ne sont pas facturés du tout ;
+   - *Lancement* (planeur) : treuil, remorqué, autonome ou extérieur ; la première ligne qui correspond s'applique ;
    - *Heures de vol* : la première ligne qui correspond au vol s'applique ; les cas particuliers se placent donc avant le cas général ;
+   - *Moteur* (planeur) : temps de moteur, avec la même règle ;
    - *Suppléments* : toutes les lignes qui correspondent s'ajoutent.
-4. **Corriger les erreurs** signalées sous les grilles : cas oublié, lignes qui se contredisent, ligne jamais appliquée. Un brouillon incomplet peut être enregistré.
+4. **Corriger les erreurs** signalées sous les grilles : cas oublié, lignes qui se contredisent, ligne jamais appliquée. Deux lignes se contredisent quand un même vol peut correspondre aux deux sans que l'une soit un cas particulier de l'autre : GVV donne un exemple de vol. Précisez les critères de l'une, ou ajoutez avant elles une ligne pour ce cas. Un brouillon incomplet peut être enregistré.
 5. **Enregistrer et activer**, possible quand aucune erreur ne reste.
 
 Une version active ne se modifie plus : pour la corriger, copiez-la, modifiez la copie et activez-la. À date d'effet égale, elle remplace la précédente. Les vols déjà facturés ne changent pas tant qu'on ne les modifie pas. **Retirer** une version active l'archive : elle ne s'applique plus.
 
+### Particularités des vols planeur
+
+- **Critères** : la liste « Ajouter un critère » ajoute une colonne à la grille : hauteur de largage, terrain, propriété du planeur, âge, catégorie du pilote, forfait acheté… Une colonne laissée à « tous », ou vide, ne limite rien.
+- **Hauteur** : les bornes sont comprises. « de 351 à 500 » s'applique à 351 m comme à 500 m ; une borne vide est sans limite.
+- **Par tranche de hauteur** : avec « au-delà de 500 » et « par tranche de 100 », un largage à 850 m compte 3 tranches.
+- **Tickets** : une ligne peut être payée avec un ticket. Si celui qui paie n'en a plus, elle est facturée au tarif.
+
 ### Essayer une version avec le simulateur
 
-Le bouton **Simuler** ouvre un formulaire proche de la saisie d'un vol. Il affiche ce que ce vol coûterait avec la version choisie, même si c'est un brouillon : produits, quantités, prix, payeur, et la ligne de grille en cause. Aucune facturation n'est créée. Le simulateur utilise la version enregistrée : enregistrez d'abord vos modifications. Pour les grilles propres à une section, choisissez cette section en haut de la page.
+Le bouton **Simuler** ouvre un formulaire proche de la saisie d'un vol. Il affiche ce que ce vol coûterait avec la version choisie, même si c'est un brouillon : produits, quantités, prix, payeur, tickets, et la ligne de grille en cause. Aucune facturation n'est créée et aucun ticket n'est décompté. Le simulateur utilise la version enregistrée : enregistrez d'abord vos modifications. Pour les grilles propres à une section, choisissez cette section en haut de la page.
 
 ### Exporter et charger un fichier
 
@@ -147,7 +156,7 @@ Menu **Compta**, **Catégories de facturation**, pour les trésoriers. Une caté
 
 - **Affecter une catégorie** : choisissez le membre, la catégorie, puis « Affecter ». Pour la retirer, choisissez « Aucune » sur la ligne du membre.
 - **Moins de 25 ans** : cette catégorie remplace l'ancienne case de la fiche du membre. Les membres dont la case était cochée l'ont reçue. Elle ne s'enlève pas seule quand le membre vieillit : c'est à vous de la retirer. Elle ne sert qu'aux clubs qui facturent selon cette catégorie ; ceux qui facturent selon la date de naissance ne sont pas concernés.
-- **Supprimer une catégorie** : possible seulement si aucun membre ne la porte.
+- **Supprimer une catégorie** : possible seulement si aucun membre ne la porte et si aucune version des grilles, en service ou en préparation, ne la cite.
 
 La catégorie est visible sur la fiche par le conseil d'administration, les trésoriers et le membre lui-même.
 

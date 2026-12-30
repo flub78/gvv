@@ -197,7 +197,7 @@ Plusieurs versions sont donc actives en même temps, chacune pour sa période. A
 
 **Modification.** Seul un brouillon se modifie. Restaurer une ancienne version, c'est la copier en brouillon. Un enregistrement est refusé si le brouillon a changé depuis son affichage : la saisie reste à l'écran.
 
-**Droits.** Le trésorier d'une section gère les grilles propres à cette section et consulte les autres. Les grilles communes s'appliquent à plusieurs sections : il faut être trésorier de toutes celles qui ont des avions, ou super-trésorier.
+**Droits.** Le trésorier d'une section gère les grilles propres à cette section et consulte les autres. Les grilles communes s'appliquent à plusieurs sections : il faut être trésorier de toutes celles qui ont ces vols (avions ou planeurs), ou super-trésorier.
 
 **Contrôle pendant la saisie.** L'éditeur envoie les lignes au serveur après chaque modification. Les règles de validation ne sont donc écrites qu'une fois, et ce sont celles de l'activation. Une saisie hors du vocabulaire est refusée en entier.
 
@@ -264,15 +264,15 @@ Si un cas non prévu survient malgré tout, le vol est refusé avec un message :
 
 ### 3.3 Simulateur
 
-Le simulateur appelle le moteur en mode sans écriture sur un vol fictif. Il peut viser une configuration en brouillon (EF11, EF12). Le formulaire reprend la saisie de vol planeur ou avion, avec en plus les forfaits et les tickets du pilote.
+Le simulateur appelle le moteur en mode sans écriture sur un vol fictif. Il peut viser une configuration en brouillon (EF11, EF12). Le formulaire reprend la saisie de vol planeur ou avion. L'âge, la catégorie, les forfaits et les tickets sont ceux du pilote choisi.
 
-Pour l'avion, il exécute le module « configurable » lui-même, dont les achats sont collectés au lieu d'être enregistrés : il ne peut donc pas s'écarter de la facturation. Chaque achat collecté porte la ligne de grille qui l'a produit. Les tarifs étant propres à une section, la version essayée doit s'appliquer à la section affichée.
+Il exécute le module « configurable » lui-même, dont les achats et les mouvements de tickets sont collectés au lieu d'être enregistrés : il ne peut donc pas s'écarter de la facturation. Chaque achat collecté porte la ligne de grille qui l'a produit. Les tarifs étant propres à une section, la version essayée doit s'appliquer à la section affichée.
 
 #### Échange par tableur
 
 Une version s'exporte en **CSV**, qu'un tableur ouvre et enregistre et que GVV relit sans bibliothèque supplémentaire. Le fichier contient la date d'effet, le commentaire, puis une ligne par ligne de grille, avec les mots du vocabulaire (§3.2).
 
-* **Types de vol par leur nom** : leurs numéros peuvent avoir un autre sens dans un autre club. Un nom inconnu est gardé dans le brouillon, où la validation le signale et bloque l'activation (EF17).
+* **Types de vol, catégories et tickets par leur nom** : leurs numéros peuvent avoir un autre sens dans un autre club. Un type ou une catégorie inconnus sont gardés dans le brouillon, où la validation les signale et bloque l'activation (EF17). Un ticket inconnu fait refuser la ligne.
 * **Tout ou rien** : une valeur hors du vocabulaire fait refuser le fichier, avec le numéro de la ligne.
 * **Pas de formule** : un texte qui commence comme une formule est précédé d'une apostrophe à l'export, retirée à la lecture.
 * **Rien n'est écrit avant confirmation** : le chargement montre les différences avec la version en vigueur à la date d'effet, puis crée un brouillon. L'activation suit la voie normale.

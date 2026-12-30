@@ -223,7 +223,8 @@ class Grilles_validation {
                 continue;
             }
             if ($composante === 'exceptions') {
-                $this->controler_priorites($composante, $lignes, $cas);
+                $this->controler_priorites($composante, $lignes, $cas,
+                    $connus);
                 continue;
             }
             foreach ($this->couverture($exceptions, $cas) as $c) {
@@ -232,7 +233,8 @@ class Grilles_validation {
             if ($politique === Grilles_vocabulaire::TOUTES) {
                 $this->controler_cumul($composante, $lignes, $cas);
             } else {
-                $this->controler_priorites($composante, $lignes, $cas);
+                $this->controler_priorites($composante, $lignes, $cas,
+                    $connus);
                 $this->controler_oublis($composante, $lignes, $cas,
                     $connus);
             }
@@ -281,7 +283,8 @@ class Grilles_validation {
      * une contradiction, sauf si elles facturent la même chose. Les cas
      * déjà pris par une ligne antérieure aux deux ne comptent pas.
      */
-    private function controler_priorites($composante, $lignes, $cas) {
+    private function controler_priorites($composante, $lignes, $cas,
+        $connus) {
         $couverts = $this->couverture($lignes, $cas);
         $deja = array();
         $pris = array();
@@ -299,7 +302,8 @@ class Grilles_validation {
                     && array_diff_key($pris[$avant], $couverts[$rang])
                     && $this->effet($ligne)
                         != $this->effet($lignes[$avant])) {
-                    $this->signaler($this->texte('contradiction', $avant),
+                    $this->signaler($this->texte('contradiction', $avant,
+                        $this->nommer(reset($communs), $connus)),
                         $composante, $rang);
                 }
             }

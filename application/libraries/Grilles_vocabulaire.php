@@ -173,7 +173,10 @@ class Grilles_vocabulaire {
         }
         $quantite = str_replace(',', '.', trim((string)
             $r['quantite_parametre']));
-        $libelle = trim((string) $r['libelle']);
+        // Ses espaces comptent : une reprise doit garder les libellés
+        $libelle = (string) $r['libelle'];
+        $tranches = $r['quantite_fonction'] === 'tranches';
+        $ticket = $r['paiement'] === self::TICKET;
         if (!isset(self::COMPOSANTES[$domaine][$r['composante']])
             || !in_array($r['produit_source'],
                 self::sources($domaine, $r['composante']), TRUE)
@@ -182,6 +185,13 @@ class Grilles_vocabulaire {
             || !in_array($r['facture_a'],
                 self::FACTURE_A[$domaine], TRUE)
             || !preg_match('/^\d{1,4}(\.\d{1,4})?$/', $quantite)
+            || ($tranches && !preg_match('/^\d{0,5}-\d{0,5}$/D',
+                trim((string) $r['quantite_seuil']) . '-'
+                . trim((string) $r['quantite_pas'])))
+            || !in_array($r['paiement'],
+                array(self::TARIF, self::TICKET), TRUE)
+            || ($ticket && !preg_match('/^\d{1,9}$/D',
+                (string) $r['ticket_type']))
             || mb_strlen($libelle, 'UTF-8') > 80
             || mb_strlen((string) $r['produit'], 'UTF-8') > 32
             || mb_strlen((string) $r['produit_defaut'], 'UTF-8') > 32) {
@@ -216,10 +226,22 @@ class Grilles_vocabulaire {
                 ? $defaut : NULL,
             'quantite_fonction' => $r['quantite_fonction'],
             'quantite_parametre' => $quantite,
+            'quantite_seuil' => self::metres($tranches,
+                $r['quantite_seuil']),
+            'quantite_pas' => self::metres($tranches,
+                $r['quantite_pas']),
             'libelle' => $libelle,
             'facture_a' => $r['facture_a'],
+            'paiement' => $r['paiement'],
+            'ticket_type' => $ticket ? (int) $r['ticket_type'] : NULL,
             'ignorer_prix_nul' => empty($r['ignorer_prix_nul']) ? 0 : 1,
         );
+    }
+
+    /** Seuil ou pas des tranches, NULL s'il manque ou est sans objet */
+    private static function metres($tranches, $valeur) {
+        $valeur = trim((string) $valeur);
+        return $tranches && $valeur !== '' ? (int) $valeur : NULL;
     }
 
     /** Vrai si toutes les valeurs du cas sont acceptées par les critères */

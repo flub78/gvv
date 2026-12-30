@@ -3,6 +3,9 @@
 /**
  * Versions des grilles tarifaires
  *
+ * @var string $domaine     avion ou planeur
+ * @var array $domaines     domaines, un onglet pour chacun
+ * @var array $reprises     modules dont un brouillon peut partir
  * @var array $en_vigueur   section, config (NULL si aucune)
  * @var array $versions     versions, avec section_nom et modifiable
  * @var array $cibles       sections où créer une version ('' = commune)
@@ -34,6 +37,12 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
     <i class="fas fa-info-circle me-1"></i>
     <?= $this->lang->line($module_actif ? 'grilles_module_actif' : 'grilles_module_inactif') ?>
 </div>
+
+<ul class="nav nav-tabs mb-3" id="grilles-domaines">
+<?php foreach ($domaines as $d): ?>
+    <li class="nav-item"><a class="nav-link<?= $d === $domaine ? ' active' : '' ?>"<?= $d === $domaine ? ' aria-current="page"' : '' ?> href="<?= site_url('grilles_tarifaires/page/' . $d) ?>"><?= $this->lang->line('grilles_domaine_' . $d) ?></a></li>
+<?php endforeach; ?>
+</ul>
 
 <h5><?= $this->lang->line('grilles_en_vigueur') ?></h5>
 <table class="table table-sm table-striped w-auto" id="grilles-en-vigueur">
@@ -95,6 +104,7 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
             <a class="btn btn-sm btn-outline-secondary" href="<?= site_url('grilles_tarifaires/exporter/' . $v['id']) ?>" title="<?= $this->lang->line('grilles_exporter_aide') ?>"><i class="fas fa-file-download"></i> <?= $this->lang->line('grilles_exporter') ?></a>
             <?php if ($cibles): ?>
             <form method="post" class="d-inline border-0 p-0 bg-transparent" action="<?= site_url('grilles_tarifaires/creer') ?>">
+                <input type="hidden" name="domaine" value="<?= $domaine ?>">
                 <input type="hidden" name="source" value="<?= (int) $v['id'] ?>">
                 <input type="hidden" name="club" value="<?= isset($cibles[(string) $v['club']]) ? $v['club'] : key($cibles) ?>">
                 <button type="submit" class="btn btn-sm btn-outline-secondary" title="<?= $this->lang->line('grilles_copier_aide') ?>"><i class="fas fa-copy"></i> <?= $this->lang->line('grilles_copier') ?></button>
@@ -116,6 +126,7 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
 <?php if ($cibles): ?>
 <h5><?= $this->lang->line('grilles_nouvelle') ?></h5>
 <form method="post" action="<?= site_url('grilles_tarifaires/creer') ?>" class="row g-2 align-items-end" id="grilles-creer">
+    <input type="hidden" name="domaine" value="<?= $domaine ?>">
     <div class="col-auto">
         <label class="form-label" for="grilles-club"><?= $this->lang->line('grilles_section') ?></label>
         <select name="club" id="grilles-club" class="form-select">
@@ -127,7 +138,9 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
     <div class="col-auto">
         <label class="form-label" for="grilles-source"><?= $this->lang->line('grilles_partir_de') ?></label>
         <select name="source" id="grilles-source" class="form-select">
-            <option value="generique"><?= $this->lang->line('grilles_generique') ?></option>
+            <?php foreach ($reprises as $module): ?>
+            <option value="<?= $module ?>"><?= $this->lang->line('grilles_' . $module) ?></option>
+            <?php endforeach; ?>
             <?php foreach ($versions as $v): ?>
             <option value="<?= (int) $v['id'] ?>"><?= sprintf($this->lang->line('grilles_version'), $v['version']) ?></option>
             <?php endforeach; ?>
@@ -141,6 +154,7 @@ $action = function ($methode, $id, $classe, $icone, $texte, $question = '') {
 <h5 class="mt-3"><?= $this->lang->line('grilles_importer') ?></h5>
 <p class="text-muted"><?= $this->lang->line('grilles_importer_aide') ?></p>
 <form method="post" enctype="multipart/form-data" action="<?= site_url('grilles_tarifaires/importer') ?>" class="row g-2 align-items-end" id="grilles-importer">
+    <input type="hidden" name="domaine" value="<?= $domaine ?>">
     <div class="col-auto">
         <label class="form-label" for="grilles-import-club"><?= $this->lang->line('grilles_section') ?></label>
         <select name="club" id="grilles-import-club" class="form-select">

@@ -268,12 +268,15 @@ class Grilles_tarifaires_model extends Common_Model {
                 array_column($sections, 'id')),
         );
         if ($domaine === 'planeur') {
+            $tickets = array_column($this->db->select('id, nom')
+                ->get('type_ticket')->result_array(), 'nom', 'id');
             $connus += array(
                 'terrains' => $this->colonne('terrains', 'oaci'),
                 'categories' => array_column($this->db->select('id, nom')
                     ->get('categories_facturation')->result_array(),
                     'nom', 'id'),
-                'tickets' => $this->colonne('type_ticket', 'id'),
+                'tickets' => array_keys($tickets),
+                'noms_tickets' => $tickets,
             );
         }
         return $connus;

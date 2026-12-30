@@ -11,8 +11,8 @@ require_once __DIR__ . '/Grilles_vocabulaire.php';
  * est traduit vers le modèle, jamais exécuté ; ce qui n'est pas compris est
  * signalé avec son numéro de ligne, et rien n'est alors chargé.
  *
- * Les types de vol sont écrits par leur nom : leurs numéros peuvent avoir
- * un autre sens dans un autre club.
+ * Les types de vol, catégories et tickets sont écrits par leur nom : leurs
+ * numéros peuvent avoir un autre sens dans un autre club.
  */
 class Grilles_echange {
 
@@ -21,15 +21,33 @@ class Grilles_echange {
 
     const TAILLE_MAX = 1000000;
 
-    const COLONNES = array('grille', 'type_vol', 'double_commande',
-        'machine', 'produit_source', 'produit', 'produit_defaut',
-        'quantite_fonction', 'quantite_parametre', 'libelle', 'facture_a',
-        'ignorer_prix_nul');
+    /** Colonnes qui suivent la grille et ses critères */
+    const FACTURATION = array(
+        'avion' => array('produit_source', 'produit', 'produit_defaut',
+            'quantite_fonction', 'quantite_parametre', 'libelle',
+            'facture_a', 'ignorer_prix_nul'),
+        'planeur' => array('produit_source', 'produit', 'produit_defaut',
+            'quantite_fonction', 'quantite_parametre', 'quantite_seuil',
+            'quantite_pas', 'libelle', 'facture_a', 'paiement',
+            'ticket_type', 'ignorer_prix_nul'),
+    );
+
+    const OUI_NON = array(1 => 'oui', 0 => 'non');
+
+    /** Valeurs du vocabulaire, telles qu'écrites dans le fichier */
+    const NOMS = array(
+        'double_commande' => self::OUI_NON,
+        'moins_25ans' => self::OUI_NON,
+        'lancement' => array(1 => 'treuil', 2 => 'autonome',
+            3 => 'remorqué', 4 => 'extérieur'),
+        'propriete' => array(0 => 'club', 1 => 'privé', 2 => 'extérieur'),
+        'categorie' => array(0 => 'sans'),
+    );
 
     /** Entre deux valeurs acceptées par un même critère */
     const SEPARATEUR = ' | ';
 
-    const A_PROTEGER = "/^([=+\\-@\t\r']|\d+\.\d+$)/";
+    const A_PROTEGER = "/^(\s*[=+\\-@']|[\t\r]|\d+\.\d+$)/";
 
     private $CI;
 
@@ -38,22 +56,31 @@ class Grilles_echange {
         $this->CI->lang->load('grilles');
     }
 
+    /** Colonnes du fichier, dans l'ordre */
+    public static function colonnes($domaine) {
+        return array_merge(array('grille'),
+            Grilles_vocabulaire::CRITERES[$domaine],
+            self::FACTURATION[$domaine]);
+    }
+
     /**
-     * @param array $types types de vol du club (numéro => nom)
+     * @param array $connus ce que le club connaît, voir
+     *     Grilles_tarifaires_model::connus()
      * @param string $section nom de la section, pour information
      * @return array lignes du fichier, pour csv_file()
      */
-    public function exporter($config, $types, $section) {
+    public function exporter($config, $connus, $section) {
         $lignes = array(
             array(self::FORMAT, $config['domaine']),
             array('section', $section),
             array('date_effet', $config['date_effet']),
             array('commentaire', (string) $config['commentaire']),
             array(''),
-            self::COLONNES,
+            self::colonnes($config['domaine']),
         );
+        $noms = $this->noms($connus);
         foreach ($config['lignes'] as $ligne) {
-            $lignes[] = $this->cellules($ligne, $types);
+            $lignes[] = $this->cellules($config['domaine'], $ligne, $noms);
         }
         return array_map(function ($cellules) {
             return array_map(array($this, 'proteger'), $cellules);
@@ -64,7 +91,7 @@ class Grilles_echange {
      * @return array config (domaine, date_effet, commentaire, lignes) et
      *     erreurs ; la configuration n'est utilisable que sans erreur
      */
-    public function importer($contenu, $domaine, $types) {
+    public function importer($contenu, $domaine, $connus) {
         if (strncmp($contenu, "\xEF\xBB\xBF", 3) === 0) {
             $contenu = substr($contenu, 3);
         } elseif (!mb_check_encoding($contenu, 'UTF-8')) {
@@ -75,21 +102,32 @@ class Grilles_echange {
         $config = array('domaine' => $domaine, 'date_effet' => '',
             'commentaire' => '', 'lignes' => array());
         if (!preg_match('/^"?' . self::FORMAT . '"?([;,\t])"?(\w+)/',
-            $contenu, $m) || $m[2] !== $domaine) {
+            $contenu, $m)
+            || !isset(Grilles_vocabulaire::COMPOSANTES[$m[2]])) {
             return array('config' => $config,
                 'erreurs' => array($this->texte('format')));
         }
+        if ($m[2] !== $domaine) {
+            return array('config' => $config, 'erreurs' => array(
+                $this->texte('domaine', $this->CI->lang->line(
+                    'grilles_domaine_' . $m[2]))));
+        }
+        $attendues = self::colonnes($domaine);
+        $noms = $this->noms($connus);
 
         $erreurs = array();
         $colonnes = NULL;
         foreach ($this->lire($contenu, $m[1]) as $numero => $cellules) {
-            if (implode('', $cellules) === ''
+            if (!$colonnes) {
+                $cellules = array_map('trim', $cellules);
+            }
+            if (trim(implode('', $cellules)) === ''
                 || $cellules[0] === self::FORMAT) {
                 continue;
             }
             if ($colonnes) {
                 $ligne = $this->lire_ligne($domaine, $colonnes, $cellules,
-                    $types);
+                    $noms);
                 if ($ligne) {
                     $config['lignes'][] = $ligne;
                 } else {
@@ -98,9 +136,9 @@ class Grilles_echange {
             } elseif ($cellules[0] === 'grille') {
                 $colonnes = array_filter($cellules, 'strlen');
                 $ecart = array_merge(
-                    array_diff(self::COLONNES, $colonnes),
-                    array_diff($colonnes, self::COLONNES));
-                if ($ecart || count($colonnes) > count(self::COLONNES)) {
+                    array_diff($attendues, $colonnes),
+                    array_diff($colonnes, $attendues));
+                if ($ecart || count($colonnes) > count($attendues)) {
                     $erreurs[] = $this->texte('colonnes',
                         implode(', ', $ecart ? $ecart : $colonnes));
                     break;
@@ -132,13 +170,14 @@ class Grilles_echange {
      *
      * @return array lignes : etat ('=', '-' ou '+') et cellules
      */
-    public function differences($ancienne, $nouvelle, $types) {
+    public function differences($ancienne, $nouvelle, $connus) {
+        $noms = $this->noms($connus);
         $resultat = array();
         $grilles = array_keys(
             Grilles_vocabulaire::COMPOSANTES[$nouvelle['domaine']]);
         foreach ($grilles as $grille) {
-            $a = $this->lignes_de($ancienne, $grille, $types);
-            $b = $this->lignes_de($nouvelle, $grille, $types);
+            $a = $this->lignes_de($ancienne, $grille, $noms);
+            $b = $this->lignes_de($nouvelle, $grille, $noms);
             foreach ($this->comparer($a, $b) as $ligne) {
                 $resultat[] = $ligne;
             }
@@ -146,11 +185,12 @@ class Grilles_echange {
         return $resultat;
     }
 
-    private function lignes_de($config, $grille, $types) {
+    private function lignes_de($config, $grille, $noms) {
         $lignes = array();
         foreach ($config ? $config['lignes'] : array() as $ligne) {
             if ($ligne['composante'] === $grille) {
-                $lignes[] = $this->cellules($ligne, $types);
+                $lignes[] = $this->cellules($config['domaine'], $ligne,
+                    $noms);
             }
         }
         return $lignes;
@@ -184,55 +224,63 @@ class Grilles_echange {
         return $resultat;
     }
 
-    /** Une ligne de grille, dans l'ordre des colonnes */
-    private function cellules($ligne, $types) {
-        $ligne += Grilles_vocabulaire::LIGNE;
-        $criteres = $ligne['criteres'] + array('type_vol' => array(),
-            'double_commande' => array(), 'machine' => array());
-        $noms = array();
-        foreach ($criteres['type_vol'] as $type) {
-            $noms[] = $this->nom_type($type, $types);
+    /** Noms écrits dans le fichier : colonne => (valeur => nom) */
+    private function noms($connus) {
+        $noms = self::NOMS;
+        $noms['type_vol'] = $connus['types_vol'];
+        if (isset($connus['categories'])) {
+            $noms['categorie'] += $connus['categories'];
         }
-        sort($criteres['double_commande']);
-        sort($criteres['machine']);
-        sort($noms);
-        $dc = array();
-        foreach ($criteres['double_commande'] as $valeur) {
-            $dc[] = $valeur ? 'oui' : 'non';
-        }
-        return array(
-            $ligne['composante'],
-            implode(self::SEPARATEUR, $noms),
-            implode(self::SEPARATEUR, $dc),
-            implode(self::SEPARATEUR, $criteres['machine']),
-            $ligne['produit_source'],
-            (string) $ligne['produit'],
-            (string) $ligne['produit_defaut'],
-            $ligne['quantite_fonction'],
-            str_replace('.', ',', (string) (float)
-                $ligne['quantite_parametre']),
-            (string) $ligne['libelle'],
-            $ligne['facture_a'],
-            $ligne['ignorer_prix_nul'] ? 'oui' : 'non',
-        );
+        $noms['ticket_type'] = isset($connus['noms_tickets'])
+            ? $connus['noms_tickets'] : array();
+        return $noms;
     }
 
-    /** Nom du type, ou son numéro si le nom ne permet pas de le retrouver */
-    private function nom_type($type, $types) {
-        $nom = isset($types[$type]) ? trim($types[$type]) : '';
+    /** Une ligne de grille, dans l'ordre des colonnes */
+    private function cellules($domaine, $ligne, $noms) {
+        $ligne += Grilles_vocabulaire::LIGNE;
+        $cellules = array($ligne['composante']);
+        foreach (Grilles_vocabulaire::CRITERES[$domaine] as $critere) {
+            $valeurs = array();
+            foreach (isset($ligne['criteres'][$critere])
+                ? $ligne['criteres'][$critere] : array() as $valeur) {
+                $valeurs[] = isset($noms[$critere])
+                    ? $this->nom($valeur, $noms[$critere])
+                    : (string) $valeur;
+            }
+            sort($valeurs);
+            $cellules[] = implode(self::SEPARATEUR, $valeurs);
+        }
+        $ligne['quantite_parametre'] = str_replace('.', ',',
+            (string) (float) $ligne['quantite_parametre']);
+        $ligne['ignorer_prix_nul'] =
+            self::OUI_NON[$ligne['ignorer_prix_nul'] ? 1 : 0];
+        if ($ligne['ticket_type'] !== NULL) {
+            $ligne['ticket_type'] = $this->nom($ligne['ticket_type'],
+                $noms['ticket_type']);
+        }
+        foreach (self::FACTURATION[$domaine] as $colonne) {
+            $cellules[] = (string) $ligne[$colonne];
+        }
+        return $cellules;
+    }
+
+    /** Nom d'une valeur, ou son numéro si le nom ne la désigne pas */
+    private function nom($valeur, $noms) {
+        $nom = isset($noms[$valeur]) ? trim($noms[$valeur]) : '';
         $sur = $nom !== '' && !is_numeric($nom)
             && strpos($nom, '|') === FALSE
-            && $this->numero_type($nom, $types) === (string) $type;
-        return $sur ? $nom : (string) $type;
+            && $this->numero($nom, $noms) === (string) $valeur;
+        return $sur ? $nom : (string) $valeur;
     }
 
     /**
-     * Numéro d'un type cité par son nom. Un nom inconnu est gardé tel
+     * Numéro d'une valeur citée par son nom. Un nom inconnu est gardé tel
      * quel : la validation le signale et empêche l'activation.
      */
-    private function numero_type($nom, $types) {
+    private function numero($nom, $noms) {
         $minuscules = mb_strtolower($nom, 'UTF-8');
-        foreach ($types as $numero => $connu) {
+        foreach ($noms as $numero => $connu) {
             if (mb_strtolower(trim($connu), 'UTF-8') === $minuscules) {
                 return (string) $numero;
             }
@@ -253,23 +301,26 @@ class Grilles_echange {
         return $lignes;
     }
 
-    private function lire_ligne($domaine, $colonnes, $cellules, $types) {
+    private function lire_ligne($domaine, $colonnes, $cellules, $noms) {
         $r = array();
         foreach ($colonnes as $i => $colonne) {
-            $r[$colonne] = isset($cellules[$i]) ? $cellules[$i] : '';
+            $cellule = isset($cellules[$i]) ? $cellules[$i] : '';
+            // Les espaces d'un libellé comptent
+            $r[$colonne] = $colonne === 'libelle'
+                ? $cellule : trim($cellule);
         }
         $criteres = array();
-        foreach (array('type_vol', 'double_commande', 'machine') as $c) {
+        foreach (Grilles_vocabulaire::CRITERES[$domaine] as $c) {
             $valeurs = array_filter(array_map('trim',
                 explode('|', $r[$c])), 'strlen');
             foreach ($valeurs as $valeur) {
-                if ($c === 'type_vol') {
-                    $valeur = $this->numero_type($valeur, $types);
-                } elseif ($c === 'double_commande') {
-                    $valeur = $this->oui_non($valeur);
-                    if ($valeur === NULL) {
-                        return NULL;
-                    }
+                if (isset($noms[$c])) {
+                    $valeur = $this->numero($valeur, $noms[$c]);
+                }
+                if (isset(self::NOMS[$c]) && self::NOMS[$c]
+                    === self::OUI_NON && !in_array($valeur,
+                    array('0', '1'), TRUE)) {
+                    return NULL;
                 }
                 $criteres[$c][] = $valeur;
             }
@@ -277,6 +328,10 @@ class Grilles_echange {
         $nul = $this->oui_non($r['ignorer_prix_nul']);
         if ($nul === NULL) {
             return NULL;
+        }
+        if (!empty($r['ticket_type'])) {
+            $r['ticket_type'] = $this->numero($r['ticket_type'],
+                $noms['ticket_type']);
         }
         $lues = Grilles_vocabulaire::lire_lignes($domaine, array(array(
             'composante' => $r['grille'],
@@ -314,7 +369,7 @@ class Grilles_echange {
     }
 
     private function deproteger($cellule) {
-        $cellule = trim((string) $cellule);
+        $cellule = (string) $cellule;
         return $cellule !== '' && $cellule[0] === "'"
             && preg_match(self::A_PROTEGER, substr($cellule, 1))
             ? substr($cellule, 1) : $cellule;
