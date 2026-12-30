@@ -429,7 +429,7 @@ class FacturationGrillesAvionTest extends TransactionalTestCase
 
     /**
      * Scénario: Un vol garde sa facturation si sa modification est refusée
-     *   Étant donné un vol déjà facturé
+     *   Étant donné un vol en double commande déjà facturé
      *   Quand on le déplace à une date où ses produits n'ont pas de tarif
      *   Alors la modification est refusée avec une explication
      *   Et le vol et sa facturation sont inchangés
@@ -440,14 +440,14 @@ class FacturationGrillesAvionTest extends TransactionalTestCase
     {
         $this->activer($this->reprise());
         $this->choisir($module);
-        $vol = $this->vol();
+        $vol = $this->vol(array('vadc' => 1));
         $vol['vaid'] = $this->CI->vols_avion_model->create($vol);
         $achats = function () use ($vol) {
             return $this->CI->db->where('vol_avion', $vol['vaid'])
                 ->order_by('id')->get('achats')->result_array();
         };
         $avant = $achats();
-        $this->assertCount(1, $avant);
+        $this->assertCount(2, $avant);
 
         $message = '';
         try {

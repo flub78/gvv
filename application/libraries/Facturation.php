@@ -351,12 +351,13 @@ class Facturation {
         $machine_info = $this->CI->avions_model->get_by_id('macimmat', $machine);
 
         $tarif_dc_info = $this->CI->tarifs_model->get_tarif($machine_info['maprixdc'], $date);
+        $prix_dc = empty($tarif_dc_info['prix']) ? 0 : $tarif_dc_info['prix'];
 
         gvv_debug("facture_vol_avion pilote " . var_export($pilote_info, true));
         gvv_debug("facture_vol_avion machine " . var_export($machine_info, true));
 
         // On facture la double en sus si un tarif DC existe pour l'avion
-        $dc_a_facturer = ($vol['vadc'] && $tarif_dc_info['prix'] > 0);
+        $dc_a_facturer = ($vol['vadc'] && $prix_dc > 0);
 
         // Chaine de caractère identifiant le vol (date + machine)
         $image = $this->CI->vols_avion_model->image($vol['vaid']);
@@ -408,7 +409,7 @@ class Facturation {
             // mais le supplément double commande est toujours dû, indépendamment
             // de la case à cocher "vadc" du formulaire.
             $desc .= ($vol['vacategorie'] == VOL_SOLO_SUPERVISE) ? " Solo supervisé" : " DC";
-            $dc_a_facturer = ($tarif_dc_info['prix'] > 0);
+            $dc_a_facturer = ($prix_dc > 0);
         }
 
         // Cas de base, le vol est payé par le pilote, au prix de l'heure de vol

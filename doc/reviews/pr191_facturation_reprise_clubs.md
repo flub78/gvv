@@ -149,17 +149,33 @@ Sans effet sensible avec les volumes actuels ; non mesuré.
 
 `pre_update()` des contrôleurs de vols supprime l'événement associé au vol
 (qualification, premier vol…) avant `update()`. Si la modification est
-ensuite refusée, l'événement est déjà supprimé. Constaté à la lecture, en
-corrigeant le problème 1 ; le défaut existait avant la PR.
+ensuite refusée, l'événement est déjà supprimé. Le défaut existait avant la
+PR.
 
-**Correction proposée** : faire le contrôle de facturation avant
-`pre_update()`.
+Pour un vol planeur, `pre_update()` supprimait aussi les achats : la première
+correction du problème 1, faite dans le modèle, ne suffisait donc pas à
+l'écran. Reproduit en modifiant un vol par le formulaire.
+
+**Correction** : `pre_update()` est retirée des deux contrôleurs. Les
+événements sont remplacés dans `post_update()`, une fois le vol modifié, et
+`update()` s'occupe déjà de la facturation.
 
 ### 12. Avertissement PHP du module générique — faible
 
 `Facturation::facture_vol_avion()` lit `$tarif_dc_info['prix']` sans vérifier
 qu'un tarif de double commande existe à la date du vol (lignes 359 et 411 de
 la version relue).
+
+### 13. Vol ULM ou remorqueur : qualification perdue à la modification — moyen
+
+La fiche d'un vol avion propose les qualifications de la section active
+(`vols_avion.php:269`), mais ne recoche que celles de l'activité 3
+(`vols_avion.php:881`). Dans une autre section, une qualification déjà
+enregistrée apparaît donc décochée, et elle est supprimée dès que l'on
+enregistre le vol. Constaté dans la section Planeur en écrivant le test du
+problème 11 ; le défaut existait avant la PR.
+
+**Correction proposée** : recocher les qualifications de la section active.
 
 ## Points vérifiés sans anomalie
 
@@ -179,7 +195,7 @@ la version relue).
 
 | # | Problème | Criticité | État |
 |---|---|---|---|
-| 1 | Facturation perdue à la modification d'un vol | élevée | fait : facturation simulée avant la modification, pour tous les modules ; tests avion et planeur |
+| 1 | Facturation perdue à la modification d'un vol | élevée | fait : facturation simulée avant la modification, pour tous les modules (voir aussi 11) ; tests PHPUnit et Playwright, avion et planeur |
 | 2 | Produit d'une autre section dans une grille commune | moyenne | fait : avertissement dans l'éditeur ; tests PHPUnit et Playwright |
 | 3 | Échec d'enregistrement annoncé comme réussi | moyenne | fait : exception dans les modèles, message à l'écran ; test avec une base en panne |
 | 4 | Quota et vol payé par un tiers | à décider | question à poser à CPTA |
@@ -189,5 +205,6 @@ la version relue).
 | 8 | Texte non protégé dans du JavaScript | faible | fait : `js_str()`, libellé « Retirer ce fichier » |
 | 9 | Étiquettes de l'éditeur | faible | à faire |
 | 10 | Requêtes répétées | faible | à surveiller |
-| 11 | Événement perdu si la modification est refusée | moyenne | à faire |
-| 12 | Avertissement PHP du module générique | faible | à faire |
+| 11 | Événement perdu si la modification est refusée | moyenne | fait : remplacé après la modification ; test Playwright |
+| 12 | Avertissement PHP du module générique | faible | fait ; test PHPUnit |
+| 13 | Qualification perdue à la modification d'un vol ULM ou remorqueur | moyenne | à faire |

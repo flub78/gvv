@@ -1668,17 +1668,10 @@ class Vols_avion extends Gvv_Controller {
      */
     function post_update($data = array()) {
         gvv_debug($this->controller . " overwritten post modification " . var_export($data, true));
+        // post_create() les recrée d'après le formulaire. Pas avant la mise à
+        // jour : si elle est refusée, le vol doit garder ses événements
+        $this->event_model->delete(array('evaid' => $data['vaid']));
         $this->post_create($data);
-    }
-
-    /**
-     * Hook activé avant la mise à jour
-     */
-    function pre_update($id, &$data = array()) {
-        gvv_debug($this->controller . " overwritten pre modification $id " . var_export($data, true));
-        $this->event_model->delete(array(
-            'evaid' => $data[$id]
-        ));
     }
 
     /**
