@@ -329,4 +329,38 @@ class VolsAvionCategoriesTest extends TestCase
         sort($sorted);
         $this->assertSame($sorted, $keys, 'Les clés doivent être triées');
     }
+
+    /**
+     * Scénario: Un type ajouté par le club suit les règles du vol ordinaire
+     *   Étant donné un type de vol créé par le trésorier
+     *   Quand un élève et un mécanicien saisissent un vol
+     *   Alors le type est proposé à l'élève, et pas au mécanicien
+     */
+    public function testTypeAjouteParLeClub()
+    {
+        $types = self::$all + array(12 => 'Rallye');
+        $this->assertArrayHasKey(12, compute_vols_avion_categories($types,
+            array('auto_planchiste' => true)));
+        $this->assertArrayNotHasKey(12, compute_vols_avion_categories(
+            $types, array('mecano' => true)));
+    }
+
+    /**
+     * Scénario: Un type retiré de la saisie n'est proposé à personne
+     *   Étant donné un type de vol que le trésorier ne propose plus
+     *   Quand un instructeur ou un administrateur saisit un vol
+     *   Alors ce type n'est pas proposé
+     */
+    public function testTypeRetireDeLaSaisie()
+    {
+        $types = self::$all;
+        unset($types[1], $types[4]);
+        foreach (array('instructeur', 'admin', 'pilote_vd', 'owns_machine')
+            as $role) {
+            $proposes = compute_vols_avion_categories($types,
+                array($role => true));
+            $this->assertArrayNotHasKey(1, $proposes, $role);
+            $this->assertArrayNotHasKey(4, $proposes, $role);
+        }
+    }
 }

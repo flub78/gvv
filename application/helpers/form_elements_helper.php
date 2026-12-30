@@ -185,7 +185,7 @@ if (! function_exists('account_rows')) {
                 if ($row['count'] > 1) {
                     $button = new Button(array(
                         'label' => 'Voir',
-                        'image' => theme() . "/images/eye.png",
+                        'bs_icon' => 'fas fa-eye',
                         'action' => 'balance',
                         'controller' => 'comptes',
                         'param' => $row['codec']

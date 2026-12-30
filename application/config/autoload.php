@@ -110,7 +110,9 @@ $autoload['language'] = array();
 |
 */
 
-$autoload['model'] = array('membres_model');
+// types_vol_model en premier : il fournit les types de vol aux métadonnées,
+// que charge membres_model
+$autoload['model'] = array('types_vol_model', 'membres_model');
 
 
 /* End of file autoload.php */

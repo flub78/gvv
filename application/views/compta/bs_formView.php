@@ -309,12 +309,19 @@ $(document).ready(function() {
         });
     }
 
+    function boutonRetirer(tempId) {
+        var titre = <?= js_str(texte_html($this->lang->line('gvv_remove_file'))) ?>;
+        return '<a href="#" class="btn btn-sm btn-danger" title="' + titre
+            + '" onclick="removeFile(\'' + tempId + '\'); return false;">'
+            + '<i class="fas fa-trash" aria-hidden="true"></i></a>';
+    }
+
     // Add file to list UI (PRD CA1.9: includes description input)
     function addFileToList(tempId, filename, size, isLoading) {
         var sizeStr = size > 0 ? ' (' + formatBytes(size) + ')' : '';
         var loadingClass = isLoading ? 'file-item-loading' : '';
         var removeBtn = isLoading ? '' :
-            '<a href="#" onclick="removeFile(\'' + tempId + '\'); return false;"><img class="icon" src="<?= base_url() ?>themes/binary-news/images/delete.png" title="<?= $this->lang->line("gvv_confirm_remove_file") ?>" alt=""></a>';
+            boutonRetirer(tempId);
 
         // PRD CA1.9: Add description input field
         var descriptionField = isLoading ? '' :
@@ -343,7 +350,7 @@ $(document).ready(function() {
 
         // PRD CA1.9: Add remove button and description field
         $item.find('.file-item-header').append(
-            '<a href="#" onclick="removeFile(\'' + fileInfo.temp_id + '\'); return false;"><img class="icon" src="<?= base_url() ?>themes/binary-news/images/delete.png" title="<?= $this->lang->line("gvv_confirm_remove_file") ?>" alt=""></a>'
+            boutonRetirer(fileInfo.temp_id)
         );
 
         $item.append(

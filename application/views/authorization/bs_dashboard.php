@@ -120,17 +120,6 @@ $this->load->view('bs_banner');
 
             <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <div class="sub-card text-center">
-                    <i class="fas fa-database text-warning"></i>
-                    <div class="card-title"><?= $this->lang->line('authorization_data_access_rules') ?></div>
-                    <div class="card-text text-muted"><?= $this->lang->line('authorization_data_access_rules_desc') ?></div>
-                    <a href="<?= site_url('authorization/data_access_rules') ?>" class="btn btn-warning btn-sm">
-                        <?= $this->lang->line('authorization_manage') ?>
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
-                <div class="sub-card text-center">
                     <i class="fas fa-history text-info"></i>
                     <div class="card-title"><?= $this->lang->line('authorization_view_audit') ?></div>
                     <div class="card-text text-muted"><?= $this->lang->line('authorization_view_audit_desc') ?></div>

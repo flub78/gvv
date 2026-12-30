@@ -358,7 +358,7 @@ class GVVMetadata extends Metadata {
                 $this->field['membres']['mtelf']['Title'] = 'chiffres, espaces ou tirets';
                 $this->field['membres']['mtelm']['Title'] = 'chiffres, espaces ou tirets';
 
-                $this->field['membres']['m25ans']['Subtype'] = 'boolean';
+                $this->field['membres']['categorie_fact_nom']['Type'] = 'varchar';
                 $this->field['membres']['ext']['Subtype'] = 'boolean';
                 $this->field['membres']['actif']['Subtype'] = 'boolean';
                 $this->field['membres']['exemption_solde']['Subtype'] = 'boolean';

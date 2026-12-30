@@ -365,96 +365,6 @@ class Authorization extends MY_Controller {
     }
 
     /**
-     * Manage data access rules
-     */
-    function data_access_rules($types_roles_id = NULL, $message = '') {
-        // Bouton de retour
-        $this->lang->load('tableaux_de_bord');
-        $this->load->vars(['nav_back_url' => 'authorization/roles', 'nav_back_label' => $this->lang->line('authorization_roles')]);
-
-        $data = array();
-        $data['controller'] = $this->controller;
-        $data['title'] = $this->lang->line('authorization_data_access_rules');
-        $data['message'] = $message;
-
-        if ($types_roles_id === NULL) {
-            // Show role selector
-            $data['roles'] = $this->authorization_model->get_all_roles();
-            load_last_view('authorization/select_role_data', $data);
-            return;
-        }
-
-        // Get role details
-        $data['role'] = $this->authorization_model->get_role($types_roles_id);
-        if (!$data['role']) {
-            show_404();
-        }
-
-        // Get data access rules for this role
-        $data['rules'] = $this->authorization_model->get_data_access_rules($types_roles_id, '*');
-
-        // Get all tables for dropdown
-        $data['available_tables'] = $this->_get_available_tables();
-
-        load_last_view('authorization/data_access_rules', $data);
-    }
-
-    /**
-     * Add data access rule - AJAX endpoint
-     */
-    function add_data_access_rule() {
-        if (!$this->input->is_ajax_request()) {
-            show_404();
-        }
-
-        $types_roles_id = $this->input->post('types_roles_id');
-        $table_name = $this->input->post('table_name');
-        $access_scope = $this->input->post('access_scope');
-        $field_name = $this->input->post('field_name');
-        $section_field = $this->input->post('section_field');
-        $description = $this->input->post('description');
-
-        if (!$types_roles_id || !$table_name || !$access_scope) {
-            echo json_encode(array('success' => FALSE, 'message' => 'Missing required parameters'));
-            return;
-        }
-
-        $result = $this->authorization_model->add_data_access_rule(
-            $types_roles_id,
-            $table_name,
-            $access_scope,
-            $field_name,
-            $section_field,
-            $description
-        );
-
-        $message = $result ? 'Data access rule added successfully' : 'Rule already exists or error occurred';
-
-        echo json_encode(array('success' => $result, 'message' => $message));
-    }
-
-    /**
-     * Remove data access rule - AJAX endpoint
-     */
-    function remove_data_access_rule() {
-        if (!$this->input->is_ajax_request()) {
-            show_404();
-        }
-
-        $rule_id = $this->input->post('rule_id');
-
-        if (!$rule_id) {
-            echo json_encode(array('success' => FALSE, 'message' => 'Missing rule ID'));
-            return;
-        }
-
-        $result = $this->authorization_model->remove_data_access_rule($rule_id);
-        $message = $result ? 'Data access rule removed successfully' : 'Error removing rule';
-
-        echo json_encode(array('success' => $result, 'message' => $message));
-    }
-    
-    /**
      * Edit an existing role.
      * For system roles, only the description can be changed.
      */
@@ -590,21 +500,4 @@ class Authorization extends MY_Controller {
 
         load_last_view('authorization/audit_log', $data);
     }
-
-    /**
-     * Get list of available tables
-     * @return array
-     */
-    private function _get_available_tables() {
-        $query = $this->db->query('SHOW TABLES');
-        $tables = array();
-
-        foreach ($query->result_array() as $row) {
-            $tables[] = array_values($row)[0];
-        }
-
-        sort($tables);
-        return $tables;
-    }
-
 }

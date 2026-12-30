@@ -131,11 +131,11 @@ Les rappels doivent être activés section par section depuis l'interface d'admi
 **Menu** : `Administration > Sections`  
 **URL** : `/sections`
 
-![Liste des sections](../../screenshots/rappels_reservations/admin_sections_liste.png)
+![Liste des sections](../screenshots/rappels_reservations/admin_sections_liste.png)
 
 Cliquez sur **Changer** sur la ligne de la section concernée.
 
-![Formulaire d'édition de section](../../screenshots/rappels_reservations/admin_section_edit.png)
+![Formulaire d'édition de section](../screenshots/rappels_reservations/admin_section_edit.png)
 
 Cochez la case **Rappels réservations activés** et cliquez sur **Enregistrer**.
 
@@ -150,7 +150,7 @@ Chaque pilote configure ses propres préférences depuis la page **Mes réservat
 **Accès** : Menu principal → **Mes réservations**  
 **URL** : `/mes_reservations`
 
-![Page Mes réservations](../../screenshots/rappels_reservations/mes_reservations_page.png)
+![Page Mes réservations](../screenshots/rappels_reservations/mes_reservations_page.png)
 
 La page affiche :
 - **Vos futures réservations** avec la date, l'aéronef, votre rôle et le type de réservation
@@ -239,7 +239,7 @@ Envoyée immédiatement lorsqu'une réservation est supprimée.
 
 Depuis **Mes réservations**, cliquez sur **Ajouter une réservation** pour accéder au formulaire de réservation d'aéronef.
 
-![Liste des réservations](../../screenshots/rappels_reservations/reservations_liste.png)
+![Liste des réservations](../screenshots/rappels_reservations/reservations_liste.png)
 
 ### 5.2 Supprimer une réservation
 
@@ -254,7 +254,7 @@ Les administrateurs peuvent consulter l'historique complet des rappels envoyés.
 **Menu** : `Administration > Logs rappels de réservation`  
 **URL** : `/reservation_reminder_log`
 
-![Page de logs des rappels](../../screenshots/rappels_reservations/admin_logs_rappels.png)
+![Page de logs des rappels](../screenshots/rappels_reservations/admin_logs_rappels.png)
 
 ### Colonnes affichées
 

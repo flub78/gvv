@@ -52,7 +52,9 @@ function show_payeur() {
  * vpcategorie a changé, affiche ou pas les champs complémentaires
  */
 function vpcategorie_changed() {
-	var selected = $('input[name=vpcategorie]:checked').val();
+	// Boutons radio, ou liste au-delà de quatre types
+	var selected = $('input[name=vpcategorie]:checked, '
+		+ 'select[name=vpcategorie]').val();
 	switch (selected) {
 		case '0':
 			// alert('standard');
@@ -75,9 +77,9 @@ function vpcategorie_changed() {
 			$(".VI").hide();
 			break;
 		default:
-			alert('default');
+			// Autres types, dont ceux ajoutés par le club : vol ordinaire
 			$(".payeur").show();
-			$(".VI").show();
+			$(".VI").hide();
 			break;
 	}
 }

@@ -39,7 +39,7 @@ class Licences_model extends Common_Model {
 
         // Liste de pilotes selon le statut demandé
         $this->db->distinct();
-        $this->db->select('membres.mlogin, membres.mnom, membres.mprenom, membres.m25ans');
+        $this->db->select('membres.mlogin, membres.mnom, membres.mprenom');
         $this->db->from("membres");
 
         // Si un filtre de section est appliqué, joindre avec la table comptes

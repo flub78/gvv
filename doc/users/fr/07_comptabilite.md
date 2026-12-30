@@ -4,15 +4,15 @@ Ce guide présente le système comptable intégré de GVV. Vous apprendrez à g�
 
 ## Table des matières
 
-1. [Vue d'ensemble](#vue-ensemble)
+1. [Vue d'ensemble](#vue-densemble)
 2. [Plan comptable](#plan-comptable)
-3. [Saisie d'écritures](#ecritures)
-4. [Rapprochement bancaire](#rapprochement)
-5. [États financiers](#etats-financiers)
-6. [Clôture d'exercice](#cloture)
-7. [Gestion des éléments inactifs](#elements-inactifs)
+3. [Saisie d'écritures](#saisie-décritures)
+4. [Rapprochement bancaire](#rapprochement-bancaire)
+5. [États financiers](#états-financiers)
+6. [Clôture d'exercice](#clôture-dexercice)
+7. [Gestion des éléments inactifs](#gestion-des-éléments-inactifs)
 
-## Vue d'ensemble {#vue-ensemble}
+## Vue d'ensemble
 
 GVV intègre un système comptable complet adapté aux associations :
 - **Comptabilité** en partie double
@@ -28,7 +28,7 @@ GVV intègre un système comptable complet adapté aux associations :
 - **Suivi** : Suivi en temps réel de la situation financière
 - **Reporting** : États financiers disponibles à tout moment
 
-## Plan comptable {#plan-comptable}
+## Plan comptable
 
 ### Structure du plan
 
@@ -83,9 +83,11 @@ Le plan peut être adapté selon :
 - **Obligations** légales locales
 - **Besoins** de suivi particuliers
 
-## Saisie d'écritures {#ecritures}
+## Saisie d'écritures
 
 ### Interface de saisie
+
+Choisissez le compte débité et le compte crédité, le montant et le libellé. Vous pouvez joindre un justificatif.
 
 ![Saisie d'écritures](../screenshots/07_accounting/02_journal_entries.png)
 
@@ -144,7 +146,7 @@ Le plan peut être adapté selon :
 - **Régularisations** fin d'exercice
 - **Affectation** de résultat
 
-## Rapprochement bancaire {#rapprochement}
+## Rapprochement bancaire
 
 ### Principe
 
@@ -186,7 +188,7 @@ Le rapprochement consiste à vérifier la concordance entre :
 - **Annulation** des doublons
 - **Ajustement** des soldes
 
-## États financiers {#etats-financiers}
+## États financiers
 
 ### Bilan comptable
 
@@ -245,7 +247,7 @@ Le rapprochement consiste à vérifier la concordance entre :
 - **Contrôles** d'équilibre
 - **Références** des pièces
 
-## Clôture d'exercice {#cloture}
+## Clôture d'exercice
 
 ### Préparation
 
@@ -342,7 +344,7 @@ Le rapprochement consiste à vérifier la concordance entre :
 - **Archivez** les pièces justificatives
 - **Respectez** les obligations légales
 
-## Gestion des éléments inactifs {#elements-inactifs}
+## Gestion des éléments inactifs
 
 GVV permet de masquer les éléments qui ne sont plus utilisés sans perdre leur historique. Cette fonctionnalité s'applique aux **comptes**, **membres** et **aéronefs**.
 

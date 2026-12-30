@@ -172,7 +172,7 @@ public function delete($id) {
 }
 ```
 
-**Row-Level Rules** (configured via UI in `authorization/data_access_rules`):
+**Row-Level Rules** (rows of the `data_access_rules` table; no screen edits them, and no controller calls `can_edit_row()` yet):
 - `'own'`: User can only access their own data (checks `user_id` field)
 - `'section'`: User can access section data (checks `section_id` field)
 - `'all'`: User can access all data (no restrictions)
@@ -566,12 +566,10 @@ public function __construct() {
 
 **Problem**: `can_edit_row()` returns FALSE even for own data
 
-**Solution**: Ensure data access rules configured in UI
-
-1. Go to `authorization/data_access_rules`
-2. Select role (e.g., `auto_planchiste`)
-3. Add rule for table (e.g., `vols`)
-4. Set scope to `'own'` with field `'user_id'`
+**Solution**: Ensure a row exists in the `data_access_rules` table for the role
+(e.g., `auto_planchiste`) and the table (e.g., `vols`), with scope `'own'` and
+field `'user_id'`. Add it in a migration: the screen that edited these rules was
+removed, because no controller applied them.
 
 ---
 

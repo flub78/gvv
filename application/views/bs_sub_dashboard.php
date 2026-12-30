@@ -657,6 +657,36 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
             </div>
         </div>
         <?php endif; ?>
+
+        <?php if (has_role('tresorier')) : ?>
+        <?php $this->lang->load('grilles'); ?>
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="sub-card text-center">
+                <i class="fas fa-table text-primary"></i>
+                <div class="card-title"><?= $this->lang->line('grilles_carte') ?></div>
+                <div class="card-text text-muted"><?= $this->lang->line('grilles_carte_detail') ?></div>
+                <a href="<?= controller_url('grilles_tarifaires/page') ?>" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_gerer') ?></a>
+            </div>
+        </div>
+        <?php $this->lang->load('types_vol'); ?>
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="sub-card text-center">
+                <i class="fas fa-tags text-primary"></i>
+                <div class="card-title"><?= $this->lang->line('types_vol_titre') ?></div>
+                <div class="card-text text-muted"><?= $this->lang->line('types_vol_carte_detail') ?></div>
+                <a href="<?= controller_url('types_vol/page') ?>" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_gerer') ?></a>
+            </div>
+        </div>
+        <?php $this->lang->load('categories_facturation'); ?>
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="sub-card text-center">
+                <i class="fas fa-user-tag text-primary"></i>
+                <div class="card-title"><?= $this->lang->line('cat_fact_titre') ?></div>
+                <div class="card-text text-muted"><?= $this->lang->line('cat_fact_carte_detail') ?></div>
+                <a href="<?= controller_url('categories_facturation/page') ?>" class="btn btn-primary btn-sm"><?= $this->lang->line('db_btn_gerer') ?></a>
+            </div>
+        </div>
+        <?php endif; ?>
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('db_sub_accounting')); ?>
 
         <?php if (has_role('tresorier')) : ?>

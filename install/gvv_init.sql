@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 202.
+-- Schéma initial de GVV, niveau de migration 207.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -186,6 +186,7 @@ CREATE TABLE `achats` (
   `vol_planeur` int(11) DEFAULT NULL COMMENT 'Vol planeur',
   `vol_avion` int(11) DEFAULT NULL COMMENT 'Vol avion',
   `mvt_pompe` int(11) DEFAULT NULL COMMENT 'Livraison essence',
+  `facturation_config_id` int(11) DEFAULT NULL COMMENT 'Configuration de facturation appliquée',
   `num_cheque` varchar(50) DEFAULT NULL COMMENT 'Numéro de pièce comptable',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
   `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
@@ -195,7 +196,9 @@ CREATE TABLE `achats` (
   KEY `pilote` (`pilote`),
   KEY `saisie_par` (`saisie_par`),
   KEY `vol_planeur` (`vol_planeur`),
-  KEY `vol_avion` (`vol_avion`)
+  KEY `vol_avion` (`vol_avion`),
+  KEY `fk_achats_facturation_config` (`facturation_config_id`),
+  CONSTRAINT `fk_achats_facturation_config` FOREIGN KEY (`facturation_config_id`) REFERENCES `facturation_configs` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC COMMENT='Lignes de factures';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -674,6 +677,29 @@ LOCK TABLES `categorie` WRITE;
 /*!40000 ALTER TABLE `categorie` DISABLE KEYS */;
 /*!40000 ALTER TABLE `categorie` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `categories_facturation`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `categories_facturation` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `nom` varchar(64) NOT NULL,
+  `role` varchar(32) DEFAULT NULL COMMENT 'Sens particulier pour GVV, NULL sinon',
+  `actif` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Peut être affectée à un membre',
+  `created_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_categories_facturation_nom` (`nom`),
+  UNIQUE KEY `uk_categories_facturation_role` (`role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `categories_facturation` WRITE;
+/*!40000 ALTER TABLE `categories_facturation` DISABLE KEYS */;
+INSERT INTO `categories_facturation` VALUES (1,'Moins de 25 ans','moins_25_ans',1,NULL,'2026-12-29 21:07:22',NULL,NULL);
+/*!40000 ALTER TABLE `categories_facturation` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `ci_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1086,6 +1112,90 @@ LOCK TABLES `events_types` WRITE;
 INSERT INTO `events_types` VALUES (53,'FI ULM',2,0,0,1,90,0);
 INSERT INTO `events_types` VALUES (54,'FE ULM',2,0,0,1,91,0);
 /*!40000 ALTER TABLE `events_types` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `facturation_configs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `facturation_configs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `domaine` varchar(16) NOT NULL COMMENT 'avion ou planeur',
+  `club` int(11) DEFAULT NULL COMMENT 'Section, NULL = configuration commune',
+  `version` int(11) NOT NULL COMMENT 'Numéro dans le domaine',
+  `statut` enum('brouillon','active','archivee') NOT NULL DEFAULT 'brouillon',
+  `date_effet` date NOT NULL COMMENT 'Premier jour de vol concerné',
+  `commentaire` varchar(255) DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_facturation_configs_version` (`domaine`,`version`),
+  KEY `idx_facturation_configs_vigueur` (`domaine`,`statut`,`date_effet`),
+  KEY `fk_facturation_configs_club` (`club`),
+  CONSTRAINT `fk_facturation_configs_club` FOREIGN KEY (`club`) REFERENCES `sections` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `facturation_configs` WRITE;
+/*!40000 ALTER TABLE `facturation_configs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `facturation_configs` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `facturation_criteres`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `facturation_criteres` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ligne_id` int(11) NOT NULL,
+  `critere` varchar(32) NOT NULL,
+  `valeur` varchar(64) NOT NULL COMMENT 'Une ligne par valeur acceptée',
+  `created_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_facturation_criteres_valeur` (`ligne_id`,`critere`,`valeur`),
+  CONSTRAINT `fk_facturation_criteres_ligne` FOREIGN KEY (`ligne_id`) REFERENCES `facturation_lignes` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `facturation_criteres` WRITE;
+/*!40000 ALTER TABLE `facturation_criteres` DISABLE KEYS */;
+/*!40000 ALTER TABLE `facturation_criteres` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `facturation_lignes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `facturation_lignes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `config_id` int(11) NOT NULL,
+  `composante` varchar(32) NOT NULL COMMENT 'Grille de la ligne',
+  `rang` int(11) NOT NULL COMMENT 'Ordre dans la grille',
+  `produit_source` varchar(32) NOT NULL COMMENT 'Aucun, produit nommé ou tarif de la machine',
+  `produit` varchar(32) DEFAULT NULL,
+  `produit_defaut` varchar(32) DEFAULT NULL COMMENT 'Si la machine n''a pas le tarif demandé',
+  `quantite_fonction` varchar(32) NOT NULL DEFAULT 'duree',
+  `quantite_parametre` decimal(8,4) NOT NULL DEFAULT 1.0000,
+  `quantite_seuil` int(11) DEFAULT NULL COMMENT 'Début des tranches (m), ou minutes non facturées',
+  `quantite_pas` int(11) DEFAULT NULL COMMENT 'Largeur d''une tranche',
+  `quantite_quota` int(11) DEFAULT NULL COMMENT 'Heures par an, au-delà la ligne suivante s''applique',
+  `libelle` varchar(120) NOT NULL DEFAULT '',
+  `facture_a` varchar(32) NOT NULL DEFAULT 'payeur' COMMENT 'payeur = partage habituel, ou pilote',
+  `paiement` varchar(16) NOT NULL DEFAULT 'tarif' COMMENT 'tarif, ou ticket = ticket s''il en reste',
+  `ticket_type` int(11) DEFAULT NULL COMMENT 'Type de ticket à décompter',
+  `ignorer_prix_nul` tinyint(1) NOT NULL DEFAULT 0,
+  `created_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_facturation_lignes_rang` (`config_id`,`composante`,`rang`),
+  CONSTRAINT `fk_facturation_lignes_config` FOREIGN KEY (`config_id`) REFERENCES `facturation_configs` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `facturation_lignes` WRITE;
+/*!40000 ALTER TABLE `facturation_lignes` DISABLE KEYS */;
+/*!40000 ALTER TABLE `facturation_lignes` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `form_config_params`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1975,7 +2085,7 @@ CREATE TABLE `membres` (
   `mtelf` varchar(14) DEFAULT NULL COMMENT 'Téléphone fixe',
   `mtelm` varchar(14) DEFAULT NULL COMMENT 'Mobile',
   `mdaten` date DEFAULT NULL COMMENT 'Date de naissance',
-  `m25ans` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Moins de 25 ans',
+  `m25ans` tinyint(1) DEFAULT 0 COMMENT 'Remplacé par categorie_facturation, plus utilisé',
   `mlieun` varchar(25) DEFAULT NULL COMMENT 'Lieu de naissance',
   `msexe` char(1) NOT NULL DEFAULT 'M',
   `ext` tinyint(4) NOT NULL DEFAULT 0 COMMENT 'Pilote exterieur',
@@ -2002,9 +2112,12 @@ CREATE TABLE `membres` (
   `reminder_channel` enum('email','sms','email+sms','none') NOT NULL DEFAULT 'email',
   `reminder_period_hours` smallint(5) unsigned NOT NULL DEFAULT 24,
   `exemption_vol_recent` tinyint(1) NOT NULL DEFAULT 0,
+  `categorie_facturation` int(11) DEFAULT NULL COMMENT 'NULL = aucune catégorie particulière',
   PRIMARY KEY (`mlogin`),
   UNIQUE KEY `uk_membres_mnumero` (`mnumero`),
-  UNIQUE KEY `idx_membres_memail` (`memail`)
+  UNIQUE KEY `idx_membres_memail` (`memail`),
+  KEY `fk_membres_categorie_facturation` (`categorie_facturation`),
+  CONSTRAINT `fk_membres_categorie_facturation` FOREIGN KEY (`categorie_facturation`) REFERENCES `categories_facturation` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2066,7 +2179,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (202);
+INSERT INTO `migrations` VALUES (207);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
@@ -3077,6 +3190,48 @@ INSERT INTO `types_roles` VALUES (18,'treuillard','Opérateur de treuil','sectio
 INSERT INTO `types_roles` VALUES (19,'eleve','Élève (formation en cours)','section',1,99,'role_eleve');
 INSERT INTO `types_roles` VALUES (20,'emport_passager','Emport de passagers','section',1,98,'role_emport_passager');
 /*!40000 ALTER TABLE `types_roles` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `types_vol`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `types_vol` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `domaine` varchar(16) NOT NULL COMMENT 'avion ou planeur',
+  `numero` tinyint(4) NOT NULL COMMENT 'Valeur enregistrée dans les vols, immuable',
+  `nom` varchar(64) NOT NULL,
+  `abrege` varchar(10) NOT NULL COMMENT 'Nom dans les tableaux',
+  `actif` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Proposé à la saisie d''un vol',
+  `created_by` varchar(25) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_types_vol_numero` (`domaine`,`numero`),
+  UNIQUE KEY `uk_types_vol_nom` (`domaine`,`nom`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `types_vol` WRITE;
+/*!40000 ALTER TABLE `types_vol` DISABLE KEYS */;
+INSERT INTO `types_vol` VALUES (1,'avion',0,'Standard pilote breveté','Std',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (2,'avion',1,'Vol de découverte','VD',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (3,'avion',2,'Vol d\'essai','VE',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (4,'avion',3,'Remorquage','R',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (5,'avion',4,'Vol propriétaire','PROP',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (6,'avion',5,'Vol porte ouverte','PO',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (7,'avion',6,'Vol BIA','BIA',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (8,'avion',7,'Convoyage','Conv',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (9,'avion',9,'Vol de standardisation','Stdz',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (10,'avion',10,'Vol solo supervisé','SoloSup',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (11,'avion',11,'Vol DC','DC',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (12,'avion',8,'Remise en vol','REV',0,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (13,'planeur',0,'Standard','Std',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (14,'planeur',1,'Vol de découverte','VI',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (15,'planeur',2,'Vol d\'essai','VE',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (16,'planeur',3,'Concours','CONC',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (17,'planeur',4,'Vol Porte Ouverte','PO',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+INSERT INTO `types_vol` VALUES (18,'planeur',5,'Vol BIA','BIA',1,NULL,'2026-12-29 20:11:33',NULL,NULL);
+/*!40000 ALTER TABLE `types_vol` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_autologin`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

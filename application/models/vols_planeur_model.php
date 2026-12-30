@@ -255,19 +255,20 @@ if ($where) {
      * @return objet La liste
      */
     public function a_facturer($id = '') {
+        return $this->donnees_facturation(
+            $id != '' ? "vpid = $id" : "facture = 0");
+    }
+
+    /** Vols, avec ce que la facturation doit savoir de la machine */
+    public function donnees_facturation($selection) {
         $this->load->model('membres_model');
 
         $where = "volsp.vppilid = membres.mlogin and volsp.vpmacid = machinesp.mpimmat";
-
-        if ($id != '') {
-            $where .= " and vpid = $id";
-        } else {
-            $where .= " and facture = 0";
-        }
+        $where .= " and " . $selection;
 
         $select = 'vpid, vpdate, vppilid, vpmacid, vpcdeb, vpcfin, vpduree, tempmoteur, vpobs, vpinst as instructeur, pilote_remorqueur';
         $select .= ', vpcategorie, vpautonome, vpaltrem, payeur, pourcentage, facture, remorqueur, vplieudeco, vpdc, vpticcolle, vpnumvi';
-        $select .= ', concat(mprenom," ", mnom) as pilote, mpprive as prive, mprix, mprix_forfait, mprix_moteur, mmax_facturation';
+        $select .= ', concat(mprenom," ", mnom) as pilote, mpprive as prive, mprix, mprix_forfait, mprix_moteur, mmax_facturation, volsp.club as club';
 
         $db_res = $this->db->select($select, FALSE)
             ->from('volsp, membres, machinesp')
@@ -278,6 +279,36 @@ if ($where) {
         $result = $this->get_to_array($db_res);
         
         return $result;
+    }
+
+    /**
+     * Vol tel que a_facturer() le donnerait une fois modifié
+     *
+     * @param array $data valeurs à enregistrer, avec vpid
+     * @return array vide si le vol, son pilote ou sa machine est inconnu :
+     *     il n'est alors pas facturé
+     */
+    private function vol_modifie($data) {
+        $vol = $this->db->where('vpid', $data['vpid'])
+            ->get('volsp')->row_array();
+        if (!$vol) {
+            return array();
+        }
+        $vol = $data + $vol;
+        $machine = $this->db->select('mpprive as prive, mprix,'
+            . ' mprix_forfait, mprix_moteur, mmax_facturation')
+            ->where('mpimmat', $vol['vpmacid'])
+            ->get('machinesp')->row_array();
+        $pilote = $this->db->select('mnom, mprenom')
+            ->where('mlogin', $vol['vppilid'])
+            ->get('membres')->row_array();
+        if (!$machine || !$pilote) {
+            return array();
+        }
+        return $machine + array(
+            'instructeur' => $vol['vpinst'],
+            'pilote' => $pilote['mprenom'] . ' ' . $pilote['mnom'],
+        ) + $vol;
     }
 
     /**
@@ -529,6 +560,20 @@ if ($where) {
         return $res;
     }
 
+    /**
+     * Module de facturation choisi dans les paramètres, à défaut le module
+     * générique
+     */
+    private function module_facturation() {
+        $this->load->library("Facturation", '', 'facturation_generique');
+        $club = $this->config->item('club');
+        if (!$club) {
+            return $this->facturation_generique;
+        }
+        $this->load->library("Facturation_" . $club, '', "facturation_club");
+        return $this->facturation_club;
+    }
+
     /*
      * Facture le vol
      *
@@ -542,18 +587,9 @@ if ($where) {
         $vols = $this->vols_planeur_model->a_facturer($id);
 
         // Active la facturation
-        $this->load->library("Facturation", '', 'facturation_generique');
-        $club = $this->config->item('club');
-        if ($club) {
-            $facturation_module = "Facturation_" . $club;
-            $this->load->library($facturation_module, '', "facturation_club");
-            foreach ( $vols as $vol ) {
-                $this->facturation_club->facture_vol_planeur($vol);
-            }
-        } else {
-            foreach ( $vols as $vol ) {
-                $this->facturation_generique->facture_vol_planeur($vol);
-            }
+        $facturation = $this->module_facturation();
+        foreach ( $vols as $vol ) {
+            $facturation->facture_vol_planeur($vol);
         }
     }
 
@@ -565,6 +601,10 @@ if ($where) {
         $achats = $this->achats_model->delete(array (
                 'vol_planeur' => $id
         ));
+        // Un ticket décompté n'a pas d'achat, et un ticket crédité au
+        // treuillard non plus : ils ne tiennent qu'au vol
+        $this->load->model('tickets_model');
+        $this->tickets_model->delete_all(array('vol' => $id));
     }
 
     /**
@@ -638,11 +678,6 @@ if ($where) {
         $this->load->model('achats_model');
         $this->achats_model->check_billing_modifiable(array('vol_planeur' => $data[$keyid]), $data['vpdate']);
 
-        $this->inject_audit_fields($data, FALSE);
-
-        // detruit les lignes d'achat correspondante
-        $this->delete_facture($data [$keyid]);
-
         // Si ce n'est pas un remorqué, efface le remorqueur
         if (isset($data ['vpautonome'])) {
 
@@ -653,6 +688,17 @@ if ($where) {
                 $data ['pilote_remorqueur'] = '';
             }
         }
+
+        // Refus aussi avant de perdre la facturation en place
+        $vol = $this->vol_modifie($data);
+        if ($vol) {
+            $this->module_facturation()->verifie_facturable('planeur', $vol);
+        }
+
+        $this->inject_audit_fields($data, FALSE);
+
+        // detruit les lignes d'achat correspondante
+        $this->delete_facture($data [$keyid]);
 
         // MAJ du vol
         $keyvalue = $data [$keyid];

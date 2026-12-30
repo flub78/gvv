@@ -115,7 +115,7 @@ Ouvert au **conseil d'administration**, qui peut le modifier :
 Le conseil d'administration le consulte ; l'administrateur du club le modifie.
 - **Cotisations et licences** : compte de recette proposé à la saisie d'une cotisation, produit des licences fédérales, identifiant et mot de passe fédéraux, export Gesasso.
 - **Relances** : seuils d'alarme et critique, en euros.
-- **Facturation** : contrôle du solde à la réservation, module de facturation du club (à ne changer qu'en connaissance de cause).
+- **Facturation** : contrôle du solde à la réservation, module de facturation du club (à ne changer qu'en connaissance de cause). La valeur « configurable » choisit la nouvelle facturation par configuration, encore en développement : tant qu'aucune configuration n'est active, la saisie et la modification des vols sont refusées. Les grilles se préparent dans le menu Compta (voir [Facturation](06_facturation.md#grilles-tarifaires-facturation-configurable)). On revient à tout moment au module du club.
 - **Règles de facturation du serveur** : payeur autre que le pilote, partage des frais, remorquage au 100e. Elles sont affichées en lecture seule : elles se règlent dans `application/config/facturation.php`, sur le serveur.
 
 Si la valeur enregistrée d'une liste n'en fait pas partie (par exemple un produit d'une autre section), elle reste affichée avec la mention « valeur actuelle, absente de la liste ».

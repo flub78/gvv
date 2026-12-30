@@ -88,7 +88,7 @@ echo render_flash($this->session);
     $attrs = array(
         'controller' => $controller,
         'actions' => array('edit', 'delete'),
-        'fields' => array('photo_with_badges', 'mnom', 'mprenom', 'ville', 'mtelf', 'mtelm', 'memail', 'mdaten', 'm25ans', 'msexe'),
+        'fields' => array('photo_with_badges', 'mnom', 'mprenom', 'ville', 'mtelf', 'mtelm', 'memail', 'mdaten', 'categorie_fact_nom', 'msexe'),
         'mode' => ($has_modification_rights) ? "rw" : "ro",
         'class' => "datatable_style $table_style table table-striped"
     );

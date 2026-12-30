@@ -164,7 +164,6 @@ $lang['authorization_title'] = "Autorisatiebeheer";
 $lang['authorization_roles'] = "Rollen";
 $lang['authorization_users'] = "Gebruikers";
 $lang['authorization_audit_log'] = "Auditlogboek";
-$lang['authorization_data_access_rules'] = "Gegevenstoegangsregels";
 $lang['authorization_scope_global'] = "Globaal";
 $lang['authorization_scope_section'] = "Sectie";
 $lang['authorization_access_denied'] = "Toegang geweigerd";
@@ -213,26 +212,9 @@ $lang['authorization_all_actions'] = "Alle acties";
 $lang['authorization_wildcard_all_actions'] = "* (alle)";
 
 # Authorization - Data Access Rules
-$lang['authorization_data_rules'] = "Gegevenstoegangsregels";
-$lang['authorization_add_data_rule'] = "Toegangsregel toevoegen";
-$lang['authorization_current_rules'] = "Huidige regels";
-$lang['authorization_no_rules'] = "Geen gegevenstoegangsregels gedefinieerd voor deze rol";
-$lang['authorization_table_name'] = "Tabelnaam";
-$lang['authorization_access_scope'] = "Toegangsbereik";
-$lang['authorization_field_name'] = "Veldnaam";
-$lang['authorization_section_field'] = "Sectieveld";
 $lang['authorization_description'] = "Beschrijving";
-$lang['authorization_rule_description_placeholder'] = "Regelbeschrijving";
-$lang['authorization_field_name_help'] = "Veldnaam met gebruikers-ID";
-$lang['authorization_section_field_help'] = "Veldnaam met sectie-ID";
 
 # Authorization - Access Scopes
-$lang['authorization_scope_own'] = "Eigen gegevens";
-$lang['authorization_scope_all'] = "Alle gegevens";
-$lang['authorization_scope_help_title'] = "Hulp bij toegangsbereik";
-$lang['authorization_scope_own_desc'] = "Gebruiker kan alleen eigen records benaderen";
-$lang['authorization_scope_section_desc'] = "Gebruiker kan records van eigen sectie benaderen";
-$lang['authorization_scope_all_desc'] = "Gebruiker kan alle records benaderen";
 
 # Authorization - Audit Log
 $lang['authorization_audit_entries'] = "Auditgegevens";
@@ -362,7 +344,6 @@ $lang['gvv_total'] = "Totaal";
 $lang['gvv_months'] = array('Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sept', 'Okt', 'Nov', 'Dec');
 
 $lang['gvv_gender'] = array('Man' => 'M', 'Vrouw' => 'V');
-$lang['gvv_age_enum'] = array('-25 jaar' => '1', '+25 jaar' => 0);
 
 $lang['gvv_age_select'] = array(0 => 'Alle', 1 => '-25', 2 => '+25');
 $lang['gvv_owner_select'] = array(0 => 'Alle', 1 => 'Club', 2 => 'Prive', 3 => 'Ext');
@@ -476,7 +457,6 @@ $lang['authorization_grant_role_for'] = "Rol toekennen aan";
 $lang['authorization_revoke_role_for'] = "Rol intrekken van";
 $lang['authorization_available_roles'] = "Beschikbare rollen";
 $lang['authorization_roles_defined_by_migration'] = "Rollen worden gedefinieerd door migraties en kunnen niet worden gewijzigd.";
-$lang['authorization_continue'] = "Doorgaan";
 $lang['authorization_current_roles'] = "Huidige rollen";
 $lang['authorization_email'] = "E-mail";
 $lang['authorization_name'] = "Naam";
@@ -484,13 +464,10 @@ $lang['authorization_no'] = "Nee";
 $lang['authorization_no_roles'] = "Geen rollen gedefinieerd";
 $lang['authorization_no_section'] = "Geen sectie";
 $lang['authorization_notes'] = "Notities";
-$lang['authorization_please_select_role'] = "Selecteer een rol";
 $lang['authorization_role_description'] = "Rolbeschrijving";
 $lang['authorization_role_name'] = "Rolnaam";
 $lang['authorization_role_scope'] = "Rolbereik";
 $lang['authorization_role_system'] = "Rolsysteem";
-$lang['authorization_select_role'] = "Selecteer een rol";
-$lang['authorization_select_role_desc'] = "Kies een rol om de rechten te beheren";
 $lang['authorization_select_role_to_revoke'] = "Selecteer een rol om in te trekken";
 $lang['authorization_select_section'] = "Selecteer een sectie";
 $lang['authorization_username'] = "Gebruikersnaam";
@@ -941,7 +918,6 @@ $lang['gvv_button_select'] = "Kiezen";
 $lang['gvv_button_back'] = "Terug";
 $lang['gvv_button_change'] = "Wijzigen";
 $lang['gvv_error_access_denied'] = "Toegang geweigerd.";
-$lang['authorization_data_access_rules_desc'] = "Gegevens die elke rol kan bekijken of wijzigen";
 $lang['role_treuillard'] = "Lierist";
 $lang['role_treuillard_desc'] = "Bevoegd om de lier te bedienen";
 $lang['role_gestion_vd_desc'] = "Beheert de ontdekkingsvluchten van de sectie";

@@ -170,7 +170,7 @@ class Facturation_ulm extends Facturation {
         gvv_debug("facturation d'un remorqué à 500");
 
         $lance = 0; // Remorqué
-        $this->decompte_ou_facture($produit, $lance, $desc, $vol_id, $date, $debut, $machine, $alt_rem, $vi, $pilote, $payeur, $pourcentage, $name);
+        $this->decompte_ou_facture($produit, $lance, $desc, $vol_id, $date, '', $machine, 500, '', $pilote, $payeur, $pourcentage, $name);
         return $desc;
     }
 

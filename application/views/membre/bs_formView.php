@@ -267,14 +267,16 @@ echo form_fieldset($this->lang->line("membre_fieldset_perso"));
                 ?>
             </div>
 
-            <!-- Age Category -->
-            <div class="col-md-3">
-                <label class="form-label d-block"><?php echo $this->lang->line("gvv_membres_field_categorie"); ?></label>
-                <?php
-                $attrs25 = $this->lang->line("gvv_age_enum");
-                echo radio_field('m25ans', $m25ans, $attrs25);
-                ?>
+            <!-- Catégorie de facturation, modifiée seulement par le trésorier -->
+            <?php if ($voit_categorie_facturation): ?>
+            <div class="col-md-3" id="categorie-facturation">
+                <span class="form-label d-block"><?= $this->lang->line("gvv_membres_field_categorie_facturation") ?></span>
+                <?= $nom_categorie_facturation === '' ? '—' : htmlspecialchars($nom_categorie_facturation) ?>
+                <?php if ($gere_categorie_facturation): ?>
+                <a class="d-block small" href="<?= site_url('categories_facturation/page') ?>"><?= $this->lang->line('membre_categorie_facturation_lien') ?></a>
+                <?php endif; ?>
             </div>
+            <?php endif; ?>
 
             <!-- Active Status, Exemption solde & Pilote extérieur -->
             <div class="col-md-6">

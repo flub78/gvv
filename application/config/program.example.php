@@ -64,6 +64,11 @@ $config['categories_pilote'] = array(
 );
 
 /*
+ * Types de vol avion et planeur : repris dans la base à l'installation ou à
+ * la mise à jour (migration 204), puis gérés dans l'écran « Types de vol »
+ * de la trésorerie. Modifier ces listes ensuite n'a plus d'effet.
+ */
+/*
  * Catégories des vols avion
  */
 $config['categories_vol_avion'] = array(

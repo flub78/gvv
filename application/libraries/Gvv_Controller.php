@@ -380,6 +380,17 @@ class Gvv_Controller extends MY_Controller {
     }
 
     /**
+     * Cases d'une liste cochées dans le formulaire envoyé, pour le réafficher
+     *
+     * @param string $champ nom du champ, sans les crochets
+     * @return array valeur de la case => 1
+     */
+    protected function cases_cochees($champ) {
+        $valeurs = $this->input->post($champ);
+        return is_array($valeurs) ? array_fill_keys($valeurs, 1) : array();
+    }
+
+    /**
      * Élément demandé absent de la base : message au lieu d'un formulaire vide
      */
     protected function element_introuvable($id) {

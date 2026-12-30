@@ -4,28 +4,27 @@ Ce guide présente l'utilisation du calendrier dans GVV pour la planification et
 
 ## Table des matières
 
-1. [Vue d'ensemble](#vue-ensemble)
-2. [Interface du calendrier](#interface)
-3. [Planification des vols](#planification)
-4. [Gestion des présences](#presences)
-5. [Événements spéciaux](#evenements)
+1. [Vue d'ensemble](#vue-densemble)
+2. [Interface du calendrier](#interface-du-calendrier)
+3. [Planification des vols](#planification-des-vols)
+4. [Gestion des présences](#gestion-des-présences)
+5. [Événements spéciaux](#événements-spéciaux)
 
-## Vue d'ensemble {#vue-ensemble}
+## Vue d'ensemble
 
 Le calendrier GVV centralise toutes les activités de votre club :
 - **Intentions de vol** des membres
 - **Événements** du club (stages, compétitions)
 - **Maintenance** des aéronefs
-- **Météo** et conditions de vol
 
 ### Accès au calendrier
 
 Le calendrier est accessible :
-- **Page d'accueil** : Vue principale après connexion
-- **Menu** "Calendrier" dans la navigation
-- **URL directe** : Page d'accueil de GVV
+- depuis **Mon espace personnel**, tuile **Calendrier**
+- par le menu **Planeurs**, **Présences planeur**
+- à l'adresse `/calendar`
 
-## Interface du calendrier {#interface}
+## Interface du calendrier
 
 ### Vue principale
 
@@ -38,16 +37,6 @@ Le calendrier est accessible :
 - **Cases journalières** : Une case par jour
 - **Événements** : Visualisation des activités
 - **Navigation** : Changement de mois/année
-
-#### Informations météo
-- **Conditions actuelles** : Température, vent, visibilité
-- **Prévisions** : Évolution sur quelques jours
-- **Alertes** : Conditions défavorables au vol
-
-#### Zone d'activité
-- **Derniers vols** : Activité récente du club
-- **Statistiques** : Résumé de l'activité
-- **Annonces** : Messages du club
 
 ### Types d'affichage
 
@@ -66,7 +55,7 @@ Le calendrier est accessible :
 - **Réservations** de créneaux
 - **Suivi** en temps réel
 
-## Planification des vols {#planification}
+## Planification des vols
 
 ### Ajouter une intention de vol
 
@@ -123,7 +112,7 @@ En cas d'empêchement :
 2. **Libérez** ainsi les créneaux pour d'autres
 3. **Prévenez** si d'autres comptaient sur vous
 
-## Gestion des présences {#presences}
+## Gestion des présences
 
 ### Confirmation de présence
 
@@ -152,7 +141,7 @@ GVV peut envoyer :
 - **Changements** dans la planification
 - **Annulations** d'événements
 
-## Événements spéciaux {#evenements}
+## Événements spéciaux
 
 ### Types d'événements
 

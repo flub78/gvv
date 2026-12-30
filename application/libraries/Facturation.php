@@ -101,6 +101,51 @@ class Facturation {
     }
 
     /**
+     * Lève une exception si un vol ne peut pas être facturé : grille ou
+     * tarif absent, par exemple.
+     *
+     * Appelée avant de modifier un vol, donc avant que sa facturation
+     * précédente soit supprimée. Le vol est facturé sans rien écrire.
+     *
+     * @param string $domaine avion ou planeur
+     * @param array $vol le vol tel qu'il serait enregistré, même structure
+     *     que facture_vol_avion() ou facture_vol_planeur()
+     */
+    public function verifie_facturable($domaine, $vol) {
+        if ($domaine === 'avion') {
+            $this->simuler_vol_avion($vol);
+        } else {
+            $this->simuler_vol_planeur($vol);
+        }
+    }
+
+    /**
+     * Achats que créerait la facturation d'un vol avion, sans rien écrire
+     *
+     * @param array $vol même structure que facture_vol_avion()
+     * @return array achats, avec leur prix unitaire
+     */
+    public function simuler_vol_avion($vol) {
+        $this->CI->load->model('achats_model');
+        return $this->CI->achats_model->simuler(function () use ($vol) {
+            $this->facture_vol_avion($vol);
+        });
+    }
+
+    /**
+     * Idem pour un vol planeur. Les tickets que la facturation aurait
+     * décomptés ou crédités sont donnés par achats_model::tickets_simules().
+     *
+     * @param array $vol même structure que facture_vol_planeur()
+     */
+    public function simuler_vol_planeur($vol) {
+        $this->CI->load->model('achats_model');
+        return $this->CI->achats_model->simuler(function () use ($vol) {
+            $this->facture_vol_planeur($vol);
+        });
+    }
+
+    /**
      * Facturation d'un vol planeur
      * Génère les achats correspondants.
      *
@@ -306,12 +351,13 @@ class Facturation {
         $machine_info = $this->CI->avions_model->get_by_id('macimmat', $machine);
 
         $tarif_dc_info = $this->CI->tarifs_model->get_tarif($machine_info['maprixdc'], $date);
+        $prix_dc = empty($tarif_dc_info['prix']) ? 0 : $tarif_dc_info['prix'];
 
         gvv_debug("facture_vol_avion pilote " . var_export($pilote_info, true));
         gvv_debug("facture_vol_avion machine " . var_export($machine_info, true));
 
         // On facture la double en sus si un tarif DC existe pour l'avion
-        $dc_a_facturer = ($vol['vadc'] && $tarif_dc_info['prix'] > 0);
+        $dc_a_facturer = ($vol['vadc'] && $prix_dc > 0);
 
         // Chaine de caractère identifiant le vol (date + machine)
         $image = $this->CI->vols_avion_model->image($vol['vaid']);
@@ -363,7 +409,7 @@ class Facturation {
             // mais le supplément double commande est toujours dû, indépendamment
             // de la case à cocher "vadc" du formulaire.
             $desc .= ($vol['vacategorie'] == VOL_SOLO_SUPERVISE) ? " Solo supervisé" : " DC";
-            $dc_a_facturer = ($tarif_dc_info['prix'] > 0);
+            $dc_a_facturer = ($prix_dc > 0);
         }
 
         // Cas de base, le vol est payé par le pilote, au prix de l'heure de vol
@@ -472,6 +518,10 @@ class Facturation {
         $res = $this->CI->achats_model->create($data);
         if (! $res) {
             throw new Exception($this->CI->lang->line("facturation_purchase_error") . " " . var_export($data, true));
+        }
+
+        if ($this->CI->achats_model->en_simulation()) {
+            return $res;
         }
 
         $vol_id = "";

@@ -15,3 +15,4 @@ $lang['facturation_paid_for'] = "payé pour";
 $lang['facturation_shared_50'] = "partagé 50%";
 
 $lang['facturation_purchase_error'] = "Erreur lors de la création d'un achat";
+$lang['facturation_no_configuration'] = "Er is geen factureringsconfiguratie actief: de vlucht is niet opgeslagen. Een beheerder kan een andere factureringsmodule kiezen in de instellingen, tabblad Financiën.";

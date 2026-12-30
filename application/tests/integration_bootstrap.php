@@ -640,7 +640,8 @@ class RealDatabase {
             throw new Exception("Delete failed: " . $this->connection->error . " SQL: " . $sql);
         }
         
-        return $this->affected_rows() > 0;
+        // Comme CodeIgniter, vrai même si aucune ligne ne correspond
+        return TRUE;
     }
     
     public function count_all_results($table = '') {

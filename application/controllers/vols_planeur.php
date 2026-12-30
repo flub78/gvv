@@ -78,6 +78,28 @@ class Vols_planeur extends Gvv_Controller {
     }
 
     /**
+     * Types proposés par le formulaire : ceux que le trésorier laisse à la
+     * saisie, et celui du vol modifié même s'il ne l'est plus
+     */
+    private function proposer_types_vol($action) {
+        $types = $this->types_vol_model->actifs('planeur');
+        $actuel = isset($this->data['vpcategorie'])
+            ? $this->data['vpcategorie'] : '';
+        if ((string) $actuel !== '' && !isset($types[$actuel])) {
+            $noms = $this->types_vol_model->noms('planeur');
+            if ($action == CREATION) {
+                // Valeur reprise du dernier vol saisi
+                $this->data['vpcategorie'] = STANDARD;
+            } elseif (isset($noms[$actuel])) {
+                $types[$actuel] = $noms[$actuel];
+                ksort($types);
+            }
+        }
+        $this->gvvmetadata->field['volsp']['vpcategorie']['Enumerate'] =
+            $types;
+    }
+
+    /**
      * Génération des éléments à passer au formulaire en cas de création,
      * modification ou réaffichage après erreur.
      */
@@ -171,6 +193,8 @@ class Vols_planeur extends Gvv_Controller {
         if ($is_mecano) {
             $all_categories = $this->config->item('categories_vol_planeur');
             $this->gvvmetadata->field['volsp']['vpcategorie']['Enumerate'] = array(2 => $all_categories[2]);
+        } else {
+            $this->proposer_types_vol($action);
         }
 
         // Avec les méta-données
@@ -192,17 +216,15 @@ class Vols_planeur extends Gvv_Controller {
                 'en_vol' => 1
         ));
 
-        $date_values = array ();
         foreach ( $select as $row ) {
             $id = $row ['id'];
             $certificats [] = array (
                     'label' => $row ['name'],
                     'id' => $id
             );
-            // if($id % 2) $date_values[$id] = 1;
         }
         $this->data ['certificats'] = $certificats;
-        $this->data ['certificat_values'] = $date_values;
+        $this->data ['certificat_values'] = $this->cases_cochees('certificat_values');
 
         $select = $this->events_types_model->select_all(array (
                 'activite' => 4,
@@ -210,17 +232,15 @@ class Vols_planeur extends Gvv_Controller {
         ));
 
         $certificats = array ();
-        $date_values = array ();
         foreach ( $select as $row ) {
             $id = $row ['id'];
             $certificats [] = array (
                     'label' => $row ['name'],
                     'id' => $id
             );
-            // if($id % 2) $date_values[$id] = 1;
         }
         $this->data ['certificats_fai'] = $certificats;
-        $this->data ['certificat_fai_values'] = $date_values;
+        $this->data ['certificat_fai_values'] = $this->cases_cochees('certificat_fai_values');
     }
 
     /**
@@ -1713,15 +1733,10 @@ class Vols_planeur extends Gvv_Controller {
      */
     function post_update($data = array()) {
         gvv_debug($this->controller . " overwritten post modification " . var_export($data, true));
+        // post_create() les recrée d'après le formulaire. Pas avant la mise à
+        // jour : si elle est refusée, le vol doit garder ses événements
+        $this->event_model->delete(array('evpid' => $data['vpid']));
         $this->post_create($data);
-    }
-
-    /**
-     * Hook activé avant la mise à jour
-     */
-    function pre_update($id, &$data = array()) {
-        gvv_debug($this->controller . " overwritten pre modification $id " . var_export($data, true));
-        $this->pre_delete($data [$id]);
     }
 
     /**

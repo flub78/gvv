@@ -67,6 +67,16 @@ class SaisieVolsTest extends TestCase
     {
         $p = $this->db->escape($this->prefixe . '%');
         $comptes = "SELECT id FROM comptes WHERE nom LIKE $p";
+        // Un remorqué est facturé sur un compte du club : lui rendre son solde
+        foreach (array('compte1' => 'debit', 'compte2' => 'credit')
+                as $cote => $solde) {
+            $this->db->query("UPDATE comptes c JOIN (SELECT $cote AS id,"
+                . ' SUM(montant) AS total FROM ecritures'
+                . " WHERE compte1 IN ($comptes) OR compte2 IN ($comptes)"
+                . " GROUP BY $cote) e ON e.id = c.id"
+                . " SET c.$solde = c.$solde - e.total,"
+                . ' c.updated_at = c.updated_at');
+        }
         $this->db->query("DELETE FROM ecritures WHERE compte1 IN ($comptes)"
             . " OR compte2 IN ($comptes)");
         $this->db->query("DELETE FROM achats WHERE pilote LIKE $p");

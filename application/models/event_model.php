@@ -157,7 +157,7 @@ class Event_model extends Common_Model {
     public function formation($activites = array (), $format = "html") {
 
         // Liste de pilotes actifs.
-        $select = 'mlogin, mnom, mprenom, m25ans';
+        $select = 'mlogin, mnom, mprenom';
         $actifs = $this->db->select($select)->from("membres")
         	->where("actif = \"1\" ")
         	->where("categorie <> \"1\" ")
@@ -303,7 +303,7 @@ class Event_model extends Common_Model {
      */
     public function flight_events($where = array ()) {
     	return $this->db
-    		->select("events.id as id, emlogin, events.etype, evpid, evaid, events_types.id as type_id, en_vol, activite")
+    		->select("events.id as id, emlogin, events.etype, evpid, evaid, events_types.id as type_id, events_types.name, en_vol, activite")
     		->from("events, events_types")
         	->where($where)
         	->where("events.etype = events_types.id")

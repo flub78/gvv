@@ -28,6 +28,14 @@ abstract class TransactionalTestCase extends TestCase {
     protected function tearDown(): void {
         // Rollback transaction to restore database state
         if ($this->CI && $this->CI->db) {
+            // An error inside a nested transaction leaves its level open:
+            // roll back every level, or the next test would commit the rest
+            do {
+                $depth = $this->CI->db->_trans_depth;
+                $this->CI->db->trans_rollback();
+            } while ($this->CI->db->_trans_depth > 0
+                && $this->CI->db->_trans_depth < $depth);
+
             // Force rollback by resetting transaction depth
             // CodeIgniter only rollbacks when _trans_depth == 0
             $this->CI->db->_trans_depth = 0;

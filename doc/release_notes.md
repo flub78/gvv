@@ -8,7 +8,7 @@ Ce fichier retrace les dernières évolutions de façon un peu plus synthétique
 
 ## Octobre 2026 — Statistiques adhérents
 
-L'ancien « Rapport adhérents » devient la page **Statistiques adhérents**, réservée au CA : répartition par classes réglementaires et par tranches de 10 ans, liste des adhérents d'âge inconnu, âge moyen et médian, répartition hommes / femmes et pyramide des âges, évolution sur 10 ans, fidélisation (nouveaux, retours, renouvellements, départs, rétention) et ancienneté, par section et pour le club. Voir [le guide utilisateur](users/fr/08_rapports.md#statistiques-adherents).
+L'ancien « Rapport adhérents » devient la page **Statistiques adhérents**, réservée au CA : répartition par classes réglementaires et par tranches de 10 ans, liste des adhérents d'âge inconnu, âge moyen et médian, répartition hommes / femmes et pyramide des âges, évolution sur 10 ans, fidélisation (nouveaux, retours, renouvellements, départs, rétention) et ancienneté, par section et pour le club. Voir [le guide utilisateur](users/fr/08_rapports.md#statistiques-adhérents).
 
 ## Août 2026 — Gestion de la Maintenance des Aéronefs
 

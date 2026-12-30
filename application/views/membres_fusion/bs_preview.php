@@ -17,7 +17,7 @@ $field_labels = array(
     'mnom' => 'Nom', 'mprenom' => 'Prénom', 'memail' => 'Email',
     'memailparent' => 'Email parents', 'madresse' => 'Adresse', 'cp' => 'Code postal',
     'ville' => 'Ville', 'pays' => 'Pays', 'mtelf' => 'Tél. fixe', 'mtelm' => 'Mobile',
-    'mdaten' => 'Date naissance', 'm25ans' => '< 25 ans', 'mlieun' => 'Lieu naissance',
+    'mdaten' => 'Date naissance', 'categorie_facturation' => 'Catégorie de facturation', 'mlieun' => 'Lieu naissance',
     'msexe' => 'Sexe',
     'club' => 'Club', 'ext' => 'Ext.', 'actif' => 'Actif', 'username' => 'Username',
     'photo' => 'Photo', 'comment' => 'Commentaire',

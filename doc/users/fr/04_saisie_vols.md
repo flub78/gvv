@@ -4,14 +4,14 @@ Ce guide présente la saisie et la gestion des vols dans GVV. Vous apprendrez à
 
 ## Table des matières
 
-1. [Types de vols](#types-vols)
-2. [Vols de planeur](#vols-planeur)
-3. [Vols d'avion](#vols-avion)
-4. [Vols de découverte](#vols-decouverte)
-5. [Consultation des vols](#consultation)
-6. [Validation et facturation](#validation)
+1. [Types de vols](#types-de-vols)
+2. [Vols de planeur](#vols-de-planeur)
+3. [Vols d'avion](#vols-davion)
+4. [Vols de découverte](#vols-de-découverte)
+5. [Consultation des vols](#consultation-des-vols)
+6. [Validation et facturation](#validation-et-facturation)
 
-## Types de vols {#types-vols}
+## Types de vols
 
 GVV gère trois catégories principales de vols :
 
@@ -21,11 +21,11 @@ GVV gère trois catégories principales de vols :
 
 ### Accès aux différents modules
 
-- **Vols planeur** : Menu "Planeurs" → "Vols" ou `/vol_planeur`
-- **Vols avion** : Menu "Avions" → "Vols" ou `/vol_avion`
-- **Vols découverte** : Menu "Gestion" → "Vols découverte" ou `/vols_decouverte`
+- **Vols planeur** : menu **Planeurs**, **Liste des vols**, ou `/vols_planeur/page`
+- **Vols avion** : menu **Avions** (ou **Remorqueurs**), **Liste des vols**, ou `/vols_avion/page`
+- **Vols découverte** : menu **Gestion**, **Vols de découverte**, ou `/vols_decouverte`
 
-## Vols de planeur {#vols-planeur}
+## Vols de planeur
 
 ### Liste des vols de planeur
 
@@ -69,7 +69,7 @@ Chaque vol comprend :
 - **Compétition** : Vol en compétition
 - **Test** : Vol d'essai ou de réception
 
-## Vols d'avion {#vols-avion}
+## Vols d'avion
 
 ### Liste des vols d'avion
 
@@ -102,7 +102,7 @@ Les vols d'avion incluent :
 - **Nombre d'atterrissages**
 - **Conditions météo**
 
-## Vols de découverte {#vols-decouverte}
+## Vols de découverte
 
 ### Module spécialisé
 
@@ -132,7 +132,7 @@ Les vols de découverte ont leur propre module dédié pour la gestion commercia
 4. **Facturation** : Émission de la facture
 5. **Suivi** : Satisfaction client
 
-## Consultation des vols {#consultation}
+## Consultation des vols
 
 ### Filtres et recherche
 
@@ -168,7 +168,7 @@ Les listes présentent :
 - **PDF** : Pour archivage papier
 - **Impression** : Listing direct
 
-## Validation et facturation {#validation}
+## Validation et facturation
 
 ### Processus de validation
 
