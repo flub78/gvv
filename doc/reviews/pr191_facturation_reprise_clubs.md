@@ -175,7 +175,14 @@ enregistrée apparaît donc décochée, et elle est supprimée dès que l'on
 enregistre le vol. Constaté dans la section Planeur en écrivant le test du
 problème 11 ; le défaut existait avant la PR.
 
-**Correction proposée** : recocher les qualifications de la section active.
+La base de test contient 12 qualifications avion liées à des vols de la
+section Planeur, où la fiche ne les affichait pas du tout. De plus, après un
+refus, la fiche (avion et planeur) revenait avec toutes les cases décochées :
+corriger puis enregistrer supprimait aussi les qualifications.
+
+**Correction** : la fiche d'un vol avion affiche, cochées, toutes les
+qualifications que le vol porte déjà, en plus de celles de la section. Après
+un refus, les fiches avion et planeur gardent les cases telles que cochées.
 
 ## Points vérifiés sans anomalie
 
@@ -207,4 +214,4 @@ problème 11 ; le défaut existait avant la PR.
 | 10 | Requêtes répétées | faible | à surveiller |
 | 11 | Événement perdu si la modification est refusée | moyenne | fait : remplacé après la modification ; test Playwright |
 | 12 | Avertissement PHP du module générique | faible | fait ; test PHPUnit |
-| 13 | Qualification perdue à la modification d'un vol ULM ou remorqueur | moyenne | à faire |
+| 13 | Qualification perdue à la modification d'un vol ULM ou remorqueur | moyenne | fait ; test Playwright |

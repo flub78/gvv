@@ -216,17 +216,15 @@ class Vols_planeur extends Gvv_Controller {
                 'en_vol' => 1
         ));
 
-        $date_values = array ();
         foreach ( $select as $row ) {
             $id = $row ['id'];
             $certificats [] = array (
                     'label' => $row ['name'],
                     'id' => $id
             );
-            // if($id % 2) $date_values[$id] = 1;
         }
         $this->data ['certificats'] = $certificats;
-        $this->data ['certificat_values'] = $date_values;
+        $this->data ['certificat_values'] = $this->cases_cochees('certificat_values');
 
         $select = $this->events_types_model->select_all(array (
                 'activite' => 4,
@@ -234,17 +232,15 @@ class Vols_planeur extends Gvv_Controller {
         ));
 
         $certificats = array ();
-        $date_values = array ();
         foreach ( $select as $row ) {
             $id = $row ['id'];
             $certificats [] = array (
                     'label' => $row ['name'],
                     'id' => $id
             );
-            // if($id % 2) $date_values[$id] = 1;
         }
         $this->data ['certificats_fai'] = $certificats;
-        $this->data ['certificat_fai_values'] = $date_values;
+        $this->data ['certificat_fai_values'] = $this->cases_cochees('certificat_fai_values');
     }
 
     /**

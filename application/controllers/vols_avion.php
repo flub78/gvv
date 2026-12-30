@@ -270,13 +270,34 @@ class Vols_avion extends Gvv_Controller {
             'en_vol' => 1
         )) : array();
 
-        $date_values = array();
         foreach ($select as $row) {
-            $id = $row['id'];
-            $certificats[] = array(
+            $certificats[$row['id']] = array(
                 'label' => $row['name'],
-                'id' => $id
+                'id' => $row['id']
             );
+        }
+
+        // Celles que le vol porte déjà sont toujours proposées, même d'une
+        // autre activité : non affichées, elles seraient supprimées à
+        // l'enregistrement
+        $vaid = $this->input->post('vaid');
+        $reaffichage = ($vaid !== FALSE);
+        if (!$reaffichage) {
+            $vaid = isset($this->data['vaid']) ? $this->data['vaid'] : 0;
+        }
+        $date_values = array();
+        $events = ((int) $vaid > 0) ? $this->event_model->flight_events(
+            array('evaid' => (int) $vaid)) : array();
+        foreach ($events as $event) {
+            $certificats[$event['etype']] = array(
+                'label' => $event['name'],
+                'id' => $event['etype']
+            );
+            $date_values[$event['etype']] = 1;
+        }
+        if ($reaffichage) {
+            // Saisie refusée : garder les cases telles que cochées
+            $date_values = $this->cases_cochees('certificat_values');
         }
 
         $this->data['certificats'] = $certificats;
@@ -873,18 +894,6 @@ class Vols_avion extends Gvv_Controller {
         $horametres_mode = isset($this->data['horametres_mode']) ? $this->data['horametres_mode'] : array();
         $vamacid = isset($this->data['vamacid']) ? $this->data['vamacid'] : '';
         $this->data['initial_horametre_mode'] = isset($horametres_mode[$vamacid]) ? (int)$horametres_mode[$vamacid] : 0;
-
-        // Recharge les evénements de formation
-        $events = $this->event_model->flight_events(array(
-            'evaid' => $id,
-            'en_vol' => 1,
-            'activite' => 3
-        ));
-        $date_values = array();
-        foreach ($events as $event) {
-            $date_values[$event['etype']] = 1;
-        }
-        $this->data['certificat_values'] = $date_values;
 
         // affiche le formulaire
         load_last_view('vols_avion/formView', $this->data);

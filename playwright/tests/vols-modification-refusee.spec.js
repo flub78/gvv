@@ -24,7 +24,7 @@ const VEILLE = jour(1).split('-').reverse().join('/');
 
 const CAS = {
   avion: {
-    section: 3, table: 'volsa', cle: 'vaid', achat: 'vol_avion', evenement: 'evaid',
+    table: 'volsa', cle: 'vaid', achat: 'vol_avion', evenement: 'evaid',
     date: 'vadate', obs: 'vaobs', machines: 'machinesa', immat: 'macimmat',
     fiche: { macconstruc: 'Z', macmodele: 'Z', maprix: PRODUIT },
     vol: {
@@ -35,7 +35,7 @@ const CAS = {
     machine: 'vamacid', pilote: 'vapilid',
   },
   planeur: {
-    section: 1, table: 'volsp', cle: 'vpid', achat: 'vol_planeur', evenement: 'evpid',
+    table: 'volsp', cle: 'vpid', achat: 'vol_planeur', evenement: 'evpid',
     date: 'vpdate', obs: 'vpobs', machines: 'machinesp', immat: 'mpimmat',
     fiche: { mpconstruc: 'Z', mpmodele: 'Z', mpprive: 0, mprix: PRODUIT,
       mmax_facturation: 180 },
@@ -68,7 +68,7 @@ async function supprimerMachine(c) {
 }
 
 /** Vol d'une machine dont le tarif commence le jour même */
-async function creer(c, typeEvenement) {
+async function creer(c, typesEvenements) {
   const [[pilote]] = await db.query(
     `SELECT mlogin FROM membres JOIN comptes ON pilote = mlogin
       WHERE codec = '411' AND comptes.club = ? AND membres.actif = 1
@@ -95,10 +95,12 @@ async function creer(c, typeEvenement) {
     pilote: pilote.mlogin, description: MARQUE, facture: 0,
     saisie_par: 'test', club: c.section, [c.achat]: id,
   });
-  await db.query('INSERT INTO events SET ?', {
-    emlogin: pilote.mlogin, etype: typeEvenement, edate: DATE,
-    ecomment: MARQUE, [c.evenement]: id,
-  });
+  for (const etype of typesEvenements) {
+    await db.query('INSERT INTO events SET ?', {
+      emlogin: pilote.mlogin, etype, edate: DATE,
+      ecomment: MARQUE, [c.evenement]: id,
+    });
+  }
   return id;
 }
 
@@ -109,28 +111,38 @@ async function etat(c, id) {
   const [achats] = await db.query(
     `SELECT id FROM achats WHERE ${c.achat} = ?`, [id]);
   const [evenements] = await db.query(
-    `SELECT etype FROM events WHERE ${c.evenement} = ?`, [id]);
+    `SELECT etype FROM events WHERE ${c.evenement} = ? ORDER BY etype`, [id]);
   return { vol, achats: achats.map((a) => a.id),
     evenements: evenements.map((e) => Number(e.etype)) };
 }
 
-for (const [nom, c] of Object.entries(CAS)) {
+for (const [titre, nom, section, activites] of [
+  ['avion', 'avion', 3, [3]],
+  // Remorqueur : qualifications planeur et avion sur un même vol
+  ['tow plane', 'avion', 1, [1, 3]],
+  ['ULM', 'avion', 2, [2]],
+  ['planeur', 'planeur', 1, [1, 4]],
+]) {
+  const c = { ...CAS[nom], section };
   /**
    * Scénario: Une modification refusée ne fait rien perdre au vol
-   *   Étant donné un vol avion ou planeur facturé, avec une qualification
+   *   Étant donné un vol avion, remorqueur, ULM ou planeur facturé, avec ses qualifications
    *   Quand un administrateur le déplace à une date où l'heure de vol n'a pas de tarif
    *   Alors la modification est refusée avec une explication
-   *   Et le vol garde sa date, sa facturation et sa qualification
+   *   Et le vol garde sa date, sa facturation et ses qualifications
+   *   Et elles restent cochées dans la fiche affichée
    *   Quand il change seulement le commentaire
    *   Alors la modification est enregistrée
-   *   Et le vol a toujours sa facturation et une seule fois sa qualification
+   *   Et le vol a toujours sa facturation et une seule fois chaque qualification
    */
-  test(`a refused change keeps the ${nom} flight intact`, async ({ page }) => {
-    const [[type]] = await db.query(
-      `SELECT id FROM events_types WHERE en_vol = 1 AND activite = ?
-        ORDER BY id LIMIT 1`, [c.section]);
-    test.skip(!type, 'aucune qualification obtenue en vol');
-    const id = await creer(c, type.id);
+  test(`a refused change keeps the ${titre} flight intact`, async ({ page }) => {
+    const [types] = await db.query(
+      `SELECT MIN(id) AS id FROM events_types
+        WHERE en_vol = 1 AND activite IN (?) GROUP BY activite ORDER BY 1`,
+      [activites]);
+    test.skip(types.length < activites.length, 'qualifications absentes');
+    const qualifications = types.map((t) => t.id);
+    const id = await creer(c, qualifications);
     const formulaire = `/index.php/vols_${nom}/edit/${id}`;
     const enregistrer = async (champ, valeur) => {
       await page.goto(formulaire);
@@ -144,18 +156,21 @@ for (const [nom, c] of Object.entries(CAS)) {
       await login.open();
       await login.login('testadmin', 'password', String(c.section));
       const avant = await etat(c, id);
-      expect(avant.evenements).toEqual([type.id]);
+      expect(avant.evenements).toEqual(qualifications);
 
       await enregistrer(c.date, VEILLE);
       await expect(page.locator('#body .text-danger', { hasText: PRODUIT })
         .first()).toBeVisible();
       expect(await etat(c, id)).toEqual(avant);
+      const cochees = await page.locator('input[name^="certificat"]:checked')
+        .evaluateAll((e) => e.map((x) => Number(x.value)).sort((a, b) => a - b));
+      expect(cochees).toEqual(qualifications);
 
       await enregistrer(c.obs, MARQUE + ' 2');
       const apres = await etat(c, id);
       expect(apres.vol).toEqual({ date: DATE, obs: MARQUE + ' 2' });
       expect(apres.achats.length).toBeGreaterThan(0);
-      expect(apres.evenements).toEqual([type.id]);
+      expect(apres.evenements).toEqual(qualifications);
     } finally {
       // Par l'application : elle retire aussi les écritures de la facturation
       await page.goto(formulaire);
