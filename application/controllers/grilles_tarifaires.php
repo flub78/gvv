@@ -25,7 +25,7 @@ class Grilles_tarifaires extends MY_Controller {
 
     /** Point de départ d'un brouillon : module équivalent */
     const REPRISES = array('avion' => array('generique'),
-        'planeur' => array('accabs', 'ulm'));
+        'planeur' => array('accabs', 'cpta', 'dac', 'ulm'));
 
     /** Champs du simulateur nommés comme une colonne ou un autre champ */
     const LIBELLES = array('vamacid' => 'ed_col_machine',
@@ -338,15 +338,11 @@ class Grilles_tarifaires extends MY_Controller {
         $this->load->library('Grilles_reprise');
         $connus = $this->grilles_tarifaires_model->connus($this->domaine,
             $club);
-        switch ($module) {
-            case 'accabs':
-                return $this->grilles_reprise->planeur_accabs($connus);
-            case 'ulm':
-                return $this->grilles_reprise->planeur_ulm($connus);
-            default:
-                return $this->grilles_reprise->avion_generique(
-                    $connus['produits']);
-        }
+        // $module est l'un de ceux de REPRISES
+        return $this->domaine === 'planeur'
+            ? $this->grilles_reprise->{"planeur_$module"}($connus)
+            : $this->grilles_reprise->avion_generique(
+                $connus['produits']);
     }
 
     private function _nom_section($club) {
@@ -462,6 +458,8 @@ class Grilles_tarifaires extends MY_Controller {
             'vplieudeco' => array('liste', '',
                 $this->terrains_model->selector_with_null()),
             'tempmoteur' => array('nombre', '0,00'),
+            'pilote_remorqueur' => array('liste', '',
+                array('' => '') + $pilotes),
             'vpdc' => array('case', ''),
         );
     }

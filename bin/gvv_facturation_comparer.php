@@ -8,8 +8,8 @@
  *   GVV_TENANT=<club> php bin/gvv_facturation_comparer.php [options]
  *                                            (hébergement commun)
  * Options :
- *   --module=<nom>         generique (vols avion, par défaut), accabs ou ulm
- *                          (vols planeur)
+ *   --module=<nom>         generique (vols avion, par défaut), accabs, ulm,
+ *                          cpta ou dac (vols planeur)
  *   --config=<id>          configuration à vérifier (défaut : l'équivalent
  *                          du module comparé, sans l'enregistrer)
  *   --enregistrer-brouillon  enregistre en brouillon la configuration

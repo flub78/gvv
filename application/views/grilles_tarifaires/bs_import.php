@@ -38,18 +38,28 @@ foreach ($changements as $d) {
                 . $l['quantite_seuil'] . ' '
                 . $this->lang->line('grilles_ed_pas') . ' '
                 . $l['quantite_pas'];
+        } else {
+            foreach (array('franchise' => 'quantite_seuil',
+                'quota' => 'quantite_quota') as $cle => $champ) {
+                if (isset($l[$champ]) && $l[$champ] !== '') {
+                    $quantite .= ', ' . $this->lang->line('grilles_ed_'
+                        . $cle) . ' ' . $l[$champ];
+                }
+            }
         }
+        $credit = $l['produit_source'] === Grilles_vocabulaire::CREDIT;
         $cellules += array(
             'defaut' => $l['produit_defaut'],
             'quantite' => $quantite,
             'libelle' => $l['libelle'],
-            'facture_a' => $this->lang->line('grilles_facture_'
-                . $l['facture_a']),
-            'paiement' => empty($l['ticket_type'])
+            'facture_a' => $credit ? '' : $this->lang->line(
+                'grilles_facture_' . $l['facture_a']),
+            'paiement' => $credit ? $l['ticket_type']
+                : (empty($l['ticket_type'])
                 ? $this->lang->line('grilles_ed_au_tarif')
                 : sprintf($this->lang->line('grilles_ed_avec_ticket'),
-                    $l['ticket_type']),
-            'prix_nul' => $this->lang->line('grilles_ed_'
+                    $l['ticket_type'])),
+            'prix_nul' => $credit ? '' : $this->lang->line('grilles_ed_'
                 . $l['ignorer_prix_nul']),
         );
     }

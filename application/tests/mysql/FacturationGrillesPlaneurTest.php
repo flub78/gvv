@@ -39,6 +39,8 @@ class FacturationGrillesPlaneurTest extends TransactionalTestCase
         foreach (array('Facturation' => 'facturation_generique',
             'Facturation_accabs' => 'module_accabs',
             'Facturation_ulm' => 'module_ulm',
+            'Facturation_cpta' => 'module_cpta',
+            'Facturation_dac' => 'module_dac',
             'Facturation_configurable' => 'grilles',
             'Comparateur_facturation' => 'comparateur',
             'Grilles_reprise' => 'grilles_reprise') as $classe => $nom) {
@@ -132,7 +134,11 @@ class FacturationGrillesPlaneurTest extends TransactionalTestCase
             }
         }
         foreach (array('Remorqué 100m', 'Remorqué concours', 'Treuillé',
-            'Forfait heures', 'zz heure', 'zz forfait', 'zz moteur')
+            'Forfait heures', 'Treuillée', 'Lierstart ESW',
+            'Sleepstart 2000ft', 'Sleepstart 3000ft', 'Forfait_illimité',
+            'Forfait_illimité_-25', 'Forfait_annuel', 'Forfait_annuel_jeunes',
+            'Forfait_début', 'Forfait_début_-25',
+            'Complément_forfait_début', 'zz heure', 'zz forfait', 'zz moteur')
             as $reference) {
             $this->produit($reference, $prix++);
         }
@@ -167,19 +173,29 @@ class FacturationGrillesPlaneurTest extends TransactionalTestCase
 
     private function types_ticket($present)
     {
-        $this->CI->db->where('id', self::TICKET)->delete('type_ticket');
-        if ($present) {
-            $this->inserer('type_ticket', array('id' => self::TICKET,
-                'nom' => 'Remorqué'));
+        foreach (array(self::TICKET, TREUIL, REM) as $type) {
+            $this->CI->db->where('id', $type)->delete('type_ticket');
+            if ($present) {
+                $this->inserer('type_ticket', array('id' => $type,
+                    'nom' => "zz $type"));
+            }
         }
     }
 
-    private function tickets($pilote, $nombre)
+    private function acheter($pilote, $produit, $quantite)
+    {
+        $this->inserer('achats', array('date' => '2098-03-01',
+            'produit' => $produit, 'quantite' => $quantite, 'prix' => 1,
+            'pilote' => $pilote, 'facture' => 0, 'saisie_par' => 'test',
+            'club' => $this->section));
+    }
+
+    private function tickets($pilote, $nombre, $type = self::TICKET)
     {
         $this->inserer('tickets', array('date' => '2098-01-01',
             'pilote' => $pilote, 'quantite' => $nombre,
             'description' => 'achat', 'saisie_par' => 'test',
-            'club' => $this->section, 'type' => self::TICKET));
+            'club' => $this->section, 'type' => $type));
     }
 
     private function vol($autres = array())
@@ -260,6 +276,7 @@ class FacturationGrillesPlaneurTest extends TransactionalTestCase
             'accabs, sans ticket' => array('accabs', FALSE),
             'accabs, avec tickets' => array('accabs', TRUE),
             'ulm, avec tickets' => array('ulm', TRUE),
+            'cpta, avec tickets' => array('cpta', TRUE),
         );
     }
 
@@ -281,6 +298,9 @@ class FacturationGrillesPlaneurTest extends TransactionalTestCase
         $this->types_ticket($tickets);
         $this->tickets('zzjeune', 5);
         $this->tickets('zzpayeur', 5);
+        foreach (array('zzjeune', 'zzvieux', 'zzpayeur') as $pilote) {
+            $this->tickets($pilote, 5, TREUIL);
+        }
         $config = $this->configuration($module);
         $achats = $this->CI->achats_model;
         $ancien = $this->CI->{"module_$module"};
@@ -315,6 +335,201 @@ class FacturationGrillesPlaneurTest extends TransactionalTestCase
         $this->assertSame($tickets, $decomptes > 0);
         $this->assertSame($avant, array($this->CI->db->count_all_results('achats'),
             $this->CI->db->count_all_results('tickets')));
+    }
+
+    private function comparer_module($module, $config, $vol)
+    {
+        $achats = $this->CI->achats_model;
+        $fiche = $this->CI->planeurs_model->get_by_id('mpimmat',
+            $vol['vpmacid']);
+        $vol += array('vpid' => 1, 'prive' => $fiche['mpprive'],
+            'mprix' => $fiche['mprix'],
+            'mprix_forfait' => $fiche['mprix_forfait'],
+            'mprix_moteur' => $fiche['mprix_moteur'],
+            'mmax_facturation' => $fiche['mmax_facturation']);
+        $r = $this->CI->comparateur->comparer(
+            function () use ($module, $achats, $vol) {
+                return array_merge($this->CI->{"module_$module"}
+                    ->simuler_vol_planeur($vol), $achats->tickets_simules());
+            },
+            function () use ($config, $achats, $vol) {
+                return array_merge($this->CI->grilles->essayer_vol_planeur(
+                    $config, $vol), $achats->tickets_simules());
+            });
+        $this->assertSame('identique', $r['resultat'],
+            json_encode(array($vol, $r), JSON_UNESCAPED_UNICODE));
+        return $r['nouveau'];
+    }
+
+    /**
+     * Scénario: Les heures d'un forfait limité s'épuisent
+     *   Étant donné des pilotes aux forfaits différents : illimité, de début
+     *     avec ou sans complément, annuel, ou plusieurs à la fois
+     *   Et qui ont déjà volé plus ou moins d'heures dans l'année
+     *   Quand ils font un vol court, ou un vol de plus de cinq heures
+     *   Alors les heures restantes sont au tarif du forfait, puis le reste
+     *     du vol au tarif horaire, comme avec l'ancien module
+     */
+    public function testForfaitsLimites()
+    {
+        $this->types_ticket(FALSE);
+        $config = $this->configuration('cpta');
+        $forfaits = array(
+            array('Forfait_illimité'), array('Forfait_illimité_-25'),
+            array('Forfait_début'), array('Forfait_début_-25'),
+            array('Forfait_début', 'Complément_forfait_début'),
+            array('Forfait_annuel'), array('Forfait_annuel_jeunes'),
+            array('Forfait_début', 'Forfait_annuel'),
+            array('Forfait_illimité', 'Forfait_annuel'),
+        );
+        $partages = 0;
+        foreach ($forfaits as $n => $produits) {
+            foreach (array(0, 14, 15, 24.5, 28.5, 30) as $i => $heures) {
+                $pilote = "zzf$n$i";
+                $this->inserer('membres', array('mlogin' => $pilote,
+                    'mnom' => 'Nom', 'mprenom' => $pilote, 'actif' => 1,
+                    'mdaten' => '2050-05-01'));
+                foreach ($produits as $produit) {
+                    $this->acheter($pilote, $produit, 1);
+                }
+                if ($heures) {
+                    $this->acheter($pilote, 'zz forfait', $heures);
+                }
+                foreach (array('60.00', '330.00') as $duree) {
+                    $achats = $this->comparer_module('cpta', $config,
+                        $this->vol(array('vppilid' => $pilote,
+                            'vpautonome' => 2, 'vpduree' => $duree)));
+                    $partages += count($achats) === 2;
+                }
+            }
+        }
+        // Trois forfaits de 15 h entamés à 14 h, trois de 30 h à 28 h 30
+        $this->assertSame(6, $partages);
+    }
+
+    /**
+     * Scénario: Le propriétaire d'un planeur banalisé ne paie pas ses heures
+     *   Étant donné un planeur privé que son propriétaire prête au club
+     *   Quand le propriétaire vole avec
+     *   Alors ses heures ne sont pas facturées
+     *   Quand un autre pilote vole avec
+     *   Alors il paie ses heures
+     *   Quand le planeur n'est plus prêté
+     *   Alors les heures ne sont facturées à personne
+     */
+    public function testPlaneurBanalise()
+    {
+        $this->types_ticket(FALSE);
+        $config = $this->configuration('cpta');
+        $planeur = array('mpconstruc' => 'Z', 'mpmodele' => 'Z',
+            'mpprive' => 1, 'proprio' => 'zzvieux', 'mprix' => 'zz heure',
+            'mprix_forfait' => 'zz forfait', 'mprix_moteur' => 'zz moteur',
+            'mmax_facturation' => 180, 'club' => $this->section,
+            'actif' => 1);
+        $nombre = array();
+        foreach (array(1, 0) as $banalise) {
+            $this->inserer('machinesp', $planeur + array(
+                'mpimmat' => "F-ZZB$banalise", 'banalise' => $banalise));
+            foreach (array('zzvieux', 'zzjeune') as $pilote) {
+                $nombre[] = count($this->comparer_module('cpta', $config,
+                    $this->vol(array('vppilid' => $pilote,
+                        'vpmacid' => "F-ZZB$banalise",
+                        'vpautonome' => 2))));
+            }
+        }
+        $this->assertSame(array(0, 1, 0, 0), $nombre);
+    }
+
+    /**
+     * Scénario: Le treuillard gagne une part de ticket à chaque treuillée
+     *   Étant donné un vol treuillé dont le treuillard est connu
+     *   Quand le vol est facturé, même un vol de découverte gratuit
+     *   Alors le treuillard reçoit un dixième de ticket
+     *   Mais rien n'est donné si le vol n'indique pas de treuillard
+     */
+    public function testCreditDuTreuillard()
+    {
+        $this->types_ticket(TRUE);
+        $config = $this->configuration('cpta');
+        foreach (array(0, VI, VE, CONCOURS) as $type) {
+            foreach (array('zzvieux' => 1, '' => 0) as $treuillard => $n) {
+                $lignes = $this->comparer_module('cpta', $config,
+                    $this->vol(array('vpcategorie' => $type,
+                        'vpautonome' => TREUIL,
+                        'pilote_remorqueur' => $treuillard)));
+                $credits = array_filter($lignes, function ($l) {
+                    return !isset($l['produit']) && $l['quantite'] > 0;
+                });
+                $this->assertCount($n, $credits);
+            }
+        }
+        $id = $this->CI->grilles_tarifaires_model->creer_brouillon($config);
+        $this->assertSame(array(),
+            $this->CI->grilles_tarifaires_model->activer($id));
+        $this->CI->config->set_item('club', 'configurable');
+        unset($this->CI->facturation_club);
+        $vol = $this->vol(array('vpautonome' => TREUIL,
+            'pilote_remorqueur' => 'zzvieuxf'));
+        $vpid = $this->CI->vols_planeur_model->create($vol);
+        $solde = function () {
+            return round($this->CI->tickets_model->solde('zzvieuxf',
+                TREUIL), 2);
+        };
+        $this->assertSame(0.1, $solde());
+        $this->CI->vols_planeur_model->delete(array('vpid' => $vpid));
+        $this->assertSame(0.0, $solde());
+    }
+
+    /**
+     * Scénario: Un vol de découverte ne paie que ce qui dépasse 30 minutes
+     *   Étant donné les grilles équivalentes au module d'un club belge
+     *   Et des planeurs avec ou sans plafond de facturation
+     *   Quand un vol de découverte, un vol d'essai ou un vol ordinaire
+     *     dure de 20 minutes à plus de trois heures
+     *   Alors la facturation est la même qu'avec l'ancien module
+     *   Et une hauteur de remorqué sans prix empêche l'activation
+     *
+     * @dataProvider presence
+     */
+    public function testFranchise($tickets)
+    {
+        $this->types_ticket($tickets);
+        $this->tickets('zzjeune', 5, REM);
+        $this->tickets('zzpayeur', 5, TREUIL);
+        $connus = $this->CI->grilles_tarifaires_model->connus('planeur',
+            NULL);
+        $config = $this->CI->grilles_reprise->planeur_dac($connus);
+        $this->CI->load->library('Grilles_validation');
+        $erreurs = $this->CI->grilles_validation->details($config, $connus);
+        $this->assertCount(1, $erreurs, json_encode($erreurs));
+        $this->assertSame('lancement', $erreurs[0]['composante']);
+        $this->assertSame(array(REM),
+            $erreurs[0]['criteres']['lancement']);
+
+        $this->CI->db->where('mpimmat', 'F-ZZP2')->update('machinesp',
+            array('mmax_facturation' => 0));
+        $n = 0;
+        $factures = 0;
+        foreach (array(0, VI, VE, CONCOURS) as $type) {
+            foreach (array('20.00', '30.00', '45.00', '200.00', '230.00')
+                as $duree) {
+                foreach (array('F-ZZP0', 'F-ZZP1', 'F-ZZP2') as $planeur) {
+                    $factures += count($this->comparer_module('dac', $config,
+                        $this->vol(array('vpcategorie' => $type,
+                            'vpduree' => $duree, 'vpmacid' => $planeur,
+                            'vpautonome' => array(REM, TREUIL, 2, 4)[$n % 4],
+                            'vpaltrem' => array(2000, 3000)[$n % 2])
+                            + $this->varier($n++, array()))));
+                }
+            }
+        }
+        $this->assertGreaterThan(60, $factures);
+    }
+
+    public function presence()
+    {
+        return array('sans ticket' => array(FALSE),
+            'avec tickets' => array(TRUE));
     }
 
     private function resume($vpid)

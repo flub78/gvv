@@ -19,6 +19,8 @@ class Facturation_cli extends CI_Controller {
         'accabs' => array('planeur', 'facturation_accabs',
             'planeur_accabs'),
         'ulm' => array('planeur', 'facturation_ulm', 'planeur_ulm'),
+        'cpta' => array('planeur', 'facturation_cpta', 'planeur_cpta'),
+        'dac' => array('planeur', 'facturation_dac', 'planeur_dac'),
     );
 
     private $module;
@@ -42,6 +44,8 @@ class Facturation_cli extends CI_Controller {
         foreach (array('Facturation' => 'facturation_generique',
             'Facturation_accabs' => 'facturation_accabs',
             'Facturation_ulm' => 'facturation_ulm',
+            'Facturation_cpta' => 'facturation_cpta',
+            'Facturation_dac' => 'facturation_dac',
             'Facturation_configurable' => 'facturation_configurable',
             'Comparateur_facturation' => 'comparateur',
             'Grilles_validation' => 'grilles_validation',
@@ -173,9 +177,18 @@ class Facturation_cli extends CI_Controller {
             $config = $this->grilles_reprise->{$this->module[2]}(
                 $this->domaine === 'avion' ? $connus['produits'] : $connus);
         }
-        $erreurs = $this->grilles_validation->erreurs($config,
+        $erreurs = array();
+        foreach ($this->grilles_validation->details($config,
             $this->grilles_tarifaires_model->connus($this->domaine,
-                $config['club']));
+                $config['club'])) as $erreur) {
+            if ($erreur['criteres'] === NULL) {
+                $erreurs[] = $erreur['message'];
+            } else {
+                // Un cas oublié n'empêche pas de comparer : si un vol est
+                // concerné, il apparaîtra comme un écart
+                echo "Attention : {$erreur['message']}\n";
+            }
+        }
         if ($erreurs) {
             $this->arreter("Configuration invalide :\n  "
                 . implode("\n  ", $erreurs));

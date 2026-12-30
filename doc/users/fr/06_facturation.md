@@ -112,7 +112,7 @@ Les grilles tarifaires disent quels produits facturer pour chaque vol avion, ULM
 
 Accès : menu **Compta**, **Grilles tarifaires**, pour les trésoriers. Un onglet sert aux vols avion et ULM, l'autre aux vols planeur. Le trésorier d'une section gère les grilles de sa section. Pour les grilles communes à toutes les sections, il faut être trésorier de toutes les sections qui ont ces vols, ou super-trésorier.
 
-1. **Créer un brouillon**, à partir de la facturation générique de GVV (avion), de l'équivalent du module « accabs » ou « ulm » (planeur), ou d'une version existante. Le bouton **Copier** sert aussi à restaurer une ancienne version.
+1. **Créer un brouillon**, à partir de la facturation générique de GVV (avion), de l'équivalent du module « accabs », « cpta », « dac » ou « ulm » (planeur), ou d'une version existante. Le bouton **Copier** sert aussi à restaurer une ancienne version.
 2. **Régler la date d'effet** : la version s'applique aux vols à partir de cette date. Un brouillon issu d'un module de facturation commence au 01/01/1900, donc pour tous les vols.
 3. **Remplir les onglets** :
    - *Exceptions* : les vols qui ne sont pas facturés du tout ;
@@ -130,6 +130,9 @@ Une version active ne se modifie plus : pour la corriger, copiez-la, modifiez la
 - **Critères** : la liste « Ajouter un critère » ajoute une colonne à la grille : hauteur de largage, terrain, propriété du planeur, âge, catégorie du pilote, forfait acheté… Une colonne laissée à « tous », ou vide, ne limite rien.
 - **Hauteur** : les bornes sont comprises. « de 351 à 500 » s'applique à 351 m comme à 500 m ; une borne vide est sans limite.
 - **Par tranche de hauteur** : avec « au-delà de 500 » et « par tranche de 100 », un largage à 850 m compte 3 tranches.
+- **Minutes non facturées** : avec 30, un vol de 45 minutes compte pour 15 minutes, et un vol de 30 minutes ou moins n'est pas facturé.
+- **Heures par an, au plus** : pour un forfait limité, par exemple à 15 heures. Au-delà, le reste du vol va à la ligne suivante qui correspond ; prévoyez-la toujours. Pour un pilote qui a plusieurs forfaits, la première ligne qui correspond s'applique.
+- **Crédits de tickets** : le dernier onglet donne des tickets au treuillard ou au pilote remorqueur indiqué sur le vol, par exemple 0,1 ticket par treuillée.
 - **Tickets** : une ligne peut être payée avec un ticket. Si celui qui paie n'en a plus, elle est facturée au tarif.
 
 ### Essayer une version avec le simulateur

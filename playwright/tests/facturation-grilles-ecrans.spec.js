@@ -471,6 +471,74 @@ test('the simulator shows tickets without using them', async ({ page }) => {
 });
 
 /**
+ * Scénario: Le trésorier limite un forfait et récompense le treuillard
+ *   Étant donné un brouillon pour les vols planeur
+ *   Quand le trésorier limite des heures à 15 par an, sans compter les 30
+ *     premières minutes de chaque vol
+ *   Et qu'il donne un dixième de ticket au treuillard
+ *   Alors ces réglages sont encore là après l'enregistrement
+ *   Quand il essaie un vol d'une heure et demie avec un treuillard
+ *   Alors une heure est facturée et le crédit du treuillard est annoncé
+ */
+test('yearly quota, free minutes and ticket credits', async ({ page }) => {
+  const [[machine]] = await db.query(
+    `SELECT m.mpimmat FROM machinesp m
+       JOIN produits p ON p.reference = m.mprix AND p.club = m.club
+       JOIN tarifs t ON t.produit_id = p.id
+      WHERE m.club = 1 AND m.actif = 1 AND m.mpprive = 0
+        AND t.date <= CURDATE() AND t.prix > 0 LIMIT 1`);
+  test.skip(!machine, 'aucun planeur avec un tarif');
+  const [[max]] = await db.query(
+    'SELECT COALESCE(MAX(id), 0) + 1 AS id FROM type_ticket');
+  try {
+    await db.execute('INSERT INTO type_ticket (id, nom) VALUES (?, ?)',
+      [max.id, 'zz treuil']);
+    await connecter(page, 'testtresorier');
+    await creerBrouillon(page, 'planeur', 'ulm');
+    const heures = page.locator('table[data-table=heures] tbody tr');
+    while (await heures.count() > 0) {
+      await heures.first().locator('button:has(.fa-trash)').click();
+    }
+    await page.click('#grilles-ajouter');
+    await heures.first().locator('[data-champ=quantite_seuil]').fill('30');
+    await heures.first().locator('[data-champ=quantite_quota]').fill('15');
+    await expect(page.locator('#grilles-erreurs')).toContainText('Heures de vol');
+    await page.click('#grilles-ajouter');
+
+    await page.click('[data-grille=credits]');
+    const credits = page.locator('table[data-table=credits] tbody tr');
+    await page.click('#grilles-ajouter');
+    await credits.first().locator('[data-champ=ticket_type]')
+      .selectOption(String(max.id));
+    await credits.first().locator('[data-champ=quantite_parametre]').fill('0,1');
+    await page.click('#grilles-enregistrer');
+    await expect(page.locator('#grilles-compte-rendu')).toContainText('enregistré');
+    await expect(heures.first().locator('[data-champ=quantite_seuil]')).toHaveValue('30');
+    await expect(heures.first().locator('[data-champ=quantite_quota]')).toHaveValue('15');
+    await page.click('[data-grille=credits]');
+    await expect(credits.first().locator('[data-champ=ticket_type]'))
+      .toHaveValue(String(max.id));
+
+    await page.click('#grilles-simuler');
+    await page.selectOption('#sim-vpmacid', machine.mpimmat);
+    await page.selectOption('#sim-vppilid', 'testtresorier');
+    await page.selectOption('#sim-vpautonome', '2');
+    await page.selectOption('#sim-pilote_remorqueur', 'testtresorier');
+    await page.fill('#sim-vpduree', '1:30');
+    await page.click('#sim-calculer');
+    await expect(page.locator('#sim-resultat tbody tr', { hasText: 'Heures de vol, ligne 1' }))
+      .toContainText('1,00');
+    await expect(page.locator('#sim-credits')).toContainText('0,1 ticket « zz treuil »');
+    const [[tickets]] = await db.query(
+      'SELECT COUNT(*) AS n FROM tickets WHERE type = ?', [max.id]);
+    expect(tickets.n).toBe(0);
+  } finally {
+    await db.execute('DELETE FROM tickets WHERE type = ?', [max.id]);
+    await db.execute('DELETE FROM type_ticket WHERE id = ?', [max.id]);
+  }
+});
+
+/**
  * Scénario: Les grilles planeur s'échangent par fichier
  *   Étant donné des grilles planeur exportées
  *   Quand l'administrateur charge ce fichier dans l'onglet des planeurs

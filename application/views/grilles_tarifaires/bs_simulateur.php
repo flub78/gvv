@@ -110,14 +110,19 @@ $types = array('date' => 'type="date"',
 </table>
 </div>
 <?php endif; ?>
-<?php if ($tickets): ?>
-<p id="sim-tickets"><strong><?= $this->lang->line('grilles_sim_tickets') ?></strong> :
+<?php foreach (array('tickets' => -1, 'credits' => 1) as $cle => $signe):
+    $mouvements = array_filter($tickets, function ($t) use ($signe) {
+        return $t['quantite'] * $signe > 0;
+    });
+    if ($mouvements): ?>
+<p id="sim-<?= $cle ?>"><strong><?= $this->lang->line('grilles_sim_' . $cle) ?></strong> :
     <?= htmlspecialchars(implode(', ', array_map(function ($t) use ($pilotes) {
         return sprintf($this->lang->line('grilles_sim_ticket'),
-            abs($t['quantite']), $t['nom'], isset($pilotes[$t['pilote']])
+            str_replace('.', ',', abs($t['quantite'])), $t['nom'],
+            isset($pilotes[$t['pilote']])
                 ? $pilotes[$t['pilote']] : $t['pilote']);
-    }, $tickets))) ?></p>
-<?php endif; ?>
+    }, $mouvements))) ?></p>
+<?php endif; endforeach; ?>
 <p class="mb-0"><?= $this->lang->line('grilles_sim_appliquees') ?></p>
 <ul id="sim-appliquees">
 <?php foreach ($appliquees as $composante => $rangs): foreach ($rangs as $rang): ?>

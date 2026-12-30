@@ -23,6 +23,7 @@ entity facturation_lignes {
   quantite_parametre
   quantite_seuil
   quantite_pas
+  quantite_quota
   libelle
   facture_a
   paiement

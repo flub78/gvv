@@ -20,7 +20,7 @@ class Grilles_tarifaires_model extends Common_Model {
     /** Colonnes d'une ligne, en plus de sa grille et de son rang */
     private $colonnes = array('produit_source', 'produit', 'produit_defaut',
         'quantite_fonction', 'quantite_parametre', 'quantite_seuil',
-        'quantite_pas', 'libelle', 'facture_a', 'paiement', 'ticket_type',
+        'quantite_pas', 'quantite_quota', 'libelle', 'facture_a', 'paiement', 'ticket_type',
         'ignorer_prix_nul');
 
     /** Configurations déjà lues pendant la requête */

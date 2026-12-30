@@ -113,6 +113,8 @@ class Grilles_validation {
             }
         }
 
+        $erreurs = array_merge($erreurs,
+            $this->controler_libelle($ligne, $domaine));
         $source = $ligne['produit_source'];
         if (!in_array($source, Grilles_vocabulaire::sources($domaine,
             $ligne['composante']), TRUE)) {
@@ -121,6 +123,13 @@ class Grilles_validation {
         }
         if ($source === Grilles_vocabulaire::AUCUN) {
             return $erreurs;
+        }
+        if ($source === Grilles_vocabulaire::CREDIT) {
+            return array_merge($erreurs,
+                $this->controler_ticket($ligne, $connus),
+                $ligne['quantite_fonction'] === 'fixe'
+                    && $ligne['quantite_parametre'] > 0 ? array()
+                    : array($this->texte('credit')));
         }
         if ($source === Grilles_vocabulaire::PRODUIT
             && (string) $ligne['produit'] === '') {
@@ -153,18 +162,34 @@ class Grilles_validation {
                 || $ligne['quantite_pas'] < 1)) {
             $erreurs[] = $this->texte('tranches');
         }
-        $erreurs = array_merge($erreurs,
+        if ((string) $ligne['quantite_quota'] !== ''
+            && ($ligne['quantite_quota'] < 1
+                || $ligne['ignorer_prix_nul']
+                || $ligne['composante'] !== 'heures'
+                || !in_array($ligne['quantite_fonction'],
+                    Grilles_vocabulaire::DUREES, TRUE))) {
+            $erreurs[] = $this->texte('quota');
+        }
+        return array_merge($erreurs,
             $this->controler_paiement($ligne, $domaine, $connus));
+    }
+
+    private function controler_libelle($ligne, $domaine) {
+        if ($ligne['produit_source'] === Grilles_vocabulaire::AUCUN) {
+            return array();
+        }
         $elements = Grilles_vocabulaire::LIBELLES[$domaine];
         $fixe = str_replace($elements, '',
             $ligne['libelle']);
         if (trim($ligne['libelle']) === ''
             || strpbrk($fixe, '{}<>') !== FALSE
-            || mb_strlen($ligne['libelle'], 'UTF-8') > 80) {
-            $erreurs[] = $this->texte('libelle', $ligne['libelle'],
-                implode(' ', $elements));
+            || mb_strlen($ligne['libelle'], 'UTF-8')
+                > Grilles_vocabulaire::MAX_LIBELLE) {
+            return array($this->texte('libelle', $ligne['libelle'],
+                Grilles_vocabulaire::MAX_LIBELLE,
+                implode(' ', $elements)));
         }
-        return $erreurs;
+        return array();
     }
 
     /** Valeurs possibles des critères qui en ont une liste */
@@ -177,6 +202,7 @@ class Grilles_validation {
             'lancement' => self::LANCEMENTS,
             'terrain' => $connus['terrains'],
             'propriete' => Grilles_vocabulaire::PROPRIETES,
+            'titre_prive' => array(0, 1),
             'moins_25ans' => array(0, 1),
             // 0 : membre sans catégorie
             'categorie' => array_merge(array(0),
@@ -195,11 +221,7 @@ class Grilles_validation {
             || $domaine !== 'planeur') {
             return array($this->texte('paiement', $ligne['paiement']));
         }
-        $erreurs = array();
-        if (!in_array((string) $ligne['ticket_type'],
-            array_map('strval', $connus['tickets']), TRUE)) {
-            $erreurs[] = $this->texte('ticket', $ligne['ticket_type']);
-        }
+        $erreurs = $this->controler_ticket($ligne, $connus);
         if ($ligne['quantite_fonction'] !== 'fixe'
             || (float) $ligne['quantite_parametre'] !== 1.0
             || $ligne['facture_a'] !== 'payeur') {
@@ -208,15 +230,23 @@ class Grilles_validation {
         return $erreurs;
     }
 
+    private function controler_ticket($ligne, $connus) {
+        return in_array((string) $ligne['ticket_type'],
+            array_map('strval', $connus['tickets']), TRUE) ? array()
+            : array($this->texte('ticket', $ligne['ticket_type']));
+    }
+
     /** Cas oubliés, contradictions et lignes jamais utilisées */
     private function controler_cas($domaine, $grilles, $connus) {
         $exceptions = $grilles['exceptions'];
         foreach (Grilles_vocabulaire::COMPOSANTES[$domaine]
             as $composante => $politique) {
             $lignes = $grilles[$composante];
-            // Une exception écarte aussi des cas des autres grilles
-            $cas = $this->cas($domaine, $composante === 'exceptions'
-                ? $lignes : array_merge($exceptions, $lignes), $connus);
+            // Une exception écarte aussi des cas des grilles suivantes
+            $avant = in_array($composante, array('exceptions', 'credits'),
+                TRUE) ? array() : $exceptions;
+            $cas = $this->cas($domaine, array_merge($avant, $lignes),
+                $connus);
             if ($cas === NULL) {
                 $this->signaler($this->texte('trop_de_cas',
                     $this->nom_grille($composante)), $composante);
@@ -227,7 +257,7 @@ class Grilles_validation {
                     $connus);
                 continue;
             }
-            foreach ($this->couverture($exceptions, $cas) as $c) {
+            foreach ($this->couverture($avant, $cas) as $c) {
                 $cas = array_diff_key($cas, $c);
             }
             if ($politique === Grilles_vocabulaire::TOUTES) {
@@ -242,6 +272,10 @@ class Grilles_validation {
     }
 
     private function controler_oublis($composante, $lignes, $cas, $connus) {
+        // Un quota s'épuise : une autre ligne doit prévoir la suite
+        $lignes = array_filter($lignes, function ($ligne) {
+            return !$this->a_quota($ligne);
+        });
         foreach ($this->couverture($lignes, $cas) as $c) {
             $cas = array_diff_key($cas, $c);
         }
@@ -281,15 +315,18 @@ class Grilles_validation {
      * précise placée avant une ligne générale est la façon normale de
      * décrire une exception ; deux lignes qui se recouvrent en partie sont
      * une contradiction, sauf si elles facturent la même chose. Les cas
-     * déjà pris par une ligne antérieure aux deux ne comptent pas.
+     * déjà pris par une ligne antérieure aux deux ne comptent pas. Une ligne
+     * à quota laisse ses cas aux suivantes, sauf aux autres lignes à quota.
      */
     private function controler_priorites($composante, $lignes, $cas,
         $connus) {
         $couverts = $this->couverture($lignes, $cas);
         $deja = array();
+        $quotas = array();
         $pris = array();
         foreach ($lignes as $rang => $ligne) {
-            $pris[$rang] = array_diff_key($couverts[$rang], $deja);
+            $pris[$rang] = array_diff_key($couverts[$rang], $deja,
+                $this->a_quota($ligne) ? $quotas : array());
             if (!$pris[$rang]) {
                 $this->signaler($this->texte('inutile'), $composante,
                     $rang);
@@ -307,8 +344,16 @@ class Grilles_validation {
                         $composante, $rang);
                 }
             }
-            $deja += $couverts[$rang];
+            if ($this->a_quota($ligne)) {
+                $quotas += $couverts[$rang];
+            } else {
+                $deja += $couverts[$rang];
+            }
         }
+    }
+
+    private function a_quota($ligne) {
+        return (string) $ligne['quantite_quota'] !== '';
     }
 
     /** Ce que facture une ligne, sans ses critères */
@@ -363,12 +408,11 @@ class Grilles_validation {
             return array_values(array_unique($limites));
         }
         if (in_array($critere, Grilles_vocabulaire::FORFAITS, TRUE)) {
+            // Avec plusieurs forfaits, l'ordre des lignes décide : ce n'est
+            // pas une contradiction
             $cas = array(array());
             foreach ($citees as $produit) {
                 $cas[] = array($produit);
-            }
-            if (count($citees) > 1) {
-                $cas[] = $citees;
             }
             return $cas;
         }
@@ -404,8 +448,9 @@ class Grilles_validation {
                 $noms[] = $valeur . ' m';
             } elseif ($critere === 'propriete') {
                 $noms[] = $this->texte('nom_propriete_' . $valeur);
-            } elseif ($critere === 'moins_25ans' && $valeur) {
-                $noms[] = $this->texte('nom_moins_25ans');
+            } elseif (in_array($critere, array('moins_25ans',
+                'titre_prive'), TRUE) && $valeur) {
+                $noms[] = $this->texte('nom_' . $critere);
             } elseif (is_array($valeur)) {
                 $noms[] = implode(' + ', $valeur);
             } elseif ($critere === 'categorie' && $valeur !== self::AUTRE) {

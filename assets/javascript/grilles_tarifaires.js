@@ -245,7 +245,47 @@
         }
     }
 
+    /** Tickets donnés au treuillard ou au remorqueur du vol */
+    function credit(ligne) {
+        return [
+            el('td', {}, choix(d.noms_tickets,
+                ligne.ticket_type === null ? '' : String(ligne.ticket_type),
+                'ticket_type', t.choisir, function (v) {
+                    ligne.ticket_type = v;
+                    change(false);
+                })),
+            el('td', {}, champ(ligne, 'quantite_parametre', {inputmode:
+                'decimal', maxLength: 9, 'aria-label': t.col_quantite,
+                style: 'width: 5rem'})),
+            el('td', {}, champ(ligne, 'libelle', {maxLength: d.max_libelle,
+                'aria-label': t.col_libelle, style: 'min-width: 14rem'}))
+        ];
+    }
+
+    /** Réglages propres à la quantité choisie */
+    function reglages(ligne) {
+        var utiles = [];
+        if (ligne.quantite_fonction === 'tranches') {
+            utiles = [['quantite_seuil', t.seuil], ['quantite_pas', t.pas]];
+        } else if (d.tickets && ligne.quantite_fonction.indexOf('duree')
+            === 0) {
+            utiles = [['quantite_seuil', t.franchise]];
+            if (ligne.composante === 'heures') {
+                utiles.push(['quantite_quota', t.quota]);
+            }
+        }
+        return utiles.map(function (c) {
+            return el('label', {'class': 'form-text d-flex gap-1 mt-1'
+                + ' align-items-center justify-content-between'}, [c[1],
+                champ(ligne, c[0], {inputmode: 'numeric', maxLength: 5,
+                    style: 'width: 5rem'})]);
+        });
+    }
+
     function facturation(ligne, grille) {
+        if (grille.cle === 'credits') {
+            return credit(ligne);
+        }
         if (grille.sources.length === 1) {
             return [];
         }
@@ -274,14 +314,6 @@
             ligne.ignorer_prix_nul = nul.checked ? 1 : 0;
             change(false);
         });
-        var tranches = [['quantite_seuil', t.seuil], ['quantite_pas', t.pas]]
-            .filter(function () {
-                return ligne.quantite_fonction === 'tranches';
-            }).map(function (c) {
-                return el('label', {'class': 'form-text d-block'}, [c[1],
-                    champ(ligne, c[0], {inputmode: 'numeric', maxLength: 5,
-                        style: 'width: 5rem'})]);
-            });
         return [
             el('td', {}, produit),
             el('td', {}, [el('div', {'class': 'd-flex gap-1'}, [
@@ -290,8 +322,8 @@
                     regler('quantite_fonction', true)),
                 champ(ligne, 'quantite_parametre', {inputmode: 'decimal',
                     size: 5, maxLength: 9, 'aria-label': t.col_quantite,
-                    style: 'width: 5rem'})])].concat(tranches)),
-            el('td', {}, champ(ligne, 'libelle', {maxLength: 80,
+                    style: 'width: 5rem'})])].concat(reglages(ligne))),
+            el('td', {}, champ(ligne, 'libelle', {maxLength: d.max_libelle,
                 'aria-label': t.col_libelle, style: 'min-width: 14rem'})),
             el('td', {}, [
                 choix(d.facture_a, ligne.facture_a, 'facture_a', null,
@@ -344,7 +376,7 @@
             produit_source: grille.nouvelle[0], produit: '',
             produit_defaut: '', quantite_fonction: grille.nouvelle[1],
             quantite_parametre: '1', quantite_seuil: null,
-            quantite_pas: null, libelle: grille.nouvelle[2],
+            quantite_pas: null, quantite_quota: null, libelle: grille.nouvelle[2],
             facture_a: 'payeur', paiement: 'tarif', ticket_type: null,
             ignorer_prix_nul: 0});
         if (grille.premiere && criteres) {
@@ -373,7 +405,10 @@
         var grille = laGrille(courante);
         var affiches = criteresAffiches(grille);
         var colonnes = affiches.map(function (c) { return c.nom; });
-        if (grille.sources.length > 1) {
+        if (grille.cle === 'credits') {
+            colonnes = colonnes.concat([t.col_ticket, t.col_quantite,
+                t.col_libelle]);
+        } else if (grille.sources.length > 1) {
             colonnes = colonnes.concat([t.col_produit, t.col_quantite,
                 t.col_libelle, t.col_facture_a]);
         }

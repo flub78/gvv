@@ -107,6 +107,10 @@ class Facturation_configurable extends Facturation {
     public function facture_vol_planeur($vol) {
         $config = $this->configuration('planeur', $vol, $vol['vpdate']);
         foreach ($this->lignes_planeur($config, $vol) as $ligne) {
+            if ($ligne['composante'] === 'credits') {
+                $this->crediter($ligne, $vol);
+                continue;
+            }
             $achat = array(
                 'date' => $vol['vpdate'],
                 'pilote' => $vol['vppilid'],
@@ -114,11 +118,29 @@ class Facturation_configurable extends Facturation {
                 'vol_planeur' => $vol['vpid'],
             );
             if (in_array($ligne['quantite_fonction'],
-                array('duree', 'duree_plafonnee'), TRUE)) {
+                Grilles_vocabulaire::DUREES, TRUE)) {
                 $achat['format'] = 'time';
             }
             $this->facturer($config, $ligne, $achat, $vol);
         }
+    }
+
+    /** Donne des tickets au treuillard ou au remorqueur, s'il est connu */
+    private function crediter($ligne, $vol) {
+        if (empty($vol['pilote_remorqueur'])) {
+            return;
+        }
+        $this->CI->tickets_model->create(array(
+            'date' => $vol['vpdate'],
+            'pilote' => $vol['pilote_remorqueur'],
+            'quantite' => $ligne['quantite'],
+            'description' => $ligne['description'],
+            'saisie_par' => $this->CI->dx_auth->get_username(),
+            // Sans section, comme les crédits du module historique
+            'club' => 0,
+            'type' => $ligne['ticket_type'],
+            'vol' => $vol['vpid'],
+        ));
     }
 
     /**
@@ -186,16 +208,22 @@ class Facturation_configurable extends Facturation {
 
     private function lignes_planeur($config, $vol) {
         return $this->evaluer($config, $this->vol_planeur($config, $vol),
-            $this->planeur($vol), $vol['vpdate']);
+            $this->planeur($vol), $vol['vpdate'],
+            function ($produit) use ($vol) {
+                return $this->CI->achats_model->somme_achats(
+                    $vol['vppilid'], $produit,
+                    substr($vol['vpdate'], 0, 4));
+            });
     }
 
-    private function evaluer($config, $vol, $fiche, $date) {
+    private function evaluer($config, $vol, $fiche, $date,
+        $consomme = NULL) {
         try {
             return $this->CI->grilles_moteur->evaluer($config, $vol, $fiche,
                 function ($produit) use ($date) {
                     return $this->CI->tarifs_model->get_tarif($produit,
                         $date);
-                });
+                }, $consomme);
         } catch (Cas_non_couvert_exception $e) {
             throw new Exception(sprintf(
                 $this->CI->lang->line('grilles_cas_non_couvert'),
@@ -232,6 +260,9 @@ class Facturation_configurable extends Facturation {
         $heure = (int) $vol['vpcdeb'];
         $heure = sprintf('%02dh%02d', $heure,
             ($vol['vpcdeb'] - $heure) * 100);
+        $prive = empty($fiche['banalise'])
+            ? $fiche['mpprive'] == PROPRIO_PRIVE
+            : $pilote == $fiche['proprio'];
         return array(
             'type_vol' => (int) $vol['vpcategorie'],
             'lancement' => (int) $vol['vpautonome'],
@@ -240,6 +271,7 @@ class Facturation_configurable extends Facturation {
             'double_commande' => empty($vol['vpdc']) ? 0 : 1,
             'machine' => $vol['vpmacid'],
             'propriete' => (int) $fiche['mpprive'],
+            'titre_prive' => $prive ? 1 : 0,
             'moins_25ans' => $this->CI->membres_model->moins_25ans($pilote,
                 $vol['vpdate']) ? 1 : 0,
             'categorie' => empty($membre['categorie_facturation'])
@@ -252,6 +284,7 @@ class Facturation_configurable extends Facturation {
             'temps_moteur' => isset($vol['tempmoteur'])
                 ? $vol['tempmoteur'] : 0,
             'heure' => $heure,
+            'uur' => str_replace('h', 'u', $heure),
             'image' => date_db2ht($vol['vpdate']) . ' ' . $heure . ' '
                 . $vol['vpmacid'],
         );

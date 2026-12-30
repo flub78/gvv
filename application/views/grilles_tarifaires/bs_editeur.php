@@ -22,7 +22,7 @@ $textes = array();
 foreach (array('tous', 'oui', 'non', 'ajouter', 'monter', 'descendre',
     'retirer', 'vide', 'cas_ajouter', 'valide', 'controle_impossible',
     'au_tarif', 'critere_ajouter', 'hauteur_min', 'hauteur_max', 'seuil',
-    'pas', 'filtrer', 'col_paiement', 'col_produit',
+    'pas', 'franchise', 'quota', 'filtrer', 'col_ticket', 'col_paiement', 'col_produit',
     'col_defaut', 'col_quantite', 'col_libelle', 'col_facture_a',
     'col_prix_nul', 'choisir', 'aucun_defaut') as $cle) {
     $textes[$cle] = $this->lang->line('grilles_ed_' . $cle);
@@ -39,6 +39,7 @@ $traduire = function ($cles, $prefixe) use ($options) {
 
 // Ce que propose une nouvelle ligne : source, quantité, libellé
 $nouvelles = $planeur ? array(
+    'credits' => array('ticket', 'fixe', '{heure}'),
     'exceptions' => array('aucun', 'fixe', ''),
     'lancement' => array('produit', 'fixe', '{description} à {heure}'),
     'supplements' => array('produit', 'fixe', '{description}'),
@@ -66,6 +67,11 @@ foreach (Grilles_vocabulaire::COMPOSANTES[$domaine] as $cle => $politique) {
                 : array('type_vol')),
         'sources' => $traduire(Grilles_vocabulaire::sources($domaine, $cle),
             'grilles_source_'));
+}
+
+if ($planeur) {
+    // Cette grille sert rarement : dernier onglet
+    $grilles[] = array_shift($grilles);
 }
 
 $produits = $options(array_combine($connus['produits'],
@@ -113,6 +119,8 @@ $editeur = array(
     'facture_a' => $traduire(Grilles_vocabulaire::FACTURE_A[$domaine],
         'grilles_facture_'),
     'tickets' => $planeur ? $options($tickets) : NULL,
+    'noms_tickets' => $planeur ? $options($connus['noms_tickets']) : array(),
+    'max_libelle' => Grilles_vocabulaire::MAX_LIBELLE,
     'lignes' => $grille['lignes'],
     'textes' => $textes,
 );

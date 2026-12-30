@@ -232,7 +232,7 @@ class GrillesTarifairesTest extends TestCase
             'élément variable inconnu' => array('libellé invalide',
                 array(), array('libelle' => '{mot_de_passe}')),
             'libellé trop long' => array('libellé invalide',
-                array(), array('libelle' => str_repeat('é', 81))),
+                array(), array('libelle' => str_repeat('é', 121))),
         );
     }
 
@@ -454,7 +454,7 @@ class GrillesTarifairesTest extends TestCase
             array('facture_a' => 'club'),
             array('quantite_parametre' => '-1'),
             array('quantite_parametre' => '1e3'),
-            array('libelle' => str_repeat('a', 81)),
+            array('libelle' => str_repeat('a', 121)),
             array('libelle' => array('a')),
             array('criteres' => array('age' => array('1'))),
             array('criteres' => array('machine' => 'F-AAAA')),
@@ -692,6 +692,12 @@ class GrillesTarifairesTest extends TestCase
                 array('quantite_fonction' => 'tranches',
                     'quantite_seuil' => 500, 'quantite_pas' => 100,
                     'facture_a' => 'payeur_sans_mention')),
+            $this->planeur('heures', array('titre_prive' => array('1')),
+                array('quantite_fonction' => 'duree',
+                    'quantite_seuil' => 30, 'quantite_quota' => 15)),
+            $this->planeur('credits', array(), array(
+                'produit_source' => 'ticket', 'produit' => NULL,
+                'quantite_parametre' => '0.1', 'ticket_type' => 0)),
         ));
         $config = array('domaine' => 'planeur') + $this->config($lignes);
         $config += array('commentaire' => '');
@@ -701,7 +707,7 @@ class GrillesTarifairesTest extends TestCase
         $lu = $echange->importer($contenu, 'planeur', $connus);
 
         $this->assertSame(array(), $lu['erreurs']);
-        $this->assertSame(array_fill(0, 5, '='), array_column(
+        $this->assertSame(array_fill(0, 7, '='), array_column(
             $echange->differences($config, $lu['config'], $connus), 'etat'));
         $trier = function ($criteres) {
             ksort($criteres);
@@ -724,6 +730,59 @@ class GrillesTarifairesTest extends TestCase
         $erreurs = $echange->importer($contenu, 'avion', $connus)['erreurs'];
         $this->assertCount(1, $erreurs);
         $this->assertStringContainsString('Planeur', $erreurs[0]);
+    }
+
+    /**
+     * Scénario: Un forfait limité à quelques heures par an
+     *   Étant donné une ligne qui couvre 15 heures par an au forfait
+     *   Quand rien n'est prévu une fois le forfait épuisé
+     *   Alors ces vols sont signalés comme oubliés
+     *   Quand une ligne prévoit la suite
+     *   Alors aucune erreur n'est signalée
+     *   Et un vol commencé à la quatorzième heure est partagé entre les
+     *     deux lignes, avant de passer entièrement à la seconde
+     *   Mais une seconde limite pour les mêmes vols est signalée comme
+     *     inutile
+     */
+    public function testQuotaAnnuel()
+    {
+        $limitee = $this->planeur('heures', array(), array(
+            'quantite_fonction' => 'duree', 'quantite_quota' => 15));
+        $suite = $this->planeur('heures', array(), array(
+            'produit' => 'Double', 'quantite_fonction' => 'duree'));
+        $autres = array($this->planeur('lancement'),
+            $this->planeur('moteur'));
+        $erreurs = $this->erreurs_planeur(
+            array_merge($autres, array($limitee)));
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('« Heures de vol »', $erreurs[0]);
+
+        $lignes = array_merge($autres, array($limitee, $suite));
+        $this->assertSame(array(), $this->erreurs_planeur($lignes));
+
+        $moteur = new Grilles_moteur();
+        $heures = array();
+        foreach (array(0, 14, 15) as $deja) {
+            $achats = $moteur->evaluer(
+                array('domaine' => 'planeur') + $this->config($lignes),
+                array('type_vol' => 0, 'lancement' => 2, 'hauteur' => 0,
+                    'machine' => 'F-AAAA', 'duree' => 4,
+                    'temps_moteur' => 0, 'heure' => '14h05',
+                    'image' => 'VOL'),
+                array(), function () { return array(); },
+                function () use ($deja) { return $deja; });
+            $heures[] = array_column(array_filter($achats, function ($a) {
+                return $a['composante'] === 'heures';
+            }), 'quantite', 'produit');
+        }
+        $this->assertSame(array(array('Heure' => 4.0),
+            array('Heure' => 1.0, 'Double' => 3.0),
+            array('Double' => 4.0)), $heures);
+
+        $erreurs = $this->erreurs_planeur(array_merge($autres, array(
+            $limitee, array('quantite_quota' => 30) + $limitee, $suite)));
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('ligne 2', $erreurs[0]);
     }
 
     /**

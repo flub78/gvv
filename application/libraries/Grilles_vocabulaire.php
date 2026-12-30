@@ -16,7 +16,7 @@ if (!defined('BASEPATH'))
  *   composante, criteres (critère => valeurs acceptées ; un critère absent
  *   accepte tout), produit_source, produit, produit_defaut,
  *   quantite_fonction, quantite_parametre, quantite_seuil, quantite_pas,
- *   libelle, facture_a, paiement, ticket_type, ignorer_prix_nul
+ *   quantite_quota, libelle, facture_a, paiement, ticket_type, ignorer_prix_nul
  */
 class Grilles_vocabulaire {
 
@@ -24,7 +24,11 @@ class Grilles_vocabulaire {
     const PREMIERE = 'premiere';
     const TOUTES = 'toutes';
 
-    /** Grilles de chaque domaine, dans l'ordre de facturation */
+    /**
+     * Grilles de chaque domaine, dans l'ordre de facturation. Une exception
+     * écarte le vol des grilles qui la suivent : les crédits de tickets
+     * valent donc aussi pour les vols non facturés.
+     */
     const COMPOSANTES = array(
         'avion' => array(
             'exceptions' => self::PREMIERE,
@@ -32,6 +36,7 @@ class Grilles_vocabulaire {
             'supplements' => self::TOUTES,
         ),
         'planeur' => array(
+            'credits' => self::TOUTES,
             'exceptions' => self::PREMIERE,
             'lancement' => self::PREMIERE,
             'supplements' => self::TOUTES,
@@ -45,13 +50,16 @@ class Grilles_vocabulaire {
      *   hauteur : intervalle « min-max » en mètres, bornes comprises et
      *     facultatives (« -350 », « 501- »)
      *   forfait, forfait_en_cours : produits, dont le pilote a acheté l'un
-     *     au moins dans l'année du vol, ou dans l'année en cours
+     *     au moins dans l'année du vol, ou dans l'année en cours. Pour un
+     *     pilote qui en a plusieurs, l'ordre des lignes décide
+     *   titre_prive : planeur privé non banalisé, ou planeur banalisé
+     *     piloté par son propriétaire
      */
     const CRITERES = array(
         'avion' => array('type_vol', 'double_commande', 'machine'),
         'planeur' => array('type_vol', 'lancement', 'hauteur', 'terrain',
-            'double_commande', 'machine', 'propriete', 'moins_25ans',
-            'categorie', 'forfait', 'forfait_en_cours'),
+            'double_commande', 'machine', 'propriete', 'titre_prive',
+            'moins_25ans', 'categorie', 'forfait', 'forfait_en_cours'),
     );
 
     const FORFAITS = array('forfait', 'forfait_en_cours');
@@ -76,25 +84,43 @@ class Grilles_vocabulaire {
     const AUCUN = 'aucun';
     const PRODUIT = 'produit';
 
+    /** Tickets donnés au treuillard ou au remorqueur du vol */
+    const CREDIT = 'ticket';
+
     /**
      * Quantités, multipliées par quantite_parametre :
      *   fixe : une unité
-     *   duree : heures de vol
-     *   duree_plafonnee : idem, dans la limite fixée pour la machine
+     *   duree : heures de vol, moins une franchise de quantite_seuil
+     *     minutes (planeur)
+     *   duree_plafonnee : idem, dans la limite fixée pour la machine ; sans
+     *     limite fixée, rien n'est facturé
+     *   duree_plafond_facultatif : idem, mais sans limite fixée tout est
+     *     facturé
      *   temps_moteur : tel que saisi avec le vol
      *   tranches : tranches entières de quantite_pas mètres au-delà de
      *     quantite_seuil, pour la hauteur de largage
+     *
+     * quantite_quota limite les heures d'une ligne : ce que le pilote a déjà
+     * acheté du même produit dans l'année du vol est déduit. Le reste du vol
+     * va à la ligne suivante qui correspond, sans plafond. Une seule ligne à
+     * quota sert par vol : un second forfait ne prolonge pas le premier.
      */
     const QUANTITES = array(
         'avion' => array('fixe', 'duree'),
         'planeur' => array('fixe', 'duree', 'duree_plafonnee',
-            'temps_moteur', 'tranches'),
+            'duree_plafond_facultatif', 'temps_moteur', 'tranches'),
     );
 
-    /** Éléments variables d'un libellé */
+    const DUREES = array('duree', 'duree_plafonnee',
+        'duree_plafond_facultatif');
+
+    const MAX_LIBELLE = 120;
+
+    /** Éléments variables d'un libellé ; heure : 14h05, uur : 14u05 */
     const LIBELLES = array(
         'avion' => array('{vol}', '{description}'),
-        'planeur' => array('{heure}', '{machine}', '{description}'),
+        'planeur' => array('{heure}', '{uur}', '{machine}',
+            '{description}'),
     );
 
     /** Au-delà, ce n'est plus une grille tarifaire */
@@ -124,6 +150,7 @@ class Grilles_vocabulaire {
         'quantite_parametre' => 1,
         'quantite_seuil' => NULL,
         'quantite_pas' => NULL,
+        'quantite_quota' => NULL,
         'libelle' => '',
         'facture_a' => 'payeur',
         'paiement' => self::TARIF,
@@ -135,6 +162,9 @@ class Grilles_vocabulaire {
     public static function sources($domaine, $composante) {
         if ($composante === 'exceptions') {
             return array(self::AUCUN);
+        }
+        if ($composante === 'credits') {
+            return array(self::CREDIT);
         }
         return array_merge(array(self::AUCUN, self::PRODUIT),
             array_keys(self::TARIFS_MACHINE[$domaine]));
@@ -176,7 +206,24 @@ class Grilles_vocabulaire {
         // Ses espaces comptent : une reprise doit garder les libellés
         $libelle = (string) $r['libelle'];
         $tranches = $r['quantite_fonction'] === 'tranches';
-        $ticket = $r['paiement'] === self::TICKET;
+        $duree = $domaine === 'planeur'
+            && in_array($r['quantite_fonction'], self::DUREES, TRUE);
+        $ticket = $r['paiement'] === self::TICKET
+            || $r['produit_source'] === self::CREDIT;
+        $entiers = array(
+            'quantite_seuil' => $tranches || $duree,
+            'quantite_pas' => $tranches,
+            'quantite_quota' => $duree && $r['composante'] === 'heures',
+        );
+        foreach ($entiers as $champ => $utile) {
+            $valeur = trim((string) $r[$champ]);
+            if ($utile && !preg_match('/^\d{0,5}$/D', $valeur)) {
+                return NULL;
+            }
+            // Un champ vide ou sans objet n'est pas gardé
+            $entiers[$champ] = $utile && $valeur !== ''
+                ? (int) $valeur : NULL;
+        }
         if (!isset(self::COMPOSANTES[$domaine][$r['composante']])
             || !in_array($r['produit_source'],
                 self::sources($domaine, $r['composante']), TRUE)
@@ -185,14 +232,11 @@ class Grilles_vocabulaire {
             || !in_array($r['facture_a'],
                 self::FACTURE_A[$domaine], TRUE)
             || !preg_match('/^\d{1,4}(\.\d{1,4})?$/', $quantite)
-            || ($tranches && !preg_match('/^\d{0,5}-\d{0,5}$/D',
-                trim((string) $r['quantite_seuil']) . '-'
-                . trim((string) $r['quantite_pas'])))
             || !in_array($r['paiement'],
                 array(self::TARIF, self::TICKET), TRUE)
             || ($ticket && !preg_match('/^\d{1,9}$/D',
                 (string) $r['ticket_type']))
-            || mb_strlen($libelle, 'UTF-8') > 80
+            || mb_strlen($libelle, 'UTF-8') > self::MAX_LIBELLE
             || mb_strlen((string) $r['produit'], 'UTF-8') > 32
             || mb_strlen((string) $r['produit_defaut'], 'UTF-8') > 32) {
             return NULL;
@@ -226,22 +270,12 @@ class Grilles_vocabulaire {
                 ? $defaut : NULL,
             'quantite_fonction' => $r['quantite_fonction'],
             'quantite_parametre' => $quantite,
-            'quantite_seuil' => self::metres($tranches,
-                $r['quantite_seuil']),
-            'quantite_pas' => self::metres($tranches,
-                $r['quantite_pas']),
             'libelle' => $libelle,
             'facture_a' => $r['facture_a'],
             'paiement' => $r['paiement'],
             'ticket_type' => $ticket ? (int) $r['ticket_type'] : NULL,
             'ignorer_prix_nul' => empty($r['ignorer_prix_nul']) ? 0 : 1,
-        );
-    }
-
-    /** Seuil ou pas des tranches, NULL s'il manque ou est sans objet */
-    private static function metres($tranches, $valeur) {
-        $valeur = trim((string) $valeur);
-        return $tranches && $valeur !== '' ? (int) $valeur : NULL;
+        ) + $entiers;
     }
 
     /** Vrai si toutes les valeurs du cas sont acceptées par les critères */

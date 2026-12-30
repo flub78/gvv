@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-30
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée (PR 188), étape 5b réalisée
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée (PR 188), étape 5b réalisée (PR 189), étape 5c réalisée
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -25,7 +25,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 4b ✅ | Catégories de membre | 1 (CU3) | — |
 | 5a ✅ | Planeur : moteur, comparateur, grilles ACCABS et ULM | 3, 4 et 5, partie planeur | 1, 4 |
 | 5b ✅ | Planeur : écrans, simulateur, échange par tableur | 4, partie planeur | 5a |
-| 5c | Planeur : ce qui manque à CPTA et DAC | 5, partie planeur | 5a |
+| 5c ✅ | Planeur : ce qui manque à CPTA et DAC | 5, partie planeur | 5a |
 | 6 | Reprise club par club, puis bascule | 5 (EF18 à EF20) | 5 |
 | 7 | Agent IA | 6 (CU6) | 6 |
 
@@ -168,10 +168,14 @@ L'étape est faite en deux fois : les deux sujets sont indépendants, et le seco
 - Tableur : catégories et tickets y sont écrits par leur nom, comme les types de vol (EF16, EF17).
 - Les espaces au début et à la fin d'un libellé sont gardés par l'éditeur et le tableur : ils comptent pour une reprise à l'identique.
 
-### 5c – CPTA et DAC
+### 5c – CPTA et DAC (réalisée)
 
-- Franchise de durée, forfait consommé puis tarif, propriétaire d'un planeur banalisé, crédit de tickets au treuillard.
-- Le forfait consommé dépend de l'ordre des vols : le comparateur doit alors les rejouer dans l'ordre chronologique.
+- Quantités : franchise en minutes, quota d'heures par an puis ligne suivante, plafond facultatif. Critère « à titre privé ». Grille des crédits de tickets. Libellés portés à 120 caractères. Migration 207.
+- Les éditeur, simulateur et tableur de l'étape 5b proposent ces éléments.
+- Configurations équivalentes à CPTA et DAC, proposées comme départ d'un brouillon et comparables par `bin/gvv_facturation_comparer.php --module=cpta` ou `dac`.
+- DAC cherche un produit par hauteur de remorqué. Une hauteur sans produit est signalée comme un cas oublié : le trésorier en fixe le prix avant d'activer.
+
+**Résultat** : aucun écart sur les cas construits par les tests (forfaits seuls ou cumulés, entamés ou épuisés, planeur banalisé, crédits, franchise, plafond). **La comparaison sur des vols réels reste à faire** avec les données de ces clubs, à l'étape 6 : gvv.net n'a pas leurs produits. Les deux méthodes lisent les mêmes heures déjà achetées : le comparateur n'a donc pas besoin de rejouer les vols dans l'ordre.
 
 ## 8. Étape 6 : reprise des clubs et bascule
 

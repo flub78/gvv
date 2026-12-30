@@ -230,6 +230,7 @@ Ces listes sont fermées. Un besoin nouveau leur ajoute un élément, disponible
 
 | Grille | Application | Rôle |
 | :--- | :--- | :--- |
+| Crédits de tickets | toutes les lignes | tickets donnés au treuillard ou au pilote remorqueur, y compris pour un vol non facturé |
 | Exceptions | première ligne | comme pour l'avion |
 | Lancement | première ligne | remorqué ou treuillée ; chaque cas doit être prévu, y compris « ne rien facturer » |
 | Suppléments | toutes les lignes | par exemple la hauteur au-delà de 500 m |
@@ -238,14 +239,18 @@ Ces listes sont fermées. Un besoin nouveau leur ajoute un élément, disponible
 
 | Élément d'une ligne | Valeurs, en plus de celles de l'avion |
 | :--- | :--- |
-| Critères | lancement ; hauteur (intervalle) ; terrain ; planeur du club, privé ou extérieur ; moins de 25 ans ; catégorie de facturation ; forfait acheté dans l'année du vol, ou dans l'année en cours |
+| Critères | lancement ; hauteur (intervalle) ; terrain ; planeur du club, privé ou extérieur ; vol à titre privé (planeur privé non banalisé, ou banalisé et piloté par son propriétaire) ; moins de 25 ans ; catégorie de facturation ; forfait acheté dans l'année du vol, ou dans l'année en cours |
 | Produit | tarif horaire, forfait ou moteur de la machine ; un produit nommé peut avoir un remplaçant, utilisé s'il n'a pas de tarif à la date du vol |
-| Quantité | durée plafonnée par la machine ; temps moteur ; tranches entières au-delà d'un seuil |
-| Libellé | `{heure}` et `{machine}` à la place de `{vol}` |
+| Quantité | durée plafonnée par la machine ; franchise en minutes ; quota d'heures par an ; temps moteur ; tranches entières au-delà d'un seuil |
+| Libellé | `{heure}` (14h05), `{uur}` (14u05) et `{machine}` à la place de `{vol}` |
 | Facturé à | payeur, sans que le libellé cite le pilote |
 | Paiement | tarif ; ou un ticket de celui qui paie, et le tarif s'il n'en a plus |
 
 Un ticket ne tient qu'au vol, pas à un achat : modifier ou supprimer le vol le rend. En mode « sans écriture », les mouvements de tickets sont collectés comme les achats, et le comparateur les compare aussi.
+
+**Quota.** Une ligne à quota facture au plus N heures par an d'un même produit au pilote ; ce qu'il a déjà acheté dans l'année du vol est déduit. Le reste du vol va à la ligne suivante qui correspond. Une seule ligne à quota sert par vol. C'est ainsi que s'exprime un forfait de 15 ou 30 heures. Comme avec le module historique, corriger un vol ancien ne refait pas le partage des vols suivants.
+
+**Plusieurs forfaits.** Quand un pilote en a plusieurs, la première ligne qui correspond s'applique : ce recouvrement n'est pas signalé comme une contradiction.
 
 #### Destinataire et prix nul
 
@@ -256,7 +261,7 @@ Le « facturé à » permet d'exprimer l'anomalie du supplément double commande
 Une configuration n'est activée que si elle est valide. Les contrôles portent sur :
 
 * les éléments inconnus : produit, machine, type de vol, critère, élément de libellé ;
-* les cas oubliés : toutes les combinaisons de critères sont énumérées, et chacune doit être une exception ou avoir une ligne dans chaque grille qui l'exige. Une grille dont les critères forment trop de combinaisons est refusée ;
+* les cas oubliés : toutes les combinaisons de critères sont énumérées, et chacune doit être une exception ou avoir une ligne dans chaque grille qui l'exige. Une ligne à quota ne suffit pas, puisqu'il s'épuise. Une grille dont les critères forment trop de combinaisons est refusée ;
 * les contradictions : deux lignes qui se recouvrent en partie avec des résultats différents, hors des cas déjà traités par une ligne placée avant elles. Une ligne particulière placée avant une ligne générale n'en est pas une : c'est la façon normale d'écrire un cas particulier ;
 * les lignes jamais appliquées, et les suppléments facturés deux fois.
 

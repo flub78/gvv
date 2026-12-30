@@ -28,7 +28,7 @@ class Grilles_echange {
             'facture_a', 'ignorer_prix_nul'),
         'planeur' => array('produit_source', 'produit', 'produit_defaut',
             'quantite_fonction', 'quantite_parametre', 'quantite_seuil',
-            'quantite_pas', 'libelle', 'facture_a', 'paiement',
+            'quantite_pas', 'quantite_quota', 'libelle', 'facture_a', 'paiement',
             'ticket_type', 'ignorer_prix_nul'),
     );
 
@@ -37,6 +37,7 @@ class Grilles_echange {
     /** Valeurs du vocabulaire, telles qu'écrites dans le fichier */
     const NOMS = array(
         'double_commande' => self::OUI_NON,
+        'titre_prive' => self::OUI_NON,
         'moins_25ans' => self::OUI_NON,
         'lancement' => array(1 => 'treuil', 2 => 'autonome',
             3 => 'remorqué', 4 => 'extérieur'),

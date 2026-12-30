@@ -120,7 +120,7 @@ class Grilles_reprise {
                 ' à {heure}  sur {machine}', 'duree_plafonnee'),
         );
         return $this->planeur($gratuits, $types, $lancements, $heures,
-            'Équivalent du module accabs');
+            'accabs');
     }
 
     /**
@@ -147,45 +147,183 @@ class Grilles_reprise {
                 $libelle, $quantite);
         }
         return $this->planeur($gratuits, $types, $lancements, $heures,
-            'Équivalent du module ulm');
+            'ulm');
     }
 
-    /** Ce que les modules accabs et ulm ont en commun */
-    private function planeur($gratuits, $types, $lancements, $heures,
-        $commentaire) {
+    /**
+     * Équivalent de Facturation_cpta::facture_vol_planeur()
+     *
+     * Le forfait complémentaire passe avant les autres : il porte le quota
+     * à 30 h, même pour un forfait début.
+     */
+    public function planeur_cpta($connus) {
+        $paye = array('titre_prive' => array(0));
+        $depart = ' à {heure}  sur {machine}';
+        $heures = array($this->ligne('heures',
+            array('titre_prive' => array(1)), 'aucun'));
+        $limites = array();
+        foreach (array(
+            array(NULL, array('Forfait_illimité', 'Forfait_illimité_-25')),
+            array(30, array('Complément_forfait_début')),
+            array(15, array('Forfait_début', 'Forfait_début_-25')),
+            array(30, array('Forfait_annuel', 'Forfait_annuel_jeunes')),
+        ) as $forfait) {
+            list($quota, $produits) = $forfait;
+            $produits = array_values(array_intersect($produits,
+                $connus['produits']));
+            if (!$produits) {
+                continue;
+            }
+            $heures[] = array('quantite_quota' => $quota)
+                + $this->ligne('heures',
+                    $paye + array('forfait' => $produits),
+                    'machine_forfait', $depart . ' au forfait', 'duree');
+            if ($quota) {
+                $limites = array_merge($limites, $produits);
+            }
+        }
+        if ($limites) {
+            $heures[] = $this->ligne('heures',
+                $paye + array('forfait' => $limites), 'machine_heure',
+                $depart . ' après forfait', 'duree_plafonnee');
+        }
+        $heures[] = $this->ligne('heures', array(), 'machine_heure',
+            $depart, 'duree');
+
+        $credits = array();
+        if ($this->ticket_connu(TREUIL, $connus)) {
+            $credits[] = array('ticket_type' => TREUIL,
+                'quantite_parametre' => 0.1)
+                + $this->ligne('credits',
+                    array('lancement' => array(TREUIL)), 'ticket',
+                    'Treuillard du vol de {heure} ');
+        }
+        return $this->config_planeur('cpta', array_merge($credits, array(
+            $this->ligne('exceptions',
+                array('type_vol' => array(VI, VE)), 'aucun'),
+            $this->ligne('lancement', array(
+                'type_vol' => array(CONCOURS), 'lancement' => array(REM)),
+                'Remorqué 500m', ' à {heure}  concours'),
+            $this->ligne('lancement', array('lancement' => array(REM)),
+                'Remorqué 500m', ' à {heure} '),
+            $this->avec_ticket(TREUIL, $connus) + $this->ligne('lancement',
+                array('lancement' => array(TREUIL)), 'Treuillée',
+                'Treuillée à {heure} '),
+            $this->ligne('lancement',
+                array('lancement' => array(AUTONOME, 4)), 'aucun'),
+        ), $heures, array($this->ligne('moteur', array(), 'machine_moteur',
+            ' à {heure} ', 'temps_moteur'))));
+    }
+
+    /**
+     * Équivalent de Facturation_dac::facture_vol_planeur()
+     *
+     * Le module cherche un produit par hauteur de remorqué. Une hauteur sans
+     * produit reste un cas oublié : c'est au trésorier d'en fixer le prix.
+     */
+    public function planeur_dac($connus) {
+        $gratuits = array('type_vol' => array(VI, VE));
+        $payants = array('type_vol' => array_values(array_diff(
+            array_keys($connus['types_vol']), array(VI, VE))));
+        $club = array('propriete' => array(0, 2));
+        $lignes = array($this->ligne('lancement', $gratuits, 'aucun'));
+        $hauteurs = array();
+        foreach ($connus['produits'] as $produit) {
+            if (preg_match('/^Sleepstart (\d{1,5})ft$/', $produit, $m)) {
+                $hauteurs[(int) $m[1]] = $produit;
+            }
+        }
+        ksort($hauteurs);
+        foreach ($hauteurs as $hauteur => $produit) {
+            $lignes[] = $this->avec_ticket(REM, $connus)
+                + $this->ligne('lancement', $payants + array(
+                    'lancement' => array(REM),
+                    'hauteur' => array("$hauteur-$hauteur")), $produit,
+                    'Sleepstart vlucht {uur} ');
+        }
+        $lignes[] = $this->avec_ticket(TREUIL, $connus)
+            + $this->ligne('lancement',
+                $payants + array('lancement' => array(TREUIL)),
+                'Lierstart ESW', 'Lierstart ESW vlucht {uur} ');
+        $lignes[] = $this->ligne('lancement',
+            array('lancement' => array(AUTONOME, 4)), 'aucun');
+
+        $lignes[] = $this->ligne('heures',
+            array('propriete' => array(PROPRIO_PRIVE)), 'aucun');
+        foreach (array(
+            VI => ' Initiatievlucht meer dan 30min',
+            VE => ' PR vlucht deel boven 30min ten laste piloot')
+            as $type => $mention) {
+            $lignes[] = array('quantite_seuil' => 30)
+                + $this->ligne('heures',
+                    $club + array('type_vol' => array($type)),
+                    'machine_heure', 'Minutengeld vlucht  {uur} ' . $mention
+                    . ' op {machine} ', 'duree_plafond_facultatif');
+        }
+        $lignes[] = $this->ligne('heures', array(), 'machine_heure',
+            'Minutengeld vlucht  {uur}  op {machine} ',
+            'duree_plafond_facultatif');
+        $lignes[] = $this->ligne('moteur', $gratuits, 'aucun');
+        $lignes[] = $this->ligne('moteur', array(), 'machine_moteur',
+            'Vlucht {heure} ', 'temps_moteur');
+        return $this->config_planeur('dac', $lignes);
+    }
+
+    private function ticket_connu($type, $connus) {
+        return in_array((string) $type,
+            array_map('strval', $connus['tickets']), TRUE);
+    }
+
+    /**
+     * Paiement par ticket. Sans ce type de ticket, un module historique n'en
+     * trouve jamais : il facture, sans citer le pilote.
+     */
+    private function avec_ticket($type, $connus) {
+        return $this->ticket_connu($type, $connus)
+            ? array('paiement' => 'ticket', 'ticket_type' => $type)
+            : array('facture_a' => 'payeur_sans_mention');
+    }
+
+    private function config_planeur($module, $lignes) {
         return array(
             'domaine' => 'planeur',
             'club' => NULL,
             'date_effet' => self::DEBUT,
-            'commentaire' => $commentaire,
-            'lignes' => array_merge(
-                array(
-                    $this->ligne('exceptions',
-                        array('type_vol' => $gratuits), 'aucun'),
-                    $this->ligne('lancement', array(
-                        'type_vol' => array(CONCOURS),
-                        'lancement' => array(REM)), 'Remorqué concours',
-                        ' à {heure}  concours'),
-                ),
-                $lancements,
-                array(
-                    $this->ligne('lancement',
-                        array('lancement' => array(TREUIL)), 'Treuillé',
-                        ' à {heure} '),
-                    // Autonome et extérieur
-                    $this->ligne('lancement',
-                        array('lancement' => array(AUTONOME, 4)), 'aucun'),
-                    array('quantite_seuil' => 500, 'quantite_pas' => 100)
-                    + $this->ligne('supplements', array(
-                        'type_vol' => $types,
-                        'lancement' => array(REM),
-                        'hauteur' => array('501-')), 'Remorqué 100m',
-                        ' à {heure}', 'tranches'),
-                ),
-                $heures,
-                array($this->ligne('moteur', array(), 'machine_moteur',
-                    ' à {heure} ', 'temps_moteur'))),
+            'commentaire' => "Équivalent du module $module",
+            'lignes' => $lignes,
         );
+    }
+
+    /** Ce que les modules accabs et ulm ont en commun */
+    private function planeur($gratuits, $types, $lancements, $heures,
+        $module) {
+        return $this->config_planeur($module, array_merge(
+            array(
+                $this->ligne('exceptions',
+                    array('type_vol' => $gratuits), 'aucun'),
+                $this->ligne('lancement', array(
+                    'type_vol' => array(CONCOURS),
+                    'lancement' => array(REM)), 'Remorqué concours',
+                    ' à {heure}  concours'),
+            ),
+            $lancements,
+            array(
+                $this->ligne('lancement',
+                    array('lancement' => array(TREUIL)), 'Treuillé',
+                    ' à {heure} '),
+                // Autonome et extérieur
+                $this->ligne('lancement',
+                    array('lancement' => array(AUTONOME, 4)), 'aucun'),
+                array('quantite_seuil' => 500, 'quantite_pas' => 100)
+                + $this->ligne('supplements', array(
+                    'type_vol' => $types,
+                    'lancement' => array(REM),
+                    'hauteur' => array('501-')), 'Remorqué 100m',
+                    ' à {heure}', 'tranches'),
+            ),
+            $heures,
+            array($this->ligne('moteur', array(), 'machine_moteur',
+                ' à {heure} ', 'temps_moteur'))));
     }
 
     /**
@@ -202,13 +340,8 @@ class Grilles_reprise {
         $ligne = $this->ligne('lancement', $criteres, $produit,
             ' à {heure} ');
         if ($hauteur === NULL) {
-            // Sans ce type de ticket, le module historique n'en trouve
-            // jamais : il facture, sans citer le pilote
-            $ligne = (in_array((string) self::TICKET_REMORQUE,
-                array_map('strval', $connus['tickets']), TRUE)
-                ? array('paiement' => 'ticket',
-                    'ticket_type' => self::TICKET_REMORQUE)
-                : array('facture_a' => 'payeur_sans_mention')) + $ligne;
+            $ligne = $this->avec_ticket(self::TICKET_REMORQUE, $connus)
+                + $ligne;
         }
         $lignes = array($ligne);
         $jeune = $produit . ' -25ans';
@@ -239,7 +372,7 @@ class Grilles_reprise {
             'libelle' => $libelle,
         );
         if (!in_array($source, Grilles_vocabulaire::sources('planeur',
-            'heures'), TRUE)) {
+            $composante), TRUE)) {
             $ligne['produit_source'] = 'produit';
             $ligne['produit'] = $source;
         }
