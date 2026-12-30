@@ -26,7 +26,7 @@ Le module de rapports GVV propose :
 ![Menu des rapports](../screenshots/08_reports/01_reports_menu.png)
 
 Les rapports sont accessibles via :
-- **Menu "Rapports"** dans la navigation principale
+- **Menu Gestion, Rapports** dans la navigation principale
 - **Liens directs** depuis les modules concernés
 - **Tableaux de bord** de synthèse
 - **Exports** automatisés

@@ -21,9 +21,9 @@ GVV gère trois catégories principales de vols :
 
 ### Accès aux différents modules
 
-- **Vols planeur** : Menu "Planeurs" → "Vols" ou `/vol_planeur`
-- **Vols avion** : Menu "Avions" → "Vols" ou `/vol_avion`
-- **Vols découverte** : Menu "Gestion" → "Vols découverte" ou `/vols_decouverte`
+- **Vols planeur** : menu **Planeurs**, **Liste des vols**, ou `/vols_planeur/page`
+- **Vols avion** : menu **Avions** (ou **Remorqueurs**), **Liste des vols**, ou `/vols_avion/page`
+- **Vols découverte** : menu **Gestion**, **Vols de découverte**, ou `/vols_decouverte`
 
 ## Vols de planeur
 

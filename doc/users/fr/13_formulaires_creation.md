@@ -40,7 +40,7 @@ De plus les agents IA comme ChatGPT, Claude ou Gemini sont assez compétents pou
 
 Le contenu d'un formulaire — pages HTML, CSS, images — s'ajoute **exclusivement par dépôt d'archive ZIP** ; il n'y a pas de zone de texte HTML/CSS dans l'administration.
 
-1. Créer le conteneur dans GVV si ce n'est pas déjà fait — voir [Créer un nouveau formulaire](13_formulaires.md#créer-un-nouveau-formulaire) — ou déposer directement une archive depuis la liste des formulaires avec **"Import depuis sauvegarde"** : le **Code** est alors déduit du nom du fichier ZIP si laissé vide (suffixe `_2`, `_3`... en cas de collision).
+1. Créer le conteneur dans GVV si ce n'est pas déjà fait — voir [les métadonnées du conteneur](#référence--métadonnées-du-conteneur) — ou déposer directement une archive depuis la liste des formulaires avec **"Import depuis sauvegarde"** : le **Code** est alors déduit du nom du fichier ZIP si laissé vide (suffixe `_2`, `_3`... en cas de collision).
 2. Construire en local un dossier miroir du stockage du formulaire, puis le compresser en ZIP :
 
 ```
@@ -59,7 +59,7 @@ Chaque `pageNN.html` est un document HTML5 complet (`<!DOCTYPE>`, `<head>` avec 
 
 3. Ajouter les champs de saisie dans le HTML — voir [Ajouter un champ à une page](#ajouter-un-champ-à-une-page).
 4. Déposer l'archive ZIP depuis la fiche du formulaire (carte "Contenu du formulaire (archive)", bouton de dépôt).
-5. Vérifier les pages et les champs détectés depuis la fiche du formulaire — voir [Créer un nouveau formulaire](13_formulaires.md#créer-un-nouveau-formulaire) dans le document d'utilisation.
+5. Vérifier les pages et les champs détectés depuis la fiche du formulaire — voir [les métadonnées du conteneur](#référence--métadonnées-du-conteneur).
 
 Pour dupliquer un formulaire existant comme point de départ, ou le transférer vers une autre installation, voir [Sauvegarder ou transférer un formulaire complet](#sauvegarder-ou-transférer-un-formulaire-complet).
 
@@ -130,7 +130,7 @@ Exemple minimal (texte) :
 </div>
 ```
 
-Depuis la fiche du formulaire ([Créer un nouveau formulaire](13_formulaires.md#créer-un-nouveau-formulaire) dans le document d'utilisation), le bouton **"Champs"** d'une page affiche la liste en lecture seule de ce que GVV a détecté — utile pour vérifier qu'un `name` n'a pas été oublié après un copier-coller. Toute correction se fait en modifiant le HTML puis en redéposant l'archive — voir [Modifier le contenu d'un formulaire existant](#modifier-le-contenu-dun-formulaire-existant).
+Depuis la fiche du formulaire ([les métadonnées du conteneur](#référence--métadonnées-du-conteneur)), le bouton **"Champs"** d'une page affiche la liste en lecture seule de ce que GVV a détecté — utile pour vérifier qu'un `name` n'a pas été oublié après un copier-coller. Toute correction se fait en modifiant le HTML puis en redéposant l'archive — voir [Modifier le contenu d'un formulaire existant](#modifier-le-contenu-dun-formulaire-existant).
 
 ---
 
@@ -362,7 +362,7 @@ Rattachement des réponses : le lien entre les deux réponses n'est définitif q
 
 Un formulaire peut déclarer une **cible d'export** : un formulaire de création GVV standard (ex. création de membre) à ouvrir, pré-rempli, à partir des valeurs d'une réponse. Le sens du flux est ici inversé par rapport au pré-remplissage : c'est une réponse `forms` qui alimente un formulaire GVV situé en dehors du module.
 
-1. Dans l'admin d'édition du formulaire (voir [Créer un nouveau formulaire](13_formulaires.md#créer-un-nouveau-formulaire)), renseigner les deux champs optionnels :
+1. Dans l'admin d'édition du formulaire (voir [les métadonnées du conteneur](#référence--métadonnées-du-conteneur)), renseigner les deux champs optionnels :
    - **Formulaire de création cible** : chemin relatif du contrôleur/méthode GVV à ouvrir (ex. `membre/create`) ;
    - **Libellé du bouton export** : texte affiché sur le bouton dans la liste des réponses.
 

@@ -256,7 +256,7 @@ Deux mécanismes coexistent selon la nature du contexte :
 9. La taxonomie des sources inclut `member.signature` → `membres.signature_path` et `instructor.signature` → `membres.signature_path`, ainsi que `instructor.event.{type}.signature` → `events.signature_path` pour la signature stockée dans un événement de qualification.
 10. Pour tout champ pré-rempli GVV, le champ de saisie du formulaire est remplacé par la valeur pré-remplie affichée en lecture seule ; l'utilisateur ne peut pas la remplacer.
 
-Voir : [Design pré-remplissage](../design_notes/remplissage_formulaires_design.md#6-pré-remplissage-gvv)
+Voir : [Design pré-remplissage](../design_notes/remplissage_formulaires_design.md#7-pré-remplissage-gvv--deux-mécanismes)
 
 ### EF6-ter : Page de génération pour formulaires à contexte GVV
 
@@ -302,7 +302,7 @@ Page : Générer une attestation de formation
 10. La colonne `membres.signature_path` est alimentée par un écran self-service (« Ma signature ») accessible à tout instructeur depuis son propre profil, ainsi que par un import équivalent réalisé par un admin-club (rôle `club-admin`) depuis la fiche membre de l'instructeur.
 11. Le pré-remplissage `instructor.signature` n'est appliqué que lorsque l'utilisateur authentifié est l'instructeur désigné par `instructor_login` (use-case : un instructeur qui génère une attestation ou une fiche de test pour ses propres élèves). Dans tous les autres cas, le champ reste vierge et doit être rempli manuellement. Cette restriction ne s'applique pas à `member.signature` (hors périmètre de cette évolution).
 
-Voir : [Design signatures](../design_notes/remplissage_formulaires_design.md#6-signatures)
+Voir : [Design signatures](../design_notes/remplissage_formulaires_design.md#9-signatures)
 
 ### EF7 : Réponses et supervision
 

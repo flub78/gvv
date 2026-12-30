@@ -16,14 +16,13 @@ Le calendrier GVV centralise toutes les activités de votre club :
 - **Intentions de vol** des membres
 - **Événements** du club (stages, compétitions)
 - **Maintenance** des aéronefs
-- **Météo** et conditions de vol
 
 ### Accès au calendrier
 
 Le calendrier est accessible :
-- **Page d'accueil** : Vue principale après connexion
-- **Menu** "Calendrier" dans la navigation
-- **URL directe** : Page d'accueil de GVV
+- depuis **Mon espace personnel**, tuile **Calendrier**
+- par le menu **Planeurs**, **Présences planeur**
+- à l'adresse `/calendar`
 
 ## Interface du calendrier
 
@@ -38,16 +37,6 @@ Le calendrier est accessible :
 - **Cases journalières** : Une case par jour
 - **Événements** : Visualisation des activités
 - **Navigation** : Changement de mois/année
-
-#### Informations météo
-- **Conditions actuelles** : Température, vent, visibilité
-- **Prévisions** : Évolution sur quelques jours
-- **Alertes** : Conditions défavorables au vol
-
-#### Zone d'activité
-- **Derniers vols** : Activité récente du club
-- **Statistiques** : Résumé de l'activité
-- **Annonces** : Messages du club
 
 ### Types d'affichage
 

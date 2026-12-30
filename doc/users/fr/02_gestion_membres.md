@@ -25,8 +25,8 @@ La gestion des membres est au cœur de GVV. Chaque membre peut :
 
 Pour accéder à la gestion des membres :
 1. Connectez-vous à GVV
-2. Cliquez sur **"Membres"** dans le menu principal
-3. Ou naviguez directement vers `/membre`
+2. Ouvrez le menu **Membres**, puis **Liste**
+3. Ou naviguez directement vers `/membre/page`
 
 ## Consulter la liste des membres
 
@@ -39,26 +39,23 @@ La liste des membres présente un tableau avec les informations essentielles.
 ### Informations affichées
 
 Le tableau des membres affiche généralement :
-- **Nom et prénom** (cliquables pour voir les détails)
-- **Login** (identifiant unique)
-- **Email** de contact
-- **Téléphone**
-- **Section(s)** d'appartenance
-- **Statut** (actif/inactif)
-- **Rôles** (pilote, instructeur, admin)
+- **Section(s)** d'appartenance, sous forme de pastilles, et photo
+- **Nom et prénom**
+- **Ville**, **téléphones** et **courriel**
+- **Date de naissance**, **catégorie** et **genre**
 
 ### Navigation
 
 - **Pagination** : Utilisez les contrôles en bas pour naviguer entre les pages
 - **Tri** : Cliquez sur les en-têtes de colonnes pour trier
 - **Nombre d'éléments** : Choisissez le nombre de membres par page
-- **Actions** : Boutons pour voir, modifier, ou supprimer
+- **Actions** : Boutons pour modifier ou supprimer
 
 ## Créer un nouveau membre
 
 ### Accès au formulaire
 
-1. Dans la liste des membres, cliquez sur **"Ajouter un membre"** ou le bouton **"+"**
+1. Dans la liste des membres, cliquez sur **Créer**
 2. Le formulaire de création s'ouvre
 
 ![Formulaire de création](../screenshots/02_member_management/02_create_member_form.png)
@@ -94,8 +91,7 @@ Vous pouvez également renseigner :
 ### Accès aux détails
 
 Pour voir la fiche complète d'un membre :
-1. Dans la liste, cliquez sur le **nom du membre**
-2. Ou utilisez l'icône "Voir" dans la colonne Actions
+dans la liste, cliquez sur le bouton **Modifier** (crayon) au début de la ligne.
 
 ![Détails du membre](../screenshots/02_member_management/03_member_details.png)
 
@@ -162,23 +158,15 @@ GVV propose plusieurs moyens de trouver rapidement un membre.
 ### Types de recherche
 
 #### Recherche textuelle
-- Tapez dans la barre de recherche
-- Recherche dans nom, prénom, email, login
-- Résultats en temps réel
+- Tapez dans **Rechercher dans le tableau** : la liste se réduit au fur et à mesure
 
-#### Filtres par statut
-- **Actifs** : Membres en activité
-- **Inactifs** : Membres suspendus ou partis
-- **Tous** : Affichage complet
+#### Filtres
+Ouvrez **Filtres**, choisissez vos critères, puis cliquez sur **Filtrer** :
+- **Actifs** : membres actifs, inactifs ou tous
+- **Age**, **Catégorie** et **Membre du club**
+- **Sections** : une ou plusieurs
 
-#### Filtres par section
-- Sélectionnez une section spécifique
-- Utile pour les clubs multi-activités
-
-#### Filtres par rôle
-- **Pilotes** uniquement
-- **Instructeurs**
-- **Administrateurs**
+**Réinitialiser** efface les critères. Le nombre de critères actifs reste affiché.
 
 ### Conseils de recherche
 

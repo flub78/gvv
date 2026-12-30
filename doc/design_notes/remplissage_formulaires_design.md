@@ -693,7 +693,7 @@ Pas de service de conversion intégré à GVV. Processus manuel, assisté par un
 **Limites** :
 - pas de détection automatique des champs du PDF source — les `name="..."` sont ajoutés/vérifiés manuellement après conversion ;
 - pas de garantie de fidélité visuelle au document d'origine ;
-- relecture manuelle obligatoire avant publication (contraintes de rendu — voir [Règles CSS](../users/fr/13_formulaires_creation.md#règles-css) du guide de rédaction).
+- relecture manuelle obligatoire avant publication (contraintes de rendu — voir [Règles CSS](../users/fr/13_formulaires_creation.md#styliser-une-page-css) du guide de rédaction).
 
 ### 11. Export PDF imprimable
 

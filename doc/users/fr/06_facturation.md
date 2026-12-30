@@ -36,7 +36,9 @@ Le système de facturation GVV gère :
 
 ### Vue des comptes
 
-![Liste des factures](../screenshots/06_billing/01_invoice_list.png)
+Menu **Compta**, **Soldes pilote**.
+
+![Soldes des comptes pilotes](../screenshots/06_billing/01_invoice_list.png)
 
 ### Structure des comptes
 

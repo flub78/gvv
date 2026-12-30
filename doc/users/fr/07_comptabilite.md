@@ -87,6 +87,8 @@ Le plan peut être adapté selon :
 
 ### Interface de saisie
 
+Choisissez le compte débité et le compte crédité, le montant et le libellé. Vous pouvez joindre un justificatif.
+
 ![Saisie d'écritures](../screenshots/07_accounting/02_journal_entries.png)
 
 ### Types d'écritures

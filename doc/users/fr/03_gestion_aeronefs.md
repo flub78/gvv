@@ -40,9 +40,10 @@ Pour chaque planeur, vous voyez :
 - **Immatriculation** (ex: F-CXXX)
 - **Type** (modèle du planeur)
 - **Places** (monoplace, biplace)
+- **Lancement** (autonome, treuil) et **propriétaire** (club, privé, extérieur)
 - **Statut** (actif/inactif)
-- **Tarifs** associés
-- **Actions** (voir, modifier, supprimer)
+- **Vols** : lien vers les vols de l'appareil
+- **Actions** (modifier, supprimer)
 
 ### Navigation dans la liste
 

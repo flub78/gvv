@@ -14,13 +14,13 @@ La gestion des cotisations dans GVV se fait à deux niveaux distincts :
 
 ### Accès
 
-**Menu** : `Licences > Cotisations par année`  
+**Menu** : **Membres**, **Cotisations**, onglet **Vue par année**  
 **URL** : `/licences/per_year`  
 **Rôle requis** : Gestionnaire de licences ou Trésorier
 
 ### Description
 
-Cette page affiche la liste de tous les membres actifs avec une case à cocher pour chaque année. Elle permet de suivre visuellement qui a payé sa cotisation.
+Cette page affiche les membres actifs. L'onglet **Vue par année** montre, pour l'année choisie, une case à cocher pour la cotisation et une par section. L'onglet **Vue globale** compare plusieurs années. Elle permet de suivre visuellement qui a payé sa cotisation.
 
 ![Liste des cotisations par année](../screenshots/licences_per_year.png)
 
@@ -28,10 +28,10 @@ Cette page affiche la liste de tous les membres actifs avec une case à cocher p
 
 #### Marquer une cotisation comme payée
 
-1. Accédez à la page `Licences > Cotisations par année`
-2. Sélectionnez l'année dans le sélecteur en haut de page
+1. Accédez à la page **Membres**, **Cotisations**, onglet **Vue par année**
+2. Choisissez l'année
 3. Localisez le membre dans la liste
-4. **Cochez la case** correspondant à l'année pour ce membre
+4. **Cochez la case** Cotisation ou celle de la section
 5. La modification est enregistrée automatiquement
 
 #### Retirer une cotisation
@@ -239,7 +239,7 @@ Une fois configuré :
 8. **Résultat**
    - ✅ 2 écritures comptables créées (banque→pilote, pilote→recette)
    - ✅ Cotisation 2024 enregistrée pour Jean Dupont
-   - ✅ Case cochée dans `Licences > Cotisations par année`
+   - ✅ Case cochée dans **Membres**, **Cotisations**, onglet **Vue par année**
    - ✅ Documents attachés aux écritures
    - ✅ Comptes du pilote mis à jour
 
@@ -285,7 +285,7 @@ Le formulaire vérifie :
 ### Vérifier qu'une Cotisation est Enregistrée
 
 **Méthode 1 : Liste des cotisations**
-1. `Licences > Cotisations par année`
+1. **Membres**, **Cotisations**, onglet **Vue par année**
 2. Sélectionner l'année
 3. Vérifier que la case est cochée pour le membre
 
@@ -307,7 +307,7 @@ Le formulaire vérifie :
 1. `Comptabilité > Journal`
 2. Localiser les deux écritures de cotisation
 3. Supprimer chaque écriture (si non gelée)
-4. Décocher manuellement dans `Licences > Cotisations par année`
+4. Décocher manuellement dans **Membres**, **Cotisations**, onglet **Vue par année**
 5. Ressaisir correctement
 
 #### Option 2 : Modifier les écritures existantes

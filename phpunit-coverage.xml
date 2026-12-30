@@ -8,6 +8,7 @@
 			<directory>application/tests/unit/models</directory>
 			<directory>application/tests/unit/libraries</directory>
 			<directory>application/tests/unit/i18n</directory>
+			<directory>application/tests/unit/documentation</directory>
 			<directory>application/tests/controllers</directory>
 		</testsuite>
 		<testsuite name="EnhancedTests">

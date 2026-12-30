@@ -350,6 +350,7 @@ $this->field['table']['field']['Selector'] = 'selector_function_name';
 | Feature | Mots-clés des fichiers |
 |---|---|
 | Documentation des tests | `gen_?test_?docs` |
+| Documentation utilisateur | `GuideUtilisateur` |
 | Paiements en ligne | `paiement` `helloasso` `FlagsCbParUsage` |
 | Synchronisation agenda Google | `agenda.?google` `AgendaGoogle` `SecretBox` |
 | Réservations | `reservation` `timeline` |

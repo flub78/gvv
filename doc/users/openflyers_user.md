@@ -94,4 +94,4 @@ Les comptes non associés montrent un menu de selection pour les associer. La sy
 *Intégration OpenFlyers - Version française*  
 *Mis à jour en décembre 2024*
 
-[◀ Retour à l'index](fr/README.md) | [🔗 Guides d'intégration](README.md#-guides-dintégration)
+[◀ Retour à l'index](fr/README.md) | [🔗 Guides d'intégration](README.md#integration-guides)

@@ -39,9 +39,9 @@ Une fois connecté, vous arrivez sur le tableau de bord principal de GVV.
 L'interface se compose de plusieurs zones :
 
 1. **Barre de navigation principale** (en haut)
-2. **Menu utilisateur** (coin supérieur droit)
-3. **Zone de contenu centrale** (calendrier, listes, formulaires)
-4. **Sélecteur de section** (si votre club gère plusieurs sections)
+2. **Identifiant, section et bouton Quitter** (à droite de la barre)
+3. **Messages du jour** du club
+4. **Tuiles** vers votre espace personnel, les vols et les écrans que vos droits vous ouvrent
 
 ## Navigation dans les menus
 
@@ -51,33 +51,37 @@ La barre de navigation vous donne accès aux principales fonctionnalités de GVV
 
 ![Navigation principale](../screenshots/01_getting_started/03_main_navigation.png)
 
-Les sections typiques incluent :
-- **Calendrier** : Planning des vols et événements
-- **Gestion** : Vols de découverte, rapports, administration
-- **Membres** : Gestion des pilotes et membres
-- **Planeurs** : Gestion de la flotte de planeurs
-- **Avions** : Gestion des avions remorqueurs
-- **Compta** : Comptabilité et facturation
-- **Écritures** : Saisie des écritures comptables
+Selon vos droits et les activités de votre section, vous y trouvez :
+- **Gestion** : vols de découverte, rapports, administration
+- **Membres** : liste des membres, cotisations
+- **Planeurs** : présences, vols et flotte de planeurs
+- **Avions**, ou **Remorqueurs** selon la section : vols et avions
+- **Compta** : soldes, tickets, tarifs, grilles tarifaires
+- **Ecritures** : saisie des écritures comptables
+- **Aide**
 
-### Menu utilisateur
+Le champ **Rechercher une page** ouvre directement un écran à partir de son nom.
 
-Le menu utilisateur (votre nom en haut à droite) vous permet de gérer votre profil.
+### Mon espace personnel
 
-![Menu utilisateur](../screenshots/01_getting_started/04_user_profile_menu.png)
+La partie droite de la barre de navigation indique votre identifiant et votre section. Le bouton **Quitter** vous déconnecte.
 
-Options disponibles :
-- **Ma facture** : Consulter votre compte et vos factures
-- **Mot de passe** : Changer votre mot de passe
-- **Consommation tickets** : Voir votre consommation de tickets
-- **Validité licence** : Vérifier la validité de vos licences
-- **Quitter** : Se déconnecter de l'application
+Tout ce qui vous concerne se trouve dans **Mon espace personnel**, depuis la page d'accueil.
+
+![Mon espace personnel](../screenshots/01_getting_started/04_user_profile_menu.png)
+
+Vous y trouvez notamment :
+- **Mon compte** : votre solde et vos opérations
+- **Mes vols** : l'historique de vos vols
+- **Mes infos** : votre fiche
+- **Mot de passe** : changer votre mot de passe
+- **Mes réservations**, **Mes documents** et **Ma carte de membre**, si votre club les utilise
 
 ## Gestion de votre profil
 
 ### Accès au profil
 
-Cliquez sur votre nom dans le coin supérieur droit, puis sélectionnez **"Mon profil"** pour modifier vos informations.
+Depuis la page d'accueil, ouvrez **Mon espace personnel**, puis **Mes infos** pour modifier vos informations.
 
 ### Informations modifiables
 
@@ -122,9 +126,9 @@ Si vous avez oublié votre mot de passe, GVV propose un système de récupérati
 
 ### Procédure
 
-1. Sur la page de connexion, cliquez sur **"Mot de passe oublié ?"**
+1. Sur la page de connexion, cliquez sur **Mot de passe oublié**
 2. Saisissez votre adresse email ou nom d'utilisateur
-3. Cliquez sur **"Envoyer"**
+3. Cliquez sur **Valider**
 4. Consultez votre boîte email pour le lien de réinitialisation
 
 > **📧 Note** : Si vous ne recevez pas l'email dans les 10 minutes, vérifiez votre dossier spam ou contactez votre administrateur.
