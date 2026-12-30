@@ -9,6 +9,21 @@ if (!defined('BASEPATH'))
  */
 class Facturation_cli extends CI_Controller {
 
+    /**
+     * Modules que l'on sait comparer : domaine, module historique, et
+     * fonction de Grilles_reprise qui donne la configuration équivalente
+     */
+    const MODULES = array(
+        'generique' => array('avion', 'facturation_generique',
+            'avion_generique'),
+        'accabs' => array('planeur', 'facturation_accabs',
+            'planeur_accabs'),
+        'ulm' => array('planeur', 'facturation_ulm', 'planeur_ulm'),
+    );
+
+    private $module;
+    private $domaine;
+
     function __construct() {
         parent::__construct();
         if (!$this->input->is_cli_request()) {
@@ -17,12 +32,16 @@ class Facturation_cli extends CI_Controller {
         $this->load->helper('validation');
         $this->load->model('vols_avion_model', 'gvv_model');
         foreach (array('vols_avion_model', 'avions_model', 'tarifs_model',
-            'achats_model', 'sections_model', 'grilles_tarifaires_model')
+            'achats_model', 'sections_model', 'grilles_tarifaires_model',
+            'vols_planeur_model', 'planeurs_model', 'membres_model',
+            'tickets_model')
             as $modele) {
             $this->load->model($modele);
         }
         $this->lang->load('grilles');
         foreach (array('Facturation' => 'facturation_generique',
+            'Facturation_accabs' => 'facturation_accabs',
+            'Facturation_ulm' => 'facturation_ulm',
             'Facturation_configurable' => 'facturation_configurable',
             'Comparateur_facturation' => 'comparateur',
             'Grilles_validation' => 'grilles_validation',
@@ -38,6 +57,13 @@ class Facturation_cli extends CI_Controller {
     public function comparer() {
         $o = isset($GLOBALS['gvv_facturation'])
             ? $GLOBALS['gvv_facturation'] : array();
+        $nom = isset($o['module']) ? $o['module'] : 'generique';
+        if (!isset(self::MODULES[$nom])) {
+            $this->arreter("Module inconnu : $nom. Modules possibles : "
+                . implode(', ', array_keys(self::MODULES)) . '.');
+        }
+        $this->module = self::MODULES[$nom];
+        $this->domaine = $this->module[0];
         $config = $this->configuration($o);
         $debut = microtime(TRUE);
 
@@ -46,9 +72,7 @@ class Facturation_cli extends CI_Controller {
         foreach ($this->sections_model->section_list() as $section) {
             $this->choisir_section($section);
             $compte = $this->compteurs();
-            $vols = $this->db->where('club', $section['id'])
-                ->order_by('vadate')->order_by('vaid')
-                ->get('volsa')->result_array();
+            $vols = $this->vols($section['id']);
             foreach ($vols as $vol) {
                 $this->traiter($config, $vol, $compte, $refus,
                     $total['ecarts'] + $compte['ecarts'] < $o['max']);
@@ -71,11 +95,26 @@ class Facturation_cli extends CI_Controller {
         printf("%d achats comparés en %.0f s.\n", $total['achats'],
             microtime(TRUE) - $debut);
 
-        $oublies = $this->db->count_all('volsa') - $total['vols'];
+        $oublies = $this->db->count_all($this->domaine === 'avion'
+            ? 'volsa' : 'volsp') - $total['vols'];
         if ($oublies) {
-            echo "$oublies vols sans section connue, non comparés.\n";
+            echo "$oublies vols sans section, pilote ou machine connus,"
+                . " non comparés.\n";
         }
         exit($total['ecarts'] || $total['refuses'] || $oublies ? 1 : 0);
+    }
+
+    private function vols($section_id) {
+        if ($this->domaine === 'avion') {
+            return $this->db->where('club', $section_id)
+                ->order_by('vadate')->order_by('vaid')
+                ->get('volsa')->result_array();
+        }
+        // Un vol saisi toutes sections confondues suit celle du planeur
+        $id = (int) $section_id;
+        return $this->vols_planeur_model->donnees_facturation(
+            "(volsp.club = $id or (coalesce(volsp.club, 0) = 0"
+            . " and machinesp.club = $id))");
     }
 
     private function compteurs() {
@@ -102,7 +141,8 @@ class Facturation_cli extends CI_Controller {
         if ($r['resultat'] === Comparateur_facturation::REFUSE) {
             $cle = 'rejoues';
             $r = $this->comparer_vol($config,
-                array('vadate' => date('Y-m-d')) + $vol);
+                array($this->domaine === 'avion' ? 'vadate' : 'vpdate'
+                    => date('Y-m-d')) + $vol);
         }
         if ($r['resultat'] === Comparateur_facturation::REFUSE) {
             $compte['refuses']++;
@@ -123,17 +163,18 @@ class Facturation_cli extends CI_Controller {
     private function configuration($o) {
         if (isset($o['config'])) {
             $config = $this->grilles_tarifaires_model->charger($o['config']);
-            if (!$config || $config['domaine'] !== 'avion') {
-                $this->arreter("Configuration avion {$o['config']}"
-                    . " introuvable.");
+            if (!$config || $config['domaine'] !== $this->domaine) {
+                $this->arreter("Configuration {$this->domaine}"
+                    . " {$o['config']} introuvable.");
             }
         } else {
-            $connus = $this->grilles_tarifaires_model->connus('avion', NULL);
-            $config = $this->grilles_reprise->avion_generique(
-                $connus['produits']);
+            $connus = $this->grilles_tarifaires_model->connus(
+                $this->domaine, NULL);
+            $config = $this->grilles_reprise->{$this->module[2]}(
+                $this->domaine === 'avion' ? $connus['produits'] : $connus);
         }
         $erreurs = $this->grilles_validation->erreurs($config,
-            $this->grilles_tarifaires_model->connus('avion',
+            $this->grilles_tarifaires_model->connus($this->domaine,
                 $config['club']));
         if ($erreurs) {
             $this->arreter("Configuration invalide :\n  "
@@ -158,18 +199,33 @@ class Facturation_cli extends CI_Controller {
     }
 
     private function comparer_vol($config, $vol) {
+        $module = $this->{$this->module[1]};
+        $configurable = $this->facturation_configurable;
+        if ($this->domaine === 'avion') {
+            return $this->comparateur->comparer(
+                function () use ($module, $vol) {
+                    return $module->simuler_vol_avion($vol);
+                },
+                function () use ($configurable, $config, $vol) {
+                    return $configurable->essayer_vol_avion($config, $vol);
+                });
+        }
         return $this->comparateur->comparer(
-            function () use ($vol) {
-                return $this->facturation_generique->simuler_vol_avion($vol);
+            function () use ($module, $vol) {
+                return array_merge($module->simuler_vol_planeur($vol),
+                    $this->achats_model->tickets_simules());
             },
-            function () use ($config, $vol) {
-                return $this->facturation_configurable->essayer_vol_avion(
-                    $config, $vol);
+            function () use ($configurable, $config, $vol) {
+                return array_merge(
+                    $configurable->essayer_vol_planeur($config, $vol),
+                    $this->achats_model->tickets_simules());
             });
     }
 
     private function afficher($vol, $r) {
-        echo "Écart, vol {$vol['vaid']} du {$vol['vadate']} :\n";
+        echo $this->domaine === 'avion'
+            ? "Écart, vol {$vol['vaid']} du {$vol['vadate']} :\n"
+            : "Écart, vol {$vol['vpid']} du {$vol['vpdate']} :\n";
         foreach (array('ancien', 'nouveau') as $methode) {
             echo "  $methode :";
             if (is_string($r[$methode])) {
@@ -178,6 +234,7 @@ class Facturation_cli extends CI_Controller {
             }
             echo $r[$methode] ? "\n" : " rien\n";
             foreach ($r[$methode] as $a) {
+                $a += array('produit' => 'ticket', 'prix' => 0);
                 echo "    {$a['quantite']} x {$a['produit']} à {$a['prix']}"
                     . " pour {$a['pilote']} « {$a['description']} »\n";
             }

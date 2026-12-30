@@ -15,8 +15,8 @@ if (!defined('BASEPATH'))
  * et chaque ligne :
  *   composante, criteres (critère => valeurs acceptées ; un critère absent
  *   accepte tout), produit_source, produit, produit_defaut,
- *   quantite_fonction, quantite_parametre, libelle, facture_a,
- *   ignorer_prix_nul
+ *   quantite_fonction, quantite_parametre, quantite_seuil, quantite_pas,
+ *   libelle, facture_a, paiement, ticket_type, ignorer_prix_nul
  */
 class Grilles_vocabulaire {
 
@@ -31,11 +31,33 @@ class Grilles_vocabulaire {
             'heures' => self::PREMIERE,
             'supplements' => self::TOUTES,
         ),
+        'planeur' => array(
+            'exceptions' => self::PREMIERE,
+            'lancement' => self::PREMIERE,
+            'supplements' => self::TOUTES,
+            'heures' => self::PREMIERE,
+            'moteur' => self::PREMIERE,
+        ),
     );
 
+    /**
+     * Critères des lignes. Une valeur est comparée telle quelle, sauf :
+     *   hauteur : intervalle « min-max » en mètres, bornes comprises et
+     *     facultatives (« -350 », « 501- »)
+     *   forfait, forfait_en_cours : produits, dont le pilote a acheté l'un
+     *     au moins dans l'année du vol, ou dans l'année en cours
+     */
     const CRITERES = array(
         'avion' => array('type_vol', 'double_commande', 'machine'),
+        'planeur' => array('type_vol', 'lancement', 'hauteur', 'terrain',
+            'double_commande', 'machine', 'propriete', 'moins_25ans',
+            'categorie', 'forfait', 'forfait_en_cours'),
     );
+
+    const FORFAITS = array('forfait', 'forfait_en_cours');
+
+    /** Planeur du club, privé, ou extérieur au club */
+    const PROPRIETES = array(0, 1, 2);
 
     /** Tarifs portés par la fiche de la machine => colonne de la fiche */
     const TARIFS_MACHINE = array(
@@ -44,21 +66,53 @@ class Grilles_vocabulaire {
             'machine_dc' => 'maprixdc',
             'machine_proprio' => 'maprixproprio',
         ),
+        'planeur' => array(
+            'machine_heure' => 'mprix',
+            'machine_forfait' => 'mprix_forfait',
+            'machine_moteur' => 'mprix_moteur',
+        ),
     );
 
     const AUCUN = 'aucun';
     const PRODUIT = 'produit';
 
-    /** Quantité fixe, ou durée du vol multipliée par un coefficient */
-    const QUANTITES = array('fixe', 'duree');
+    /**
+     * Quantités, multipliées par quantite_parametre :
+     *   fixe : une unité
+     *   duree : heures de vol
+     *   duree_plafonnee : idem, dans la limite fixée pour la machine
+     *   temps_moteur : tel que saisi avec le vol
+     *   tranches : tranches entières de quantite_pas mètres au-delà de
+     *     quantite_seuil, pour la hauteur de largage
+     */
+    const QUANTITES = array(
+        'avion' => array('fixe', 'duree'),
+        'planeur' => array('fixe', 'duree', 'duree_plafonnee',
+            'temps_moteur', 'tranches'),
+    );
 
     /** Éléments variables d'un libellé */
-    const LIBELLES = array('{vol}', '{description}');
+    const LIBELLES = array(
+        'avion' => array('{vol}', '{description}'),
+        'planeur' => array('{heure}', '{machine}', '{description}'),
+    );
 
     /** Au-delà, ce n'est plus une grille tarifaire */
     const MAX_LIGNES = 300;
 
-    const FACTURE_A = array('payeur', 'pilote');
+    /**
+     * payeur : partage habituel, le libellé cite le pilote si un autre
+     *   paie tout ; payeur_sans_mention : idem, sans citer le pilote
+     * pilote : toujours le pilote
+     */
+    const FACTURE_A = array(
+        'avion' => array('payeur', 'pilote'),
+        'planeur' => array('payeur', 'payeur_sans_mention', 'pilote'),
+    );
+
+    /** Au tarif, ou avec un ticket de celui qui paie s'il en a un */
+    const TARIF = 'tarif';
+    const TICKET = 'ticket';
 
     /** Valeurs d'une ligne quand elles ne sont pas précisées */
     const LIGNE = array(
@@ -68,8 +122,12 @@ class Grilles_vocabulaire {
         'produit_defaut' => NULL,
         'quantite_fonction' => 'duree',
         'quantite_parametre' => 1,
+        'quantite_seuil' => NULL,
+        'quantite_pas' => NULL,
         'libelle' => '',
         'facture_a' => 'payeur',
+        'paiement' => self::TARIF,
+        'ticket_type' => NULL,
         'ignorer_prix_nul' => 0,
     );
 
@@ -119,8 +177,10 @@ class Grilles_vocabulaire {
         if (!isset(self::COMPOSANTES[$domaine][$r['composante']])
             || !in_array($r['produit_source'],
                 self::sources($domaine, $r['composante']), TRUE)
-            || !in_array($r['quantite_fonction'], self::QUANTITES, TRUE)
-            || !in_array($r['facture_a'], self::FACTURE_A, TRUE)
+            || !in_array($r['quantite_fonction'],
+                self::QUANTITES[$domaine], TRUE)
+            || !in_array($r['facture_a'],
+                self::FACTURE_A[$domaine], TRUE)
             || !preg_match('/^\d{1,4}(\.\d{1,4})?$/', $quantite)
             || mb_strlen($libelle, 'UTF-8') > 80
             || mb_strlen((string) $r['produit'], 'UTF-8') > 32
@@ -165,11 +225,53 @@ class Grilles_vocabulaire {
     /** Vrai si toutes les valeurs du cas sont acceptées par les critères */
     public static function correspond($criteres, $cas) {
         foreach ($criteres as $critere => $valeurs) {
-            if (!in_array((string) $cas[$critere],
-                array_map('strval', $valeurs), TRUE)) {
+            if (!self::accepte($critere, $valeurs, $cas[$critere])) {
                 return FALSE;
             }
         }
         return TRUE;
+    }
+
+    private static function accepte($critere, $valeurs, $valeur) {
+        if ($critere === 'hauteur') {
+            foreach ($valeurs as $texte) {
+                $bornes = self::intervalle($texte);
+                if ($bornes && $valeur >= $bornes[0]
+                    && ($bornes[1] === NULL || $valeur <= $bornes[1])) {
+                    return TRUE;
+                }
+            }
+            return FALSE;
+        }
+        $valeurs = array_map('strval', $valeurs);
+        if (in_array($critere, self::FORFAITS, TRUE)) {
+            return (bool) array_intersect($valeurs, $valeur);
+        }
+        return in_array((string) $valeur, $valeurs, TRUE);
+    }
+
+    /**
+     * @param string $texte intervalle « min-max »
+     * @return array|null minimum, et maximum ou NULL ; NULL si illisible
+     */
+    public static function intervalle($texte) {
+        if (!preg_match('/^(\d{0,5})-(\d{0,5})$/', (string) $texte, $m)
+            || $m[1] . $m[2] === ''
+            || ($m[1] !== '' && $m[2] !== '' && $m[1] > $m[2])) {
+            return NULL;
+        }
+        return array((int) $m[1], $m[2] === '' ? NULL : (int) $m[2]);
+    }
+
+    /** Valeurs d'un critère citées par des lignes, sans doublon */
+    public static function valeurs_citees($lignes, $critere) {
+        $citees = array();
+        foreach ($lignes as $ligne) {
+            if (isset($ligne['criteres'][$critere])) {
+                $citees = array_merge($citees,
+                    $ligne['criteres'][$critere]);
+            }
+        }
+        return array_values(array_unique(array_map('strval', $citees)));
     }
 }

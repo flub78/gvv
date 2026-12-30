@@ -126,6 +126,19 @@ class Facturation {
     }
 
     /**
+     * Idem pour un vol planeur. Les tickets que la facturation aurait
+     * décomptés ou crédités sont donnés par achats_model::tickets_simules().
+     *
+     * @param array $vol même structure que facture_vol_planeur()
+     */
+    public function simuler_vol_planeur($vol) {
+        $this->CI->load->model('achats_model');
+        return $this->CI->achats_model->simuler(function () use ($vol) {
+            $this->facture_vol_planeur($vol);
+        });
+    }
+
+    /**
      * Facturation d'un vol planeur
      * Génère les achats correspondants.
      *

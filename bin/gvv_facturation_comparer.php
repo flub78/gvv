@@ -1,15 +1,17 @@
 <?php
 /**
- * Compare la facturation configurable avec le module générique sur tous les
- * vols avion du club. Rien n'est facturé ni modifié.
+ * Compare la facturation configurable avec un module historique sur tous les
+ * vols du club, avion ou planeur. Rien n'est facturé ni modifié.
  *
  * Usage :
  *   php bin/gvv_facturation_comparer.php [options]
  *   GVV_TENANT=<club> php bin/gvv_facturation_comparer.php [options]
  *                                            (hébergement commun)
  * Options :
+ *   --module=<nom>         generique (vols avion, par défaut), accabs ou ulm
+ *                          (vols planeur)
  *   --config=<id>          configuration à vérifier (défaut : l'équivalent
- *                          du module générique, sans l'enregistrer)
+ *                          du module comparé, sans l'enregistrer)
  *   --enregistrer-brouillon  enregistre en brouillon la configuration
  *                          équivalente (incompatible avec --config)
  *   --max=<n>              nombre d'écarts détaillés (défaut : 20)
@@ -24,7 +26,7 @@ if (PHP_SAPI !== 'cli') {
     exit("Ce script se lance en ligne de commande.\n");
 }
 
-$options = getopt('', array('config:', 'enregistrer-brouillon', 'max:',
+$options = getopt('', array('module:', 'config:', 'enregistrer-brouillon', 'max:',
     'help'));
 if (isset($options['help'])) {
     preg_match('#/\*\*(.*?)\*/#s', file_get_contents(__FILE__), $m);
@@ -47,6 +49,10 @@ $GLOBALS['gvv_facturation'] = array(
     'max' => isset($options['max']) ? (int) $options['max'] : 20,
     'brouillon' => $enregistrer,
 );
+if (isset($options['module'])) {
+    $GLOBALS['gvv_facturation']['module'] = (string) (is_string(
+        $options['module']) ? $options['module'] : '');
+}
 if (isset($options['config'])) {
     $GLOBALS['gvv_facturation']['config'] = (int) $options['config'];
 }

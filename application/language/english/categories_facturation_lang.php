@@ -29,6 +29,7 @@ $lang['cat_fact_retiree'] = '%s no longer has a specific category.';
 $lang['cat_fact_inconnue'] = 'This category does not exist.';
 $lang['cat_fact_membre_inconnu'] = 'Choose a member from the list.';
 $lang['cat_fact_refus_systeme'] = 'The category "%s" cannot be deleted: a GVV billing module uses it.';
+$lang['cat_fact_refus_citee'] = 'The category "%s" cannot be deleted: it is used by the price grids (%s).';
 $lang['cat_fact_refus_utilisee'] = 'The category "%s" cannot be deleted: %d member(s) have it (%s).';
 $lang['cat_fact_refus_inactive'] = 'The category "%s" can no longer be assigned. Edit it to offer it again.';
 $lang['cat_fact_echec'] = 'The category "%s" could not be deleted. Try again.';

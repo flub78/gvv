@@ -112,6 +112,17 @@ class Categories_facturation extends MY_Controller {
                 count($porteurs), $noms);
             return;
         }
+        $this->load->model('grilles_tarifaires_model');
+        $versions = $this->grilles_tarifaires_model->versions_citant(
+            'categorie', $id);
+        if ($versions) {
+            $this->_retour('danger', 'refus_citee', $categorie['nom'],
+                implode(', ', array_map(function ($v) {
+                    return sprintf($this->lang->line('grilles_version'),
+                        $v['version']);
+                }, $versions)));
+            return;
+        }
         if (!$this->categories_facturation_model->supprimer($id)) {
             $this->_retour('danger', 'echec', $categorie['nom']);
             return;

@@ -1,6 +1,6 @@
 # Conception : Configuration de la facturation
 
-*Statut : document de consultation — 2026-11-26. Le choix C1 est tranché depuis le 2026-12-29 : grilles tarifaires (option B). Les choix C2 à C4 restent ouverts (§2). Ils seront tranchés au lot 3, après l'avis des trésoriers et l'analyse détaillée des modules de facturation existants.*
+*Statut : document de consultation — 2026-11-26. Le choix C1 est tranché depuis le 2026-12-29 : grilles tarifaires (option B). Le choix C2 l'est aussi : produits distincts. Les choix C3 et C4 restent ouverts (§2).*
 
 Exigences : [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 
@@ -27,7 +27,7 @@ Il applique ensuite des exceptions selon le type de vol et la catégorie du pilo
 | Choix | Options | Recommandation | Avis attendu |
 | :--- | :--- | :--- | :--- |
 | C1 – Forme de la configuration | A : règles libres et langage texte · B : composantes fixes et tables de décision | **Décidé le 2026-12-29 : B** | — |
-| C2 – Réductions par catégorie | Produits distincts par catégorie · Prix du produit variant selon la catégorie | À trancher au lot 3 | Trésoriers |
+| C2 – Réductions par catégorie | Produits distincts par catégorie · Prix du produit variant selon la catégorie | **Décidé le 2026-12-29 : produits distincts** | — |
 | C3 – Cas de référence tenus par le trésorier | Oui · Non | Oui | Trésoriers |
 | C4 – Génération des configurations historiques | Traduction des modules · Déduction à partir de l'historique · Les deux | Les deux | Mainteneurs |
 
@@ -226,6 +226,29 @@ Ces listes sont fermées. Un besoin nouveau leur ajoute un élément, disponible
 | Facturé à | payeur (partage habituel) ; pilote seulement |
 | Prix nul | la ligne peut être ignorée si le tarif est nul ou absent |
 
+#### Vocabulaire du planeur
+
+| Grille | Application | Rôle |
+| :--- | :--- | :--- |
+| Exceptions | première ligne | comme pour l'avion |
+| Lancement | première ligne | remorqué ou treuillée ; chaque cas doit être prévu, y compris « ne rien facturer » |
+| Suppléments | toutes les lignes | par exemple la hauteur au-delà de 500 m |
+| Heures de vol | première ligne | chaque cas doit être prévu |
+| Moteur | première ligne | temps moteur ; chaque cas doit être prévu |
+
+| Élément d'une ligne | Valeurs, en plus de celles de l'avion |
+| :--- | :--- |
+| Critères | lancement ; hauteur (intervalle) ; terrain ; planeur du club, privé ou extérieur ; moins de 25 ans ; catégorie de facturation ; forfait acheté dans l'année du vol, ou dans l'année en cours |
+| Produit | tarif horaire, forfait ou moteur de la machine ; un produit nommé peut avoir un remplaçant, utilisé s'il n'a pas de tarif à la date du vol |
+| Quantité | durée plafonnée par la machine ; temps moteur ; tranches entières au-delà d'un seuil |
+| Libellé | `{heure}` et `{machine}` à la place de `{vol}` |
+| Facturé à | payeur, sans que le libellé cite le pilote |
+| Paiement | tarif ; ou un ticket de celui qui paie, et le tarif s'il n'en a plus |
+
+Un ticket ne tient qu'au vol, pas à un achat : modifier ou supprimer le vol le rend. En mode « sans écriture », les mouvements de tickets sont collectés comme les achats, et le comparateur les compare aussi.
+
+#### Destinataire et prix nul
+
 Le « facturé à » permet d'exprimer l'anomalie du supplément double commande, toujours facturé au pilote (PRD §1.4), comme un choix de la configuration et non du code.
 
 #### Validation
@@ -233,8 +256,8 @@ Le « facturé à » permet d'exprimer l'anomalie du supplément double commande
 Une configuration n'est activée que si elle est valide. Les contrôles portent sur :
 
 * les éléments inconnus : produit, machine, type de vol, critère, élément de libellé ;
-* les cas oubliés : toutes les combinaisons de critères sont énumérées, et chacune doit être une exception ou avoir une ligne d'heures de vol ;
-* les contradictions : deux lignes qui se recouvrent en partie avec des résultats différents. Une ligne particulière placée avant une ligne générale n'en est pas une : c'est la façon normale d'écrire un cas particulier ;
+* les cas oubliés : toutes les combinaisons de critères sont énumérées, et chacune doit être une exception ou avoir une ligne dans chaque grille qui l'exige. Une grille dont les critères forment trop de combinaisons est refusée ;
+* les contradictions : deux lignes qui se recouvrent en partie avec des résultats différents, hors des cas déjà traités par une ligne placée avant elles. Une ligne particulière placée avant une ligne générale n'en est pas une : c'est la façon normale d'écrire un cas particulier ;
 * les lignes jamais appliquées, et les suppléments facturés deux fois.
 
 Si un cas non prévu survient malgré tout, le vol est refusé avec un message : il n'est jamais enregistré sans être facturé.

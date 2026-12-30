@@ -2,8 +2,8 @@
 
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
-**Dernière mise à jour :** 2026-12-29
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée
+**Dernière mise à jour :** 2026-12-30
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -23,7 +23,9 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | 3 ✅ | Simulateur, échange par tableur | 4 (CU2, CU5) | 2 |
 | 4a ✅ | Types de vol | 2 (CU4) | — |
 | 4b ✅ | Catégories de membre | 1 (CU3) | — |
-| 5 | Planeur : moteur, écrans, simulateur | 3, 4 et 5, partie planeur | 2, 3, 4 |
+| 5a ✅ | Planeur : moteur, comparateur, grilles ACCABS et ULM | 3, 4 et 5, partie planeur | 1, 4 |
+| 5b | Planeur : écrans, simulateur, échange par tableur | 4, partie planeur | 5a |
+| 5c | Planeur : ce qui manque à CPTA et DAC | 5, partie planeur | 5a |
 | 6 | Reprise club par club, puis bascule | 5 (EF18 à EF20) | 5 |
 | 7 | Agent IA | 6 (CU6) | 6 |
 
@@ -34,7 +36,7 @@ Une partie des lots 4 et 5 du PRD est donc avancée avant les lots 1 et 2. C'est
 | # | Question | Proposition | À décider avant |
 | :--- | :--- | :--- | :--- |
 | 1 | Supplément double commande et payeur : le module générique facture toujours le supplément au pilote, même quand un payeur prend le vol à 100 %. Il transmet le payeur à une fonction qui l'ignore. | **Décidé le 2026-12-29 : reproduire à l'identique** (EF19) ; la correction se décidera avec le choix 4 du PRD | — |
-| 2 | Réductions par catégorie (C2) | Garder des produits distincts, comme aujourd'hui ; sans effet sur l'avion générique | l'étape 5 |
+| 2 | Réductions par catégorie (C2) | **Décidé le 2026-12-29 : produits distincts**, comme aujourd'hui | — |
 | 3 | Cas de référence (C3) | Les ajouter si les trésoriers les jugent utiles. Non décidé : l'étape 3 est livrée sans eux, ils peuvent s'ajouter au simulateur | la bascule du premier club (étape 6) |
 | 4 | Carburant : « configurable » ne facture pas les prises aux pompes, seul ACES le fait | À résoudre avant la bascule d'ACES | l'étape 6 |
 
@@ -137,11 +139,35 @@ L'étape est faite en deux fois : les deux sujets sont indépendants, et le seco
 
 ## 7. Étape 5 : planeur
 
-- Analyse complète des modules planeur : ce qui n'entre pas dans les grilles est signalé avant de coder.
-- Composantes lancement, moteur et crédits ; critères de hauteur, terrain, âge et catégorie (la suppression d'une catégorie citée dans une grille sera alors refusée, EF14) ; tickets et forfaits ; quantités par tranches, plafonnées ou en barème (EF3, EF5).
-- Mêmes écrans, simulateur et comparateur que pour l'avion.
+### Analyse des modules
 
-**Validation :** aucun écart avec le module ACCABS sur les 8 892 vols planeur de gvv.net. Les tickets et les forfaits dépendent de l'ordre des vols : le comparateur doit les rejouer dans l'ordre chronologique.
+| Module | Ce qui manquait aux grilles | Traité à |
+| :--- | :--- | :--- |
+| ACCABS | rien d'autre que le socle planeur | 5a |
+| ULM | forfait cherché dans l'année en cours | 5a |
+| DAC | franchise de 30 min ; un produit par hauteur | 5c |
+| CPTA | forfait de 15 ou 30 h puis tarif horaire ; propriétaire d'un planeur banalisé ; crédit au treuillard | 5c |
+| Vichy | tranches d'heures cumulées ; 7 tickets contre une treuillée | étape 6, avec le club |
+| ACES | barème de durée ; forfaits en minutes et de 10 vols ; chaque part d'un vol partagé suit la situation de celui qui la paie | étape 6, avec le club |
+
+### 5a – Moteur et comparateur (réalisée)
+
+- Grilles lancement et moteur ; critères de lancement, hauteur, terrain, propriété du planeur, âge, catégorie et forfait ; quantités plafonnées, en temps moteur ou par tranches ; paiement par ticket (EF3, EF5). Migration 206.
+- Une facturation simulée ne touche plus aux tickets.
+- Un vol modifié ou supprimé rend ses tickets, quel que soit le module. Avant, un ticket décompté ou crédité restait en place et la refacturation en ajoutait un second.
+- Une catégorie citée par une version des grilles ne se supprime pas (EF14).
+- Configurations équivalentes à ACCABS et ULM, comparées par `bin/gvv_facturation_comparer.php --module=accabs` ou `ulm`.
+
+**Résultat** sur gvv.net : 8 892 vols, **aucun écart** avec ACCABS ni avec ULM. Pour ACCABS, 2 459 vols n'ont plus de tarif à leur date et sont comparés aux tarifs du jour. Les tickets ne sont pas éprouvés par ces vols (la base n'a plus de type « Remorqué ») : des tests les couvrent, avec les deux modules.
+
+### 5b – Écrans
+
+- Mêmes écrans, simulateur et échange par tableur que pour l'avion. Les espaces au début et à la fin d'un libellé comptent pour une reprise à l'identique : l'éditeur et le tableur doivent les garder.
+
+### 5c – CPTA et DAC
+
+- Franchise de durée, forfait consommé puis tarif, propriétaire d'un planeur banalisé, crédit de tickets au treuillard.
+- Le forfait consommé dépend de l'ordre des vols : le comparateur doit alors les rejouer dans l'ordre chronologique.
 
 ## 8. Étape 6 : reprise des clubs et bascule
 

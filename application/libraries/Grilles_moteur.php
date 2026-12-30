@@ -4,8 +4,15 @@ if (!defined('BASEPATH'))
 
 require_once __DIR__ . '/Grilles_vocabulaire.php';
 
-/** Vol qu'aucune ligne de la grille des heures ne couvre */
+/** Vol qu'aucune ligne d'une grille ne couvre */
 class Cas_non_couvert_exception extends Exception {
+
+    public $composante;
+
+    public function __construct($vol, $composante) {
+        parent::__construct($vol);
+        $this->composante = $composante;
+    }
 }
 
 /**
@@ -18,13 +25,14 @@ class Grilles_moteur {
 
     /**
      * @param array $config configuration (voir Grilles_vocabulaire)
-     * @param array $vol type_vol, double_commande, machine, duree, et
-     *     image (texte qui identifie le vol dans les libellés)
+     * @param array $vol valeur de chaque critère du domaine, duree en
+     *     heures, image (texte qui identifie le vol), et pour un planeur
+     *     heure (celle du décollage) et temps_moteur
      * @param array $fiche fiche de la machine, avec ses tarifs
      * @param callable $tarif référence de produit => tarif à la date du
      *     vol (prix, description), vide s'il n'y en a pas
      * @return array lignes : composante, rang, produit, quantite,
-     *     description, facture_a
+     *     quantite_fonction, description, facture_a, paiement, ticket_type
      * @throws Cas_non_couvert_exception
      */
     public function evaluer($config, $vol, $fiche, $tarif) {
@@ -36,8 +44,10 @@ class Grilles_moteur {
             if ($composante === 'exceptions' && $lignes) {
                 return array();
             }
-            if ($composante === 'heures' && !$lignes) {
-                throw new Cas_non_couvert_exception($vol['image']);
+            if (!$lignes && $composante !== 'exceptions'
+                && $politique === Grilles_vocabulaire::PREMIERE) {
+                throw new Cas_non_couvert_exception($vol['image'],
+                    $composante);
             }
             foreach ($lignes as $rang => $ligne) {
                 $ligne = $this->facturer($ligne, $domaine, $vol, $fiche,
@@ -101,6 +111,10 @@ class Grilles_moteur {
         }
         if ($source === Grilles_vocabulaire::PRODUIT) {
             $produit = $ligne['produit'];
+            if ((string) $ligne['produit_defaut'] !== ''
+                && !$tarif($produit)) {
+                $produit = $ligne['produit_defaut'];
+            }
         } else {
             $colonne = Grilles_vocabulaire::TARIFS_MACHINE[$domaine][$source];
             $produit = empty($fiche[$colonne])
@@ -119,18 +133,38 @@ class Grilles_moteur {
                 ? '' : (string) $applicable['description'];
         }
 
-        $quantite = (float) $ligne['quantite_parametre'];
-        if ($ligne['quantite_fonction'] === 'duree') {
-            $quantite *= (float) $vol['duree'];
-        }
         return array(
             'produit' => $produit,
-            'quantite' => $quantite,
+            'quantite' => (float) $ligne['quantite_parametre']
+                * $this->mesure($ligne, $vol, $fiche),
+            'quantite_fonction' => $ligne['quantite_fonction'],
             'description' => strtr($ligne['libelle'], array(
                 '{vol}' => $vol['image'],
+                '{heure}' => isset($vol['heure']) ? $vol['heure'] : '',
+                '{machine}' => $vol['machine'],
                 '{description}' => $description,
             )),
             'facture_a' => $ligne['facture_a'],
+            'paiement' => $ligne['paiement'],
+            'ticket_type' => $ligne['ticket_type'],
         );
+    }
+
+    /** Ce que la quantité multiplie (voir Grilles_vocabulaire) */
+    private function mesure($ligne, $vol, $fiche) {
+        switch ($ligne['quantite_fonction']) {
+            case 'duree':
+                return (float) $vol['duree'];
+            case 'duree_plafonnee':
+                return min((float) $vol['duree'],
+                    $fiche['mmax_facturation'] / 60);
+            case 'temps_moteur':
+                return (float) $vol['temps_moteur'];
+            case 'tranches':
+                return max(0, intdiv(
+                    (int) $vol['hauteur'] - (int) $ligne['quantite_seuil'],
+                    (int) $ligne['quantite_pas']));
+        }
+        return 1;
     }
 }

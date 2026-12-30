@@ -13,13 +13,13 @@ class Comparateur_facturation {
     /** Les deux méthodes refusent le vol : rien n'est prouvé */
     const REFUSE = 'refuse';
 
-    /** Ce qui doit être identique */
+    /** Ce qui doit être identique ; type est celui d'un ticket */
     const CHAMPS = array('date', 'produit', 'quantite', 'prix',
-        'description', 'pilote', 'machine', 'club');
+        'description', 'pilote', 'machine', 'club', 'format', 'type');
 
     /**
      * @param callable $ancienne renvoie les achats de la méthode de
-     *     référence, ou lève une exception si elle refuse le vol
+     *     référence, suivis des mouvements de tickets, ou lève une exception si elle refuse le vol
      * @param callable $nouvelle idem pour la méthode à vérifier
      * @return array resultat (constante), ancien et nouveau : achats, ou
      *     message du refus

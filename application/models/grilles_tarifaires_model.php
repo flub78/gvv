@@ -19,7 +19,8 @@ class Grilles_tarifaires_model extends Common_Model {
 
     /** Colonnes d'une ligne, en plus de sa grille et de son rang */
     private $colonnes = array('produit_source', 'produit', 'produit_defaut',
-        'quantite_fonction', 'quantite_parametre', 'libelle', 'facture_a',
+        'quantite_fonction', 'quantite_parametre', 'quantite_seuil',
+        'quantite_pas', 'libelle', 'facture_a', 'paiement', 'ticket_type',
         'ignorer_prix_nul');
 
     /** Configurations déjà lues pendant la requête */
@@ -253,18 +254,45 @@ class Grilles_tarifaires_model extends Common_Model {
             $this->db->where('club', $club);
         }
         $produits = $this->db->get()->result_array();
-        $machines = $this->db->select('macimmat')->get('machinesa')
-            ->result_array();
         $sections = $this->db->select('id')->get('sections')
             ->result_array();
         $this->load->model('types_vol_model');
-        return array(
+        $connus = array(
             // Même ceux qui ne sont plus proposés : des vols les portent
             'types_vol' => $this->types_vol_model->noms($domaine),
-            'machines' => array_column($machines, 'macimmat'),
+            'machines' => $domaine === 'planeur'
+                ? $this->colonne('machinesp', 'mpimmat')
+                : $this->colonne('machinesa', 'macimmat'),
             'produits' => array_column($produits, 'reference'),
             'sections' => array_map('intval',
                 array_column($sections, 'id')),
         );
+        if ($domaine === 'planeur') {
+            $connus += array(
+                'terrains' => $this->colonne('terrains', 'oaci'),
+                'categories' => array_column($this->db->select('id, nom')
+                    ->get('categories_facturation')->result_array(),
+                    'nom', 'id'),
+                'tickets' => $this->colonne('type_ticket', 'id'),
+            );
+        }
+        return $connus;
+    }
+
+    /** Versions en service ou en préparation qui citent une valeur */
+    public function versions_citant($critere, $valeur) {
+        return $this->db->select('c.id, c.domaine, c.version')->distinct()
+            ->from('facturation_configs c')
+            ->join('facturation_lignes l', 'l.config_id = c.id')
+            ->join('facturation_criteres r', 'r.ligne_id = l.id')
+            ->where('r.critere', $critere)
+            ->where('r.valeur', (string) $valeur)
+            ->where('c.statut !=', 'archivee')
+            ->order_by('c.version')->get()->result_array();
+    }
+
+    private function colonne($table, $champ) {
+        return array_column($this->db->select($champ)->get($table)
+            ->result_array(), $champ);
     }
 }

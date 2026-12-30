@@ -135,7 +135,10 @@ L'inventaire ci-dessous a été établi en lisant les sept modules de facturatio
 La lecture a fait apparaître des comportements qui ressemblent à des erreurs. EF19 impose de les reproduire, sauf décision contraire (§9.2, choix 4) :
 
 * les modules ULM et Vichy vérifient le forfait sur l'année **en cours** et non sur l'année du vol : refacturer un vol de l'année précédente peut donner un autre résultat ;
-* le module Vichy calcule la durée du remorquage à partir d'une donnée qu'il ne reçoit pas : la quantité facturée est toujours nulle ;
+* le module Vichy calcule la durée du remorquage à partir d'une donnée qu'il ne reçoit pas : avec PHP 8, la facturation d'un vol remorqué s'arrête sur une erreur ;
+* le module Vichy choisit le tarif d'après les heures de toute l'année, y compris celles des vols suivants : refacturer un ancien vol peut changer son prix ;
+* le module ACCABS facture comme « extérieur » un remorqué dont le terrain n'est pas renseigné ;
+* corrigé à l'étape 5a : un ticket décompté, ou crédité au treuillard, n'était pas rendu quand le vol était modifié ou supprimé ;
 * le module générique facture toujours au pilote le supplément double commande d'un vol avion, même quand un payeur prend le vol en charge ;
 * le partage des frais ne traite que 0, 50 et 100 % ; un autre pourcentage n'est pas partagé.
 
@@ -338,7 +341,7 @@ Le choix 1 est tranché : grilles tarifaires (§9.1) ; ses deux options restent 
    ![Prototype des grilles de décision](images/configuration_facturation_tables.png)
 
    *Prototype non fonctionnel ([source HTML](../prototypes/configuration_facturation/prototype_tables.html)).*
-2. **Comment exprimez-vous les réductions par catégorie de membre ?**
+2. **Comment exprimez-vous les réductions par catégorie de membre ?** *Tranché le 2026-12-29 : par des produits distincts.*
    * *Par des produits distincts*, comme aujourd'hui : « Remorqué 500 m » et « Remorqué 500 m -25 ans ».
    * *Par un prix qui dépend de la catégorie* : un seul produit « Remorqué 500 m », dont le prix diffère pour les moins de 25 ans. La configuration est plus courte, mais la gestion des tarifs change.
 3. **Les cas de référence (CU7) vous seraient-ils utiles ?** Accepteriez-vous d'en tenir quelques dizaines pour votre club ?

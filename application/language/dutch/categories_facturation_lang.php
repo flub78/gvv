@@ -29,6 +29,7 @@ $lang['cat_fact_retiree'] = '%s heeft geen bijzondere categorie meer.';
 $lang['cat_fact_inconnue'] = 'Deze categorie bestaat niet.';
 $lang['cat_fact_membre_inconnu'] = 'Kies een lid uit de lijst.';
 $lang['cat_fact_refus_systeme'] = 'De categorie "%s" kan niet worden verwijderd: een facturatiemodule van GVV gebruikt ze.';
+$lang['cat_fact_refus_citee'] = 'De categorie "%s" kan niet worden verwijderd: ze wordt gebruikt door de tarieftabellen (%s).';
 $lang['cat_fact_refus_utilisee'] = 'De categorie "%s" kan niet worden verwijderd: %d lid/leden hebben ze (%s).';
 $lang['cat_fact_refus_inactive'] = 'De categorie "%s" kan niet meer worden toegekend. Wijzig ze om ze opnieuw aan te bieden.';
 $lang['cat_fact_echec'] = 'De categorie "%s" kon niet worden verwijderd. Probeer opnieuw.';

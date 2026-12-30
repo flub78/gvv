@@ -83,6 +83,15 @@ class tickets_model extends Common_Model {
         return $result;
     }
 
+    /** Une facturation simulée ne touche pas aux tickets */
+    public function create($data) {
+        if ($this->achats_model->en_simulation()) {
+            $this->achats_model->simuler_ticket($data);
+            return TRUE;
+        }
+        return parent::create($data);
+    }
+
     /**
      *	Retourne le solde de ticket par pilote
      *	@return objet

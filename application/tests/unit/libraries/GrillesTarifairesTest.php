@@ -84,6 +84,9 @@ class GrillesTarifairesTest extends TestCase
             'machines' => array('F-AAAA', 'F-BBBB'),
             'produits' => array('Heure', 'Double'),
             'sections' => array(1, 2),
+            'terrains' => array('LFAA'),
+            'categories' => array(1 => 'Jeunes'),
+            'tickets' => array(0),
         );
     }
 
@@ -622,5 +625,226 @@ class GrillesTarifairesTest extends TestCase
         $this->assertSame(array_fill(0, 5, '+'), array_column(
             (new Grilles_echange())->differences(NULL, $avant,
                 $this->connus()['types_vol']), 'etat'));
+    }
+
+    private function planeur($composante, $criteres = array(),
+        $autres = array())
+    {
+        return $autres + array('composante' => $composante,
+            'criteres' => $criteres, 'produit_source' => 'produit',
+            'produit' => 'Heure', 'quantite_fonction' => 'fixe',
+            'libelle' => '{heure}');
+    }
+
+    /** Une ligne pour tous les cas dans chaque grille obligatoire */
+    private function planeur_complet($lignes = array())
+    {
+        return array_merge($lignes, array($this->planeur('lancement'),
+            $this->planeur('heures'), $this->planeur('moteur')));
+    }
+
+    private function erreurs_planeur($lignes)
+    {
+        return $this->erreurs($lignes, array('domaine' => 'planeur'));
+    }
+
+    private function facturer_planeur($lignes, $vol = array())
+    {
+        $moteur = new Grilles_moteur();
+        return $moteur->evaluer(
+            array('domaine' => 'planeur') + $this->config($lignes),
+            $vol + array('type_vol' => 0, 'lancement' => 3,
+                'hauteur' => 500, 'terrain' => 'LFAA',
+                'machine' => 'F-AAAA', 'duree' => 4, 'temps_moteur' => 0.2,
+                'forfait' => array(), 'heure' => '14h05', 'image' => 'VOL'),
+            array('mmax_facturation' => '180'), function ($produit) {
+                return $produit === 'Heure'
+                    ? array('prix' => 1, 'description' => '') : array();
+            });
+    }
+
+    /**
+     * Scénario: Une hauteur de largage oubliée est signalée
+     *   Étant donné une grille qui facture le remorqué jusqu'à 350 m et
+     *     au-dessus de 500 m
+     *   Quand le trésorier la fait contrôler
+     *   Alors le remorqué à 351 m est cité comme cas oublié
+     *   Quand il complète la grille avec le cas général
+     *   Alors aucune erreur n'est signalée
+     */
+    public function testHauteurOubliee()
+    {
+        $lignes = array(
+            $this->planeur('lancement', array('hauteur' => array('-350'))),
+            $this->planeur('lancement', array('hauteur' => array('501-')),
+                array('quantite_parametre' => 2)),
+            $this->planeur('heures'), $this->planeur('moteur'));
+        $erreurs = $this->erreurs_planeur($lignes);
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('351 m', $erreurs[0]);
+        $this->assertStringContainsString('« Lancement »', $erreurs[0]);
+        $this->assertStringNotContainsString(', 350 m', $erreurs[0]);
+
+        $lignes[] = $this->planeur('lancement');
+        $this->assertSame(array(), $this->erreurs_planeur($lignes));
+    }
+
+    /**
+     * Scénario: Les cas particuliers successifs ne se contredisent pas
+     *   Étant donné une ligne pour les jeunes sur le terrain du club, une
+     *     pour le terrain du club, puis une pour les jeunes ailleurs
+     *   Quand le trésorier fait contrôler la grille
+     *   Alors aucune contradiction n'est signalée
+     *   Mais sans la première ligne, les deux autres se contredisent
+     */
+    public function testCasParticuliersSuccessifs()
+    {
+        $ici = array('terrain' => array('LFAA'));
+        $jeune = array('moins_25ans' => array(1));
+        $lignes = $this->planeur_complet(array(
+            $this->planeur('lancement', $ici + $jeune,
+                array('quantite_parametre' => 2)),
+            $this->planeur('lancement', $ici,
+                array('quantite_parametre' => 3)),
+            $this->planeur('lancement', $jeune,
+                array('quantite_parametre' => 4))));
+        $this->assertSame(array(), $this->erreurs_planeur($lignes));
+
+        $erreurs = $this->erreurs_planeur(array_slice($lignes, 1));
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('contredit', $erreurs[0]);
+    }
+
+    public function lignesPlaneurInvalides()
+    {
+        return array(
+            'intervalle illisible' => array('500-300',
+                array('hauteur' => array('500-300')), array()),
+            'terrain inconnu' => array('LFZZ',
+                array('terrain' => array('LFZZ')), array()),
+            'tranches sans pas' => array('tranches', array(),
+                array('quantite_fonction' => 'tranches',
+                    'quantite_seuil' => 500)),
+            'ticket inconnu' => array('ticket', array(),
+                array('paiement' => 'ticket', 'ticket_type' => 9)),
+            'ticket pour plusieurs unités' => array('ticket', array(),
+                array('paiement' => 'ticket', 'ticket_type' => 0,
+                    'quantite_parametre' => 2)),
+            'libellé d\'un autre domaine' => array('{vol}', array(),
+                array('libelle' => '{vol}')),
+        );
+    }
+
+    /**
+     * Scénario: Une ligne planeur incorrecte est refusée
+     *   Étant donné une ligne dont un critère, une quantité, un mode de
+     *     paiement ou un libellé n'a pas de sens
+     *   Quand le trésorier fait contrôler la grille
+     *   Alors l'erreur est signalée, avec la valeur en cause
+     *
+     * @dataProvider lignesPlaneurInvalides
+     */
+    public function testLignePlaneurInvalide($attendu, $criteres, $autres)
+    {
+        $erreurs = $this->erreurs_planeur(array(
+            $this->planeur('lancement', $criteres, $autres),
+            $this->planeur('heures'), $this->planeur('moteur')));
+        $this->assertCount(1, $erreurs, implode("\n", $erreurs));
+        $this->assertStringContainsString($attendu, $erreurs[0]);
+    }
+
+    /**
+     * Scénario: Trop de critères combinés sont refusés sans bloquer GVV
+     *   Étant donné une grille dont les critères se combinent à l'excès
+     *   Quand le trésorier la fait contrôler
+     *   Alors il lui est demandé de regrouper des lignes
+     */
+    public function testTropDeCombinaisons()
+    {
+        $lignes = array();
+        for ($i = 1; $i < 60; $i++) {
+            $lignes[] = $this->planeur('lancement', array(
+                'hauteur' => array("$i-$i"), 'machine' => array('F-AAAA'),
+                'moins_25ans' => array(1), 'double_commande' => array(1),
+                'propriete' => array(1), 'terrain' => array('LFAA'),
+                'categorie' => array(1)));
+        }
+        $erreurs = $this->erreurs_planeur($this->planeur_complet($lignes));
+        $this->assertCount(1, $erreurs);
+        $this->assertStringContainsString('trop de combinaisons',
+            $erreurs[0]);
+    }
+
+    /**
+     * Scénario: Les quantités d'un vol planeur
+     *   Étant donné un vol de 4 heures sur un planeur plafonné à 3 heures,
+     *     remorqué à 790 m, avec du temps moteur
+     *   Quand il est facturé
+     *   Alors les heures sont plafonnées, le temps moteur est repris
+     *   Et seules les deux tranches entières de 100 m au-dessus de 500 m
+     *     sont facturées
+     *   Mais aucune tranche ne l'est pour un remorqué à 300 m
+     */
+    public function testQuantitesPlaneur()
+    {
+        $lignes = array(
+            $this->planeur('lancement'),
+            $this->planeur('supplements', array(), array(
+                'quantite_fonction' => 'tranches',
+                'quantite_seuil' => 500, 'quantite_pas' => 100)),
+            $this->planeur('heures', array(),
+                array('quantite_fonction' => 'duree_plafonnee')),
+            $this->planeur('moteur', array(),
+                array('quantite_fonction' => 'temps_moteur')));
+        $quantites = function ($hauteur) use ($lignes) {
+            return array_column($this->facturer_planeur($lignes,
+                array('hauteur' => $hauteur)), 'quantite', 'composante');
+        };
+        $this->assertEquals(array('lancement' => 1, 'supplements' => 2,
+            'heures' => 3, 'moteur' => 0.2), $quantites(790));
+        $this->assertEquals(0, $quantites(300)['supplements']);
+    }
+
+    /**
+     * Scénario: Le forfait et le tarif de remplacement
+     *   Étant donné une grille qui double la quantité des pilotes au forfait
+     *   Et un produit sans tarif à la date du vol, avec un remplaçant
+     *   Quand un pilote au forfait, puis un autre, font un vol
+     *   Alors seul le premier suit la ligne du forfait
+     *   Et c'est le produit de remplacement qui est facturé
+     */
+    public function testForfaitEtProduitSansTarif()
+    {
+        $lignes = $this->planeur_complet(array($this->planeur('heures',
+            array('forfait' => array('Double')), array(
+                'produit' => 'Double', 'produit_defaut' => 'Heure',
+                'quantite_parametre' => 2))));
+        $heures = function ($forfait) use ($lignes) {
+            $facture = $this->facturer_planeur($lignes,
+                array('forfait' => $forfait));
+            return array($facture[1]['produit'], $facture[1]['quantite']);
+        };
+        $this->assertEquals(array('Heure', 2), $heures(array('Double')));
+        $this->assertEquals(array('Heure', 1), $heures(array()));
+    }
+
+    /**
+     * Scénario: Un vol planeur non prévu est refusé
+     *   Étant donné une grille des lancements qui ignore l'extérieur
+     *   Quand un vol lancé à l'extérieur doit être facturé
+     *   Alors il est refusé, en citant la grille à compléter
+     */
+    public function testLancementNonPrevu()
+    {
+        try {
+            $this->facturer_planeur(array(
+                $this->planeur('lancement',
+                    array('lancement' => array(1, 2, 3))),
+                $this->planeur('heures'), $this->planeur('moteur')),
+                array('lancement' => 4));
+            $this->fail('Le vol aurait dû être refusé');
+        } catch (Cas_non_couvert_exception $e) {
+            $this->assertSame('lancement', $e->composante);
+        }
     }
 }

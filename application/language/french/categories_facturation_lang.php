@@ -29,6 +29,7 @@ $lang['cat_fact_retiree'] = '%s n\'a plus de catégorie particulière.';
 $lang['cat_fact_inconnue'] = 'Cette catégorie n\'existe pas.';
 $lang['cat_fact_membre_inconnu'] = 'Choisissez un membre dans la liste.';
 $lang['cat_fact_refus_systeme'] = 'La catégorie « %s » ne peut pas être supprimée : un module de facturation de GVV s\'en sert.';
+$lang['cat_fact_refus_citee'] = 'La catégorie « %s » ne peut pas être supprimée : elle est utilisée par les grilles tarifaires (%s).';
 $lang['cat_fact_refus_utilisee'] = 'La catégorie « %s » ne peut pas être supprimée : %d membre(s) la portent (%s).';
 $lang['cat_fact_refus_inactive'] = 'La catégorie « %s » ne peut plus être affectée. Modifiez-la pour la proposer de nouveau.';
 $lang['cat_fact_echec'] = 'La catégorie « %s » n\'a pas pu être supprimée. Réessayez.';

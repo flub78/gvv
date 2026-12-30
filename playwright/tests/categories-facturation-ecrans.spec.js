@@ -110,6 +110,41 @@ test('the treasurer manages and assigns a category', async ({ page }) => {
 });
 
 /**
+ * Scénario: Une catégorie utilisée par une grille tarifaire est conservée
+ *   Étant donné une catégorie que personne ne porte
+ *   Et une grille tarifaire en préparation qui l'utilise
+ *   Quand le trésorier demande la suppression de la catégorie
+ *   Alors elle est refusée, en citant la version de la grille
+ */
+test('a category used by a price grid is kept', async ({ page }) => {
+  await creerCategorie('');
+  const version = 987654;
+  const [c] = await db.query(`INSERT INTO facturation_configs
+    (domaine, version, date_effet) VALUES ('planeur', ?, '2099-01-01')`,
+  [version]);
+  try {
+    const [l] = await db.query(`INSERT INTO facturation_lignes
+      (config_id, composante, rang, produit_source)
+      VALUES (?, 'heures', 1, 'aucun')`, [c.insertId]);
+    await db.query(`INSERT INTO facturation_criteres
+      (ligne_id, critere, valeur) SELECT ?, 'categorie', id
+      FROM categories_facturation WHERE nom = ?`, [l.insertId, NOM]);
+
+    const ligne = page.locator('#cat-categories tr', { hasText: NOM });
+    await connecter(page, 'testtresorier');
+    await page.goto('/categories_facturation');
+    await ligne.locator('button').click();
+    await page.click('#grilles-confirmer');
+    await expect(page.locator('#cat-compte-rendu'))
+      .toContainText(`Version ${version}`);
+    await expect(ligne).toHaveCount(1);
+  } finally {
+    await db.query('DELETE FROM facturation_configs WHERE id = ?',
+      [c.insertId]);
+  }
+});
+
+/**
  * Scénario: Une catégorie dont GVV se sert ne peut pas être supprimée
  *   Étant donné la catégorie « moins de 25 ans » reprise de l'ancienne case
  *   Quand le trésorier demande sa suppression

@@ -255,19 +255,20 @@ if ($where) {
      * @return objet La liste
      */
     public function a_facturer($id = '') {
+        return $this->donnees_facturation(
+            $id != '' ? "vpid = $id" : "facture = 0");
+    }
+
+    /** Vols, avec ce que la facturation doit savoir de la machine */
+    public function donnees_facturation($selection) {
         $this->load->model('membres_model');
 
         $where = "volsp.vppilid = membres.mlogin and volsp.vpmacid = machinesp.mpimmat";
-
-        if ($id != '') {
-            $where .= " and vpid = $id";
-        } else {
-            $where .= " and facture = 0";
-        }
+        $where .= " and " . $selection;
 
         $select = 'vpid, vpdate, vppilid, vpmacid, vpcdeb, vpcfin, vpduree, tempmoteur, vpobs, vpinst as instructeur, pilote_remorqueur';
         $select .= ', vpcategorie, vpautonome, vpaltrem, payeur, pourcentage, facture, remorqueur, vplieudeco, vpdc, vpticcolle, vpnumvi';
-        $select .= ', concat(mprenom," ", mnom) as pilote, mpprive as prive, mprix, mprix_forfait, mprix_moteur, mmax_facturation';
+        $select .= ', concat(mprenom," ", mnom) as pilote, mpprive as prive, mprix, mprix_forfait, mprix_moteur, mmax_facturation, volsp.club as club';
 
         $db_res = $this->db->select($select, FALSE)
             ->from('volsp, membres, machinesp')
@@ -570,6 +571,10 @@ if ($where) {
         $achats = $this->achats_model->delete(array (
                 'vol_planeur' => $id
         ));
+        // Un ticket décompté n'a pas d'achat, et un ticket crédité au
+        // treuillard non plus : ils ne tiennent qu'au vol
+        $this->load->model('tickets_model');
+        $this->tickets_model->delete_all(array('vol' => $id));
     }
 
     /**

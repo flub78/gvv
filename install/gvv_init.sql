@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 205.
+-- Schéma initial de GVV, niveau de migration 206.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -1175,8 +1175,12 @@ CREATE TABLE `facturation_lignes` (
   `produit_defaut` varchar(32) DEFAULT NULL COMMENT 'Si la machine n''a pas le tarif demandé',
   `quantite_fonction` varchar(32) NOT NULL DEFAULT 'duree',
   `quantite_parametre` decimal(8,4) NOT NULL DEFAULT 1.0000,
+  `quantite_seuil` int(11) DEFAULT NULL COMMENT 'Début des tranches',
+  `quantite_pas` int(11) DEFAULT NULL COMMENT 'Largeur d''une tranche',
   `libelle` varchar(80) NOT NULL DEFAULT '',
-  `facture_a` varchar(16) NOT NULL DEFAULT 'payeur' COMMENT 'payeur = partage habituel, ou pilote',
+  `facture_a` varchar(32) NOT NULL DEFAULT 'payeur' COMMENT 'payeur = partage habituel, ou pilote',
+  `paiement` varchar(16) NOT NULL DEFAULT 'tarif' COMMENT 'tarif, ou ticket = ticket s''il en reste',
+  `ticket_type` int(11) DEFAULT NULL COMMENT 'Type de ticket à décompter',
   `ignorer_prix_nul` tinyint(1) NOT NULL DEFAULT 0,
   `created_by` varchar(25) DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
@@ -2174,7 +2178,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (205);
+INSERT INTO `migrations` VALUES (206);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;

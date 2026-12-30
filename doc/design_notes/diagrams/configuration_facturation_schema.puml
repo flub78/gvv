@@ -21,8 +21,12 @@ entity facturation_lignes {
   produit_defaut
   quantite_fonction
   quantite_parametre
+  quantite_seuil
+  quantite_pas
   libelle
   facture_a
+  paiement
+  ticket_type
   ignorer_prix_nul
 }
 entity facturation_criteres {

@@ -191,6 +191,9 @@ class Achats_model extends Common_Model {
      */
     private static $simulation = NULL;
 
+    /** Mouvements de tickets de la dernière simulation */
+    private static $tickets_simules = array();
+
     /**
      * Exécute une facturation sans rien écrire : les achats demandés
      * pendant l'action sont collectés avec leur prix, et renvoyés.
@@ -200,6 +203,7 @@ class Achats_model extends Common_Model {
      */
     public function simuler($action) {
         self::$simulation = array();
+        self::$tickets_simules = array();
         try {
             $action();
             return self::$simulation;
@@ -210,6 +214,16 @@ class Achats_model extends Common_Model {
 
     public function en_simulation() {
         return self::$simulation !== NULL;
+    }
+
+    /** Retient un mouvement de ticket au lieu de l'enregistrer */
+    public function simuler_ticket($data) {
+        self::$tickets_simules[] = $data;
+    }
+
+    /** @return array mouvements de tickets de la dernière simulation */
+    public function tickets_simules() {
+        return self::$tickets_simules;
     }
 
     /**
