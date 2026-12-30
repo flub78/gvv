@@ -1,6 +1,6 @@
 # Suggestions d'amélioration
 
-Mis à jour le 2026-12-28. Fiches classées par section ; index trié par rapport
+Mis à jour le 2026-12-30. Fiches classées par section ; index trié par rapport
 bénéfice/coût. Statuts : proposée · acceptée · en cours · faite · reportée · refusée.
 
 Ce fichier contient les idées et propositions qui ne sont pas encore du travail décidé.
@@ -49,6 +49,7 @@ Modèle de fiche :
 | S-015 | Méthodes | Une suite Playwright complète qui passe sans relance à la main | échecs significatifs, moins de temps perdu avant une PR | M | moyen | proposée |
 | S-008 | Méthodes | Mettre les diagrammes existants en conformité avec les conventions PlantUML (audit fait) | diagrammes lisibles sans deviner les flèches, plus d'image cassée | M | moyen | proposée |
 | S-006 | Architecture | Sortir le stockage de la racine web, en lot autonome | sécurité des fichiers, prérequis multi-clubs | L | moyen | proposée |
+| S-016 | Architecture | Retirer jQuery UI | une bibliothèque de moins sur chaque page, un seul style d'interface | M | moyen | proposée |
 | S-003 | Architecture | Un seul mécanisme de chiffrement des secrets (Secret_box) | une clé, une méthode | M | moyen | proposée |
 | S-001 | Saisie des vols | Accès à un carnet de vol ULM pour les membres | à évaluer | à évaluer | à évaluer | proposée |
 | S-002 | Membres | Seconde adresse email | à évaluer | à évaluer | à évaluer | proposée |
@@ -87,6 +88,16 @@ Découpage en modules, flux de données, dépendances, choix techniques.
 - **Coûts** : L. Modification d'environ 120 fichiers, risque de régression sur chaque module qui lit ou écrit des fichiers ; déplacement des fichiers existants à prévoir lors de la mise à jour de chaque instance (question ouverte Q4 du PRD).
 - **Rapport** : moyen.
 - **Premier pas** : créer le composant de chemins avec les emplacements actuels par défaut, puis remplacer les accès directs à `uploads/` module par module.
+- **Décision** :
+
+### S-016 · Retirer jQuery UI
+- **Statut** : proposée · **Date** : 2026-12-30 · **Origine** : au fil de l'eau (réparation des icônes supprimées en février 2026)
+- **Constat** : l'interface est passée à Bootstrap 5, mais `bs_header.php` charge encore jQuery UI et sa feuille de style sur toutes les pages. Il sert aux calendriers de saisie de date (classe `datepicker`), à l'habillage des tableaux (`bJQueryUI` de DataTables, `datatable_jui.css`, classes `ui-state-default` et `ui-widget…`) et à une fenêtre de dialogue de `bs_footer.php` qui paraît inutilisée.
+- **Proposition** : passer les champs de date au sélecteur du navigateur, habiller les tableaux avec Bootstrap, puis supprimer jQuery UI, ses fichiers de langue et ses images.
+- **Bénéfices** : pages plus légères, un seul style d'interface, une bibliothèque de moins à maintenir.
+- **Coûts** : M. Le sélecteur du navigateur envoie les dates au format AAAA-MM-JJ, alors que GVV attend souvent JJ/MM/AAAA : chaque formulaire est à vérifier. L'aspect de tous les tableaux change, et des tests Playwright peuvent dépendre des classes actuelles.
+- **Rapport** : moyen.
+- **Premier pas** : convertir les champs de date d'un seul écran, par exemple la saisie de cotisation, et noter ce que demande le format.
 - **Décision** :
 
 ## 3. Méthodes de développement
