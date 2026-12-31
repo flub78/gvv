@@ -9,13 +9,18 @@ Cela a été une faiblesse pendant longtemps, mais en décembre 2026, GVV a ét�
 Chaque club garde sa propre instance de base de données et sa propre arborescence de fichier qu'il peut sauvegarder et restaurer sans se synchroniser avec les autres clubs. Et les déploiements indépendants sont toujours possibles. 
 
 
-### La facturation est configurée avec un module PHP. 
+### La facturation demandait un module PHP
+
 Les trésoriers des associations de vol en planeur ont une imagination sans limite quand il s'agit d'inventer des méthodes de facturation. Sur les six ou sept clubs qui emploient GVV, il n'y en a pas deux qui facturent de la même façon.
 
-Pour prendre en compte cette diversité, j'ai considéré que la façon la plus simple est que chaque club fournisse son module de facturation en PHP. L'avantage est que cela permet de satisfaire les désirs les plus fous des trésoriers et cela permet d'éviter un système de configuration qui peux rapidement devenir complexe. Le module de facturation est relativement simple. Il est possible de s'inspirer des modules existants, néanmoins le développement
-d'un module PHP même simple reste un exercise hors d'atteinte pour tous les clubs qui ne disposent pas d'un informaticien. 
+Pour prendre en compte cette diversité, chaque club fournissait son module de facturation en PHP. Cela permettait de satisfaire les désirs les plus fous des trésoriers, mais restait hors d'atteinte pour les clubs qui ne disposent pas d'un informaticien.
 
-Un PRD a été écrit pour décrire une solution. Il pourrait être implémenté début 2027.
+Depuis fin décembre 2026, un trésorier peut décrire lui-même ses règles dans des grilles tarifaires, les essayer avec un simulateur et les activer, sans programmation (voir le [guide](users/fr/06_facturation.md#grilles-tarifaires-facturation-configurable)). Les grilles d'Abbeville et de CPTA sont prêtes et donnent les mêmes factures que leurs modules sur l'historique de leurs vols.
+
+Il reste des limites :
+
+- aucun club n'a encore basculé : les modules PHP restent en service, et le retour à l'ancien module est toujours possible ;
+- certaines règles d'ACES et de Vichy ne peuvent pas encore être décrites dans les grilles.
 
 ### La couverture de tests
 

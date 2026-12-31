@@ -3,7 +3,7 @@
 **PRD :** [configuration_facturation_prd.md](../prds/configuration_facturation_prd.md)
 **Conception :** [configuration_facturation_design.md](../design_notes/configuration_facturation_design.md)
 **Dernière mise à jour :** 2026-12-30
-**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée (PR 188), étape 5b réalisée (PR 189), étape 5c réalisée (PR 190), étape 6 commencée
+**Statut :** étape 0 réalisée (PR 182), étape 1 réalisée (PR 183), étape 2 réalisée (PR 184), étape 3 réalisée sauf les cas de référence (PR 185, question 3), étape 4a réalisée (PR 186), étape 4b réalisée (PR 187), étape 5a réalisée (PR 188), étape 5b réalisée (PR 189), étape 5c réalisée (PR 190), étape 6 commencée : fichiers des clubs et guide livrés (PR 191), bascules à faire. Tout est dans `main` depuis le 2026-12-31, sans déploiement en production
 
 Ce plan ne reprend pas les exigences : il les cite par leur identifiant (EF…, CU…) du PRD.
 
@@ -198,9 +198,10 @@ Les 6 vols refusés utilisent le planeur F-0000, dont le produit « Heure de vol
 
 Reste à faire :
 
+- **Abbeville** : essais sur gvv.net, déploiement, puis comparaison refaite sur les données de production du jour avant la bascule.
+- **CPTA** : confirmer le calcul du quota quand un vol est payé par un tiers ([revue](../reviews/pr191_facturation_reprise_clubs.md), point 4).
 - Bascule d'un club seulement avec zéro écart, ou des écarts acceptés par son trésorier.
 - Retour au module historique toujours possible (EF22).
-- Mise à jour de [drawbacks.md](../drawbacks.md).
 - **CPTA doit d'abord mettre GVV à jour** : sa base est au niveau de migration 20. Essai fait sur une copie, par les fonctions de restauration et de migration de GVV : la base arrive au niveau 207 une fois départagées 6 adresses email partagées par plusieurs fiches, ce que propose la page de migration. Une sauvegarde de cette époque ne contient pas le calendrier : ses données sont perdues si la mise à jour part d'une sauvegarde.
 
 L'étape 7 (agent IA) sera planifiée après les premières bascules.
@@ -209,7 +210,7 @@ L'étape 7 (agent IA) sera planifiée après les premières bascules.
 
 - Une branche et une PR par étape. L'étape 1 peut être coupée en deux (1.1 à 1.6, puis 1.7 à 1.9) si la PR devient trop grosse à relire.
 - À chaque étape : suites PHPUnit complètes, test Playwright de la fonctionnalité, scénarios Gherkin, documentation utilisateur à jour.
-- « configurable » reste déconseillé en production jusqu'à l'étape 6.
+- « configurable » ne se choisit en production qu'en suivant le guide de bascule.
 
 ## 10. Estimation
 

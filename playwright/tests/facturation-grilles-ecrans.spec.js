@@ -425,6 +425,41 @@ test('glider grids can be edited and simulated', async ({ page }) => {
   expect(apres.n).toBe(0);
 });
 
+for (const [domaine, depart] of [['avion', 'generique'], ['planeur', 'cpta']]) {
+  /**
+   * Scénario: L'éditeur est utilisable avec un lecteur d'écran
+   *   Étant donné un brouillon pour les vols avion ou planeur
+   *   Quand le trésorier parcourt chaque grille
+   *   Alors chaque champ d'une ligne porte un nom qui dit à quoi il sert
+   *   Et deux champs d'une même ligne n'ont pas le même nom
+   */
+  test(`every field of the ${domaine} editor has its own name`, async ({ page }) => {
+    await connecter(page, 'testtresorier');
+    await creerBrouillon(page, domaine, depart);
+    const onglets = page.locator('[data-grille]');
+    let champs = 0;
+    for (let i = 0; i < await onglets.count(); i++) {
+      await onglets.nth(i).click();
+      await page.click('#grilles-ajouter');
+      const lignes = await page.locator('table[data-table] tbody tr')
+        .evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll(
+          'select, summary, input:not(details input)')].map((e) => {
+          const label = e.closest('label');
+          const texte = label ? [...label.childNodes]
+            .filter((n) => n.nodeType === 3).map((n) => n.textContent)
+            .join('') : '';
+          return (e.getAttribute('aria-label') || texte).trim();
+        })));
+      for (const noms of lignes) {
+        expect(noms).not.toContain('');
+        expect(new Set(noms).size, noms.join(' | ')).toBe(noms.length);
+        champs += noms.length;
+      }
+    }
+    expect(champs).toBeGreaterThan(0);
+  });
+}
+
 /**
  * Scénario: Le simulateur annonce les tickets sans les décompter
  *   Étant donné un pilote qui a un ticket de remorqué

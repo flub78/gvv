@@ -365,7 +365,7 @@ La partie avion des lots 4 et 5 est réalisée en premier ; l'ordre détaillé f
 
 ## 11. Suites
 
-* Après la mise en œuvre, corriger [drawbacks.md](../drawbacks.md), qui présente encore la configuration de la facturation par module PHP comme un défaut de GVV.
+* [drawbacks.md](../drawbacks.md) décrit la nouvelle facturation et ses limites (fait le 2026-12-31). À compléter après les premières bascules.
 
 ## Annexe A. Langage de description envisagé (option A)
 

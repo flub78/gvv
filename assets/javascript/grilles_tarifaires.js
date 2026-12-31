@@ -69,7 +69,8 @@
         attente = setTimeout(controler, 400);
     }
 
-    function choix(options, valeur, champ, vide, onchange) {
+    /** @param nom lu par un lecteur d'écran, si la liste n'a pas de <label> */
+    function choix(options, valeur, champ, vide, onchange, nom) {
         var connu = options.some(function (o) { return o[0] === valeur; });
         var liste = vide === null ? options : [['', vide]].concat(options);
         if (valeur && !connu) {
@@ -83,12 +84,15 @@
                 return el('option', {value: o[0], selected: o[0] === valeur},
                     o[1]);
             }));
+        if (nom) {
+            s.setAttribute('aria-label', nom);
+        }
         s.addEventListener('change', function () { onchange(s.value); });
         return s;
     }
 
     /** Critère à plusieurs valeurs : aucune cochée = toutes acceptées */
-    function multiple(ligne, critere, options) {
+    function multiple(ligne, critere, options, nom) {
         var valeurs = (ligne.criteres[critere] || []).map(String);
         var liste = options.concat(valeurs.filter(function (v) {
             return !options.some(function (o) { return o[0] === v; });
@@ -99,6 +103,8 @@
                 return valeurs.indexOf(o[0]) >= 0;
             }).map(function (o) { return o[1]; });
             resume.textContent = noms.length ? noms.join(', ') : t.tous;
+            resume.setAttribute('aria-label',
+                nom + ' : ' + resume.textContent);
         }
         resumer();
         return el('details', {'data-champ': critere}, [resume].concat(
@@ -148,7 +154,7 @@
             'max-height: 15rem; overflow-y: auto'}, choix)];
     }
 
-    function ouiNon(ligne, critere) {
+    function ouiNon(ligne, critere, nom) {
         var v = ligne.criteres[critere] || [];
         return choix([['1', t.oui], ['0', t.non]],
             v.length === 1 ? String(v[0]) : '', critere, t.tous,
@@ -159,11 +165,11 @@
                     ligne.criteres[critere] = [valeur];
                 }
                 change(false);
-            });
+            }, nom);
     }
 
     /** Intervalles « min-max » ; une borne vide est sans limite */
-    function hauteur(ligne) {
+    function hauteur(ligne, titre) {
         var valeurs = (ligne.criteres.hauteur || ['']).slice();
         return el('div', {}, valeurs.map(function (valeur, i) {
             var bornes = String(valeur).split('-');
@@ -174,6 +180,7 @@
                         max: '99999', 'class':
                         'form-control form-control-sm', style: 'width: 5rem',
                         'data-champ': n ? 'hauteur_max' : 'hauteur_min',
+                        'aria-label': titre + ', ' + nom,
                         disabled: !d.modifiable});
                     saisie.value = bornes[n] || '';
                     saisie.addEventListener('input', function () {
@@ -198,9 +205,10 @@
 
     function critere(ligne, c) {
         if (c.choix) {
-            return multiple(ligne, c.cle, c.choix);
+            return multiple(ligne, c.cle, c.choix, c.nom);
         }
-        return c.cle === 'hauteur' ? hauteur(ligne) : ouiNon(ligne, c.cle);
+        return c.cle === 'hauteur' ? hauteur(ligne, c.nom)
+            : ouiNon(ligne, c.cle, c.nom);
     }
 
     /** Critères habituels de la grille, utilisés, ou ajoutés à la main */
@@ -254,7 +262,7 @@
                 'ticket_type', t.choisir, function (v) {
                     ligne.ticket_type = v;
                     change(false);
-                })),
+                }, t.col_ticket)),
             el('td', {}, champ(ligne, 'quantite_parametre', {inputmode:
                 'decimal', maxLength: 9, 'aria-label': t.col_quantite,
                 style: 'width: 5rem'})),
@@ -294,13 +302,14 @@
             return function (v) { ligne[nom] = v; change(redessiner); };
         };
         var produit = [choix(grille.sources, ligne.produit_source,
-            'produit_source', null, regler('produit_source', true))];
+            'produit_source', null, regler('produit_source', true),
+            t.col_source)];
         if (ligne.produit_source === 'aucun') {
             return [el('td', {colSpan: 4}, produit)];
         }
         if (ligne.produit_source === 'produit') {
             produit.push(choix(d.produits, ligne.produit || '', 'produit',
-                t.choisir, regler('produit', false)));
+                t.choisir, regler('produit', false), t.col_produit));
         }
         // Au planeur, un produit nommé peut aussi avoir un remplaçant
         if (ligne.produit_source !== 'produit' || d.tickets) {
@@ -322,7 +331,7 @@
             el('td', {}, [el('div', {'class': 'd-flex gap-1'}, [
                 choix(d.quantites, ligne.quantite_fonction,
                     'quantite_fonction', null,
-                    regler('quantite_fonction', true)),
+                    regler('quantite_fonction', true), t.col_calcul),
                 champ(ligne, 'quantite_parametre', {inputmode: 'decimal',
                     size: 5, maxLength: 9, 'aria-label': t.col_quantite,
                     style: 'width: 5rem'})])].concat(reglages(ligne))),
@@ -330,7 +339,7 @@
                 'aria-label': t.col_libelle, style: 'min-width: 14rem'})),
             el('td', {}, [
                 choix(d.facture_a, ligne.facture_a, 'facture_a', null,
-                    regler('facture_a', false))
+                    regler('facture_a', false), t.col_facture_a)
             ].concat(paiement(ligne), [
                 el('label', {'class': 'form-text d-block'},
                     [nul, t.col_prix_nul])]))

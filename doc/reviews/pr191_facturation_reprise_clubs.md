@@ -210,7 +210,7 @@ un refus, les fiches avion et planeur gardent les cases telles que cochées.
 | 6 | Code mort des autorisations | faible | fait pour les deux vues ; à discuter pour le reste |
 | 7 | Duplication | faible | fait pour le bouton de retrait ; à discuter pour le reste |
 | 8 | Texte non protégé dans du JavaScript | faible | fait : `js_str()`, libellé « Retirer ce fichier » |
-| 9 | Étiquettes de l'éditeur | faible | à faire |
+| 9 | Étiquettes de l'éditeur | faible | fait, critères compris ; test Playwright |
 | 10 | Requêtes répétées | faible | à surveiller |
 | 11 | Événement perdu si la modification est refusée | moyenne | fait : remplacé après la modification ; test Playwright |
 | 12 | Avertissement PHP du module générique | faible | fait ; test PHPUnit |
