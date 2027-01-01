@@ -6,6 +6,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/NettoyageReservations.php';
+
 /**
  * MySQL integration tests for Reservations conflict detection
  *
@@ -18,6 +20,8 @@ use PHPUnit\Framework\TestCase;
  */
 class ReservationsConflictTest extends TestCase
 {
+    use NettoyageReservations;
+
     private $CI;
     private $model;
     private $test_aircraft_id;
@@ -72,9 +76,8 @@ class ReservationsConflictTest extends TestCase
     protected function tearDown(): void
     {
         // Clean up all created test reservations
-        foreach ($this->created_reservation_ids as $id) {
-            $this->CI->db->delete('reservations', array('id' => $id));
-        }
+        $this->retirer_reservations($this->CI->db,
+            $this->created_reservation_ids);
         $this->created_reservation_ids = array();
     }
 
@@ -362,8 +365,6 @@ class ReservationsConflictTest extends TestCase
 
         // Delete the reservation
         $this->CI->db->delete('reservations', array('id' => $id1));
-        // Remove from cleanup list since it's already deleted
-        $this->created_reservation_ids = array_diff($this->created_reservation_ids, array($id1));
 
         // Try to create another reservation in the same slot - should be valid since first is deleted
         $conflict_check = $this->model->check_reservation_conflicts(

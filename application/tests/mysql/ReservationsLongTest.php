@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/NettoyageReservations.php';
+
 /**
  * Réservations et indisponibilités longues : plusieurs jours, plusieurs
  * semaines, jusqu'à trois mois. Elles doivent être enregistrées telles
@@ -15,6 +17,8 @@ use PHPUnit\Framework\TestCase;
  */
 class ReservationsLongTest extends TestCase
 {
+    use NettoyageReservations;
+
     private $CI;
     private $model;
     private $aircraft_id;
@@ -47,9 +51,7 @@ class ReservationsLongTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach ($this->ids as $id) {
-            $this->CI->db->delete('reservations', array('id' => $id));
-        }
+        $this->retirer_reservations($this->CI->db, $this->ids);
         $this->ids = array();
     }
 

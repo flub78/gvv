@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/NettoyageReservations.php';
+
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
 require_once __DIR__ . '/ComptesDeTest.php';
@@ -18,6 +20,7 @@ require_once __DIR__ . '/ComptesDeTest.php';
  */
 class ReservationsBalanceCheckTest extends TestCase
 {
+    use NettoyageReservations;
     use ComptesDeTest {
         setUp as private preparer_comptes;
         tearDown as private supprimer_comptes;
@@ -174,11 +177,7 @@ class ReservationsBalanceCheckTest extends TestCase
     /** Supprime une réservation du test et les traces de sa création */
     private function oublier($id)
     {
-        foreach (array('reservation_reminder_log' => 'reservation_id',
-            'agenda_google_file' => 'reservation_id',
-            'reservations' => 'id') as $table => $champ) {
-            $this->db->where($champ, $id)->delete($table);
-        }
+        $this->retirer_reservations($this->db, array($id));
     }
 
     private function nombre_reservations()
