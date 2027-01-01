@@ -25,11 +25,11 @@
 $(document).ready(function(){
 	
     $( ".description" ).autocomplete({
-    	source: "search_description"
+    	source: proposerEcriture("search_description")
     });
     
     $( "#num_cheque" ).autocomplete({
-    	source: "search_ref", 
+    	source: proposerEcriture("search_ref"), 
     });
 
 });

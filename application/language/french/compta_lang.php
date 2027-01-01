@@ -173,6 +173,7 @@ $lang['gvv_optional'] = "facultatif";
 $lang['gvv_supported_formats'] = "Formats supportés";
 $lang['gvv_confirm_remove_file'] = "Êtes-vous sûr de vouloir supprimer ce fichier ?";
 $lang['gvv_remove_file'] = "Retirer ce fichier";
+$lang['gvv_attachments_uploading'] = "Envoi des justificatifs en cours. L'écriture sera enregistrée dès que tous les fichiers seront reçus.";
 $lang['gvv_attachment_description'] = "Description (facultatif)"; // PRD CA1.9
 
 $lang['valid_numeric'] = "Valeur non décimale";

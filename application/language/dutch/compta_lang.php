@@ -172,6 +172,7 @@ $lang['gvv_optional'] = "optioneel";
 $lang['gvv_supported_formats'] = "Ondersteunde formaten";
 $lang['gvv_confirm_remove_file'] = "Weet u zeker dat u dit bestand wilt verwijderen?";
 $lang['gvv_remove_file'] = "Dit bestand verwijderen";
+$lang['gvv_attachments_uploading'] = "De bewijsstukken worden verzonden. De boeking wordt opgeslagen zodra alle bestanden ontvangen zijn.";
 $lang['gvv_attachment_description'] = "Beschrijving (optioneel)"; // PRD CA1.9
 
 $lang['valid_numeric'] = "Niet-decimale waarde";

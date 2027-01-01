@@ -129,6 +129,12 @@ echo checkalert($this->session, isset($popup) ? $popup : "");
                 echo '<div class="gvv-inline-buttons-row">';
                 echo $buttons_html;
                 echo '</div>';
+                echo '<div id="envoi_en_cours" class="alert alert-info mt-2"'
+                    . ' role="status" style="display:none">'
+                    . '<span class="spinner-border spinner-border-sm me-2"'
+                    . ' aria-hidden="true"></span>'
+                    . $this->lang->line('gvv_attachments_uploading')
+                    . '</div>';
             }
         }
         echo form_close();
@@ -248,6 +254,56 @@ $(document).ready(function() {
 
     var uploadedFiles = {};
 
+    // Les pièces en attente sont une liste en session, que toute requête
+    // relit puis réécrit : en parallèle, elles s'effaceraient l'une l'autre.
+    // Toutes les requêtes du formulaire partent donc l'une après l'autre.
+    var file = Promise.resolve();
+    var enCours = 0;
+    var validation = null;   // validation demandée pendant un envoi
+    var numeroEnvoi = 0;
+
+    function enFile(options) {
+        enCours++;
+        file = file.then(function() {
+            return $.ajax(options);
+        }).catch(function() {
+            // Échec déjà signalé par options.error
+        }).then(function() {
+            enCours--;
+            if (enCours === 0 && validation) {
+                var bouton = validation.bouton;
+                suspendreValidation(null);
+                $('form[name="saisie"]')[0].requestSubmit(bouton);
+            }
+        });
+    }
+
+    function suspendreValidation(demande) {
+        validation = demande;
+        $('#envoi_en_cours').toggle(demande !== null);
+    }
+
+    // Propositions de saisie (form_ecriture.js) : dans la même file
+    window.proposerEcriture = function(recherche) {
+        return function(demande, reponse) {
+            enFile({
+                url: '<?= base_url() ?>index.php/compta/' + recherche,
+                data: { term: demande.term },
+                dataType: 'json',
+                success: reponse,
+                error: function() { reponse([]); }
+            });
+        };
+    };
+
+    // Valider pendant un envoi : attendre que tous les fichiers soient reçus
+    $('form[name="saisie"]').on('submit', function(e) {
+        if (enCours > 0) {
+            e.preventDefault();
+            suspendreValidation({ bouton: e.originalEvent.submitter });
+        }
+    });
+
     // PRD CA1.9: Restore pending attachments from session (on validation error)
     <?php if (isset($pending_attachments) && !empty($pending_attachments)): ?>
         <?php foreach ($pending_attachments as $temp_id => $file_info): ?>
@@ -281,10 +337,10 @@ $(document).ready(function() {
         formData.append('file', file);
 
         // Add file to UI immediately with loading state
-        var tempId = 'uploading_' + Date.now();
+        var tempId = 'uploading_' + (++numeroEnvoi);
         addFileToList(tempId, file.name, 0, true);
 
-        $.ajax({
+        enFile({
             url: '<?= base_url() ?>index.php/compta/upload_temp_attachment',
             type: 'POST',
             data: formData,
@@ -298,11 +354,13 @@ $(document).ready(function() {
                     uploadedFiles[response.file.temp_id] = response.file;
                 } else {
                     // Show error
+                    suspendreValidation(null);
                     removeFileFromList(tempId);
                     alert('Upload failed: ' + response.error);
                 }
             },
             error: function(xhr, status, error) {
+                suspendreValidation(null);
                 removeFileFromList(tempId);
                 alert('Upload failed: ' + error);
             }
@@ -377,7 +435,7 @@ $(document).ready(function() {
         var tempId = $(this).data('temp-id');
         var description = $(this).val();
 
-        $.ajax({
+        enFile({
             url: '<?= base_url() ?>index.php/compta/update_temp_attachment_description',
             type: 'POST',
             data: {
@@ -403,7 +461,7 @@ $(document).ready(function() {
             return;
         }
 
-        $.ajax({
+        enFile({
             url: '<?= base_url() ?>index.php/compta/remove_temp_attachment',
             type: 'POST',
             data: { temp_id: tempId },
