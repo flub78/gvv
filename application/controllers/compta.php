@@ -33,6 +33,13 @@
 include('./application/libraries/Gvv_Controller.php');
 require_once APPPATH . 'libraries/Droits_justificatifs.php';
 class Compta extends Gvv_Controller {
+    /**
+     * Clé de session des pièces déposées pendant la saisie d'une écriture.
+     * Sans l'identifiant de session, que CodeIgniter renouvelle toutes les
+     * cinq minutes : les pièces déjà déposées seraient perdues.
+     */
+    const PIECES_EN_ATTENTE = 'pending_attachments';
+
     use Droits_justificatifs;
 
     protected $controller = 'compta';
@@ -259,9 +266,7 @@ class Compta extends Gvv_Controller {
 
         // Restore pending attachments from session (during validation errors - PRD CA1.9)
         if ($action == CREATION) {
-            $session_id = $this->session->userdata('session_id');
-            $pending_key = 'pending_attachments_' . $session_id;
-            $pending = $this->session->userdata($pending_key);
+            $pending = $this->session->userdata(self::PIECES_EN_ATTENTE);
 
             if (!empty($pending)) {
                 $this->data['pending_attachments'] = $pending;
@@ -545,8 +550,7 @@ class Compta extends Gvv_Controller {
 
                 // Process pending attachments only if record was successfully created
                 if ($id) {
-                    $session_id = $this->session->userdata('session_id');
-                    $this->process_pending_attachments('ecritures', $id, $session_id);
+                    $this->process_pending_attachments('ecritures', $id);
                 }
 
                 if ($button != "Créer") {
@@ -767,7 +771,7 @@ class Compta extends Gvv_Controller {
             ];
 
             // Add to session
-            $pending_key = 'pending_attachments_' . $session_id;
+            $pending_key = self::PIECES_EN_ATTENTE;
             $pending = $this->session->userdata($pending_key) ?: [];
             $pending[$file_info['temp_id']] = $file_info;
             $this->session->set_userdata($pending_key, $pending);
@@ -802,8 +806,7 @@ class Compta extends Gvv_Controller {
             }
 
             $temp_id = $this->input->post('temp_id');
-            $session_id = $this->session->userdata('session_id');
-            $pending_key = 'pending_attachments_' . $session_id;
+            $pending_key = self::PIECES_EN_ATTENTE;
             $pending = $this->session->userdata($pending_key) ?: [];
 
             if (isset($pending[$temp_id])) {
@@ -845,8 +848,7 @@ class Compta extends Gvv_Controller {
 
             $temp_id = $this->input->post('temp_id');
             $description = $this->input->post('description');
-            $session_id = $this->session->userdata('session_id');
-            $pending_key = 'pending_attachments_' . $session_id;
+            $pending_key = self::PIECES_EN_ATTENTE;
             $pending = $this->session->userdata($pending_key) ?: [];
 
             if (isset($pending[$temp_id])) {
@@ -872,11 +874,10 @@ class Compta extends Gvv_Controller {
      *
      * @param string $referenced_table Table name (e.g., 'ecritures')
      * @param int $referenced_id ID of the created record
-     * @param string $session_id Current session ID
      * @return int Number of attachments processed
      */
-    private function process_pending_attachments($referenced_table, $referenced_id, $session_id) {
-        $pending_key = 'pending_attachments_' . $session_id;
+    private function process_pending_attachments($referenced_table, $referenced_id) {
+        $pending_key = self::PIECES_EN_ATTENTE;
         $pending = $this->session->userdata($pending_key);
 
         if (empty($pending)) {
@@ -951,10 +952,13 @@ class Compta extends Gvv_Controller {
         // Clear session data
         $this->session->unset_userdata($pending_key);
 
-        // Clean up temp directory
-        $temp_dir = gvv_upload_path('attachments/temp/' . $session_id);
-        if (is_dir($temp_dir)) {
-            @rmdir($temp_dir);
+        // Clean up temp directories (several if the session was renewed)
+        $temp_dirs = array_unique(array_map('dirname',
+            array_column($pending, 'temp_path')));
+        foreach ($temp_dirs as $temp_dir) {
+            if (is_dir($temp_dir)) {
+                @rmdir($temp_dir);
+            }
         }
 
         return $processed;

@@ -4,6 +4,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
+require_once APPPATH . 'libraries/Contexte_club.php';
 require_once __DIR__ . '/ComptesDeTest.php';
 
 /**
@@ -56,6 +57,67 @@ class DepotFichiersTest extends TestCase
         foreach (array('facture.pdf', 'releve.CSV', 'photo.heic') as $nom) {
             $r = $this->deposer($nom, "%PDF-1.4\n", $cookie);
             $this->assertTrue($r['success'], $nom . json_encode($r));
+        }
+    }
+
+    /**
+     * Le même cookie de session, comme si la dernière activité remontait à
+     * ce nombre de secondes : l'application renouvelle alors la session.
+     */
+    private function vieillir_session($cookie, $secondes)
+    {
+        list($nom, $valeur) = explode('=', $cookie, 2);
+        $donnees = substr(urldecode($valeur), 0, -32);
+        $donnees = preg_replace_callback(
+            '/(s:13:"last_activity";(?:i:|s:10:"))(\d+)/',
+            function ($m) use ($secondes) {
+                return $m[1] . ($m[2] - $secondes);
+            }, $donnees, 1, $nombre);
+        $this->assertSame(1, $nombre, 'date de la session');
+        $contexte = Contexte_club::actuel();
+        if ($contexte->est_heberge()) {
+            $cle = $contexte->cle_session();
+        } else {
+            $config = array();
+            include APPPATH . 'config/config.php';
+            $cle = $config['encryption_key'];
+        }
+        return $nom . '=' . urlencode($donnees . md5($donnees . $cle));
+    }
+
+    /**
+     * Scénario: Prendre son temps pour saisir une écriture ne perd pas les pièces
+     *   Étant donné un trésorier qui a joint une pièce à une écriture en cours
+     *   Quand il poursuit sa saisie plus de cinq minutes après
+     *   Alors la pièce est toujours jointe à sa saisie
+     */
+    public function testPendingFileSurvivesSessionRenewal()
+    {
+        $cookie = $this->connecter_role('tresorier');
+        $nom = $this->prefixe . '.csv';
+        $source = tempnam(sys_get_temp_dir(), 'gvv_test_');
+        file_put_contents($source, "a;b\n");
+        $r = GvvTestHttp::post_multipart(
+            $this->url('compta/upload_temp_attachment'), array(),
+            array('file' => array('path' => $source, 'filename' => $nom,
+                'type' => 'text/csv')),
+            $cookie, array('headers' =>
+                "X-Requested-With: XMLHttpRequest\r\n"));
+        unlink($source);
+        $reponse = json_decode($r['body'], TRUE);
+        $this->assertTrue($reponse['success'], $r['body']);
+        try {
+            $page = $this->ouvrir('compta/depenses',
+                $this->vieillir_session($cookie, 400));
+            $nouveau = GvvTestHttp::session_cookie($page['headers']);
+            $this->assertNotNull($nouveau, 'session renouvelée');
+            $this->cookies[] = $nouveau;
+            $this->assertSame(200, $page['status'], (string) $page['location']);
+            $this->assertStringContainsString($nom, $page['body']);
+        } finally {
+            $chemin = $reponse['file']['temp_path'];
+            unlink($chemin);
+            @rmdir(dirname($chemin));
         }
     }
 
