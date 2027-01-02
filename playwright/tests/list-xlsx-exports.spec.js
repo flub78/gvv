@@ -16,6 +16,7 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const LoginPage = require('./helpers/LoginPage');
 const { readZipEntry } = require('./helpers/xlsxZip');
+const { ANNEE_PRECEDENTE } = require('./helpers/anneePrecedente');
 
 const TEST_USER = {
   username: 'testadmin',
@@ -102,6 +103,10 @@ test.describe('List pages xlsx exports', () => {
     const options = await machine.locator('option').evaluateAll(opts => opts.map(o => o.value).filter(v => v));
     test.skip(options.length === 0, 'No aircraft available');
     await machine.selectOption(options[0]);
+    for (const [champ, jour] of [['debut', '01-01'], ['fin', '12-31']]) {
+      await page.fill(`input[name="carnet_date_${champ}"]`,
+        `${ANNEE_PRECEDENTE}-${jour}`);
+    }
     await page.locator('form[action*="carnets_route/filter"] [type="submit"]').first().click();
     await page.waitForLoadState('networkidle');
 
