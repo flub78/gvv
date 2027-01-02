@@ -322,20 +322,29 @@ class ComptaVerrouExerciceClosTest extends TestCase
      *   Quand le trésorier y saisit une écriture
      *   Alors la date de gel lui est indiquée
      *   Et l'écriture n'est pas enregistrée
+     *   Mais une écriture du lendemain est enregistrée
      */
     public function testRefusalIsShownWhenCreating()
     {
         $cookie = $this->connecter_role('tresorier', $this->section);
-        $r = $this->poster('compta/formValidation/1', array(
-            'id' => 0, 'date_op' => '31/12/2025', 'date_creation' =>
-            date('d/m/Y'), 'compte1' => $this->a, 'compte2' => $this->b,
-            'montant' => '10', 'description' => $this->prefixe,
-            'num_cheque' => '', 'button' => 'Créer'), $cookie);
+        $saisir = function ($date) use ($cookie) {
+            return $this->poster('compta/formValidation/1', array(
+                'id' => 0, 'date_op' => $date, 'categorie' => 0,
+                'date_creation' => date('d/m/Y'), 'compte1' => $this->a,
+                'compte2' => $this->b, 'montant' => '10',
+                'description' => $this->prefixe, 'num_cheque' => '',
+                'annee_exercise' => 2025, 'saisie_par' => 'phpunit',
+                'button' => 'Créer'), $cookie);
+        };
+        $r = $saisir('31/12/2025');
         $this->assertSame(200, $r['status']);
         $this->assertStringContainsString('31/12/2025', $r['body']);
         $this->assertStringContainsString('gale au 31/12/2025',
             $this->texte($r['body']));
         $this->assertSame(0, $this->nombre_ecritures($this->section));
+
+        $saisir('01/01/2026');
+        $this->assertSame(1, $this->nombre_ecritures($this->section));
     }
 
     /**
@@ -343,6 +352,7 @@ class ComptaVerrouExerciceClosTest extends TestCase
      *   Étant donné une écriture close et une écriture ouverte
      *   Quand le trésorier supprime l'écriture close
      *   Alors la section et la date de gel lui sont indiquées
+     *   Et il peut l'annuler par une écriture inverse
      *   Et l'écriture est conservée
      *   Mais il peut supprimer l'écriture ouverte
      */
@@ -353,9 +363,13 @@ class ComptaVerrouExerciceClosTest extends TestCase
         $cookie = $this->connecter_role('tresorier', $this->section);
         $r = $this->poster("compta/delete/$close", array(), $cookie);
         $this->assertSame(302, $r['status']);
-        $message = rawurldecode($r['location']);
-        $this->assertStringContainsString($this->prefixe, $message);
-        $this->assertStringContainsString('31/12/2025', $message);
+        $page = $this->texte($this->ouvrir("compta/annuler/$close",
+            $cookie)['body']);
+        $this->assertStringContainsString("compta/annuler/$close",
+            $r['location']);
+        $this->assertStringContainsString("la section {$this->prefixe} (date"
+            . ' de gel : 31/12/2025)', $page);
+        $this->assertStringContainsString("Passer l'écriture inverse", $page);
         $this->assertNotEmpty($this->lue($close));
 
         $this->poster("compta/delete/$ouverte", array(), $cookie);

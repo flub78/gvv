@@ -36,6 +36,11 @@ trait PanneSql
             get_instance()->db = $this->base_simulee;
             $this->base_simulee = null;
         }
+        $this->supprimer_pannes();
+    }
+
+    private function supprimer_pannes()
+    {
         foreach ($this->pannes as $nom) {
             $this->sql_direct("DROP TRIGGER IF EXISTS `$nom`");
         }

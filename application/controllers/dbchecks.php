@@ -82,6 +82,47 @@ class Dbchecks extends Gvv_Controller {
         load_last_view('checks/sections', $dt);
     }
 
+    /** Compare les soldes des exercices clos à ceux relevés à leur clôture */
+    function clotures() {
+        $this->load->library('Controle_clotures');
+        $this->lang->load('clotures');
+        $section = $this->sections_model->section();
+        load_last_view('checks/clotures', array(
+            'clotures' => $this->controle_clotures->controler(
+                $section ? $section['id'] : null),
+            'peut_accepter' => $this->_peut_accepter()));
+    }
+
+    private function _peut_accepter() {
+        return $this->user_has_role('club-admin')
+            && peut_corriger_donnees_club();
+    }
+
+    /** L'administrateur du club accepte les écarts affichés, avec un motif */
+    function accepter_ecarts() {
+        if (!$this->_peut_accepter()) {
+            $this->_deny_access();
+            return;
+        }
+        $this->load->library('Controle_clotures');
+        $this->lang->load('clotures');
+        try {
+            $this->controle_clotures->accepter(
+                (int) $this->input->post('cloture_id'),
+                (string) $this->input->post('empreinte'),
+                $this->input->post('motif'));
+            $this->session->set_flashdata('success',
+                $this->lang->line('gvv_controle_accepte'));
+        } catch (Cloture_refusee $e) {
+            $this->session->set_flashdata('error', $e->getMessage());
+        } catch (Exception $e) {
+            gvv_error('Acceptation des écarts : ' . $e->getMessage());
+            $this->session->set_flashdata('error',
+                (new Cloture_refusee('erreur'))->getMessage());
+        }
+        redirect('dbchecks/clotures');
+    }
+
     /**
      * Display orphaned bank reconciliation associations
      * 

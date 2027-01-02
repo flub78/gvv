@@ -1,18 +1,18 @@
 # Plan de développement — Intégrité des exercices clos
 
-*Statut : proposé — 2027-01-02. Exigences : [PRD](../prds/integrite_exercices_clos_prd.md). Conception : [note de conception](../design_notes/integrite_exercices_clos_design.md).*
+*Statut : lots 0 à 4 réalisés — 2027-01-02. Exigences : [PRD](../prds/integrite_exercices_clos_prd.md). Conception : [note de conception](../design_notes/integrite_exercices_clos_design.md).*
 
 ## 1. Découpage
 
-Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse GVV utilisable, se termine par ses tests et fait l'objet de commits distincts. Une seule pull request réunit tous les lots.
+Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse GVV utilisable, se termine par ses tests. Les lots 2 à 4, qui partagent une migration, sont dans un même commit. Une seule pull request réunit tous les lots.
 
 | Lot | Contenu | Exigences | Réalisation | État |
 |---|---|---|---|---|
 | 0 | Transactions fiables | préalable à EF-06, EF-10, EF-17 | 10 à 15 min | fait |
 | 1 | Verrou dans le modèle | EF-01 à EF-09, EF-40, ENF-01, ENF-02 | 25 à 40 min | fait |
-| 2 | Clôture, réouverture, historique | EF-10 à EF-18, EF-20, EF-21, EF-38, EF-41 (historique) | 25 à 40 min | à faire |
-| 3 | Photographie et contrôle | EF-09, EF-10, EF-19, EF-22 à EF-28, EF-37, EF-41, ENF-03 | 25 à 35 min | à faire |
-| 4 | Écriture inverse | EF-05, EF-29 à EF-35 | 15 à 25 min | à faire |
+| 2 | Clôture, réouverture, historique | EF-10 à EF-18, EF-20, EF-21, EF-38, EF-41 (historique) | 25 à 40 min | fait |
+| 3 | Photographie et contrôle | EF-09, EF-10, EF-19, EF-22 à EF-28, EF-37, EF-41, ENF-03 | 25 à 35 min | fait |
+| 4 | Écriture inverse | EF-05, EF-29 à EF-35 | 15 à 25 min | fait |
 | 5 | Mise en service | critères de succès | 5 à 10 min | à faire |
 | — | Retrait du mode RAN, après l'exercice 2027 | EF-39 | 5 à 10 min | à faire en 2028 |
 
@@ -28,7 +28,7 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ## 2. Règles communes
 
-* **Migrations** (lots 2, 3 et 4) : `config/migration.php`, puis `install/gvv_init.sql` régénéré par `bin/gvv_schema_initial.php` avec `GVV_TENANT=gvvnet`. Colonnes d'audit sur chaque nouvelle table.
+* **Migration** : une seule, la 208, pour les lots 2, 3 et 4, puisqu'ils sont livrés ensemble. `config/migration.php`, puis `install/gvv_init.sql` régénéré par `bin/gvv_schema_initial.php` avec `GVV_TENANT=gvvnet`. Colonnes d'audit sur chaque nouvelle table.
 * **Textes** en français, anglais et néerlandais.
 * **Données de test** : chaque test crée sa propre section, avec ses comptes, ses écritures et ses clôtures, et les supprime même en cas d'échec. Aucun test ne clôture ni ne rouvre une section réelle de gvv.net.
 * **Nommage** : les fichiers de test commencent par `Compta` ou `compta`, pour être classés dans « Comptabilité ». Chaque test porte son scénario Gherkin.
@@ -93,7 +93,7 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 - PHPUnit : création, modification et suppression le jour du gel, la veille et le lendemain ; entrée et sortie de la période close ; section de l'écriture différente de la section active ; aucune section active ; section sans date de gel ; changement de code refusé, changement de nom accepté ; pointage accepté sur une écriture close ; fusion de membres sur un exercice clos.
 - PHPUnit : mode RAN activé, une écriture de 2025 ou un vol en période close restent refusés.
 - HTTP : import mêlant écritures ouvertes et closes ; facturation d'un vol en période close ; suppression groupée avec un seul refus, rien n'est supprimé.
-- Playwright : message de refus visible à la saisie, à la suppression et à l'import.
+- HTTP et Playwright : message de refus visible à la saisie et à la suppression ; HTTP seul pour l'import.
 
 ### Validation
 
@@ -105,22 +105,23 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Réalisation
 
-- [ ] Migration : `clotures.statut` et colonnes d'audit, `clotures_historique`, `ecritures.cloture_id`. `down()` supprime les lignes `retiree`.
-- [ ] `Clotures_model` : seules les clôtures en vigueur donnent la date de gel ; suppression de la sous-requête d'`Ecritures_model`.
-- [ ] `Cloture_exercice` : clôture, réouverture, changement de date de gel ; verrou exclusif de la section.
-- [ ] Écran de clôture : montants au 31/12, refus sans section, exercice non terminé ou compte manquant.
-- [ ] Écran de réouverture : motif obligatoire, avertissement, liste exacte des écritures supprimées, anciennes clôtures comprises.
-- [ ] Écran des dates de gel : motif obligatoire, passage par `Cloture_exercice`.
-- [ ] Écran d'historique.
-- [ ] Saisies RAN inscrites dans l'historique.
-- [ ] Test d'architecture étendu à `clotures` et à ses tables.
+- [x] Migration : `clotures.statut` et colonnes d'audit, `clotures_historique`, `ecritures.cloture_id`. `down()` supprime les lignes `retiree`.
+- [x] `Clotures_model` : seules les clôtures en vigueur donnent la date de gel ; suppression de la sous-requête d'`Ecritures_model`.
+- [x] `Cloture_exercice` : clôture, réouverture, changement de date de gel ; verrou exclusif de la section.
+- [x] Fusion de membres : une seule transaction, le déplacement des écritures validait le début de la fusion.
+- [x] Écran de clôture : montants au 31/12, refus sans section, exercice non terminé ou compte manquant.
+- [x] Écran de réouverture : motif obligatoire, avertissement, liste exacte des écritures supprimées, anciennes clôtures comprises.
+- [x] Écran des dates de gel : motif obligatoire, passage par `Cloture_exercice`.
+- [x] Écran d'historique.
+- [x] Saisies RAN inscrites dans l'historique.
+- [x] Test d'architecture étendu à `clotures` et à ses tables.
 
 ### Tests
 
 - PHPUnit : charges et produits à zéro après clôture ; clôturer puis rouvrir redonne les soldes de départ ; seul le dernier exercice se rouvre ; ancienne clôture reconnue par son libellé ; date de gel précédente rétablie.
 - HTTP : panne à chaque étape de la clôture et de la réouverture, état initial conservé ; double envoi du formulaire, une seule clôture ; écriture saisie pendant une clôture, soit antérieure et prise en compte, soit refusée.
 - HTTP : droits de clôture, de réouverture et de changement de date de gel inchangés.
-- Playwright : clôture complète, historique, puis réouverture avec motif.
+- Playwright : un seul parcours pour les lots 1 à 4, `compta-exercices-clos.spec.js`.
 
 ### Validation
 
@@ -132,19 +133,19 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Réalisation
 
-- [ ] Migration : `clotures_soldes`, `clotures_ecarts`, `clotures.photo_apres_coup` ; photographie de la dernière clôture de chaque section.
-- [ ] Soldes de tous les comptes à une date, en une requête groupée.
-- [ ] Photographie dans la clôture et le changement de date de gel.
-- [ ] `Controle_clotures`, page dans les vérifications de la base : résultat par section, détail des écarts, mention « établie après coup ».
-- [ ] Clôture bloquée en cas d'écart ; acceptation motivée par l'administrateur du club.
-- [ ] Nouvelle clôture : soldes changés depuis la précédente (EF-19).
-- [ ] Adaptation des photographies par la fusion de membres et la saisie RAN.
+- [x] Migration : `clotures_soldes`, `clotures_ecarts`, `clotures.photo_apres_coup` ; photographie de la dernière clôture de chaque section.
+- [x] Soldes de tous les comptes à une date, en une requête groupée.
+- [x] Photographie dans la clôture et le changement de date de gel.
+- [x] `Controle_clotures`, page dans les vérifications de la base : résultat par section, détail des écarts, mention « établie après coup ».
+- [x] Clôture bloquée en cas d'écart ; acceptation motivée par l'administrateur du club.
+- [x] Nouvelle clôture : soldes changés depuis la précédente (EF-19).
+- [x] Adaptation des photographies par la fusion de membres et la saisie RAN.
 
 ### Tests
 
 - PHPUnit : photographie égale aux soldes affichés par la balance ; écriture close modifiée, ajoutée ou supprimée directement en base, écart exact signalé ; compte apparu ou disparu ; contrôle sans effet sur les données ; valeurs d'origine consultables après acceptation ; contrôle conforme après une fusion et après une saisie RAN.
 - HTTP : acceptation d'un écart refusée au trésorier et sans motif.
-- Playwright : écart affiché, clôture bloquée, acceptation, clôture possible.
+- HTTP : écart affiché, clôture bloquée, acceptation, clôture possible.
 
 ### Validation
 
@@ -156,17 +157,17 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Réalisation
 
-- [ ] Migration : `ecritures.annule_id`, unique.
-- [ ] Action « Annuler par une écriture inverse » sur une écriture close, dans le journal, la fiche et le message de refus.
-- [ ] Formulaire prérempli, avertissement sur le résultat de l'exercice en cours, puis proposition de saisir l'écriture correcte.
-- [ ] Lien entre les deux écritures, dans les deux sens.
-- [ ] Refus pour une écriture déjà annulée ou une écriture de clôture.
+- [x] Migration : `ecritures.annule_id`, unique.
+- [x] Action « Annuler par une écriture inverse » sur une écriture close, dans le journal, la fiche et le message de refus.
+- [x] Formulaire prérempli, avertissement sur le résultat de l'exercice en cours, puis proposition de saisir l'écriture correcte.
+- [x] Lien entre les deux écritures, dans les deux sens.
+- [x] Refus pour une écriture déjà annulée ou une écriture de clôture.
 
 ### Tests
 
 - PHPUnit : soldes de l'exercice clos inchangés, effet nul après annulation ; seconde annulation refusée, puis possible si l'écriture inverse est supprimée ; écriture de clôture refusée ; date close refusée ; supprimer l'achat d'origine ne supprime pas l'écriture inverse.
 - HTTP : trésorier d'une autre section refusé.
-- Playwright : du refus de modification à l'écriture corrigée.
+- HTTP et Playwright : du refus de suppression à l'écriture corrigée.
 
 ### Validation
 
@@ -186,9 +187,9 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 Dans `doc/users/fr/07_comptabilite.md`, avec le lot concerné :
 
 - [x] Lot 1 : ce que bloque une date de gel, et pourquoi.
-- [ ] Lot 2 : clôturer un exercice, le rouvrir, lire l'historique.
-- [ ] Lot 3 : lire le contrôle et réagir à un écart.
-- [ ] Lot 4 : corriger une erreur d'un exercice clos, avec un exemple chiffré.
+- [x] Lot 2 : clôturer un exercice, le rouvrir, lire l'historique.
+- [x] Lot 3 : lire le contrôle et réagir à un écart.
+- [x] Lot 4 : corriger une erreur d'un exercice clos, avec un exemple chiffré.
 
 ## 10. Risques
 

@@ -155,7 +155,6 @@ $lang['comptes_list_header'] = array(
 );
 
 $lang['comptes_cloture'] = "Clôture de l'exercice";
-$lang['comptes_cloture_impossible'] = "Clôture impossible, les opérations sont gelées au";
 $lang['comptes_cloture_reintegration_resultat'] = "réintégration du résultat de l'exercice";
 $lang['comptes_cloture_raz_charges'] = "remise à 0 des comptes de charges";
 $lang['comptes_cloture_raz_produits'] = "remise à 0 des comptes de produits";
@@ -166,8 +165,6 @@ $lang['comptes_cloture_title_previous'] = "Comptes de l'exercice précédent à 
 $lang['comptes_cloture_title_charges_a_integrer'] = "Comptes de charges à intégrer dans le résultat";
 $lang['comptes_cloture_title_produits_a_integrer'] = "Comptes de produits à intégrer dans le résultat";
 
-$lang['comptes_cloture_error_120'] = "Clôture impossible car il n'y a pas de compte 120";
-$lang['comptes_cloture_error_129'] = "Clôture impossible car il n'y a pas de compte 129";
 $lang['comptes_cloture_success'] = "Clôture effectuée avec succès à la date du";
 
 $lang['comptes_balance_general'] = array('Détaillée' => 0, 'Générale' => 1);
@@ -204,23 +201,16 @@ $lang['comptes_label_produits'] = "Produits";
 
 // Décloture
 $lang['comptes_decloture_title']          = "Décloture de l'exercice";
-$lang['comptes_decloture_warning_title']  = "Opération irréversible — réservée aux administrateurs";
-$lang['comptes_decloture_warning_text']   = "Cette opération supprime les écritures de clôture listées ci-dessus et retire l'enregistrement de clôture. La date de gel sera reculée d'un an. Assurez-vous d'avoir effectué une sauvegarde avant de continuer.";
 $lang['comptes_decloture_section']        = "Section";
 $lang['comptes_decloture_freeze_date']    = "Date de gel actuelle";
 $lang['comptes_decloture_description']    = "Description";
-$lang['comptes_decloture_entries_count']  = "Écritures concernées";
 $lang['comptes_decloture_entries_title']  = "Écritures de clôture de l'exercice";
 $lang['comptes_decloture_col_date']       = "Date";
 $lang['comptes_decloture_col_compte1']    = "Compte D";
 $lang['comptes_decloture_col_compte2']    = "Compte C";
 $lang['comptes_decloture_col_montant']    = "Montant";
 $lang['comptes_decloture_col_description']= "Description";
-$lang['comptes_decloture_btn_confirm']    = "Confirmer la décloture";
 $lang['comptes_decloture_btn_cancel']     = "Annuler";
-$lang['comptes_decloture_no_cloture']     = "Aucune clôture trouvée pour la section courante.";
 $lang['comptes_decloture_entries_none']   = "Aucune écriture de clôture trouvée.";
-$lang['comptes_decloture_warning_text_freeze_only'] = "Aucune écriture de clôture n'a été trouvée pour cet exercice. La décloture supprimera uniquement la date de gel (enregistrement de clôture). Confirmez pour poursuivre.";
-$lang['comptes_decloture_success_freeze_only'] = "Décloture effectuée : aucune écriture à supprimer, seule la date de gel a été supprimée";
 
 $lang['gvv_comptes_error_fige'] = "Le code comptable et la section ne peuvent plus être changés : ce compte a des écritures dans un exercice clos.";

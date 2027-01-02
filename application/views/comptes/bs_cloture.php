@@ -46,13 +46,17 @@ echo br();
 
 echo render_flash($this->session);
 
-if ($error) {
-    echo p($error, 'class="error"') . br();
-}
-
-if (!$section) {
-    $msg = "La clôture doit être faite section par section.";
-    echo p($msg, 'class="error"') . br();
+if ($refus) {
+    echo '<div class="alert alert-warning" id="cloture-impossible"><strong>'
+        . texte_html($this->lang->line('gvv_cloture_impossible')) . '</strong>';
+    foreach ($refus as $motif) {
+        echo '<br>' . texte_html($motif->getMessage());
+        if ($motif->raison === 'ecarts') {
+            echo ' ' . anchor(controller_url('dbchecks/clotures'),
+                texte_html($this->lang->line('gvv_controle_titre')));
+        }
+    }
+    echo '</div>';
 }
 echo $this->lang->line("comptes_cloture_date_fin") . " = $date_fin" . br(); 
 echo $this->lang->line("comptes_cloture_date_gel") . " = $date_gel" . br();
@@ -85,8 +89,17 @@ $attrs['fields'] = isset($produits[0]) ? $produits[0] : array();
 echo table_from_array(lignes_texte(array_slice($produits, 1)), $attrs);
 
 echo br();
-if ($action == MODIFICATION && !$error && $section) {
-	echo validation_button($action);
+// Après un refus corrigible (compte de fonds), la clôture reste possible
+$bloquants = array_filter($refus, function ($motif) {
+    return $motif->raison !== 'fonds';
+});
+if (!$bloquants) {
+    $question = sprintf($this->lang->line('gvv_cloture_question'), $year);
+    echo form_hidden('annee', $year);
+    echo '<button type="submit" id="btn-cloturer" class="btn btn-danger"'
+        . ' onclick="return confirm(' . js_str($question) . ');">'
+        . texte_html(sprintf($this->lang->line('gvv_cloture_confirmer'),
+            $year)) . '</button>';
 }
 echo form_close();
 
@@ -95,6 +108,8 @@ $bar = array(
     array('label' => "Pdf",   'url' => "comptes/cloture_pdf", 'role' => 'super-tresorier'),
 );
 echo button_bar4($bar);
+echo '<p class="mt-3">' . anchor(controller_url('comptes/historique_clotures'),
+    texte_html($this->lang->line('gvv_cloture_historique'))) . '</p>';
 
 echo '</div>';
 ?>

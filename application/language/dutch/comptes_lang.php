@@ -152,7 +152,6 @@ $lang['comptes_list_header'] = array(
 );
 
 $lang['comptes_cloture'] = "Sluiting boekjaar";
-$lang['comptes_cloture_impossible'] = "Sluiting niet mogelijk, de bewerkingen zijn geblokkeer op";
 $lang['comptes_cloture_reintegration_resultat'] = "Resultaat boekjaar opnieuw integreren";
 $lang['comptes_cloture_raz_charges'] = "Rekeningen uitgaves terug op 0 zetten";
 $lang['comptes_cloture_raz_produits'] = "Rekeningen producten terug op 0 zetten";
@@ -163,8 +162,6 @@ $lang['comptes_cloture_title_previous'] = "Rekeningen van het voorgaande boekjaa
 $lang['comptes_cloture_title_charges_a_integrer'] = "Rekeningen kosten te verwerken in het resultaat";
 $lang['comptes_cloture_title_produits_a_integrer'] = "Rekeningen producten te verwerken in het resultaat";
 
-$lang['comptes_cloture_error_120'] = "Sluiting niet mogelijk omdat er geen rekening 120 is";
-$lang['comptes_cloture_error_129'] = "Sluiting niet mogelijk omdat er geen rekening 129 is";
 $lang['comptes_cloture_success'] = "Sluiting succesvol voltooid op";
 
 $lang['comptes_balance_general'] = array('Gedetailleerd' => 0, 'Algemeen' => 1);
@@ -204,23 +201,16 @@ $lang['comptes_label_produits'] = "Inkomsten";
 
 // Openbreken boekjaar
 $lang['comptes_decloture_title']          = "Boekjaar openbreken";
-$lang['comptes_decloture_warning_title']  = "Onomkeerbare bewerking — alleen voor beheerders";
-$lang['comptes_decloture_warning_text']   = "Deze bewerking verwijdert de hieronder vermelde afsluitboekingen en verwijdert de bevriezingsregistratie. De bevriezingsdatum wordt met één jaar teruggeschoven. Zorg voor een back-up voordat u verdergaat.";
 $lang['comptes_decloture_section']        = "Sectie";
 $lang['comptes_decloture_freeze_date']    = "Huidige bevriezingsdatum";
 $lang['comptes_decloture_description']    = "Beschrijving";
-$lang['comptes_decloture_entries_count']  = "Betrokken boekingen";
 $lang['comptes_decloture_entries_title']  = "Afsluitboekingen voor boekjaar";
 $lang['comptes_decloture_col_date']       = "Datum";
 $lang['comptes_decloture_col_compte1']    = "Debet rekening";
 $lang['comptes_decloture_col_compte2']    = "Credit rekening";
 $lang['comptes_decloture_col_montant']    = "Bedrag";
 $lang['comptes_decloture_col_description']= "Beschrijving";
-$lang['comptes_decloture_btn_confirm']    = "Openbreken bevestigen";
 $lang['comptes_decloture_btn_cancel']     = "Annuleren";
-$lang['comptes_decloture_no_cloture']     = "Geen afsluitregistratie gevonden voor de huidige sectie.";
 $lang['comptes_decloture_entries_none']   = "Geen afsluitboeking gevonden.";
-$lang['comptes_decloture_warning_text_freeze_only'] = "Er zijn geen afsluitboekingen gevonden voor dit boekjaar. Openbreken verwijdert alleen de bevriezingsdatum (afsluitregistratie). Bevestig om door te gaan.";
-$lang['comptes_decloture_success_freeze_only'] = "Openbreken voltooid: geen boekingen te verwijderen, alleen de bevriezingsdatum is verwijderd";
 
 $lang['gvv_comptes_error_fige'] = "De rekeningcode en de sectie kunnen niet meer worden gewijzigd: deze rekening heeft boekingen in een afgesloten boekjaar.";

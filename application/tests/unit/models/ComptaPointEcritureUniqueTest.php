@@ -5,9 +5,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * @feature Comptabilité
  *
- * Garde-fou du verrou des exercices clos : hors du modèle des écritures, aucun
- * code n'écrit dans la table des écritures. Une écriture directe échapperait à
- * la date de gel sans qu'aucun essai ne le montre, car il faudrait connaître
+ * Garde-fou du verrou des exercices clos : hors de leur modèle, aucun code
+ * n'écrit dans la table des écritures ni dans celles des clôtures. Une écriture
+ * directe échapperait à la date de gel ou à l'historique sans qu'aucun essai ne le montre, car il faudrait connaître
  * d'avance la fonction fautive.
  */
 class ComptaPointEcritureUniqueTest extends TestCase
@@ -15,6 +15,10 @@ class ComptaPointEcritureUniqueTest extends TestCase
     /** table => seul fichier autorisé à y écrire, relatif à application/ */
     private const TABLES = array(
         'ecritures' => 'models/ecritures_model.php',
+        'clotures' => 'models/clotures_model.php',
+        'clotures_soldes' => 'models/clotures_model.php',
+        'clotures_ecarts' => 'models/clotures_model.php',
+        'clotures_historique' => 'models/clotures_model.php',
     );
 
     /** Historique des schémas, tests, journaux, bibliothèques externes */
@@ -47,8 +51,8 @@ class ComptaPointEcritureUniqueTest extends TestCase
     /**
      * Scénario: Toute opération comptable passe par le verrou des exercices clos
      *   Étant donné toutes les fonctions de l'application
-     *   Quand on cherche celles qui enregistrent ou suppriment des écritures
-     *   Alors toutes passent par le point qui contrôle la date de gel
+     *   Quand on cherche celles qui enregistrent ou suppriment des écritures ou des clôtures
+     *   Alors toutes passent par le point qui contrôle la date de gel et tient l'historique
      */
     public function testEntriesAreWrittenInOnePlace()
     {

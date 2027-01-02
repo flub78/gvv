@@ -165,6 +165,9 @@ class Compta extends Gvv_Controller {
         );
         $this->data[$this->kid] = $id;
         $this->data['title'] = $this->lang->line("gvv_compta_title_line");
+        $this->data['annulable'] = $can_modify_entry
+            && !$this->gvv_model->refus_inverse($this->data);
+        $this->data['inversee_par'] = $this->gvv_model->inverse_de($id);
 
         $section = $this->gvv_model->section();
         if ($section) {
@@ -288,6 +291,15 @@ class Compta extends Gvv_Controller {
             $msg = "Suppression impossible : écriture introuvable ou inaccessible dans la section active.";
             $this->session->set_flashdata('popup', $msg);
             redirect(controller_url('compta/page') . '?delete_error=' . rawurlencode($msg));
+            return;
+        }
+
+        // Écriture close : proposer de l'annuler par une écriture inverse
+        $close = $this->gvv_model->motif_cloture($this->data);
+        if ($close && $this->has_modification_rights(
+                isset($this->data['club']) ? $this->data['club'] : NULL)) {
+            $this->session->set_flashdata('error', $close);
+            redirect("compta/annuler/$id");
             return;
         }
 
@@ -438,6 +450,8 @@ class Compta extends Gvv_Controller {
             // get the processed data. It must not be done before because all the
             // processing is done by the run method.
             $processed_data = $this->form2database($action);
+            // Rattachements tenus par le modèle, jamais par le formulaire
+            unset($processed_data['cloture_id'], $processed_data['annule_id']);
 
             // L'année d'exercice suit toujours l'année de la date d'opération.
             if (isset($processed_data['date_op'])) {
@@ -595,7 +609,7 @@ class Compta extends Gvv_Controller {
     /**
      * Écriture entre deux comptes
      */
-    function ecriture(string $title_key, $emploi_selection, $resource_selection, $message = "") {
+    function ecriture(string $title_key, $emploi_selection, $resource_selection, $message = "", array $valeurs = array()) {
         // Check authorization - only users with modification_level role can create entries
         $authorized = $this->has_modification_rights();
         if (!$authorized) {
@@ -603,6 +617,7 @@ class Compta extends Gvv_Controller {
             return;
         }
         parent::create(FALSE);
+        $this->data = array_merge($this->data, $valeurs);
         $this->session->set_userdata('current_url', current_url());
 
         // Store account selection filters to preserve them during validation errors
@@ -627,10 +642,10 @@ class Compta extends Gvv_Controller {
         $ran_mode_enabled = $this->config->item('ran_mode_enabled') && $this->user_has_role('club-admin');
         $this->data['ran_mode_enabled'] = $ran_mode_enabled;
 
-        $compte1_selector = $this->comptes_model->selector_with_null($emploi_selection, TRUE);
+        $compte1_selector = $this->comptes_model->selector_with_null_force_include($emploi_selection, TRUE, $valeurs ? $valeurs['compte1'] : null);
         $this->gvvmetadata->set_selector('compte1_selector', $compte1_selector);
 
-        $compte2_selector = $this->comptes_model->selector_with_null($resource_selection, TRUE);
+        $compte2_selector = $this->comptes_model->selector_with_null_force_include($resource_selection, TRUE, $valeurs ? $valeurs['compte2'] : null);
         $this->gvvmetadata->set_selector('compte2_selector', $compte2_selector);
 
         $count_compte1_selector = count($compte1_selector) - 1;
@@ -654,6 +669,98 @@ class Compta extends Gvv_Controller {
     function create() {
         $this->require_roles(['tresorier']);
         $this->ecriture("gvv_compta_title_line", [], []);
+    }
+
+    /** Écriture que l'utilisateur peut corriger, sinon affiche le refus */
+    private function ecriture_a_corriger($id) {
+        $ecriture = $this->gvv_model->get_by_id('id', (int) $id);
+        if (!$ecriture) {
+            $this->element_introuvable($id);
+            return null;
+        }
+        if (!$this->has_modification_rights((int) $ecriture['club'])) {
+            $this->_deny_access();
+            return null;
+        }
+        return $ecriture;
+    }
+
+    /**
+     * Annule une écriture d'un exercice clos par l'écriture inverse, après
+     * confirmation, puis propose de saisir l'écriture correcte.
+     */
+    function annuler($id = 0) {
+        if (!($ecriture = $this->ecriture_a_corriger($id))) {
+            return;
+        }
+        $this->set_nav_back('compta/journal_compte/' . $ecriture['compte1'],
+            'db_btn_retour_liste');
+        $date = date('d/m/Y');
+        $description = sprintf(
+            $this->lang->line('gvv_compta_inverse_description'),
+            $ecriture['id'], date_db2ht($ecriture['date_op']),
+            $ecriture['description']);
+        $erreur = '';
+        if ($this->input->post('confirmer')) {
+            $date = trim((string) $this->input->post('date_op'));
+            $description = trim((string) $this->input->post('description'));
+            $erreur = $this->passer_inverse($ecriture, $date, $description);
+            if ($erreur === '') {
+                $this->session->set_flashdata('success',
+                    $this->lang->line('gvv_compta_inverse_ok'));
+                redirect('compta/annuler/' . $ecriture['id']);
+                return;
+            }
+        }
+        $comptes = array();
+        $resultat = false;
+        foreach (array('compte1', 'compte2') as $champ) {
+            $comptes[$champ] = $this->comptes_model->image($ecriture[$champ]);
+            $fiche = $this->comptes_model->get_by_id('id', $ecriture[$champ]);
+            $resultat = $resultat
+                || in_array(substr($fiche['codec'], 0, 1), array('6', '7'));
+        }
+        load_last_view('compta/annuler', array('ecriture' => $ecriture,
+            'comptes' => $comptes, 'resultat' => $resultat,
+            'date' => $date, 'description' => $description,
+            'erreur' => $erreur,
+            'refus' => $this->gvv_model->refus_inverse($ecriture),
+            'inverse' => $this->gvv_model->inverse_de($ecriture['id'])),
+            $this->unit_test);
+    }
+
+    /** @return string '' si l'écriture inverse est passée, sinon l'erreur */
+    private function passer_inverse($ecriture, $date, $description) {
+        $jour = Clotures_model::db_date($date);
+        if (!$jour || !checkdate((int) substr($jour, 5, 2),
+                (int) substr($jour, 8, 2), (int) substr($jour, 0, 4))) {
+            return $this->lang->line('gvv_compta_inverse_refus_date');
+        }
+        try {
+            $this->gvv_model->annuler($ecriture['id'], $jour, $description);
+            return '';
+        } catch (Transaction_annulee $e) {
+            gvv_error("Écriture inverse de {$ecriture['id']} : "
+                . $e->getMessage());
+            return $this->lang->line('gvv_compta_inverse_refus_erreur');
+        } catch (RuntimeException $e) {
+            return $e->getMessage();
+        } catch (InvalidArgumentException $e) {
+            return $e->getMessage();
+        }
+    }
+
+    /** Nouvelle écriture préremplie d'après une écriture annulée */
+    function corriger($id = 0) {
+        if (!($ecriture = $this->ecriture_a_corriger($id))) {
+            return;
+        }
+        $this->ecriture("gvv_compta_title_line", [], [], '', array(
+            'date_op' => date('d/m/Y'), 'compte1' => $ecriture['compte1'],
+            'compte2' => $ecriture['compte2'],
+            'montant' => $ecriture['montant'],
+            'description' => $ecriture['description'],
+            'num_cheque' => $ecriture['num_cheque']));
     }
 
     /**
@@ -2285,6 +2392,10 @@ class Compta extends Gvv_Controller {
             $journal_section_id = isset($data['club']) ? (int) $data['club'] : NULL;
             $has_modification_rights = $this->has_modification_rights($journal_section_id);
 
+            // Écritures closes et pas encore annulées : proposer l'inverse
+            $gel = $this->clotures_model->section_freeze_date($journal_section_id);
+            $inverses = $this->gvv_model->annulees(array_column($ecritures, 'id'));
+
             // Format data for older DataTables format
             $aaData = [];
             foreach ($ecritures as $ecriture) {
@@ -2309,6 +2420,11 @@ class Compta extends Gvv_Controller {
                     $disabled_attr = $is_frozen ? ' disabled tabindex="-1" aria-disabled="true"' : '';
                     $delete_onclick = $is_frozen ? '' : ' onclick="return confirm(\'Êtes-vous sûr de vouloir supprimer cette écriture ?\')"';
                     $actions .= '<a href="' . site_url("compta/delete/{$ecriture['id']}") . '" data-gvv-post="1" class="btn btn-sm btn-danger delete-entry-btn' . $disabled_class . '" title="' . ($is_frozen ? 'Écriture gelée' : 'Supprimer') . '"' . $disabled_attr . $delete_onclick . ' data-ecriture-id="' . $ecriture['id'] . '"><i class="fas fa-trash"></i></a>';
+
+                    if ($journal_section_id && !isset($inverses[$ecriture['id']])
+                            && Clotures_model::date_is_closed($ecriture['date_op'], $gel)) {
+                        $actions .= ' <a href="' . site_url("compta/annuler/{$ecriture['id']}") . '" class="btn btn-sm btn-warning annuler-entry-btn" title="' . texte_html($this->lang->line('gvv_compta_inverse_titre')) . '"><i class="fas fa-undo"></i></a>';
+                    }
 
                     $row[] = $actions;
                 }

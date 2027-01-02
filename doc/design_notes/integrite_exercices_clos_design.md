@@ -56,17 +56,20 @@ Les contrôles des formulaires restent, pour prévenir l'utilisateur plus tôt. 
 
 *Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#séquence).*
 
-* Les écritures de clôture sont passées avant la date de gel : elles n'ont pas besoin d'exception au verrou.
-* **Réouverture** : la clôture passe à `retiree`, puis ses écritures sont supprimées, dans la même transaction. La période est alors ouverte et la suppression suit le chemin normal.
+* La clôture est d'abord créée `retiree`, donc sans effet. Ses écritures lui sont rattachées, puis elle passe `en_vigueur` : elles n'ont pas besoin d'exception au verrou.
+* **Verrou de la section** : il est pris avant toute lecture. Une seconde demande, qui attendait, voit ainsi la clôture faite par la première et la refuse.
+* **Réouverture** : la clôture passe à `retiree`, puis ses écritures sont supprimées, dans la même transaction. La période est alors ouverte et la suppression suit le chemin normal. Le pointage n'empêche pas de supprimer une écriture de clôture. Si la clôture précédente n'a pas de photographie, elle en reçoit une, « établie après coup ».
 * **Ancienne clôture** : les écritures reconnues par leur libellé sont affichées. La confirmation porte sur cette liste exacte ; si elle a changé entre-temps, la réouverture est refusée.
 * **Nouvelle clôture du même exercice** : la comparaison se fait avec la dernière photographie `retiree` de même section et de même date (EF-19).
-* **Écran des dates de gel** : il n'écrit plus directement et passe par `Cloture_exercice`. Une date liée à des écritures de clôture ne se change que par la réouverture (EF-20).
+* **Écran des dates de gel** : il n'écrit plus directement et passe par `Cloture_exercice`. Seule la dernière date se change ou se supprime. La changer retire l'ancienne ligne et en crée une autre, ce qui conserve sa photographie. Une date liée à des écritures de clôture ne se change que par la réouverture (EF-20).
 
 ## 6. Photographie et contrôle
 
 * Photographie et recalcul viennent de la même requête groupée, qui calcule tous les comptes à la fois (11 ms pour 27 000 écritures sur le poste de développement).
+* La photographie contient les comptes de la section, toutes écritures confondues, comme la balance.
 * Un compte absent de la photographie mais mouvementé dans la période close est un écart, comme l'inverse.
-* **Opérations qui adaptent une photographie** : fusion de membres, saisie RAN, écart accepté. Chacune se fait dans sa transaction et écrit une ligne d'historique avec les valeurs avant et après.
+* **Opérations qui adaptent une photographie** : fusion de membres, saisie RAN, écart accepté. Chacune se fait dans sa transaction et écrit une ligne d'historique avec les valeurs avant et après. Fusion et saisie RAN ajoutent des montants sans recalculer la photographie : un écart antérieur reste visible.
+* **Écart accepté** : l'acceptation porte sur les écarts affichés. S'ils ont changé entre-temps, elle est refusée.
 * **Fusion** : `Membres_fusion_model` utilise une méthode dédiée d'`Ecritures_model`, limitée à deux comptes de même code et de même section. Dans la photographie, les totaux du compte source sont ajoutés à ceux du compte de destination.
 
 ## 7. Écriture inverse

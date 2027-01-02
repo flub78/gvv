@@ -283,13 +283,45 @@ Le rapprochement consiste à vérifier la concordance entre :
 - **Vote** en assemblée générale
 - **Comptabilisation** de l'affectation
 
-### Ouverture du nouvel exercice
+### Clôturer un exercice
 
-#### Reports à nouveau
-- **Soldes** des comptes de bilan
-- **Remise à zéro** des comptes de gestion
-- **Reports** des engagements
-- **Initialisation** des compteurs
+Le super-trésorier choisit la section active, puis **Clôture de l'exercice**
+dans le menu de comptabilité. GVV propose le premier exercice terminé et encore
+ouvert, et affiche les comptes qui seront soldés, avec leur solde au 31
+décembre.
+
+1. Choisissez le compte de fonds associatif ou de capital qui reçoit le
+   résultat de l'exercice précédent.
+2. Confirmez la clôture.
+
+GVV passe les écritures de clôture au 31 décembre, remet à zéro les charges et
+les produits, pose la date de gel et enregistre les soldes de tous les comptes.
+Si une étape échoue, rien n'est modifié.
+
+La clôture est refusée, avec son motif, si l'exercice n'est pas terminé ou déjà
+clos, s'il manque un compte 120 ou 129, ou si un exercice déjà clos a été altéré
+(voir [Contrôle des exercices clos](#contrôle-des-exercices-clos)).
+
+Il n'y a pas d'écriture d'ouverture : les soldes des comptes de bilan se
+poursuivent d'une année sur l'autre.
+
+### Rouvrir un exercice
+
+Seul l'administrateur du club peut rouvrir un exercice, et seulement le dernier
+exercice clos de la section. Ses comptes ont pu être approuvés en assemblée
+générale : préférez une [écriture inverse](#corriger-une-erreur-dun-exercice-clos)
+pour une erreur isolée.
+
+La page **Décloture** affiche les écritures de clôture qui seront supprimées et
+demande un motif. La date de gel précédente est rétablie. Les soldes de la
+clôture restent consultables. À la nouvelle clôture, GVV affiche les comptes
+dont le solde a changé, avec l'ancienne et la nouvelle valeur.
+
+### Historique des clôtures
+
+La page **Historique des clôtures** indique qui a clos ou rouvert un exercice,
+changé une date de gel ou accepté un écart, quand et pour quel motif. L'année de
+l'exercice donne accès aux soldes enregistrés à la clôture.
 
 ### Date de gel
 
@@ -313,6 +345,48 @@ l'écriture qui compte, et non la section active. Quand une opération porte sur
 plusieurs écritures et que l'une d'elles est refusée, aucune n'est enregistrée
 ni supprimée. À l'import, les écritures closes sont signalées dès la
 prévisualisation et ne peuvent pas être sélectionnées.
+
+### Corriger une erreur d'un exercice clos
+
+Une écriture close ne se modifie pas : on l'annule par une **écriture inverse**
+dans l'exercice ouvert, puis on saisit l'écriture correcte.
+
+Exemple : en 2026, exercice clos, une facture d'essence de 120 € a été saisie
+pour 210 €.
+
+| Date | Débit | Crédit | Montant |
+|---|---|---|---|
+| 15/06/2026, erronée | 606 Essence | 512 Banque | 210 € |
+| 10/01/2027, écriture inverse | 512 Banque | 606 Essence | 210 € |
+| 10/01/2027, écriture correcte | 606 Essence | 512 Banque | 120 € |
+
+1. Dans le journal du compte, utilisez le bouton
+   **Annuler par une écriture inverse** de l'écriture erronée. Il est aussi
+   proposé sur sa fiche, et quand vous essayez de la supprimer.
+2. Vérifiez la date et le libellé, puis confirmez.
+3. Choisissez **Saisir l'écriture correcte** : le formulaire est prérempli.
+
+Le bilan de 2026 ne change pas. La correction améliore le résultat de 2027 de
+90 € : GVV vous en avertit quand l'écriture touche une charge ou un produit.
+Chaque écriture donne accès à l'autre. Une écriture ne peut être annulée qu'une
+fois, et une écriture de clôture ne s'annule pas ainsi.
+
+### Contrôle des exercices clos
+
+La page **Contrôle des exercices clos** recalcule les soldes de chaque exercice
+clos et les compare à ceux enregistrés à sa clôture. Elle ne modifie rien.
+
+- **Conforme** : aucun solde n'a changé.
+- **Écarts** : les comptes concernés sont affichés avec le solde attendu et le
+  solde constaté. L'exercice a été altéré hors des écrans de GVV, par exemple
+  par une intervention directe sur la base.
+
+Un écart bloque la prochaine clôture de la section. Cherchez d'abord sa cause et
+corrigez-la. Si le nouveau solde est le bon, l'administrateur du club accepte
+l'écart avec un motif ; l'ancienne valeur reste dans l'historique.
+
+Pour les exercices clos avant la mise en service de ce contrôle, les soldes ont
+été « établis après coup » : comparez-les une fois aux bilans approuvés.
 
 ## Contrôles et audits
 

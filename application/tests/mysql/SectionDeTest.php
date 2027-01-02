@@ -70,8 +70,10 @@ trait SectionDeTest
             foreach (array('achats', 'comptes', 'produits') as $table) {
                 $this->db->query("DELETE FROM $table WHERE club = $section");
             }
-            $this->db->query(
-                "DELETE FROM clotures WHERE section = $section");
+            foreach (array('clotures_historique', 'clotures') as $table) {
+                $this->db->query(
+                    "DELETE FROM $table WHERE section = $section");
+            }
             $this->db->query('DELETE FROM user_roles_per_section'
                 . " WHERE section_id = $section");
             $this->db->query("DELETE FROM sections WHERE id = $section");

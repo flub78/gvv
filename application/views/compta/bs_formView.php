@@ -94,6 +94,17 @@ echo checkalert($this->session, isset($popup) ? $popup : "");
             echo form_hidden('resource_selection', json_encode($resource_selection));
         }
 
+        foreach (array('gvv_compta_inverse_par' => !empty($inversee_par)
+                ? $inversee_par['id'] : null,
+            'gvv_compta_inverse_annule' => !empty($annule_id)
+                ? $annule_id : null) as $cle => $liee) {
+            if ($liee) {
+                echo '<div class="alert alert-info">' . sprintf(
+                    texte_html($this->lang->line($cle)), '<a href="'
+                    . controller_url('compta/edit/' . (int) $liee) . '">'
+                    . (int) $liee . '</a>') . '</div>';
+            }
+        }
         echo validation_errors();
         echo ($this->gvvmetadata->form('ecritures', array(
             'date_op' => $date_op,
@@ -123,6 +134,13 @@ echo checkalert($this->session, isset($popup) ? $popup : "");
                 echo '<button type="submit" class="btn btn-primary mt-3" disabled>';
                 echo $this->lang->line("gvv_button_validate");
                 echo '</button>';
+                if (!empty($annulable)) {
+                    echo ' <a class="btn btn-warning mt-3" id="btn-annuler"'
+                        . ' href="' . controller_url("compta/annuler/$id") . '">'
+                        . '<i class="fas fa-undo"></i> ' . texte_html(
+                            $this->lang->line('gvv_compta_inverse_titre'))
+                        . '</a>';
+                }
             } else {
                 $buttons_html = validation_button($action);
                 $buttons_html = str_replace('<table>', '<table class="gvv-inline-buttons-table">', $buttons_html);

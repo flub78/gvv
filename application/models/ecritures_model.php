@@ -684,8 +684,84 @@ class Ecritures_model extends Common_Model {
             . " JOIN comptes c ON c.id = $compte_id"
             . " WHERE (e.compte1 = $compte_id OR e.compte2 = $compte_id)"
             . ' AND e.date_op <= (SELECT MAX(g.date) FROM clotures g'
-            . ' WHERE g.section IN (e.club, c.club)) LIMIT 1')
+            . " WHERE g.statut = 'en_vigueur'"
+            . ' AND g.section IN (e.club, c.club)) LIMIT 1')
             ->num_rows() > 0;
+    }
+
+    // Écriture inverse
+
+    /** L'écriture inverse de celle-ci, NULL si elle n'est pas annulée */
+    public function inverse_de($id) {
+        return $this->db->where('annule_id', (int) $id)->get($this->table)
+            ->row_array() ?: null;
+    }
+
+    /** @return array écritures annulées parmi celles-ci => écriture inverse */
+    public function annulees(array $ids) {
+        if (!$ids) {
+            return array();
+        }
+        return array_column($this->db->select('id, annule_id')
+            ->where_in('annule_id', $ids)->get($this->table)->result_array(),
+            'id', 'annule_id');
+    }
+
+    /**
+     * Ce qui empêche d'annuler une écriture par une écriture inverse.
+     *
+     * @return string '' si c'est possible, sinon le motif traduit
+     */
+    public function refus_inverse(array $ecriture) {
+        $raison = '';
+        if (!$this->motif_cloture($ecriture)) {
+            $raison = 'ouverte';
+        } elseif ($ecriture['cloture_id'] || strpos(
+                (string) $ecriture['num_cheque'], 'Clôture exercice') === 0) {
+            $raison = 'cloture';
+        } elseif ($this->inverse_de($ecriture['id'])) {
+            $raison = 'deja';
+        }
+        $this->lang->load('compta');
+        return $raison
+            ? $this->lang->line('gvv_compta_inverse_refus_' . $raison) : '';
+    }
+
+    /**
+     * Annule une écriture close par l'écriture inverse, dans la période
+     * ouverte. Elle n'est pas rattachée à l'achat d'origine : sinon, modifier
+     * ou supprimer cet achat la supprimerait.
+     *
+     * @param string $date AAAA-MM-JJ
+     * @return int identifiant de l'écriture inverse
+     * @throws InvalidArgumentException annulation impossible, motif traduit
+     * @throws Exercice_clos la date est dans la période close
+     */
+    public function annuler($id, $date, $description) {
+        return Transaction_metier::executer($this->db,
+            function () use ($id, $date, $description) {
+                // Une seconde demande attend la fin de celle-ci
+                $origine = $this->db->query('SELECT * FROM ecritures'
+                    . ' WHERE id = ' . (int) $id . ' FOR UPDATE')->row_array();
+                $refus = $origine ? $this->refus_inverse($origine)
+                    : $this->message_refus('entry_not_found');
+                if ($refus) {
+                    throw new InvalidArgumentException($refus);
+                }
+                return $this->create(array(
+                    'annee_exercise' => substr($date, 0, 4),
+                    'date_creation' => date('Y-m-d'), 'date_op' => $date,
+                    'compte1' => $origine['compte2'],
+                    'compte2' => $origine['compte1'],
+                    'montant' => $origine['montant'],
+                    'description' => mb_substr($description, 0, 255),
+                    'num_cheque' => mb_substr(
+                        (string) $origine['num_cheque'], 0, 50),
+                    'saisie_par' => substr($this->current_username(), 0, 25),
+                    'gel' => 0, 'club' => $origine['club'],
+                    'categorie' => $origine['categorie'],
+                    'annule_id' => $origine['id']));
+            });
     }
 
     // Opérations sans effet sur les soldes, possibles sur une écriture close
@@ -718,6 +794,7 @@ class Ecritures_model extends Common_Model {
                 }
                 $this->clotures_model->dates_gel_garanties(
                     array($s['club']));
+                $this->clotures_model->adapter_fusion($source, $destination);
                 $nombre = 0;
                 foreach (array('compte1', 'compte2') as $champ) {
                     $nombre += $this->db->where($champ, $source)
@@ -1350,7 +1427,7 @@ array (size=2)
      * (NULL si la section n'a pas de clôture).
      */
     private function freeze_date_sql() {
-        return "(SELECT MAX(clotures.date) FROM clotures WHERE clotures.section = ecritures.club)";
+        return "(SELECT MAX(clotures.date) FROM clotures WHERE clotures.section = ecritures.club AND clotures.statut = 'en_vigueur')";
     }
 
     /**
@@ -2897,6 +2974,9 @@ array (size=2)
                 } else {
                     gvv_info("RAN: Pas de compensation (écriture avec compte 102) - vérification des soldes ignorée");
                 }
+
+                $this->clotures_model->adapter_saisie_ran(
+                    array_merge(array($id_ecriture), $compensations));
 
                 gvv_info("RAN: Transaction complétée avec succès - Écriture $id_ecriture avec " . count($compensations) . " compensations");
 

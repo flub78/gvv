@@ -26,80 +26,110 @@ class Dates_gel extends Gvv_Controller {
             show_error('Accès réservé aux administrateurs.', 403);
         }
 
+        $this->load->library('Cloture_exercice');
+        $this->lang->load('clotures');
+        $this->lang->load('tableaux_de_bord');
+
         // Correction des données du club (EF16)
         if (!peut_corriger_donnees_club()) {
             show_error('Accès réservé aux personnes autorisées à corriger les données du club.', 403);
         }
     }
 
+    /** Section active, NULL après avoir affiché pourquoi elle est nécessaire */
     private function require_section() {
         $section = $this->gvv_model->section();
         if (!$section || !isset($section['id'])) {
             $this->output->set_status_header(400);
-            $data = array(
+            load_last_view('message', array(
                 'title' => ($this->lang->line('authorization_error_occurred') ?: 'Error'),
-                'text' => 'Une section active est requise pour modifier la date de gel.'
-            );
-            load_last_view('message', $data, $this->unit_test);
+                'text' => $this->lang->line('gvv_cloture_refus_section')
+            ), $this->unit_test);
             return NULL;
         }
         return $section;
     }
 
     function page($premier = 0, $message = '', $selection = array()) {
-        $section = $this->require_section();
-        if (!$section) {
+        if (!($section = $this->require_section())) {
             return;
         }
-
-        $this->push_return_url('Dates_gel page');
-        $this->data['select_result'] = $this->gvv_model->select_page(PER_PAGE, $premier, $selection);
-        $this->data['kid'] = $this->kid;
-        $this->data['controller'] = $this->controller;
-        $this->data['count'] = $this->gvv_model->count(array('section' => $section['id']));
-        $this->data['premier'] = $premier;
-        $this->data['message'] = $message;
-        $this->data['active_section'] = $section;
-        $this->data['has_modification_rights'] = (!isset($this->modification_level) || $this->user_has_role('club-admin') || $this->user_has_role($this->modification_level));
-
-        return load_last_view($this->table_view, $this->data, $this->unit_test);
+        $gels = $this->gvv_model->en_vigueur($section['id']);
+        foreach ($gels as &$gel) {
+            $gel['ecritures'] = count($this->cloture_exercice->ecritures($gel));
+        }
+        unset($gel);
+        return load_last_view($this->table_view, array(
+            'gels' => $gels, 'active_section' => $section), $this->unit_test);
     }
 
     function create() {
-        $section = $this->require_section();
-        if (!$section) {
-            return;
-        }
-
-        parent::create(TRUE);
-        $this->data['active_section'] = $section;
-        $this->data['section'] = $section['id'];
-        return load_last_view($this->form_view, $this->data, $this->unit_test);
+        $this->formulaire('create');
     }
 
     function edit($id = '', $load_view = TRUE, $action = MODIFICATION) {
-        $section = $this->require_section();
-        if (!$section) {
+        $this->formulaire('edit', $id);
+    }
+
+    /** Demande le motif, puis supprime la date de gel */
+    function delete($id) {
+        $this->formulaire('delete', $id);
+    }
+
+    /** Ajout, remplacement ou suppression d'une date de gel, avec son motif */
+    private function formulaire($operation, $id = '') {
+        if (!($section = $this->require_section())) {
             return;
         }
+        $gel = $id === '' ? array('id' => '', 'date' => '',
+            'description' => '') : $this->gvv_model->get_by_id('id', (int) $id);
+        if (!$gel || ($id !== '' && $gel['section'] != $section['id'])) {
+            $this->element_introuvable($id);
+            return;
+        }
+        $data = array('operation' => $operation, 'id' => $gel['id'],
+            'date' => $gel['date'] ? date_db2ht($gel['date']) : '',
+            'description' => $gel['description'], 'motif' => '',
+            'erreur' => '', 'active_section' => $section);
 
-        parent::edit($id, FALSE, $action);
+        if ($this->input->post('enregistrer')) {
+            foreach (array('date', 'description', 'motif') as $champ) {
+                if ($this->input->post($champ) !== FALSE) {
+                    $data[$champ] = trim((string) $this->input->post($champ));
+                }
+            }
+            try {
+                $this->enregistrer($section['id'], $data);
+                $this->session->set_flashdata('success',
+                    $this->lang->line('gvv_gel_ok_' . $operation));
+                redirect('dates_gel/page');
+                return;
+            } catch (Cloture_refusee $e) {
+                $data['erreur'] = $e->getMessage();
+            } catch (Exception $e) {
+                gvv_error('Date de gel : ' . $e->getMessage());
+                $data['erreur'] = (new Cloture_refusee('erreur'))
+                    ->getMessage();
+            }
+        }
+        load_last_view($this->form_view, $data, $this->unit_test);
+    }
 
-        // Keep section bound to the active selector for this CRUD.
-        $this->data['section'] = $section['id'];
-        $this->data['active_section'] = $section;
-
-        if ($load_view) {
-            return load_last_view($this->form_view, $this->data, $this->unit_test);
+    private function enregistrer($section, array $data) {
+        $service = $this->cloture_exercice;
+        if ($data['operation'] === 'delete') {
+            $service->supprimer_gel($section, $data['id'], $data['motif']);
+        } elseif ($data['operation'] === 'edit') {
+            $service->changer_gel($section, $data['id'], $data['date'],
+                $data['description'], $data['motif']);
+        } else {
+            $service->ajouter_gel($section, $data['date'],
+                $data['description'], $data['motif']);
         }
     }
 
-    function form2database($action = '') {
-        $processed_data = parent::form2database($action);
-        $section = $this->require_section();
-        if ($section) {
-            $processed_data['section'] = $section['id'];
-        }
-        return $processed_data;
+    /** L'enregistrement se fait dans create(), edit() et delete() */
+    public function formValidation($action, $return_on_success = false) {
+        redirect('dates_gel/page');
     }
 }

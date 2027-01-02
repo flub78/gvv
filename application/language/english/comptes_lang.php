@@ -152,7 +152,6 @@ $lang['comptes_list_header'] = array(
 );
 
 $lang['comptes_cloture'] = "Closing of the period";
-$lang['comptes_cloture_impossible'] = "Closing impossible, operations are frozen on";
 $lang['comptes_cloture_reintegration_resultat'] = "reintégration of the result of the period";
 $lang['comptes_cloture_raz_charges'] = "reset of the expenses account";
 $lang['comptes_cloture_raz_produits'] = "reset of the incomes account";
@@ -163,8 +162,6 @@ $lang['comptes_cloture_title_previous'] = "Accounts to reintegrate in capital";
 $lang['comptes_cloture_title_charges_a_integrer'] = "Expense accounts used to compute the result";
 $lang['comptes_cloture_title_produits_a_integrer'] = "Income accounts used to compute the result";
 
-$lang['comptes_cloture_error_120'] = "Closing impossible, no account 120";
-$lang['comptes_cloture_error_129'] = "Closing impossible, no account 129";
 $lang['comptes_cloture_success'] = "Closing successfully completed on";
 
 $lang['comptes_balance_general'] = array('Detailed' => 0, 'General' => 1);
@@ -204,23 +201,16 @@ $lang['comptes_label_produits'] = "Income";
 
 // Un-close fiscal year
 $lang['comptes_decloture_title']          = "Un-close fiscal year";
-$lang['comptes_decloture_warning_title']  = "Irreversible operation — administrators only";
-$lang['comptes_decloture_warning_text']   = "This operation deletes the closing entries listed above and removes the freeze record. The freeze date will be moved back one year. Make sure you have a backup before proceeding.";
 $lang['comptes_decloture_section']        = "Section";
 $lang['comptes_decloture_freeze_date']    = "Current freeze date";
 $lang['comptes_decloture_description']    = "Description";
-$lang['comptes_decloture_entries_count']  = "Entries affected";
 $lang['comptes_decloture_entries_title']  = "Closing entries for fiscal year";
 $lang['comptes_decloture_col_date']       = "Date";
 $lang['comptes_decloture_col_compte1']    = "Debit account";
 $lang['comptes_decloture_col_compte2']    = "Credit account";
 $lang['comptes_decloture_col_montant']    = "Amount";
 $lang['comptes_decloture_col_description']= "Description";
-$lang['comptes_decloture_btn_confirm']    = "Confirm un-close";
 $lang['comptes_decloture_btn_cancel']     = "Cancel";
-$lang['comptes_decloture_no_cloture']     = "No closing record found for the current section.";
 $lang['comptes_decloture_entries_none']   = "No closing entry found.";
-$lang['comptes_decloture_warning_text_freeze_only'] = "No closing entry was found for this fiscal year. Un-closing will only remove the freeze date (closing record). Confirm to continue.";
-$lang['comptes_decloture_success_freeze_only'] = "Un-close completed: no entries to delete, only the freeze date was removed";
 
 $lang['gvv_comptes_error_fige'] = "The accounting code and the section can no longer be changed: this account has entries in a closed financial year.";

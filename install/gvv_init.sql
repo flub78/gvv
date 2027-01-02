@@ -1,4 +1,4 @@
--- Schéma initial de GVV, niveau de migration 207.
+-- Schéma initial de GVV, niveau de migration 208.
 -- Fichier généré par bin/gvv_schema_initial.php à partir des migrations : ne pas modifier à la main.
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -725,13 +725,98 @@ CREATE TABLE `clotures` (
   `section` int(11) DEFAULT NULL,
   `date` date DEFAULT NULL,
   `description` varchar(124) DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  `statut` enum('en_vigueur','retiree') NOT NULL DEFAULT 'en_vigueur' COMMENT 'retiree : exercice rouvert, sans effet',
+  `photo_apres_coup` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Photographie prise après le jour de la clôture',
+  `created_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `section_date` (`section`,`date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `clotures` WRITE;
 /*!40000 ALTER TABLE `clotures` DISABLE KEYS */;
 /*!40000 ALTER TABLE `clotures` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `clotures_ecarts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `clotures_ecarts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `historique_id` int(11) NOT NULL,
+  `compte_id` int(11) NOT NULL,
+  `codec` varchar(10) NOT NULL DEFAULT '',
+  `nom` varchar(124) NOT NULL DEFAULT '',
+  `debit_avant` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `credit_avant` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `debit_apres` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `credit_apres` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `created_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `historique_id` (`historique_id`),
+  CONSTRAINT `fk_clotures_ecarts_historique` FOREIGN KEY (`historique_id`) REFERENCES `clotures_historique` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Changements autorisés d''une photographie';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `clotures_ecarts` WRITE;
+/*!40000 ALTER TABLE `clotures_ecarts` DISABLE KEYS */;
+/*!40000 ALTER TABLE `clotures_ecarts` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `clotures_historique`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `clotures_historique` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `cloture_id` bigint(20) unsigned DEFAULT NULL,
+  `section` int(11) NOT NULL,
+  `action` varchar(20) NOT NULL,
+  `ancienne_date` date DEFAULT NULL,
+  `nouvelle_date` date DEFAULT NULL,
+  `motif` text DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `section` (`section`),
+  KEY `cloture_id` (`cloture_id`),
+  CONSTRAINT `fk_clotures_historique_cloture` FOREIGN KEY (`cloture_id`) REFERENCES `clotures` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Clôtures, réouvertures, écarts acceptés';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `clotures_historique` WRITE;
+/*!40000 ALTER TABLE `clotures_historique` DISABLE KEYS */;
+/*!40000 ALTER TABLE `clotures_historique` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `clotures_soldes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `clotures_soldes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `cloture_id` bigint(20) unsigned NOT NULL,
+  `compte_id` int(11) NOT NULL COMMENT 'Sans clé étrangère : survit au compte',
+  `codec` varchar(10) NOT NULL DEFAULT '',
+  `nom` varchar(124) NOT NULL DEFAULT '',
+  `debit` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `credit` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `created_at` datetime DEFAULT NULL,
+  `created_by` varchar(25) DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `updated_by` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `cloture_compte` (`cloture_id`,`compte_id`),
+  CONSTRAINT `fk_clotures_soldes_cloture` FOREIGN KEY (`cloture_id`) REFERENCES `clotures` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Photographie des soldes à la date de gel';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `clotures_soldes` WRITE;
+/*!40000 ALTER TABLE `clotures_soldes` DISABLE KEYS */;
+/*!40000 ALTER TABLE `clotures_soldes` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `comptes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -942,14 +1027,20 @@ CREATE TABLE `ecritures` (
   `quantite` varchar(11) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci DEFAULT '0' COMMENT 'Quantitè de l''achat',
   `prix` decimal(8,2) DEFAULT -1.00 COMMENT 'Prix de l''achat',
   `categorie` int(11) NOT NULL DEFAULT 0 COMMENT 'Catégorie de dépense ou recette',
+  `cloture_id` bigint(20) unsigned DEFAULT NULL COMMENT 'Écriture de clôture : sa clôture',
+  `annule_id` int(11) DEFAULT NULL COMMENT 'Écriture inverse : celle qu''elle annule',
   `created_by` varchar(25) DEFAULT NULL COMMENT 'User who created the row',
   `created_at` datetime DEFAULT NULL COMMENT 'Creation timestamp',
   `updated_by` varchar(25) DEFAULT NULL COMMENT 'User who last updated the row',
   `updated_at` datetime DEFAULT NULL COMMENT 'Last update timestamp',
   PRIMARY KEY (`id`),
+  UNIQUE KEY `annule_id` (`annule_id`),
   KEY `compte1` (`compte1`),
   KEY `saisie_par` (`saisie_par`),
-  KEY `compte2` (`compte2`)
+  KEY `compte2` (`compte2`),
+  KEY `cloture_id` (`cloture_id`),
+  CONSTRAINT `fk_ecritures_annule` FOREIGN KEY (`annule_id`) REFERENCES `ecritures` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_ecritures_cloture` FOREIGN KEY (`cloture_id`) REFERENCES `clotures` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_bin ROW_FORMAT=DYNAMIC;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2179,7 +2270,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (207);
+INSERT INTO `migrations` VALUES (208);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `motd_media`;
