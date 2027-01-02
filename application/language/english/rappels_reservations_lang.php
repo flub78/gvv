@@ -91,3 +91,4 @@ $lang['test_rappel_label_destinataire']= "Recipient";
 $lang['test_rappel_btn_envoyer']       = "Send test reminder";
 $lang['test_rappel_redirection_info']  = "Messages are redirected to:";
 $lang['test_rappel_no_redirection']    = "No test redirection configured — messages will be sent to real recipients.";
+$lang['test_rappel_email_bloque'] = 'E-mails are blocked on this server: the reminder will be logged, but not sent.';

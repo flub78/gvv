@@ -11,11 +11,17 @@
  *
  * Solution : utiliser mb_encode_mimeheader() qui produit un encodage RFC 2047
  * correct avec des repliements \r\n propres.
+ *
+ * Bloque aussi tous les envois quand le réglage email_bloque est actif
+ * (serveur d'essais) : tout e-mail de GVV passe par _spool_email().
  */
 class MY_Email extends CI_Email {
 
     /** @var string[] destinataires refusés par le serveur SMTP */
     private $refuses = array();
+
+    /** @var bool envoi demandé malgré le blocage, pour un seul message */
+    private $forcer = FALSE;
 
     /**
      * Destinataires du dernier message que le serveur SMTP a refusés. CI les
@@ -31,7 +37,35 @@ class MY_Email extends CI_Email {
     public function clear($clear_attachments = FALSE)
     {
         $this->refuses = array();
+        $this->forcer = FALSE;
         return parent::clear($clear_attachments);
+    }
+
+    /**
+     * Le message en cours partira même si les envois sont bloqués. Réservé
+     * aux pages qui servent à vérifier le serveur d'envoi. À appeler après
+     * clear(), qui annule cette demande.
+     */
+    public function ignorer_blocage()
+    {
+        $this->forcer = TRUE;
+    }
+
+    /** Bloqué : le message est noté dans le journal et réputé envoyé */
+    protected function _spool_email()
+    {
+        if ($this->forcer
+            || ! get_instance()->config->item('email_bloque')) {
+            return parent::_spool_email();
+        }
+        $adresses = array_filter(array_merge((array) $this->_recipients,
+            (array) $this->_cc_array, (array) $this->_bcc_array));
+        // Selon le protocole, CI a déjà sorti l'objet des en-têtes
+        $objet = isset($this->_headers['Subject'])
+            ? $this->_headers['Subject'] : $this->_subject;
+        gvv_info('EMAIL BLOQUE to=' . implode(', ', $adresses)
+            . ' subject=' . mb_decode_mimeheader($objet));
+        return TRUE;
     }
 
     protected function _send_command($cmd, $data = '')

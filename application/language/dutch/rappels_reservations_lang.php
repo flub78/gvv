@@ -91,3 +91,4 @@ $lang['test_rappel_label_destinataire']= "Ontvanger";
 $lang['test_rappel_btn_envoyer']       = "Testherinnering verzenden";
 $lang['test_rappel_redirection_info']  = "Berichten worden omgeleid naar:";
 $lang['test_rappel_no_redirection']    = "Geen testomleiding geconfigureerd — berichten worden naar echte ontvangers gestuurd.";
+$lang['test_rappel_email_bloque'] = 'E-mails zijn op deze server geblokkeerd: de herinnering wordt in het logboek genoteerd, maar niet verzonden.';

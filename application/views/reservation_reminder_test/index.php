@@ -16,6 +16,13 @@ $this->load->view('bs_banner');
     $test_phone = $this->config->item('test_phone');
     ?>
 
+    <?php if ($this->config->item('email_bloque')): ?>
+    <div class="alert alert-warning py-2 mb-3">
+        <i class="fas fa-ban"></i>
+        <?= $this->lang->line('test_rappel_email_bloque') ?>
+    </div>
+    <?php endif; ?>
+
     <?php if ($test_email || $test_phone): ?>
     <div class="alert alert-info py-2 mb-3">
         <i class="fas fa-info-circle"></i>

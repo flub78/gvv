@@ -94,3 +94,4 @@ $lang['test_rappel_label_destinataire']= "Destinataire";
 $lang['test_rappel_btn_envoyer']       = "Envoyer le rappel de test";
 $lang['test_rappel_redirection_info']  = "Les messages sont redirigés vers :";
 $lang['test_rappel_no_redirection']    = "Aucune redirection de test configurée — les messages seront envoyés aux vrais destinataires.";
+$lang['test_rappel_email_bloque'] = 'Les e-mails sont bloqués sur ce serveur : le rappel sera noté dans le journal, mais pas envoyé.';

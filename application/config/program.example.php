@@ -254,5 +254,10 @@ $config['alarm_scheduler_hour'] = 7;
 $config['test_email'] = '';
 $config['test_phone'] = '';
 
+// Serveur d'essais : TRUE = aucun e-mail n'est envoyé, chacun est noté dans le
+// journal. La redirection ci-dessus, elle, envoie et consomme le crédit du
+// prestataire. Laisser FALSE en production.
+$config['email_bloque'] = FALSE;
+
 /* End of file program.php */
 /* Location: .application/config/program.php */

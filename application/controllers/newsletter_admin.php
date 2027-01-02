@@ -203,6 +203,7 @@ class Newsletter_admin extends MY_Controller {
 
         // Envoi déclenché manuellement : destinataires saisis par l'utilisateur, pas de redirection test_email
         $this->email->clear(true);
+        $this->email->ignorer_blocage();
         $this->email->set_mailtype('text');
         $this->email->set_newline("\r\n");
         $this->email->from($from, $from_name);

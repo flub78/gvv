@@ -172,4 +172,4 @@ ou l'URL `https://votre-gvv/index.php/alarm_scheduler/run/<alarm_scheduler_secre
 
 ### 5.3 Tests
 
-Si `test_email` et `test_phone` sont renseignés dans `program.php`, tous les emails et SMS d'alarme sont redirigés vers ces adresses.
+Si `test_email` et `test_phone` sont renseignés dans `program.php`, tous les emails et SMS d'alarme sont redirigés vers ces adresses. Ils sont réellement envoyés ; pour ne rien envoyer par e-mail, activer `email_bloque`.

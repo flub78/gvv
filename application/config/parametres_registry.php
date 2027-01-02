@@ -467,6 +467,16 @@ $config['parametres_registry'] = array(
         'secret' => TRUE,
         'rules'  => 'max_length[255]',
     ),
+    'email_bloque' => array(
+        'tab'     => 'messagerie',
+        'store'   => 'file:program',
+        'type'    => 'bool',
+        'label'   => 'parametres_email_bloque',
+        'help'    => 'parametres_email_bloque_help',
+        'read'    => 'club-admin',
+        'write'   => 'club-admin',
+        'default' => FALSE,
+    ),
     'test_email' => array(
         'tab'   => 'messagerie',
         'store' => 'file:program',

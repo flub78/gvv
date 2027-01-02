@@ -289,6 +289,7 @@ class Parametres extends MY_Controller {
         list($from, $from_name) = default_email_sender();
 
         $this->email->clear(TRUE);
+        $this->email->ignorer_blocage();
         $this->email->from($from, $from_name);
         $this->email->to($to);
         $this->email->subject($this->lang->line('parametres_test_email_subject'));
