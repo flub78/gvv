@@ -99,13 +99,15 @@ class NumerosMembreMigrationTest extends TestCase
 
         (new Migration_Numeros_membre())->up();
         $this->db->query("INSERT INTO membres (mlogin) VALUES ('d')");
+        // Le type de l'exception dépend du réglage laissé par d'autres tests
+        $refus = '';
         try {
-            $doublon = $this->db->query("INSERT INTO membres VALUES ('e', 5)");
-        } catch (mysqli_sql_exception $e) {
-            $doublon = FALSE;
+            $this->db->query("INSERT INTO membres VALUES ('e', 5)");
+        } catch (Exception $e) {
+            $refus = $e->getMessage();
         }
 
-        $this->assertFalse((bool) $doublon);
+        $this->assertStringContainsString("Duplicate entry '5'", $refus);
         $this->assertSame(array('a' => 6, 'b' => 7, 'c' => 5, 'd' => 8),
             $this->numeros());
     }
