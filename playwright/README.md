@@ -8,6 +8,8 @@ They are also dependent on the "Test database" which contains predefined users a
 
 This method generates the database (install/base_de_test.enc.zip, never committed to git) but does not load it. You must restore it into your test environment.
 
+E-mails must be blocked on the tested server, otherwise the tests send real ones and use up the mail provider's credit. The run refuses to start until "Ne pas envoyer les e-mails (essais)" is enabled (Configuration, Messagerie tab), or `$config['email_bloque'] = TRUE;` is set in `application/config/program.php`.
+
 ## Configuration
 
 ### Base URL

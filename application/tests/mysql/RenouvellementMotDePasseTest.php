@@ -443,6 +443,9 @@ class RenouvellementMotDePasseTest extends TestCase
         // serveur du test n'envoie rien
         $adresse_test = $ci->config->item('test_email');
         $ci->config->set_item('test_email', '');
+        // Ni le blocage d'un serveur d'essais, pour la même raison
+        $bloque = $ci->config->item('email_bloque');
+        $ci->config->set_item('email_bloque', FALSE);
         $journal = tempnam(sys_get_temp_dir(), 'zren');
         $serveur = proc_open(array(PHP_BINARY,
             __DIR__ . '/../fixtures/serveur_smtp.php', $journal, 'u2@example.org'),
@@ -478,6 +481,7 @@ class RenouvellementMotDePasseTest extends TestCase
             }
             unlink($journal);
             $ci->config->set_item('test_email', $adresse_test);
+            $ci->config->set_item('email_bloque', $bloque);
             if ($avant) {
                 $ci->email = $avant;
             } else {

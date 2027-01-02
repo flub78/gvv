@@ -1,6 +1,8 @@
 // @ts-check
 /**
  * Global setup, before running tests:
+ *  - refuse to start if GVV could send real e-mails (see
+ *    helpers/emailsBloques.js);
  *  - refuse to start while another run uses the same database (see
  *    helpers/runLock.js);
  *  - stop immediately if the test users are missing (e.g. after a database
@@ -22,12 +24,14 @@ const { DB_CONFIG } = require('./tests/helpers/gvv-config');
 const { acceptForTestUsers } = require('./tests/helpers/testUsersAcceptances');
 const { exemptTestUsersFromRecentFlight } = require('./tests/helpers/testUsersRecentFlight');
 const { useTestSenderEmail } = require('./tests/helpers/senderEmail');
+const { exigerEmailsBloques } = require('./tests/helpers/emailsBloques');
 const { acquireRunLock } = require('./tests/helpers/runLock');
 
 const REQUIRED_TEST_USERS = ['testadmin', 'asterix', 'obelix', 'abraracourcix', 'goudurix', 'panoramix'];
 const LOCAL_IPS = ['127.0.0.1', '::1'];
 
 module.exports = async function globalSetup() {
+    exigerEmailsBloques();
     acquireRunLock();
 
     // Début de la session, pour que le nettoyage global ne supprime que les

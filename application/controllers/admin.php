@@ -2896,6 +2896,7 @@ class Admin extends MY_Controller {
                 list($from, $from_name) = default_email_sender();
 
                 $this->email->clear(true);
+                $this->email->ignorer_blocage();
                 $this->email->from($from, $from_name);
                 gvv_info("MAIL admin test_email to=$to subject=$subject");
                 $this->email->to($to);

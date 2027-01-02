@@ -140,11 +140,12 @@ Réglages d'envoi des e-mails :
 | Mode d'envoi | « mail (PHP) », valeur par défaut, sur un hébergement mutualisé ; « SMTP » pour passer par un serveur d'envoi (Brevo…) |
 | Serveur, port, chiffrement | En mode SMTP : par exemple `smtp-relay.brevo.com`, `587`, TLS |
 | Identifiant et mot de passe SMTP | Pour Brevo : tableau de bord Brevo → SMTP & API |
+| Ne pas envoyer les e-mails (essais) | Aucun e-mail ne part : chacun est noté dans le journal, et GVV continue comme s'il était envoyé. Aucun crédit n'est consommé chez le prestataire, contrairement à la redirection. **À laisser désactivé en production.** |
 | Redirection des e-mails / des SMS (essais) | Si renseignée, tout ce que GVV envoie part vers cette adresse ou ce numéro. **À laisser vide en production.** |
 
 **Envoi d'un e-mail de test** : en bas de l'onglet, saisissez un destinataire (votre adresse est proposée) et cliquez sur **Envoyer**. Le résultat s'affiche en haut de l'onglet ; en cas d'échec, « Détails techniques » donne le dialogue avec le serveur.
 - Le test utilise les réglages **enregistrés** : enregistrez vos modifications avant de tester.
-- La redirection des e-mails d'essai ne s'applique pas à ce test.
+- La redirection et le blocage des e-mails d'essai ne s'appliquent pas à ce test.
 
 ## Onglet Pages publiques
 
