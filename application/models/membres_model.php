@@ -965,18 +965,18 @@ class Membres_model extends Common_Model {
     }
 
     /**
-     * Create a member and auto-assign member number when not provided.
-     *
-     * The requested business rule is: mnumero = current member count + 1.
+     * Crée un membre. La base lui attribue le numéro de membre suivant ;
+     * un numéro fourni est ignoré.
      *
      * @param array $data Member data
-     * @return mixed Insert id or primary key fallback from Common_Model::create
+     * @return mixed mlogin du membre créé, FALSE en cas d'échec
      */
     public function create($data) {
         // mnumero is AUTO_INCREMENT since migration 108 — let MySQL assign it
         // Using COUNT(*)+1 caused duplicates when members were deleted (COUNT < MAX)
         unset($data['mnumero']);
-        return parent::create($data);
+        // parent::create() renvoie le numéro généré, pas la clé du membre
+        return parent::create($data) === FALSE ? FALSE : $data['mlogin'];
     }
 
     /**

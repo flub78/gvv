@@ -55,7 +55,7 @@ class Migration_cli extends CI_Controller {
         }
 
         echo "Base {$this->db->database} : migration du niveau $depart"
-            . " au niveau $niveau…\n";
+            . " au niveau {$niveau}…\n";
         try {
             if ($this->migration->version($niveau) === FALSE) {
                 throw new Exception($this->migration->error_string());
