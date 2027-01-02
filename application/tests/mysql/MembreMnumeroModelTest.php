@@ -215,6 +215,20 @@ class MembreMnumeroModelTest extends TransactionalTestCase
         );
     }
 
+    /**
+     * Scénario: Le membre créé est désigné par son identifiant
+     *   Étant donné la création d'un membre
+     *   Quand il reçoit automatiquement son numéro
+     *   Alors la création indique son identifiant, et non ce numéro
+     */
+    public function testCreateReturnsTheMemberLogin()
+    {
+        $data = $this->memberData(uniqid());
+
+        $this->assertSame($data['mlogin'],
+            $this->membres_model->create($data));
+    }
+
     // -------------------------------------------------------------------------
     // Rule 2: mnumero preserved when updating another field
     // -------------------------------------------------------------------------

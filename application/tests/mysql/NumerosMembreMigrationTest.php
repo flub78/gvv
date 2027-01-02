@@ -6,6 +6,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/PanneSql.php';
+
 /**
  * Migration 209 : numéros de membre manquants ou à zéro.
  *
@@ -14,6 +16,8 @@ use PHPUnit\Framework\TestCase;
  */
 class NumerosMembreMigrationTest extends TestCase
 {
+    use PanneSql;
+
     private $db;
 
     protected function setUp(): void
@@ -24,9 +28,14 @@ class NumerosMembreMigrationTest extends TestCase
         }
         require_once APPPATH . 'migrations/209_numeros_membre.php';
 
-        $cree = $this->db->query('CREATE TEMPORARY TABLE membres (
+        $this->masquer_membres();
+    }
+
+    private function masquer_membres($colonnes = '')
+    {
+        $cree = $this->db->query("CREATE TEMPORARY TABLE membres (
             mlogin varchar(25) NOT NULL PRIMARY KEY,
-            mnumero int(10) unsigned DEFAULT NULL)');
+            mnumero int(10) unsigned DEFAULT NULL $colonnes)");
         $vide = $this->db->query('SELECT COUNT(*) AS n FROM membres')->row();
         if (!$cree || (int) $vide->n !== 0) {
             $this->fail('La table temporaire ne masque pas celle des membres');
@@ -35,8 +44,10 @@ class NumerosMembreMigrationTest extends TestCase
 
     protected function tearDown(): void
     {
+        // Ferme la vraie connexion, et sa table temporaire, si elle a servi
+        $this->reparer();
         // TEMPORARY : ne peut pas supprimer la vraie table
-        $this->db->query('DROP TEMPORARY TABLE IF EXISTS membres');
+        get_instance()->db->query('DROP TEMPORARY TABLE IF EXISTS membres');
     }
 
     private function membres($numeros)
@@ -137,5 +148,46 @@ class NumerosMembreMigrationTest extends TestCase
 
         $this->assertStringContainsString('4 (a, b)', $message);
         $this->assertSame($avant, $this->numeros());
+    }
+
+    /**
+     * Scénario: Une mise à jour qui échoue le signale
+     *   Étant donné une base où la numérotation automatique est impossible
+     *   Quand l'application est mise à jour
+     *   Alors la mise à jour s'arrête avec la raison de l'échec
+     */
+    public function testDatabaseErrorStopsWithItsReason()
+    {
+        // La base simulée lève ses propres exceptions : il faut le vrai pilote
+        $this->db = $this->vraie_base();
+        // Une seule colonne automatique est permise par table
+        $this->masquer_membres(', autre int NOT NULL AUTO_INCREMENT UNIQUE');
+        $this->db->query("INSERT INTO membres (mlogin) VALUES ('a')");
+
+        $message = '';
+        try {
+            (new Migration_Numeros_membre())->up();
+        } catch (RuntimeException $e) {
+            $message = $e->getMessage();
+        }
+
+        $this->assertStringContainsString('Migration 209', $message);
+        $this->assertStringContainsString('auto column', $message);
+    }
+
+    /**
+     * Scénario: Revenir à la version précédente garde les numéros attribués
+     *   Étant donné un membre ayant reçu un numéro à la mise à jour
+     *   Quand on revient à la version précédente de l'application
+     *   Alors il garde son numéro
+     */
+    public function testGoingBackKeepsTheNumbers()
+    {
+        $this->membres(array('a' => 0, 'b' => 3));
+
+        (new Migration_Numeros_membre())->up();
+        $this->assertTrue((new Migration_Numeros_membre())->down());
+
+        $this->assertSame(array('a' => 4, 'b' => 3), $this->numeros());
     }
 }
