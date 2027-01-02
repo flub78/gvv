@@ -1,0 +1,48 @@
+@startuml
+left to right direction
+actor "Trésorier" as tres
+actor "Super-trésorier" as super
+actor "Administrateur" as admin
+
+package "Contrôleurs" {
+  [compta\n(saisie, import, écriture inverse)] as compta
+  [achats, paiements,\nrapprochements, OpenFlyers] as autres
+  [comptes\n(clôture, réouverture)] as comptes
+  [dates_gel] as gel
+  [dbchecks\n(contrôle)] as checks
+}
+package "Bibliothèques" {
+  [Cloture_exercice] as service
+  [Controle_clotures] as controle
+  [Transaction_metier] as trans
+}
+package "Modèles" {
+  [Ecritures_model\n(seul point d'écriture)] as ecr
+  [Clotures_model\n(verrou, photographie, historique)] as clo
+  [Membres_fusion_model] as fusion
+}
+database "Base du club" as db
+
+tres --> compta
+super --> comptes
+admin --> comptes
+admin --> gel
+admin --> checks
+compta --> ecr : crée, modifie, supprime
+autres --> ecr : crée, modifie, supprime
+comptes --> service : clôture, rouvre
+gel --> service : déplace le gel
+checks --> controle : compare, accepte un écart
+service --> trans : tout ou rien
+service --> ecr : écritures de clôture
+service --> clo : gel, photographie
+service --> controle : conforme ?
+fusion --> ecr : déplace des écritures
+fusion --> clo : adapte la photographie
+controle --> clo : lit la photographie
+controle --> ecr : soldes recalculés
+ecr --> clo : période ouverte ?
+ecr --> trans : tout ou rien
+ecr --> db : ecritures
+clo --> db : clotures et tables liées
+@enduml

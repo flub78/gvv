@@ -1,0 +1,26 @@
+@startuml
+actor "Super-trésorier" as user
+participant "comptes" as ctrl
+participant "Cloture_exercice" as service
+participant "Controle_clotures" as controle
+participant "Ecritures_model" as ecr
+participant "Clotures_model" as clo
+database "Base" as db
+
+user -> ctrl : confirme la clôture
+ctrl -> service : clôturer (section, année, compte de fonds)
+service -> db : début de transaction, verrou de la section
+service -> clo : exercice terminé et pas encore clos ?
+service -> controle : photographies en vigueur conformes ?
+alt préalable non rempli ou écart
+  service -> db : annulation
+  service --> ctrl : motif, liste des écarts
+else
+  service -> ecr : écritures de clôture au 31/12
+  service -> ecr : charges et produits à zéro ?
+  service -> clo : date de gel, photographie, historique
+  service -> db : validation (annulation à la moindre erreur)
+  service --> ctrl : clôture faite, soldes changés depuis\nune clôture précédente du même exercice
+end
+ctrl --> user : résultat
+@enduml
