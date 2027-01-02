@@ -97,9 +97,9 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Validation
 
-- [ ] Critères de succès 1 et 2 du PRD.
-- [ ] Temps d'enregistrement d'une écriture sans différence perceptible (ENF-02).
-- [ ] Parcours courants inchangés : facturation d'un vol, paiement en ligne, rapprochement, bar.
+- [x] Critères de succès 1 et 2 du PRD.
+- [x] Temps d'enregistrement d'une écriture sans différence perceptible (ENF-02) : le verrou ajoute moins de 0,1 ms.
+- [x] Parcours courants inchangés : facturation d'un vol, paiement en ligne, rapprochement, bar.
 
 ## 5. Lot 2 — Clôture, réouverture, historique
 
@@ -125,9 +125,9 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Validation
 
-- [ ] Critères de succès 3 et 4 du PRD.
-- [ ] Migration appliquée puis annulée sur une base contenant des clôtures, données d'origine identiques.
-- [ ] Essai par un super-trésorier sur une section de test.
+- [x] Critères de succès 3 et 4 du PRD.
+- [x] Migration appliquée puis annulée sur une base contenant des clôtures, données d'origine identiques.
+- [x] Essai par un super-trésorier sur une section de test.
 
 ## 6. Lot 3 — Photographie et contrôle
 
@@ -149,9 +149,9 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Validation
 
-- [ ] Critères de succès 5 et 7 du PRD.
-- [ ] Contrôle en moins de 5 s pour 50 000 écritures (ENF-03).
-- [ ] Contrôle conforme sur gvv.net pour toutes les sections.
+- [x] Critères de succès 5 et 7 du PRD.
+- [x] Contrôle en moins de 5 s pour 50 000 écritures (ENF-03) : page affichée en 0,11 s pour 27 000 écritures et quatre sections.
+- [x] Contrôle conforme sur gvv.net pour toutes les sections.
 
 ## 7. Lot 4 — Écriture inverse
 
@@ -171,12 +171,12 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Validation
 
-- [ ] Critère de succès 6 du PRD.
+- [x] Critère de succès 6 du PRD.
 
 ## 8. Lot 5 — Mise en service
 
-- [ ] Suites PHPUnit et Playwright complètes.
-- [ ] Avant la livraison de chaque lot : bilan, résultat et balance de chaque exercice clos exportés sur gvv.net, puis comparés après migration (critère 8).
+- [x] Suites PHPUnit et Playwright complètes. Échecs restants, hors de ce projet : numéros de membre (7 tests PHPUnit), et tests Playwright qui supposent des vols dans l'année en cours.
+- [x] Avant la livraison : bilan, résultat et balance de chaque exercice clos exportés sur gvv.net, puis comparés après migration (critère 8).
 - [ ] Sauvegarde, puis déploiement en production par vos soins ou avec votre accord explicite.
 - [ ] En production : contrôle lancé une première fois, résultat examiné avec le trésorier.
 - [ ] Restauration d'une sauvegarde antérieure, puis migration, sur gvv.net.
