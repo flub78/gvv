@@ -680,20 +680,15 @@ class Rapprochements extends MY_Controller {
         } elseif ($ids) {
             // Toutes les écritures sélectionnées, ou aucune
             try {
-                Transaction_metier::executer($this->db,
-                    function () use ($ids, &$status) {
-                        $images = [];
-                        foreach ($ids as $id) {
-                            $images[] = $this->ecritures_model->image($id);
-                        }
-                        $this->ecritures_model->supprimer_ecritures($ids,
-                            function ($ecriture) {
-                                return $this->_refus_ecriture($ecriture['id']);
-                            });
-                        foreach ($images as $image) {
-                            $status .= "$image supprimée<br>";
-                        }
+                $images = array_map(array($this->ecritures_model, 'image'),
+                    $ids);
+                $this->ecritures_model->supprimer_ecritures($ids,
+                    function ($ecriture) {
+                        return $this->_refus_ecriture($ecriture['id']);
                     });
+                foreach ($images as $image) {
+                    $status .= "$image supprimée<br>";
+                }
             } catch (Ecritures_refusees $e) {
                 $errors = array_merge(
                     [$this->lang->line('gvv_compta_refus_aucune')],

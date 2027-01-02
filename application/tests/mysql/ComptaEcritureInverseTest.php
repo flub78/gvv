@@ -194,4 +194,51 @@ class ComptaEcritureInverseTest extends TestCase
         $this->assertSame($this->prefixe . 'modif',
             $modele->inverse_de($id)['description']);
     }
+
+    /**
+     * Scénario: L'écriture correcte ne se saisit que dans la section d'origine
+     *   Étant donné un trésorier de deux sections
+     *   Et une écriture close de la première
+     *   Quand il veut saisir l'écriture correcte alors que la seconde est active
+     *   Alors GVV lui demande de choisir d'abord la première
+     */
+    public function testCorrectionRequiresTheOriginalSection()
+    {
+        $id = $this->close();
+        $cookie = $this->connecter_role('tresorier',
+            $this->creer_section('b'));
+        $this->attribuer(end($this->ids), $this->db->where('nom',
+            'tresorier')->get('types_roles')->row()->id, null,
+            $this->section);
+        $r = $this->ouvrir("compta/corriger/$id", $cookie);
+        $this->assertSame(302, $r['status']);
+        $this->assertStringContainsString(
+            "Choisissez d'abord la section {$this->prefixe}", $this->texte(
+                $this->ouvrir("compta/annuler/$id", $cookie)['body']));
+    }
+
+    /**
+     * Scénario: Le journal ne propose pas d'annuler une écriture de clôture
+     *   Étant donné un exercice clos
+     *   Quand le trésorier consulte le journal d'un compte de recettes
+     *   Alors l'annulation est proposée pour la recette
+     *   Mais pas pour l'écriture de clôture
+     */
+    public function testJournalOffersNoReversalOfClosingEntries()
+    {
+        $id = $this->close();
+        $compte = $this->c['706'];
+        $cloture = $this->db->query('SELECT id FROM ecritures WHERE'
+            . " cloture_id IS NOT NULL AND compte1 = $compte")->row()->id;
+        $cookie = $this->connecter_role('tresorier', $this->section);
+        $this->ouvrir("compta/new_year/{$this->annee}/$compte", $cookie);
+        $journal = stripslashes($this->ouvrir(
+            "compta/datatable_journal_compte/$compte"
+            . '?sEcho=1&iDisplayStart=0&iDisplayLength=100',
+            $cookie)['body']);
+        $this->assertStringContainsString("compta/edit/$cloture", $journal);
+        $this->assertStringContainsString("compta/annuler/$id", $journal);
+        $this->assertStringNotContainsString("compta/annuler/$cloture",
+            $journal);
+    }
 }

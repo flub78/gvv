@@ -173,7 +173,7 @@ class Ecritures_model extends Common_Model {
         $filtrage = $this->filtrage('', $individual);
 
         $select = "ecritures.id, ecritures.annee_exercise, date_op, ";
-        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.club as club";
+        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.cloture_id, ecritures.club as club";
         $select .= ", ecritures.compte1, compte1.nom as nom_compte1, compte1.codec as code1";
         $select .= ", ecritures.compte2, compte2.nom as nom_compte2, compte2.codec as code2";
 
@@ -707,6 +707,12 @@ class Ecritures_model extends Common_Model {
             'id', 'annule_id');
     }
 
+    /** Écriture de clôture ; une ancienne n'a que son libellé */
+    public static function est_de_cloture(array $ecriture) {
+        return $ecriture['cloture_id'] || strpos(
+            (string) $ecriture['num_cheque'], 'Clôture exercice') === 0;
+    }
+
     /**
      * Ce qui empêche d'annuler une écriture par une écriture inverse.
      *
@@ -716,8 +722,7 @@ class Ecritures_model extends Common_Model {
         $raison = '';
         if (!$this->motif_cloture($ecriture)) {
             $raison = 'ouverte';
-        } elseif ($ecriture['cloture_id'] || strpos(
-                (string) $ecriture['num_cheque'], 'Clôture exercice') === 0) {
+        } elseif (self::est_de_cloture($ecriture)) {
             $raison = 'cloture';
         } elseif ($this->inverse_de($ecriture['id'])) {
             $raison = 'deja';
@@ -2575,7 +2580,7 @@ array (size=2)
         $filtrage = $this->filtrage('', $individual);
 
         $select = "ecritures.id, ecritures.annee_exercise, date_op, ";
-        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.club as club";
+        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.cloture_id, ecritures.club as club";
         $select .= ", ecritures.compte1, compte1.nom as nom_compte1, compte1.codec as code1";
         $select .= ", ecritures.compte2, compte2.nom as nom_compte2, compte2.codec as code2";
 

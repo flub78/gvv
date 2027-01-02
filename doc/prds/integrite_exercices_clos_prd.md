@@ -109,7 +109,10 @@ Les droits actuels de clôture et de réouverture ne changent pas.
   avant confirmation sont calculés à cette même date.
 - EF-12 : La clôture se fait section par section. Elle est refusée sans
   section active, pour un exercice déjà clos, pour un exercice non terminé, ou
-  s'il manque un compte nécessaire.
+  s'il manque un compte nécessaire. Les exercices se clôturent dans l'ordre :
+  elle est aussi refusée si un exercice précédent est encore ouvert. La
+  première clôture d'une section peut porter sur n'importe quel exercice
+  terminé.
 - EF-13 : Après la clôture, les comptes de charges et de produits de la
   section ont un solde nul à la date de gel. Sinon, la clôture est annulée.
 - EF-14 : Deux demandes simultanées ou répétées ne produisent qu'une seule

@@ -755,6 +755,17 @@ class Compta extends Gvv_Controller {
         if (!($ecriture = $this->ecriture_a_corriger($id))) {
             return;
         }
+        // Une nouvelle écriture est enregistrée dans la section active
+        $active = $this->gvv_model->section();
+        if (!$active || $active['id'] != $ecriture['club']) {
+            $section = $this->sections_model->get_by_id('id',
+                $ecriture['club']);
+            $this->session->set_flashdata('error', sprintf(
+                $this->lang->line('gvv_compta_inverse_refus_section'),
+                $section ? $section['nom'] : $ecriture['club']));
+            redirect('compta/annuler/' . $ecriture['id']);
+            return;
+        }
         $this->ecriture("gvv_compta_title_line", [], [], '', array(
             'date_op' => date('d/m/Y'), 'compte1' => $ecriture['compte1'],
             'compte2' => $ecriture['compte2'],
@@ -2422,6 +2433,7 @@ class Compta extends Gvv_Controller {
                     $actions .= '<a href="' . site_url("compta/delete/{$ecriture['id']}") . '" data-gvv-post="1" class="btn btn-sm btn-danger delete-entry-btn' . $disabled_class . '" title="' . ($is_frozen ? 'Écriture gelée' : 'Supprimer') . '"' . $disabled_attr . $delete_onclick . ' data-ecriture-id="' . $ecriture['id'] . '"><i class="fas fa-trash"></i></a>';
 
                     if ($journal_section_id && !isset($inverses[$ecriture['id']])
+                            && !Ecritures_model::est_de_cloture($ecriture)
                             && Clotures_model::date_is_closed($ecriture['date_op'], $gel)) {
                         $actions .= ' <a href="' . site_url("compta/annuler/{$ecriture['id']}") . '" class="btn btn-sm btn-warning annuler-entry-btn" title="' . texte_html($this->lang->line('gvv_compta_inverse_titre')) . '"><i class="fas fa-undo"></i></a>';
                     }

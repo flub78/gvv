@@ -73,3 +73,5 @@ $lang['gvv_controle_accepter'] = "Deze verschillen aanvaarden";
 $lang['gvv_controle_accepte'] = "Verschillen aanvaard en in de geschiedenis geregistreerd.";
 $lang['gvv_controle_bloque'] = "Deze verschillen blokkeren de volgende afsluiting van de sectie, tenzij de clubbeheerder ze aanvaardt.";
 $lang['gvv_controle_desc'] = "Saldi van afgesloten boekjaren";
+
+$lang['gvv_cloture_refus_precedent_ouvert'] = "Boekjaar %1\$s kan niet worden afgesloten: boekjaar %2\$s is nog open en moet eerst worden afgesloten.";

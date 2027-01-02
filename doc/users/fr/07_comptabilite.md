@@ -299,7 +299,8 @@ les produits, pose la date de gel et enregistre les soldes de tous les comptes.
 Si une étape échoue, rien n'est modifié.
 
 La clôture est refusée, avec son motif, si l'exercice n'est pas terminé ou déjà
-clos, s'il manque un compte 120 ou 129, ou si un exercice déjà clos a été altéré
+clos, si l'exercice précédent est encore ouvert, s'il manque un compte 120 ou
+129, ou si un exercice déjà clos a été altéré
 (voir [Contrôle des exercices clos](#contrôle-des-exercices-clos)).
 
 Il n'y a pas d'écriture d'ouverture : les soldes des comptes de bilan se
@@ -364,7 +365,8 @@ pour 210 €.
    **Annuler par une écriture inverse** de l'écriture erronée. Il est aussi
    proposé sur sa fiche, et quand vous essayez de la supprimer.
 2. Vérifiez la date et le libellé, puis confirmez.
-3. Choisissez **Saisir l'écriture correcte** : le formulaire est prérempli.
+3. Choisissez **Saisir l'écriture correcte** : le formulaire est prérempli. La
+   section active doit être celle de l'écriture d'origine.
 
 Le bilan de 2026 ne change pas. La correction améliore le résultat de 2027 de
 90 € : GVV vous en avertit quand l'écriture touche une charge ou un produit.

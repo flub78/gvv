@@ -50,6 +50,10 @@ class Cloture_exercice
                 date_db2ht($gel));
         } elseif ($fin >= date('Y-m-d')) {
             $obstacles[] = new Cloture_refusee('non_termine', $annee);
+        } elseif (($ouvert = $this->premier_ouvert($section))
+                && $annee > $ouvert) {
+            $obstacles[] = new Cloture_refusee('precedent_ouvert', $annee,
+                $ouvert);
         }
         foreach (array('120', '129') as $code) {
             if (!$this->compte($section, $code)) {
@@ -60,6 +64,17 @@ class Cloture_exercice
             $obstacles[] = $refus;
         }
         return $obstacles;
+    }
+
+    /** Premier exercice ouvert, NULL si la section n'a jamais été close */
+    public function premier_ouvert($section)
+    {
+        $gel = $this->clotures->section_freeze_date($section);
+        if (!$gel) {
+            return null;
+        }
+        return (int) substr($gel, 0, 4)
+            + (substr($gel, 5) === '12-31' ? 1 : 0);
     }
 
     private function refus_controle($section)
@@ -184,14 +199,18 @@ class Cloture_exercice
      */
     public function ecritures(array $cloture)
     {
+        $rattachees = $this->CI->db->where('cloture_id', $cloture['id'])
+            ->order_by('id')->get('ecritures')->result_array();
+        if ($rattachees) {
+            return $rattachees;
+        }
         $libelle = 'Clôture exercice ' . substr($cloture['date'], 0, 4);
         return $this->CI->db->query('SELECT * FROM ecritures WHERE'
-            . ' cloture_id = ' . (int) $cloture['id']
-            . ' OR (cloture_id IS NULL AND annule_id IS NULL'
+            . ' cloture_id IS NULL AND annule_id IS NULL'
             . ' AND club = ' . (int) $cloture['section']
             . ' AND date_op = ' . $this->CI->db->escape($cloture['date'])
             . ' AND num_cheque = ' . $this->CI->db->escape($libelle)
-            . ') ORDER BY id')->result_array();
+            . ' ORDER BY id')->result_array();
     }
 
     /**

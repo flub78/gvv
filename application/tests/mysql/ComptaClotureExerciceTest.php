@@ -440,6 +440,7 @@ class ComptaClotureExerciceTest extends TestCase
      *   Étant donné une section sans date de gel
      *   Quand l'administrateur en ajoute une, la modifie puis la supprime
      *   Alors la section suit chacun de ces changements
+     *   Et le motif lui est demandé avant la suppression
      *   Mais un trésorier n'y a pas accès
      */
     public function testFreezeDateScreens()
@@ -465,9 +466,52 @@ class ComptaClotureExerciceTest extends TestCase
             array('date' => "28/02/$a") + $champs, $admin);
         $this->assertSame("$a-02-28", $this->gel());
         $id = $this->modele->derniere($this->section)['id'];
-        $this->ouvrir("dates_gel/delete/$id", $admin);
+        $page = $this->ouvrir("dates_gel/delete/$id", $admin);
+        $this->assertSame(200, $page['status']);
+        $this->assertStringContainsString('name="motif"', $page['body']);
         $this->assertSame("$a-02-28", $this->gel());
         $this->poster("dates_gel/delete/$id", $champs, $admin);
         $this->assertSame('', $this->gel());
+    }
+
+    /**
+     * Scénario: On ne clôture pas un exercice avant le précédent
+     *   Étant donné une section dont l'avant-dernier exercice est encore ouvert
+     *   Quand on demande à clôturer le dernier exercice terminé
+     *   Alors c'est refusé et rien ne change
+     *   Et l'exercice encore ouvert est proposé à sa place
+     *   Mais une fois celui-ci clos, le suivant peut l'être
+     */
+    public function testYearsAreClosedInOrder()
+    {
+        $a = $this->annee;
+        $this->geler($this->section, ($a - 2) . '-12-31');
+        $this->assertRefusee('precedent_ouvert', function () {
+            $this->cloturer();
+        });
+        $page = $this->texte($this->ouvrir('comptes/cloture',
+            $this->super_tresorier())['body']);
+        $this->assertStringContainsString("Clôturer l'exercice " . ($a - 1),
+            $page);
+        $this->cloturer($a - 1);
+        $this->cloturer();
+        $this->assertSame("$a-12-31", $this->gel());
+    }
+
+    /**
+     * Scénario: La réouverture ne supprime que les écritures de la clôture
+     *   Étant donné une écriture saisie à la main avec la référence d'une clôture
+     *   Et l'exercice clos ensuite
+     *   Quand l'exercice est rouvert
+     *   Alors l'écriture saisie à la main est conservée
+     */
+    public function testReopeningKeepsManualEntryWithClosingReference()
+    {
+        $a = $this->annee;
+        $id = $this->ecrire("$a-12-31", $this->c['512'], $this->c['411'], 9,
+            array('num_cheque' => "Clôture exercice $a"));
+        $this->rouvrir($this->cloturer());
+        $this->assertContains((string) $id, array_map('strval',
+            array_column($this->ecritures_de($this->section), 'id')));
     }
 }

@@ -73,3 +73,5 @@ $lang['gvv_controle_accepter'] = "Accepter ces écarts";
 $lang['gvv_controle_accepte'] = "Écarts acceptés et inscrits dans l'historique.";
 $lang['gvv_controle_bloque'] = "Ces écarts bloquent la prochaine clôture de la section, sauf si l'administrateur du club les accepte.";
 $lang['gvv_controle_desc'] = "Soldes des exercices clos";
+
+$lang['gvv_cloture_refus_precedent_ouvert'] = "L'exercice %1\$s ne peut pas être clos : l'exercice %2\$s est encore ouvert et doit être clos d'abord.";

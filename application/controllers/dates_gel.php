@@ -18,6 +18,8 @@ class Dates_gel extends Gvv_Controller {
     protected $model = 'clotures_model';
     protected $modification_level = 'admin';
     protected $rules = array();
+    // delete() demande d'abord le motif : rien ne change sans formulaire
+    protected $post_only_methods = array();
 
     function __construct() {
         parent::__construct();

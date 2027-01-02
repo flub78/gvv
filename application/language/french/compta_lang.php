@@ -264,3 +264,5 @@ $lang['gvv_compta_inverse_refus_cloture'] = "Une écriture de clôture ne s'annu
 $lang['gvv_compta_inverse_refus_deja'] = "Cette écriture est déjà annulée par une écriture inverse.";
 $lang['gvv_compta_inverse_refus_date'] = "Date invalide : utilisez le format JJ/MM/AAAA.";
 $lang['gvv_compta_inverse_refus_erreur'] = "Erreur de la base de données : rien n'a été enregistré.";
+
+$lang['gvv_compta_inverse_refus_section'] = "Choisissez d'abord la section %s en haut de la page : l'écriture correcte doit y être enregistrée.";

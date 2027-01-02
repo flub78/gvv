@@ -266,3 +266,5 @@ $lang['gvv_compta_inverse_refus_cloture'] = "A closing entry cannot be reversed:
 $lang['gvv_compta_inverse_refus_deja'] = "This entry is already cancelled by a reverse entry.";
 $lang['gvv_compta_inverse_refus_date'] = "Invalid date: use the DD/MM/YYYY format.";
 $lang['gvv_compta_inverse_refus_erreur'] = "Database error: nothing was recorded.";
+
+$lang['gvv_compta_inverse_refus_section'] = "First select section %s at the top of the page: the correct entry must be recorded there.";

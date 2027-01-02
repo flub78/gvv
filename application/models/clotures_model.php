@@ -153,21 +153,6 @@ class Clotures_model extends Common_Model {
         return null;
     }
 
-    /**
-     * Check if the freeze date is after or before a given date
-     * parameters:
-     *      $date : a localized string date
-     * return: a boolean value
-     */
-    public function before_freeze_date($date) {
-
-        $freeze_date = $this->freeze_date();
-        if ($freeze_date)
-            return ($freeze_date >= $date);
-        else
-            return false;
-    }
-
     public function section_freeze_dates($localized = false) {
         $this->db->select('s.id, s.nom, s.description, MAX(c.date) as latest_cloture_date');
         $this->db->from('sections s');

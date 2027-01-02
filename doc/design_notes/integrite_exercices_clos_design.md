@@ -57,6 +57,7 @@ Les contrôles des formulaires restent, pour prévenir l'utilisateur plus tôt. 
 *Conventions des diagrammes : [PlantUML dans GVV](../development/plantuml_conventions.md#séquence).*
 
 * La clôture est d'abord créée `retiree`, donc sans effet. Ses écritures lui sont rattachées, puis elle passe `en_vigueur` : elles n'ont pas besoin d'exception au verrou.
+* **Ordre des exercices** : seul le premier exercice ouvert d'une section peut être clos ; une section jamais close commence par l'exercice terminé de son choix.
 * **Verrou de la section** : il est pris avant toute lecture. Une seconde demande, qui attendait, voit ainsi la clôture faite par la première et la refuse.
 * **Réouverture** : la clôture passe à `retiree`, puis ses écritures sont supprimées, dans la même transaction. La période est alors ouverte et la suppression suit le chemin normal. Le pointage n'empêche pas de supprimer une écriture de clôture. Si la clôture précédente n'a pas de photographie, elle en reçoit une, « établie après coup ».
 * **Ancienne clôture** : les écritures reconnues par leur libellé sont affichées. La confirmation porte sur cette liste exacte ; si elle a changé entre-temps, la réouverture est refusée.

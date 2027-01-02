@@ -73,3 +73,5 @@ $lang['gvv_controle_accepter'] = "Accept these differences";
 $lang['gvv_controle_accepte'] = "Differences accepted and recorded in the history.";
 $lang['gvv_controle_bloque'] = "These differences block the next closing of the section, unless the club administrator accepts them.";
 $lang['gvv_controle_desc'] = "Balances of closed years";
+
+$lang['gvv_cloture_refus_precedent_ouvert'] = "Financial year %1\$s cannot be closed: year %2\$s is still open and must be closed first.";

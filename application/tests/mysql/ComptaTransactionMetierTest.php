@@ -4,24 +4,28 @@ use PHPUnit\Framework\TestCase;
 
 require_once APPPATH . 'libraries/Transaction_metier.php';
 require_once __DIR__ . '/PanneSql.php';
+require_once __DIR__ . '/SectionDeTest.php';
 
 /**
  * Opérations comptables en plusieurs étapes, interrompues par une panne.
  * Utilise le vrai pilote de CodeIgniter : la base simulée des autres tests
- * masquerait une annulation incomplète. Le test crée ses comptes et ses
- * écritures, et les supprime.
+ * masquerait une annulation incomplète. Le test crée sa section, ses comptes
+ * et ses écritures, et les supprime : une saisie rétrospective change aussi
+ * les soldes relevés à la clôture de la section.
  *
  * @feature Comptabilité
  */
 class ComptaTransactionMetierTest extends TestCase
 {
     use PanneSql;
+    use SectionDeTest;
 
     private $nom;
+    private $prefixe;
     private $section;
     private $comptes = array();
     private $db;
-    private $comptes_102;
+    private $fonds;
     private $session;
 
     protected function setUp(): void
@@ -32,30 +36,31 @@ class ComptaTransactionMetierTest extends TestCase
             $CI->load->model($modele);
         }
         $this->nom = 'zpanne' . substr(uniqid(), -9);
-        $this->section = GvvTestClub::premiere_section($CI->db);
+        $this->prefixe = $this->nom;
         $this->db = $this->vraie_base();
+        $this->section = $this->creer_section();
         foreach (array('a', 'b', 'c') as $c) {
             $this->db->insert('comptes', array('nom' => $this->nom,
                 'codec' => '467', 'actif' => 1, 'saisie_par' => 'phpunit',
                 'club' => $this->section));
             $this->comptes[$c] = (int) $this->db->insert_id();
         }
-        $this->comptes_102 = GvvTestLignes::relever($this->db, 'comptes',
-            "codec = '102' AND club = " . (int) $this->section);
+        $this->fonds = $this->creer_compte_section($this->section, '102');
     }
 
     protected function tearDown(): void
     {
         get_instance()->config->set_item('ran_mode_enabled', FALSE);
-        $ids = implode(',', $this->comptes);
         $this->db->_trans_depth = 0;
         $this->db->trans_rollback();
         $this->reparer();
-        $db = get_instance()->db;
-        $db->query("DELETE FROM ecritures WHERE compte1 IN ($ids)"
+        $this->db = get_instance()->db;
+        // Le test de l'achat déplace un compte dans la section active
+        $ids = implode(',', $this->comptes);
+        $this->db->query("DELETE FROM ecritures WHERE compte1 IN ($ids)"
             . " OR compte2 IN ($ids)");
-        $db->query("DELETE FROM comptes WHERE id IN ($ids)");
-        GvvTestLignes::remettre($db, $this->comptes_102);
+        $this->db->query("DELETE FROM comptes WHERE id IN ($ids)");
+        $this->supprimer_sections();
     }
 
     private function ecriture($debit, $credit, array $champs = array())
@@ -215,12 +220,8 @@ class ComptaTransactionMetierTest extends TestCase
     /** Initialise le compte a ; renvoie une écriture de 2024 sur ce compte */
     private function preparer_retrospective()
     {
-        $fonds = current($this->comptes_102['lignes']);
-        if (!$fonds) {
-            $this->markTestSkipped('pas de compte 102 dans la section');
-        }
         $initiale = $this->ecriture('a', 'b', array('annee_exercise' => 2025,
-            'date_op' => '2025-01-01', 'compte1' => $fonds['id'],
+            'date_op' => '2025-01-01', 'compte1' => $this->fonds,
             'compte2' => $this->comptes['a']));
         $this->db->insert('ecritures', $initiale);
         get_instance()->session->set_userdata('user', 'phpunit');

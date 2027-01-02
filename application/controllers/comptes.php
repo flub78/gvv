@@ -2154,21 +2154,21 @@ class Comptes extends Gvv_Controller {
     }
 
     /**
-     * Exercice à clôturer : celui de la date de la balance s'il est terminé
-     * et encore ouvert, sinon le premier exercice ouvert.
+     * Exercice à clôturer : le premier ouvert. Pour une section jamais close,
+     * celui de la date de la balance s'il est terminé, sinon le dernier.
      */
     private function annee_a_cloturer() {
-        $balance = (string) $this->session->userdata('balance_date');
-        $annee = $balance === '' ? 0 : (int) substr($balance, -4);
+        $this->load->library('Cloture_exercice');
         $section = $this->gvv_model->section();
-        $gel = $section
-            ? $this->clotures_model->section_freeze_date($section['id']) : '';
-        $close = (int) substr($gel, 0, 4) - ($gel && substr($gel, 5) !== '12-31'
-            ? 1 : 0);
-        if ($annee > $close && $annee < (int) date('Y')) {
-            return $annee;
+        $ouvert = $section
+            ? $this->cloture_exercice->premier_ouvert($section['id']) : null;
+        if ($ouvert) {
+            return $ouvert;
         }
-        return $gel ? $close + 1 : (int) date('Y') - 1;
+        $annee = (int) substr(
+            (string) $this->session->userdata('balance_date'), -4);
+        $derniere = (int) date('Y') - 1;
+        return $annee && $annee < $derniere ? $annee : $derniere;
     }
 
     /**

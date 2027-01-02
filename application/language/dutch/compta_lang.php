@@ -265,3 +265,5 @@ $lang['gvv_compta_inverse_refus_cloture'] = "Een afsluitboeking kan niet worden 
 $lang['gvv_compta_inverse_refus_deja'] = "Deze boeking is al geannuleerd door een tegenboeking.";
 $lang['gvv_compta_inverse_refus_date'] = "Ongeldige datum: gebruik het formaat DD/MM/JJJJ.";
 $lang['gvv_compta_inverse_refus_erreur'] = "Databasefout: er is niets vastgelegd.";
+
+$lang['gvv_compta_inverse_refus_section'] = "Kies eerst sectie %s bovenaan de pagina: de juiste boeking moet daar worden vastgelegd.";
