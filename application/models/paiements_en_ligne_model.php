@@ -2,6 +2,8 @@
 if (! defined('BASEPATH'))
     exit('No direct script access allowed');
 
+require_once APPPATH . 'libraries/Transaction_metier.php';
+
 /**
  * Paiements En Ligne Model
  *
@@ -369,11 +371,27 @@ class Paiements_en_ligne_model extends CI_Model {
         }
 
         // ── 2. Traitement transactionnel avec verrou de ligne (anti-course) ─
-        $this->db->trans_begin();
+        try {
+            return Transaction_metier::executer($this->db,
+                function () use ($gvv_txid, $raw_meta, $order_data, $club_id) {
+                    return $this->_traiter_commande($gvv_txid, $raw_meta,
+                        $order_data, $club_id);
+                });
+        } catch (Transaction_annulee $e) {
+            return $this->_webhook_error(
+                'Erreur DB, rien n\'est enregistré : ' . $gvv_txid);
+        }
+    }
 
+    /**
+     * Suite de process_order_event(), dans sa transaction : une erreur SQL
+     * annule les écritures et laisse la transaction en attente.
+     */
+    private function _traiter_commande($gvv_txid, $raw_meta, $order_data,
+        $club_id)
+    {
         $transaction = $this->_lock_transaction_by_transaction_id($gvv_txid);
         if (!$transaction) {
-            $this->db->trans_rollback();
             return $this->_webhook_error('Transaction introuvable : ' . $gvv_txid);
         }
 
@@ -387,7 +405,6 @@ class Paiements_en_ligne_model extends CI_Model {
 
         // ── 3. Idempotence ───────────────────────────────────────────────────
         if ($transaction['statut'] === 'completed') {
-            $this->db->trans_commit();
             return array(
                 'ok'          => true,
                 'status'      => 'already_completed',
@@ -400,11 +417,6 @@ class Paiements_en_ligne_model extends CI_Model {
         $payment_state = $this->_extract_payment_state($order_data);
         if ($payment_state !== 'Authorized') {
             $this->update_transaction_status($gvv_txid, 'failed');
-            if ($this->db->trans_status() === FALSE) {
-                $this->db->trans_rollback();
-                return $this->_webhook_error('Erreur DB lors du passage en failed : ' . $gvv_txid);
-            }
-            $this->db->trans_commit();
             return array(
                 'ok'          => true,
                 'status'      => 'failed',
@@ -419,13 +431,7 @@ class Paiements_en_ligne_model extends CI_Model {
 
         if (!$result['ok']) {
             // Erreur de configuration ou DB : marquer failed, remonter 200 à HA
-            $ecriture_error = isset($result['error']) ? $result['error'] : 'erreur inconnue';
             $this->update_transaction_status($gvv_txid, 'failed');
-            if ($this->db->trans_status() === FALSE) {
-                $this->db->trans_rollback();
-                return $this->_webhook_error('Erreur DB après échec écriture : ' . $gvv_txid . ' — ' . $ecriture_error);
-            }
-            $this->db->trans_commit();
             return array(
                 'ok'          => true,
                 'status'      => 'failed',
@@ -453,11 +459,6 @@ class Paiements_en_ligne_model extends CI_Model {
 
         if ($this->db->affected_rows() === 0) {
             $latest = $this->get_by_transaction_id($gvv_txid);
-            if ($this->db->trans_status() === FALSE) {
-                $this->db->trans_rollback();
-                return $this->_webhook_error('Erreur DB après verrou concurrent : ' . $gvv_txid);
-            }
-            $this->db->trans_commit();
             return array(
                 'ok'          => true,
                 'status'      => 'already_completed',
@@ -465,13 +466,6 @@ class Paiements_en_ligne_model extends CI_Model {
                 'transaction' => $latest ?: $transaction,
             );
         }
-
-        if ($this->db->trans_status() === FALSE) {
-            $this->db->trans_rollback();
-            return $this->_webhook_error('Erreur DB finalisation webhook : ' . $gvv_txid);
-        }
-
-        $this->db->trans_commit();
 
         return array(
             'ok'          => true,

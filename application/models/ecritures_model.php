@@ -2,6 +2,8 @@
 if (! defined('BASEPATH'))
     exit('No direct script access allowed');
 
+require_once APPPATH . 'libraries/Transaction_metier.php';
+
 $CI = &get_instance();
 $CI->load->model('common_model');
 $CI->load->model('sections_model');
@@ -2693,74 +2695,67 @@ array (size=2)
             return FALSE;
         }
 
-        $this->db->trans_start();
-
         try {
-            // ÉTAPE 1 : Récupérer les soldes actuels au 01/01/2025
-            $soldes_avant = $this->get_soldes_au_01_01_2025($section_id);
-            gvv_debug("RAN: Soldes avant: " . count($soldes_avant) . " comptes");
+            return Transaction_metier::executer($this->db, function () use (
+                $data, $date, $compte1, $compte2, $montant, $section_id) {
+                // ÉTAPE 1 : Récupérer les soldes actuels au 01/01/2025
+                $soldes_avant = $this->get_soldes_au_01_01_2025($section_id);
+                gvv_debug("RAN: Soldes avant: " . count($soldes_avant) . " comptes");
 
-            // ÉTAPE 2 : Passer l'écriture 2024 normalement
-            $id_ecriture = $this->create_ecriture($data);
-            if (!$id_ecriture) {
-                throw new Exception("RAN: Échec de la création de l'écriture principale");
-            }
-            gvv_info("RAN: Écriture principale créée (ID: $id_ecriture)");
+                // ÉTAPE 2 : Passer l'écriture 2024 normalement
+                $id_ecriture = $this->create_ecriture($data);
+                if (!$id_ecriture) {
+                    throw new Exception("RAN: Échec de la création de l'écriture principale");
+                }
+                gvv_info("RAN: Écriture principale créée (ID: $id_ecriture)");
 
-            // ÉTAPE 3 : Identifier les comptes concernés (ayant une initialisation avec 102)
-            $comptes_a_compenser = $this->identifier_comptes_a_compenser($compte1, $compte2, $montant, $section_id);
-            gvv_debug("RAN: " . count($comptes_a_compenser) . " comptes à compenser");
+                // ÉTAPE 3 : Identifier les comptes concernés (ayant une initialisation avec 102)
+                $comptes_a_compenser = $this->identifier_comptes_a_compenser($compte1, $compte2, $montant, $section_id);
+                gvv_debug("RAN: " . count($comptes_a_compenser) . " comptes à compenser");
 
-            // ÉTAPE 4 : Pour chaque compte, passer les écritures de compensation
-            $compensations = array();
-            foreach ($comptes_a_compenser as $compte_id => $impact) {
-                $id_compensation = $this->passer_ecriture_compensation(
-                    $date,
-                    $compte_id,
-                    $impact,
-                    $section_id,
-                    $id_ecriture
-                );
-                $compensations[] = $id_compensation;
-            }
-
-            // ÉTAPE 5 : Vérifier la cohérence des soldes finaux
-            // IMPORTANT : Si aucune compensation n'a été générée (écriture avec compte 102),
-            // il est normal que les soldes changent, donc on ne vérifie pas
-            if (count($compensations) > 0) {
-                $soldes_apres = $this->get_soldes_au_01_01_2025($section_id);
-                gvv_debug("RAN: Soldes après: " . count($soldes_apres) . " comptes");
-
-                // Récupérer la liste des comptes initialisés avec 102 (ce sont les seuls à vérifier)
-                $comptes_a_verifier = $this->get_comptes_initialises($section_id);
-
-                $verification = $this->soldes_identiques($soldes_avant, $soldes_apres, $comptes_a_verifier);
-                if ($verification !== true) {
-                    // $verification contient le message d'erreur détaillé
-                    throw new Exception("ERREUR CRITIQUE: Soldes 01/01/2025 modifiés après compensation !\n\n" . $verification);
+                // ÉTAPE 4 : Pour chaque compte, passer les écritures de compensation
+                $compensations = array();
+                foreach ($comptes_a_compenser as $compte_id => $impact) {
+                    $id_compensation = $this->passer_ecriture_compensation(
+                        $date,
+                        $compte_id,
+                        $impact,
+                        $section_id,
+                        $id_ecriture
+                    );
+                    $compensations[] = $id_compensation;
                 }
 
-                gvv_info("RAN: Vérification réussie - Soldes 01/01/2025 inchangés");
-            } else {
-                gvv_info("RAN: Pas de compensation (écriture avec compte 102) - vérification des soldes ignorée");
-            }
+                // ÉTAPE 5 : Vérifier la cohérence des soldes finaux
+                // IMPORTANT : Si aucune compensation n'a été générée (écriture avec compte 102),
+                // il est normal que les soldes changent, donc on ne vérifie pas
+                if (count($compensations) > 0) {
+                    $soldes_apres = $this->get_soldes_au_01_01_2025($section_id);
+                    gvv_debug("RAN: Soldes après: " . count($soldes_apres) . " comptes");
 
-            $this->db->trans_complete();
+                    // Récupérer la liste des comptes initialisés avec 102 (ce sont les seuls à vérifier)
+                    $comptes_a_verifier = $this->get_comptes_initialises($section_id);
 
-            if ($this->db->trans_status() === FALSE) {
-                gvv_error("RAN: Transaction échouée");
-                return FALSE;
-            }
+                    $verification = $this->soldes_identiques($soldes_avant, $soldes_apres, $comptes_a_verifier);
+                    if ($verification !== true) {
+                        // $verification contient le message d'erreur détaillé
+                        throw new Exception("ERREUR CRITIQUE: Soldes 01/01/2025 modifiés après compensation !\n\n" . $verification);
+                    }
 
-            gvv_info("RAN: Transaction complétée avec succès - Écriture $id_ecriture avec " . count($compensations) . " compensations");
+                    gvv_info("RAN: Vérification réussie - Soldes 01/01/2025 inchangés");
+                } else {
+                    gvv_info("RAN: Pas de compensation (écriture avec compte 102) - vérification des soldes ignorée");
+                }
 
-            return array(
-                'id_principale' => $id_ecriture,
-                'compensations' => $compensations
-            );
+                gvv_info("RAN: Transaction complétée avec succès - Écriture $id_ecriture avec " . count($compensations) . " compensations");
+
+                return array(
+                    'id_principale' => $id_ecriture,
+                    'compensations' => $compensations
+                );
+            });
 
         } catch (Exception $e) {
-            $this->db->trans_rollback();
             gvv_error("RAN: Erreur - " . $e->getMessage());
             // Stocker l'erreur dans une variable de session temporaire (pas flashdata)
             // pour qu'elle soit accessible immédiatement dans le contrôleur

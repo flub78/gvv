@@ -32,6 +32,7 @@
  */
 include('./application/libraries/Gvv_Controller.php');
 require_once APPPATH . 'libraries/Droits_justificatifs.php';
+require_once APPPATH . 'libraries/Transaction_metier.php';
 class Compta extends Gvv_Controller {
     /**
      * Clé de session des pièces déposées pendant la saisie d'une écriture.
@@ -353,25 +354,20 @@ class Compta extends Gvv_Controller {
      * Modification d'une ecriture comptable.
      * Annule la version précédente
      * avent de remettre à jour la valeur.
+     * En cas d'échec, lève une exception et ne modifie rien.
      *
      * @param unknown_type $data
      *            hash enregistrement
      */
     private function change_ecriture($data) {
-        $this->db->trans_start();
+        Transaction_metier::executer($this->db, function () use ($data) {
+            // Annule l'écriture précédente
+            $previous = $this->gvv_model->get_by_id('id', $data['id']);
+            $this->comptes_model->maj_comptes($previous['compte1'],
+                $previous['compte2'], -$previous['montant']);
 
-        // Annule l'écritue précédente
-        $id = $data['id'];
-        $previous = $this->gvv_model->get_by_id('id', $id);
-
-        $previous_compte1 = $previous['compte1'];
-        $previous_compte2 = $previous['compte2'];
-        $previous_montant = $previous['montant'];
-        $this->comptes_model->maj_comptes($previous_compte1, $previous_compte2, -$previous_montant);
-
-        $this->gvv_model->update_ecriture('id', $data);
-
-        $this->db->trans_complete();
+            $this->gvv_model->update_ecriture('id', $data);
+        });
     }
 
     /**
@@ -592,7 +588,18 @@ class Compta extends Gvv_Controller {
                     return;
                 }
 
-                $this->change_ecriture($processed_data);
+                try {
+                    $this->change_ecriture($processed_data);
+                } catch (Exception $e) {
+                    gvv_error("Modification de l'écriture "
+                        . $processed_data['id'] . ' annulée : '
+                        . $e->getMessage());
+                    $this->data['errors'] = $this->lang->line(
+                        'gvv_compta_error_update_cancelled');
+                    $this->form_static_element($action);
+                    load_last_view($this->form_view, $this->data);
+                    return;
+                }
 
                 $message = isset($processed_data['gel']) && $processed_data['gel'] == 1
                     ? 'Écriture modifiée et gelée avec succès.'
@@ -1338,109 +1345,100 @@ class Compta extends Gvv_Controller {
         $description,
         $num_cheque
     ) {
-        // Démarrer une transaction
-        $this->db->trans_start();
+        $club_id = $this->session->userdata('section');
+        $username = $this->dx_auth->get_username();
 
         try {
-            $club_id = $this->session->userdata('section');
-            $username = $this->dx_auth->get_username();
-            $annee_exercise = date('Y');
+            $ids = Transaction_metier::executer($this->db, function () use (
+                $pilote, $date_op, $annee_cotisation, $compte_banque,
+                $compte_pilote, $compte_recette, $montant, $description,
+                $num_cheque, $club_id, $username) {
+                $annee_exercise = date('Y');
 
-            log_message('debug', "Process cotisation - club_id: $club_id, username: $username, annee: $annee_exercise");
-            log_message('debug', "Comptes: banque=$compte_banque, pilote=$compte_pilote, recette=$compte_recette");
+                log_message('debug', "Process cotisation - club_id: $club_id, username: $username, annee: $annee_exercise");
+                log_message('debug', "Comptes: banque=$compte_banque, pilote=$compte_pilote, recette=$compte_recette");
 
-            // 1. Créer l'écriture encaissement (512 → 411)
-            $ecriture_encaissement = array(
-                'annee_exercise' => $annee_exercise,
-                'date_creation' => date('Y-m-d'),
-                'date_op' => $date_op,
-                'compte1' => $compte_banque,
-                'compte2' => $compte_pilote,
-                'montant' => $montant,
-                'description' => $description,
-                'type' => 0,
-                'num_cheque' => $num_cheque,
-                'saisie_par' => $username,
-                'gel' => 0,
-                'club' => $club_id,
-                'categorie' => 0
-            );
-            $this->load->model('ecritures_model');
-            $ecriture_id_1 = $this->ecritures_model->create_ecriture($ecriture_encaissement);
+                // 1. Créer l'écriture encaissement (512 → 411)
+                $ecriture_encaissement = array(
+                    'annee_exercise' => $annee_exercise,
+                    'date_creation' => date('Y-m-d'),
+                    'date_op' => $date_op,
+                    'compte1' => $compte_banque,
+                    'compte2' => $compte_pilote,
+                    'montant' => $montant,
+                    'description' => $description,
+                    'type' => 0,
+                    'num_cheque' => $num_cheque,
+                    'saisie_par' => $username,
+                    'gel' => 0,
+                    'club' => $club_id,
+                    'categorie' => 0
+                );
+                $this->load->model('ecritures_model');
+                $ecriture_id_1 = $this->ecritures_model->create_ecriture($ecriture_encaissement);
 
-            log_message('debug', "Ecriture encaissement créée: ID=$ecriture_id_1");
+                log_message('debug', "Ecriture encaissement créée: ID=$ecriture_id_1");
 
-            if (!$ecriture_id_1) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_encaissement");
-                throw new Exception('Erreur lors de la création de l\'écriture encaissement');
-            }
+                if (!$ecriture_id_1) {
+                    log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_encaissement");
+                    throw new Exception('Erreur lors de la création de l\'écriture encaissement');
+                }
 
-            // 2. Créer l'écriture facturation (411 → 700)
-            $ecriture_facturation = array(
-                'annee_exercise' => $annee_exercise,
-                'date_creation' => date('Y-m-d'),
-                'date_op' => $date_op,
-                'compte1' => $compte_pilote,
-                'compte2' => $compte_recette,
-                'montant' => $montant,
-                'description' => $description,
-                'type' => 0,
-                'num_cheque' => $num_cheque,
-                'saisie_par' => $username,
-                'gel' => 0,
-                'club' => $club_id,
-                'categorie' => 0
-            );
-            $ecriture_id_2 = $this->ecritures_model->create_ecriture($ecriture_facturation);
+                // 2. Créer l'écriture facturation (411 → 700)
+                $ecriture_facturation = array(
+                    'annee_exercise' => $annee_exercise,
+                    'date_creation' => date('Y-m-d'),
+                    'date_op' => $date_op,
+                    'compte1' => $compte_pilote,
+                    'compte2' => $compte_recette,
+                    'montant' => $montant,
+                    'description' => $description,
+                    'type' => 0,
+                    'num_cheque' => $num_cheque,
+                    'saisie_par' => $username,
+                    'gel' => 0,
+                    'club' => $club_id,
+                    'categorie' => 0
+                );
+                $ecriture_id_2 = $this->ecritures_model->create_ecriture($ecriture_facturation);
 
-            log_message('debug', "Ecriture facturation créée: ID=$ecriture_id_2");
+                log_message('debug', "Ecriture facturation créée: ID=$ecriture_id_2");
 
-            if (!$ecriture_id_2) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_facturation");
-                throw new Exception('Erreur lors de la création de l\'écriture facturation');
-            }
+                if (!$ecriture_id_2) {
+                    log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_facturation");
+                    throw new Exception('Erreur lors de la création de l\'écriture facturation');
+                }
 
-            // 3. Créer la licence
-            $licence_id = $this->licences_model->create_cotisation(
-                $pilote,
-                0, // Type 0 = cotisation simple
-                $annee_cotisation,
-                $date_op,
-                'Cotisation enregistrée via saisie simplifiée'
-            );
+                // 3. Créer la licence
+                $licence_id = $this->licences_model->create_cotisation(
+                    $pilote,
+                    0, // Type 0 = cotisation simple
+                    $annee_cotisation,
+                    $date_op,
+                    'Cotisation enregistrée via saisie simplifiée'
+                );
 
-            log_message('debug', "Licence créée: ID=$licence_id");
+                log_message('debug', "Licence créée: ID=$licence_id");
 
-            if (!$licence_id) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=licence");
-                throw new Exception('Erreur lors de la création de la licence');
-            }
+                if (!$licence_id) {
+                    log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=licence");
+                    throw new Exception('Erreur lors de la création de la licence');
+                }
 
-            // 4. Gérer les pièces jointes (si présentes)
-            // Les justificatifs sont attachés uniquement à l'écriture d'encaissement (512 → 411)
-            if (isset($_FILES['attachment_files']) && !empty($_FILES['attachment_files']['name'][0])) {
-                $this->handle_file_uploads('ecritures', $ecriture_id_1);
-            }
+                // 4. Gérer les pièces jointes (si présentes)
+                // Les justificatifs sont attachés uniquement à l'écriture d'encaissement (512 → 411)
+                if (isset($_FILES['attachment_files']) && !empty($_FILES['attachment_files']['name'][0])) {
+                    $this->handle_file_uploads('ecritures', $ecriture_id_1);
+                }
 
-            // Compléter la transaction
-            $this->db->trans_complete();
+                return array($licence_id, $ecriture_id_1, $ecriture_id_2);
+            });
 
-            log_message('debug', "Transaction complétée, statut: " . ($this->db->trans_status() ? 'SUCCESS' : 'FAILED'));
-
-            // Vérifier le statut de la transaction
-            if ($this->db->trans_status() === FALSE) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=transaction");
-                return false;
-            }
-
-            log_message('info', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ACTIF - licence_id=$licence_id - ecritures=$ecriture_id_1,$ecriture_id_2");
+            log_message('info', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ACTIF - licence_id={$ids[0]} - ecritures={$ids[1]},{$ids[2]}");
             return true;
-
         } catch (Exception $e) {
-            // En cas d'erreur, rollback automatique
-            $this->db->trans_rollback();
-            $username_log = isset($username) ? $username : 'inconnu';
-            log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username_log - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=exception:" . $e->getMessage());
+            // Rien n'a été enregistré
+            log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=exception:" . $e->getMessage());
             return false;
         }
     }

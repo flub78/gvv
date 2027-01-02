@@ -7,6 +7,8 @@ if (!defined('BASEPATH'))
  *
  */
 
+require_once APPPATH . 'libraries/Transaction_metier.php';
+
 $CI = &get_instance();
 $CI->load->model('common_model');
 
@@ -263,8 +265,6 @@ class Achats_model extends Common_Model {
 
         $this->check_billing_modifiable(array(), $data['date']);
 
-        $this->db->trans_start();
-
         if (isset($data['format'])) {
             $is_time = TRUE;
             unset($data['format']);
@@ -281,21 +281,24 @@ class Achats_model extends Common_Model {
             }
         }
 
-        if ($this->db->insert($this->table, $data)) {
-            $data['id'] = $this->db->insert_id();
-
-            $this->load->model('achats_model');
-            $data['is_time'] = $is_time;
-            $this->achats_model->gen_ecriture($data);
-
-            $this->db->trans_complete();
-            return $data['id'];
-        } else {
-            gvv_error("sql: " . $this->db->last_query());
-
-            $msg = $this->db->_error_message();
-            $this->db->trans_complete();
-            gvv_error("Erreur lors de l'ajout de l'achat: " . $msg);
+        // L'achat et son écriture sont enregistrés ensemble, ou pas du tout
+        try {
+            return Transaction_metier::executer($this->db,
+                function () use ($data, $is_time) {
+                    if (!$this->db->insert($this->table, $data)) {
+                        gvv_error("sql: " . $this->db->last_query());
+                        gvv_error("Erreur lors de l'ajout de l'achat: "
+                            . $this->db->_error_message());
+                        return FALSE;
+                    }
+                    $data['id'] = $this->db->insert_id();
+                    $data['is_time'] = $is_time;
+                    $this->load->model('achats_model');
+                    $this->achats_model->gen_ecriture($data);
+                    return $data['id'];
+                });
+        } catch (Transaction_annulee $e) {
+            gvv_error("Achat annulé: " . $e->getMessage());
             return FALSE;
         }
     }

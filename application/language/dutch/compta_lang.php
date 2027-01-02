@@ -155,6 +155,7 @@ $lang['gvv_compta_error_update_previous_before_freeze_date'] = "Wijziging onmoge
 $lang['gvv_compta_error_update_new_before_freeze_date'] = "Wijziging onmogelijk: de nieuwe datum ligt op of vóór de afsluitdatum (%s).";
 $lang['gvv_compta_error_update_entry_frozen'] = "Wijziging onmogelijk: de boeking is vergrendeld.";
 $lang['gvv_compta_error_update_refused'] = "Wijziging onmogelijk: controle van de afsluitdatum (%s) mislukt.";
+$lang['gvv_compta_error_update_cancelled'] = "Wijziging geannuleerd door een databasefout. De boeking is niet gewijzigd.";
 $lang['gvv_compta_error_billing_frozen'] = "Wijziging onmogelijk: de bijbehorende facturatie bevat een vergrendelde boeking.";
 $lang['gvv_compta_error_billing_closed'] = "Wijziging onmogelijk: de bijbehorende facturatie hoort bij een afgesloten periode (afsluitdatum: %s).";
 $lang['gvv_compta_error_billing_new_date_closed'] = "Wijziging onmogelijk: de datum %s ligt op of vóór de afsluitdatum (%s).";

@@ -8,7 +8,7 @@ Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse
 
 | Lot | Contenu | Exigences | Réalisation | État |
 |---|---|---|---|---|
-| 0 | Transactions fiables | préalable à EF-06, EF-10, EF-17 | 10 à 15 min | à faire |
+| 0 | Transactions fiables | préalable à EF-06, EF-10, EF-17 | 10 à 15 min | fait |
 | 1 | Verrou dans le modèle | EF-01 à EF-09, EF-40, ENF-01, ENF-02 | 25 à 40 min | à faire |
 | 2 | Clôture, réouverture, historique | EF-10 à EF-18, EF-20, EF-21, EF-38, EF-41 (historique) | 25 à 40 min | à faire |
 | 3 | Photographie et contrôle | EF-09, EF-10, EF-19, EF-22 à EF-28, EF-37, EF-41, ENF-03 | 25 à 35 min | à faire |
@@ -38,18 +38,29 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Réalisation
 
-- [ ] `Transaction_metier` (conception §3).
-- [ ] Utilisation dans les opérations qui imbriquent des transactions : modification d'une écriture, saisie RAN, import, `oneshot`, fusion de membres.
-- [ ] Recherche des autres transactions imbriquées de l'application. Celles qui sont hors comptabilité sont listées dans la pull request, sans être corrigées.
+- [x] `Transaction_metier` (conception §3).
+- [x] Utilisation dans toutes les opérations qui imbriquaient des transactions :
+
+| Opération | Ce qui pouvait rester après une panne |
+|---|---|
+| Modification d'une écriture | cumuls des comptes faux, et succès annoncé à tort |
+| Saisie RAN | écriture de 2024 sans sa compensation |
+| Saisie d'une cotisation | écritures sans la cotisation du membre |
+| Achat, dont facturation des vols | achat sans son écriture |
+| Paiement HelloAsso | une écriture sur deux, et verrou du paiement levé trop tôt |
+
+- [x] Recherche des autres transactions de l'application : aucune autre imbrication. L'import, `oneshot` et la fusion de membres ouvrent une seule transaction. Ils passeront par `Transaction_metier` au lot 1, quand ils appelleront le modèle des écritures.
+- [x] Échec d'une modification annoncé à l'utilisateur, en trois langues.
 
 ### Tests
 
-- PHPUnit avec le vrai pilote, et non la base simulée : erreur SQL ou exception au niveau interne, puis externe, annule tout ; succès enregistré une seule fois ; une transaction suivante fonctionne après un échec.
-- HTTP : une modification d'écriture interrompue laisse l'écriture d'origine intacte.
+- PHPUnit avec le vrai pilote, et non la base simulée : exception ou erreur SQL, au niveau interne ou externe ; erreur ignorée par une étape ; rien de visible avant la fin ; opération suivante normale après un échec ; saisie RAN, achat et paiement HelloAsso interrompus, paiement repris ensuite.
+- HTTP : modification d'écriture et saisie de cotisation interrompues, tout reste comme avant et l'échec est affiché.
+- Les tests du webhook HelloAsso étaient sautés, car ils dépendaient d'identifiants de comptes disparus de la base. Ils cherchent ou créent maintenant leurs comptes.
 
 ### Validation
 
-- [ ] Méthode retenue pour provoquer une panne à une étape choisie. Elle servira aussi au lot 2 et ne laisse aucun point d'entrée de test dans le code livré.
+- [x] Méthode retenue pour provoquer une panne : un déclencheur SQL temporaire, limité aux lignes du test (`PanneSql`). Elle servira aussi au lot 2 et ne laisse aucun point d'entrée de test dans le code livré.
 
 ## 4. Lot 1 — Verrou dans le modèle
 
@@ -69,6 +80,7 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 | `admin.php` | anonymisation, données de test |
 | `membres_fusion_model.php` | déplacement des écritures |
 
+- [ ] Modification et suppression d'un achat, création et modification d'un vol facturé : une seule opération, avec leurs écritures. Aujourd'hui, les écritures sont supprimées puis recréées sans transaction.
 - [ ] Traduction du refus en message clair dans chaque contrôleur, dont les réponses JSON ; liste des refus pour les opérations groupées (EF-06).
 - [ ] Import : écritures closes signalées dès la prévisualisation et non sélectionnables.
 - [ ] `Comptes_model` : code et section figés si le compte a des écritures closes (EF-08) ; champs désactivés et raison affichée dans le formulaire.
