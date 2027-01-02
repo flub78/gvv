@@ -42,6 +42,29 @@ class Plan_comptable_model extends Common_Model {
         return $vals['pcode'] . " " . $vals['pdesc'];
     }
 
+    /**
+     * Changer un code change aussi celui de ses comptes : impossible si l'un
+     * d'eux a des écritures closes.
+     *
+     * @throws Exception rien n'est modifié
+     */
+    public function update($keyid, $data, $keyvalue = '') {
+        if ($keyvalue != '' && isset($data['pcode'])
+                && (string) $data['pcode'] !== (string) $keyvalue) {
+            $this->load->model('comptes_model');
+            $comptes = $this->db->select('id')->where('codec', $keyvalue)
+                ->get('comptes')->result_array();
+            foreach ($comptes as $compte) {
+                if ($this->comptes_model->est_fige($compte['id'])) {
+                    $this->lang->load('comptes');
+                    throw new Exception(
+                        $this->lang->line('gvv_comptes_error_fige'));
+                }
+            }
+        }
+        return parent::update($keyid, $data, $keyvalue);
+    }
+
 }
 
 /* End of file */

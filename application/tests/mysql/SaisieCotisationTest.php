@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 require_once APPPATH . 'libraries/Mot_de_passe.php';
 require_once APPPATH . 'libraries/Renouvellement_mot_de_passe.php';
 require_once __DIR__ . '/ComptesDeTest.php';
+require_once __DIR__ . '/PanneSql.php';
 
 /**
  * Enregistrement d'une cotisation par le trésorier : formulaire envoyé à GVV
@@ -18,6 +19,7 @@ class SaisieCotisationTest extends TestCase
         setUp as private preparer_comptes;
         tearDown as private supprimer_comptes;
     }
+    use PanneSql;
 
     private $membre;
     private $comptes;
@@ -38,6 +40,7 @@ class SaisieCotisationTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->reparer();
         $this->db->where_in('compte1', array_values($this->comptes))
             ->delete('ecritures');
         $this->db->where('pilote', $this->membre)->delete('licences');
@@ -154,5 +157,33 @@ class SaisieCotisationTest extends TestCase
         $this->enregistrer(array('annee_cotisation' => date('Y') + 1));
         $this->assertCount(4, $this->ecritures());
         $this->assertCount(2, $this->licences());
+    }
+
+    /**
+     * Scénario: Une cotisation interrompue par une panne ne laisse rien
+     *   Étant donné un membre sans cotisation pour l'année
+     *   Quand le trésorier enregistre sa cotisation
+     *   Et qu'une panne empêche d'enregistrer la dernière étape
+     *   Alors l'échec est annoncé au trésorier
+     *   Et aucune écriture n'est conservée
+     *   Et les comptes du membre, de la banque et des recettes sont inchangés
+     */
+    public function testInterruptedMembershipFeeLeavesNothing()
+    {
+        $this->provoquer_panne('licences', 'INSERT',
+            "NEW.pilote = '{$this->membre}'");
+        $comptes = GvvTestLignes::relever($this->db, 'comptes',
+            "nom = '{$this->prefixe}'");
+
+        $r = $this->enregistrer();
+
+        $this->assertSame(200, $r['status']);
+        $this->assertSame(array(), $this->licences());
+        $this->assertSame(array(), $this->ecritures());
+        $this->assertEquals($comptes, GvvTestLignes::relever($this->db,
+            'comptes', "nom = '{$this->prefixe}'"));
+        $this->assertStringContainsString($this->texte_francais(
+            'compta', 'gvv_compta_error_cotisation'),
+            html_entity_decode($r['body'], ENT_QUOTES));
     }
 }

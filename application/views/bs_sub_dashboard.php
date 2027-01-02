@@ -1742,6 +1742,15 @@ $meta = isset($section_meta[$dashboard_section]) ? $section_meta[$dashboard_sect
                 <a href="<?= controller_url('dbchecks/associations_orphelines') ?>" class="btn btn-warning btn-sm"><?= $this->lang->line('db_btn_verifier') ?></a>
             </div>
         </div>
+        <?php $this->lang->load('clotures'); ?>
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="sub-card text-center">
+                <i class="fas fa-check-double text-success"></i>
+                <div class="card-title"><?= $this->lang->line('gvv_controle_titre') ?></div>
+                <div class="card-text text-muted"><?= $this->lang->line('gvv_controle_desc') ?></div>
+                <a href="<?= controller_url('dbchecks/clotures') ?>" class="btn btn-success btn-sm"><?= $this->lang->line('db_btn_verifier') ?></a>
+            </div>
+        </div>
         <?php render_dashboard_shortcut_cards($shortcuts_by_section, $this->lang->line('db_sub_db_consistency')); ?>
     </div>
 

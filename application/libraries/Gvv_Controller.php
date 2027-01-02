@@ -331,9 +331,14 @@ class Gvv_Controller extends MY_Controller {
 
         // détruit en base
         $this->pre_delete($id);
-        $this->gvv_model->delete(array(
-            $this->kid => $id
-        ));
+        try {
+            $this->gvv_model->delete(array(
+                $this->kid => $id
+            ));
+        } catch (Exercice_clos $e) {
+            $this->session->set_flashdata('popup',
+                texte_html($e->getMessage()));
+        }
 
         // réaffiche la liste (serait sympa de réafficher la même page)
         $this->pop_return_url();
@@ -444,12 +449,13 @@ class Gvv_Controller extends MY_Controller {
             return false;
         }
 
-        // Mode RAN: désactiver le contrôle de date de gel pour les admins
+        // Mode RAN : seules les écritures de 2024 échappent à la date de gel
         $this->config->load('program');
         $ran_mode_enabled = $this->config->item('ran_mode_enabled') && $this->user_has_role('club-admin');
 
-        if ($ran_mode_enabled) {
-            gvv_debug("Mode RAN actif: contrôle de date de gel désactivé pour admin");
+        if ($ran_mode_enabled && $this->gvv_model->table() === 'ecritures'
+                && preg_match('#/2024$#', $date)) {
+            gvv_debug("Mode RAN actif: écriture de 2024 acceptée");
             return true;
         }
 
@@ -924,7 +930,8 @@ class Gvv_Controller extends MY_Controller {
 
                 return;
             } catch (Exception $e) {
-                $msg = $e->getMessage();
+                $msg = ($e instanceof Exercice_clos)
+                    ? texte_html($e->getMessage()) : $e->getMessage();
                 $data = array();
                 $data['title'] = 'Erreur';
                 $data['text'] = $msg;

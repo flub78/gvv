@@ -641,10 +641,11 @@ class Oneshot extends MY_Controller {
             'prix' => isset($ecriture['prix']) ? $ecriture['prix'] : null
         );
 
-        $this->db->trans_begin();
-        gvv_debug("Oneshot: Transaction BEGIN");
-
-        try {
+        // Les trois écritures et la suppression, ou rien
+        return Transaction_metier::executer($this->db, function () use (
+            $base, $ecriture, $is_c1_102, $compte_512_id, $compte_102_id,
+            $compte_resultat_id, $compte_resultat_codec,
+            $compte_resultat_final_id) {
             // E1 : remplace 102 par 512 (30/12/2024)
             $e1 = $base;
             $e1['date_op'] = '2024-12-30';
@@ -658,7 +659,7 @@ class Oneshot extends MY_Controller {
                 $e1['compte2'] = $compte_512_id;
             }
             gvv_debug("Oneshot: Création E1 - compte1=" . $e1['compte1'] . " compte2=" . $e1['compte2'] . " montant=" . $e1['montant']);
-            $id_e1 = $this->create_ecriture_raw($e1);
+            $id_e1 = $this->ecritures_model->create_ecriture($e1);
             if (!$id_e1) {
                 throw new Exception("E1: create_ecriture_raw retourné FALSE ou 0");
             }
@@ -679,7 +680,7 @@ class Oneshot extends MY_Controller {
                 $e2['compte2'] = $compte_102_id;
             }
             gvv_debug("Oneshot: Création E2 - compte1=" . $e2['compte1'] . " compte2=" . $e2['compte2'] . " montant=" . $e2['montant']);
-            $id_e2 = $this->create_ecriture_raw($e2);
+            $id_e2 = $this->ecritures_model->create_ecriture($e2);
             if (!$id_e2) {
                 throw new Exception("E2: create_ecriture_raw retourné FALSE ou 0");
             }
@@ -700,7 +701,7 @@ class Oneshot extends MY_Controller {
                 $e3['compte2'] = $compte_resultat_id;
             }
             gvv_debug("Oneshot: Création E3 - compte1=" . $e3['compte1'] . " compte2=" . $e3['compte2'] . " montant=" . $e3['montant']);
-            $id_e3 = $this->create_ecriture_raw($e3);
+            $id_e3 = $this->ecritures_model->create_ecriture($e3);
             if (!$id_e3) {
                 throw new Exception("E3: create_ecriture_raw retourné FALSE ou 0");
             }
@@ -708,89 +709,13 @@ class Oneshot extends MY_Controller {
 
             // Supprimer l'écriture initiale et annuler son impact
             gvv_debug("Oneshot: Suppression écriture initiale " . $ecriture['id']);
-            $this->supprimer_ecriture_initiale($ecriture);
+            if (!$this->ecritures_model->delete_ecriture($ecriture['id'], $raison)) {
+                throw new Exception($this->ecritures_model->message_refus($raison));
+            }
             gvv_info("Oneshot: Écriture initiale " . $ecriture['id'] . " supprimée");
 
-            // Vérifier le statut avant le commit
-            if ($this->db->trans_status() === FALSE) {
-                $error_num = $this->db->_error_number();
-                $error_msg = $this->db->_error_message();
-                throw new Exception("Transaction en erreur avant commit - DB Error #" . $error_num . ": " . $error_msg);
-            }
-
-            $this->db->trans_commit();
-            gvv_info("Oneshot: Transaction COMMIT pour écriture " . $ecriture['id']);
-
             return 'E1=' . $id_e1 . ', E2=' . $id_e2 . ', E3=' . $id_e3 . ' supprimé=' . $ecriture['id'];
-
-        } catch (Exception $ex) {
-            gvv_error("Oneshot: Exception - " . $ex->getMessage());
-            $error_num = $this->db->_error_number();
-            $error_msg = $this->db->_error_message();
-            if ($error_num || $error_msg) {
-                gvv_error("Oneshot: DB Error #" . $error_num . ": " . $error_msg);
-            }
-            $this->db->trans_rollback();
-            gvv_info("Oneshot: Transaction ROLLBACK");
-            throw $ex;
-        }
-    }
-
-    /**
-     * Création d'une écriture sans transaction imbriquée
-     */
-    private function create_ecriture_raw($data) {
-        $compte1 = $data['compte1'];
-        $compte2 = $data['compte2'];
-        $montant = $data['montant'];
-
-        try {
-            gvv_debug("Oneshot: maj_comptes compte1=" . $compte1 . " compte2=" . $compte2 . " montant=" . $montant);
-            $this->comptes_model->maj_comptes($compte1, $compte2, $montant);
-            
-            gvv_debug("Oneshot: insert ecritures - " . var_export($data, true));
-            $result = $this->db->insert('ecritures', $data);
-            
-            if (!$result) {
-                $error_num = $this->db->_error_number();
-                $error_msg = $this->db->_error_message();
-                throw new Exception("DB insert failed - #" . $error_num . ": " . $error_msg . " SQL: " . $this->db->last_query());
-            }
-            
-            $insert_id = $this->db->insert_id();
-            gvv_info("Oneshot: insert successful, ID=" . $insert_id);
-            return $insert_id;
-        } catch (Exception $ex) {
-            gvv_error("Oneshot: create_ecriture_raw error - " . $ex->getMessage());
-            throw $ex;
-        }
-    }
-
-    /**
-     * Suppression de l'écriture initiale en annulant son impact
-     */
-    private function supprimer_ecriture_initiale($ecriture) {
-        try {
-            gvv_debug("Oneshot: maj_comptes (reversal) compte1=" . $ecriture['compte1'] . " compte2=" . $ecriture['compte2'] . " montant=-" . $ecriture['montant']);
-            $this->comptes_model->maj_comptes($ecriture['compte1'], $ecriture['compte2'], -$ecriture['montant']);
-            
-            gvv_debug("Oneshot: delete ecritures ID=" . $ecriture['id']);
-            $result = $this->db->delete('ecritures', array('id' => $ecriture['id']));
-            if ($result === FALSE) {
-                $error_num = $this->db->_error_number();
-                $error_msg = $this->db->_error_message();
-                throw new Exception("DB delete failed - #" . $error_num . ": " . $error_msg);
-            }
-            gvv_info("Oneshot: delete successful");
-            
-            // Nettoyer les rapprochements éventuels
-            gvv_debug("Oneshot: delete rapprochements pour écriture " . $ecriture['id']);
-            $this->load->model('associations_ecriture_model');
-            $this->associations_ecriture_model->delete_rapprochements($ecriture['id']);
-        } catch (Exception $ex) {
-            gvv_error("Oneshot: supprimer_ecriture_initiale error - " . $ex->getMessage());
-            throw $ex;
-        }
+        });
     }
 
     /**
@@ -910,10 +835,11 @@ class Oneshot extends MY_Controller {
             $year = intval($matches[1]);
         }
 
-        // Commencer une transaction
-        $this->db->trans_start();
-
+        // Les écritures et la licence, ou rien
         try {
+            Transaction_metier::executer($this->db, function () use (
+                $ecriture, $ecriture_id, $matched_compte, $year,
+                $compte_cotisation_id, $compte_411_position) {
             // 1. Modifier l'écriture actuelle : remplacer le compte 766 par le compte 411
             $update_data = array();
             if ($compte_411_position == 1) {
@@ -921,8 +847,7 @@ class Oneshot extends MY_Controller {
             } else {
                 $update_data['compte2'] = $matched_compte['id'];
             }
-            $this->db->where('id', $ecriture_id);
-            $this->db->update('ecritures', $update_data);
+            $this->ecritures_model->update('id', $update_data, $ecriture_id);
 
             // 2. Créer une nouvelle écriture avec compte1=411, compte2=708/766
             $new_ecriture = array(
@@ -940,7 +865,7 @@ class Oneshot extends MY_Controller {
                 'club' => $ecriture['club'],
                 'categorie' => $ecriture['categorie']
             );
-            $this->db->insert('ecritures', $new_ecriture);
+            $this->ecritures_model->create($new_ecriture);
 
             // 3. Créer une licence
             $licence_data = array(
@@ -951,18 +876,9 @@ class Oneshot extends MY_Controller {
                 'comment' => 'Cotisation traitée automatiquement depuis écriture #' . $ecriture_id
             );
             $this->db->insert('licences', $licence_data);
-
-            // Valider la transaction
-            $this->db->trans_complete();
-
-            if ($this->db->trans_status() === FALSE) {
-                $this->session->set_flashdata('error', 'Erreur lors du traitement de la cotisation');
-            } else {
-                $this->session->set_flashdata('success', 'Cotisation traitée avec succès pour ' . $matched_compte['nom'] . ' (année ' . $year . ')');
-            }
-
+            });
+            $this->session->set_flashdata('success', 'Cotisation traitée avec succès pour ' . $matched_compte['nom'] . ' (année ' . $year . ')');
         } catch (Exception $e) {
-            $this->db->trans_rollback();
             $this->session->set_flashdata('error', 'Erreur: ' . $e->getMessage());
         }
 

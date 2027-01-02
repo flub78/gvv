@@ -1,6 +1,8 @@
 <?php
 if (!defined('BASEPATH')) exit('No direct script access allowed');
 
+require_once APPPATH . 'libraries/Transaction_metier.php';
+
 /**
  * Modèle — Fusion de deux comptes membres en doublon.
  *
@@ -165,93 +167,102 @@ class Membres_fusion_model extends CI_Model {
             return array('success' => false, 'log' => $log, 'error' => 'Membre source ou destination introuvable.');
         }
 
-        $this->db->trans_start();
-
-        // Snapshot des licences/cotisations du source, pris avant toute modification,
-        // pour la traçabilité détaillée (marqueur COTISATION/LICENCE) émise en fin de fusion.
-        $licences_src_before = $this->db->where('pilote', $source)->get('licences')->result_array();
-
-        // 1. Fusion des champs de la fiche membre
-        $updates = array();
-        $email_to_copy = null;
-        foreach ($this->merge_fields as $field) {
-            $src_val = isset($src[$field]) ? $src[$field] : null;
-            $dst_val = isset($dst[$field]) ? $dst[$field] : null;
-            if ($this->_is_empty($dst_val) && !$this->_is_empty($src_val)) {
-                if ($field === 'memail') {
-                    // Traitement différé : vider d'abord sur source pour éviter le conflit UNIQUE
-                    $email_to_copy = $src_val;
-                } else {
-                    $updates[$field] = $src_val;
-                }
-            }
-        }
-
-        // Vider memail sur source si on doit le copier
-        if ($email_to_copy !== null) {
-            $this->db->where('mlogin', $source)->update('membres', array('memail' => null));
-            $updates['memail'] = $email_to_copy;
-        }
-
-        if (!empty($updates)) {
-            $this->db->where('mlogin', $destination)->update('membres', $updates);
-            $log[] = 'Fiche membre : ' . count($updates) . ' champ(s) copié(s) depuis la source.';
-        }
-
-        // 3. Gestion des comptes 411 (merge écritures si conflit de section)
-        $this->_merge_comptes($source, $destination, $log);
-
-        // 4. Conflits d'unicité : supprimer les enregistrements source en doublon avant UPDATE
-        $conflicts = $this->_detect_conflicts($source, $destination);
+        $licences_src_before = array();
         $licences_conflict_ids = array();
-        foreach ($conflicts as $conflict) {
-            foreach ($conflict['conflict_ids'] as $id) {
-                $this->db->where('id', $id)->delete($conflict['table']);
-            }
-            $log[] = $conflict['table'] . ' : ' . count($conflict['conflict_ids']) . ' doublon(s) supprimé(s).';
-            if ($conflict['table'] === 'licences') {
-                $licences_conflict_ids = $conflict['conflict_ids'];
-            }
-        }
-
-        // 5. Réaffectation des références dans toutes les tables.
-        // Les réservations passent par leur modèle, seul point d'écriture de la table.
-        $this->load->model('reservations_model');
         $reservations_ids = array();
-        foreach ($this->reassign_map as $entry) {
-            if ($entry['table'] === 'reservations') {
-                $reservations_ids = $this->reservations_model->reassign_member($source, $destination);
-                if (!empty($reservations_ids)) {
-                    $log[] = 'reservations : ' . count($reservations_ids) . ' réservation(s) réaffectée(s).';
+        $success = false;
+        try {
+            Transaction_metier::executer($this->db, function () use (
+                $source, $destination, $src, $dst, &$log,
+                &$licences_src_before, &$licences_conflict_ids,
+                &$reservations_ids) {
+                // Snapshot des licences/cotisations du source, pris avant toute modification,
+                // pour la traçabilité détaillée (marqueur COTISATION/LICENCE) émise en fin de fusion.
+                $licences_src_before = $this->db->where('pilote', $source)->get('licences')->result_array();
+
+                // 1. Fusion des champs de la fiche membre
+                $updates = array();
+                $email_to_copy = null;
+                foreach ($this->merge_fields as $field) {
+                    $src_val = isset($src[$field]) ? $src[$field] : null;
+                    $dst_val = isset($dst[$field]) ? $dst[$field] : null;
+                    if ($this->_is_empty($dst_val) && !$this->_is_empty($src_val)) {
+                        if ($field === 'memail') {
+                            // Traitement différé : vider d'abord sur source pour éviter le conflit UNIQUE
+                            $email_to_copy = $src_val;
+                        } else {
+                            $updates[$field] = $src_val;
+                        }
+                    }
                 }
-                continue;
-            }
-            foreach ($entry['columns'] as $col) {
-                $count = $this->db->where($col, $source)->count_all_results($entry['table']);
-                if ($count > 0) {
-                    $this->db->where($col, $source)->update($entry['table'], array($col => $destination));
-                    $log[] = $entry['table'] . '.' . $col . ' : ' . $count . ' enregistrement(s) réaffecté(s).';
+
+                // Vider memail sur source si on doit le copier
+                if ($email_to_copy !== null) {
+                    $this->db->where('mlogin', $source)->update('membres', array('memail' => null));
+                    $updates['memail'] = $email_to_copy;
                 }
-            }
+
+                if (!empty($updates)) {
+                    $this->db->where('mlogin', $destination)->update('membres', $updates);
+                    $log[] = 'Fiche membre : ' . count($updates) . ' champ(s) copié(s) depuis la source.';
+                }
+
+                // 3. Gestion des comptes 411 (merge écritures si conflit de section)
+                $this->_merge_comptes($source, $destination, $log);
+
+                // 4. Conflits d'unicité : supprimer les enregistrements source en doublon avant UPDATE
+                $conflicts = $this->_detect_conflicts($source, $destination);
+                $licences_conflict_ids = array();
+                foreach ($conflicts as $conflict) {
+                    foreach ($conflict['conflict_ids'] as $id) {
+                        $this->db->where('id', $id)->delete($conflict['table']);
+                    }
+                    $log[] = $conflict['table'] . ' : ' . count($conflict['conflict_ids']) . ' doublon(s) supprimé(s).';
+                    if ($conflict['table'] === 'licences') {
+                        $licences_conflict_ids = $conflict['conflict_ids'];
+                    }
+                }
+
+                // 5. Réaffectation des références dans toutes les tables.
+                // Les réservations passent par leur modèle, seul point d'écriture de la table.
+                $this->load->model('reservations_model');
+                $reservations_ids = array();
+                foreach ($this->reassign_map as $entry) {
+                    if ($entry['table'] === 'reservations') {
+                        $reservations_ids = $this->reservations_model->reassign_member($source, $destination);
+                        if (!empty($reservations_ids)) {
+                            $log[] = 'reservations : ' . count($reservations_ids) . ' réservation(s) réaffectée(s).';
+                        }
+                        continue;
+                    }
+                    foreach ($entry['columns'] as $col) {
+                        $count = $this->db->where($col, $source)->count_all_results($entry['table']);
+                        if ($count > 0) {
+                            $this->db->where($col, $source)->update($entry['table'], array($col => $destination));
+                            $log[] = $entry['table'] . '.' . $col . ' : ' . $count . ' enregistrement(s) réaffecté(s).';
+                        }
+                    }
+                }
+
+                // 6. Suppression de la fiche membre source
+                $this->db->where('mlogin', $source)->delete('membres');
+                $log[] = "Fiche membre '$source' supprimée.";
+
+                // 7. Désactivation du compte dx_auth source si présent
+                $auth = $this->db->get_where('users', array('username' => $source))->row_array();
+                if ($auth) {
+                    $this->db->where('username', $source)->update('users', array(
+                        'banned'     => 1,
+                        'ban_reason' => 'Compte fusionné dans ' . $destination,
+                    ));
+                    $log[] = "Compte dx_auth '$source' désactivé (banned=1).";
+                }
+            });
+            $success = true;
+        } catch (Throwable $e) {
+            gvv_error('GVV fusion_membres: ' . $e->getMessage());
+            $log = array();
         }
-
-        // 6. Suppression de la fiche membre source
-        $this->db->where('mlogin', $source)->delete('membres');
-        $log[] = "Fiche membre '$source' supprimée.";
-
-        // 7. Désactivation du compte dx_auth source si présent
-        $auth = $this->db->get_where('users', array('username' => $source))->row_array();
-        if ($auth) {
-            $this->db->where('username', $source)->update('users', array(
-                'banned'     => 1,
-                'ban_reason' => 'Compte fusionné dans ' . $destination,
-            ));
-            $log[] = "Compte dx_auth '$source' désactivé (banned=1).";
-        }
-
-        $this->db->trans_complete();
-
-        $success = ($this->db->trans_status() !== FALSE);
 
         if ($success) {
             $by = get_instance()->dx_auth->get_username();
@@ -350,18 +361,10 @@ class Membres_fusion_model extends CI_Model {
             if (isset($comptes_dst[$club])) {
                 // Conflit : les deux ont un compte 411 dans la même section → déplacer les écritures
                 $compte_dst = $comptes_dst[$club];
-                $n1 = $this->db->where('compte1', $compte_src['id'])->count_all_results('ecritures');
-                $n2 = $this->db->where('compte2', $compte_src['id'])->count_all_results('ecritures');
-                if ($n1 > 0) {
-                    $this->db->where('compte1', $compte_src['id'])
-                             ->update('ecritures', array('compte1' => $compte_dst['id']));
-                }
-                if ($n2 > 0) {
-                    $this->db->where('compte2', $compte_src['id'])
-                             ->update('ecritures', array('compte2' => $compte_dst['id']));
-                }
+                $nombre = $this->ecritures_model->deplacer_compte(
+                    $compte_src['id'], $compte_dst['id']);
                 $this->db->where('id', $compte_src['id'])->delete('comptes');
-                $log[] = "comptes 411 section {$compte_src['section_nom']} : " . ($n1 + $n2) . " écriture(s) déplacée(s), compte source supprimé.";
+                $log[] = "comptes 411 section {$compte_src['section_nom']} : " . $nombre . " écriture(s) déplacée(s), compte source supprimé.";
             } else {
                 // Pas de conflit : re-pointer le compte vers la destination
                 $this->db->where('id', $compte_src['id'])

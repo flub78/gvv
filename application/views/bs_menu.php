@@ -250,6 +250,9 @@ $CI->load->helper('pages_statiques');
                     <?php if (has_role('super-tresorier')) : ?>
                     <li><a class="dropdown-item" href="<?= controller_url("comptes/cloture") ?>"><i class="fas fa-calendar-check text-danger"></i> <?= translation("welcome_database_endofyear_title") ?></a></li>
                     <?php endif; ?>
+                    <?php $this->lang->load('clotures'); ?>
+                    <li><a class="dropdown-item" href="<?= controller_url("comptes/historique_clotures") ?>"><i class="fas fa-history text-secondary"></i> <?= $this->lang->line('gvv_cloture_historique') ?></a></li>
+                    <li><a class="dropdown-item" href="<?= controller_url("dbchecks/clotures") ?>"><i class="fas fa-check-double text-success"></i> <?= $this->lang->line('gvv_controle_titre') ?></a></li>
 
                     <li><a class="dropdown-item" href="<?= controller_url("plan_comptable/page") ?>"><i class="fas fa-book text-primary"></i> <?= translation("welcome_chart_of_account_title") ?></a></li>
                     <li><a class="dropdown-item" href="<?= controller_url("produits/page") ?>"><i class="fas fa-dollar-sign text-success"></i> <?= translation("welcome_price_list_title") ?></a></li>

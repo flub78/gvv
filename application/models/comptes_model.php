@@ -336,6 +336,40 @@ class Comptes_model extends Common_Model {
     }
 
     /**
+     * Le code comptable et la section d'un compte ne changent plus dès qu'il
+     * a des écritures closes : les bilans des exercices clos en dépendent.
+     *
+     * @throws Exception rien n'est modifié
+     */
+    public function update($keyid, $data, $keyvalue = '') {
+        $champs = array_intersect_key($data,
+            array('codec' => 1, 'club' => 1));
+        if ($champs) {
+            $actuel = $this->db->where($keyid,
+                $keyvalue == '' ? $data[$keyid] : $keyvalue)
+                ->get($this->table)->row_array();
+            $change = false;
+            foreach ($champs as $champ => $valeur) {
+                $change = $change
+                    || ($actuel && (string) $actuel[$champ] !== (string) $valeur);
+            }
+            if ($change && $this->est_fige($actuel['id'])) {
+                $this->lang->load('comptes');
+                throw new Exception(
+                    $this->lang->line('gvv_comptes_error_fige'));
+            }
+        }
+        return parent::update($keyid, $data, $keyvalue);
+    }
+
+    /** Vrai si le compte a des écritures dans un exercice clos */
+    public function est_fige($id) {
+        $CI = &get_instance();
+        $CI->load->model('ecritures_model');
+        return $CI->ecritures_model->compte_a_ecritures_closes($id);
+    }
+
+    /**
      * Mise à jour les comptes référencés
      *
      * @param unknown_type $deb_id
@@ -381,11 +415,11 @@ class Comptes_model extends Common_Model {
         }
 
         if ($compte_deb) {
-            $this->update('id', $compte_deb);
+            parent::update('id', $compte_deb);
         }
         // gvv_debug("sql: " . $this->db->last_query());
         if ($compte_cred) {
-            $this->update('id', $compte_cred);
+            parent::update('id', $compte_cred);
         }
         // gvv_debug("sql: " . $this->db->last_query());
     }

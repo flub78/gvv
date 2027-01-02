@@ -7,6 +7,7 @@
  */
 
 const { test, expect } = require('@playwright/test');
+const { choisirAnneePrecedente } = require('./helpers/anneePrecedente');
 
 const LOGIN_URL = '/index.php/auth/login';
 const TEST_USER = {
@@ -180,6 +181,8 @@ test.describe('DataTables State Persistence', () => {
         // filter later shrinks the result set below that offset, the table is left
         // rendering a blank, out-of-range page.
         await page.goto('/index.php/vols_planeur/page');
+        await page.waitForLoadState('networkidle');
+        await choisirAnneePrecedente(page);
         await page.waitForLoadState('networkidle');
         await page.waitForSelector('.dataTables_info');
         await page.waitForTimeout(1000);

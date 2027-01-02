@@ -48,6 +48,13 @@ if (isset($kid) && isset($$kid)) {
     echo form_hidden('original_' . $kid, $$kid);
 }
 
+if (!empty($compte_fige)) {
+    // Le champ désactivé n'est pas envoyé
+    echo form_hidden('codec', $codec);
+    echo '<div class="alert alert-info"><i class="bi bi-lock"></i> '
+        . $this->lang->line('gvv_comptes_error_fige') . '</div>';
+}
+
 echo validation_errors();
 echo ($this->gvvmetadata->form('comptes', array(
 	'nom' => $nom,

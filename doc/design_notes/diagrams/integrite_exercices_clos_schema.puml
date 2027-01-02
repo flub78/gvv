@@ -1,0 +1,68 @@
+@startuml
+hide circle
+entity sections {
+  * id
+  --
+  nom
+}
+entity clotures {
+  * id
+  --
+  section
+  date
+  description
+  statut : en_vigueur | retiree
+  photo_apres_coup
+}
+entity clotures_soldes {
+  * id
+  --
+  cloture_id
+  compte_id
+  codec
+  nom
+  debit
+  credit
+}
+entity clotures_historique {
+  * id
+  --
+  cloture_id
+  section
+  action
+  ancienne_date
+  nouvelle_date
+  motif
+}
+entity clotures_ecarts {
+  * id
+  --
+  historique_id
+  compte_id
+  debit_avant
+  credit_avant
+  debit_apres
+  credit_apres
+}
+entity ecritures {
+  * id
+  --
+  ...
+  cloture_id
+  annule_id <<unique>>
+}
+sections ||--o{ clotures : section
+clotures ||--o{ clotures_soldes : cloture_id
+clotures ||--o{ clotures_historique : cloture_id
+clotures_historique ||--o{ clotures_ecarts : historique_id
+clotures |o--o{ ecritures : cloture_id
+ecritures |o--o| ecritures : annule_id
+note bottom of clotures_historique
+  Colonnes d'audit (created_at, created_by,
+  updated_at, updated_by) omises partout.
+end note
+legend
+  Relation de ecritures vers elle-même :
+  une écriture a zéro ou une écriture inverse.
+endlegend
+@enduml

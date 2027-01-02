@@ -32,6 +32,7 @@
  */
 include('./application/libraries/Gvv_Controller.php');
 require_once APPPATH . 'libraries/Droits_justificatifs.php';
+require_once APPPATH . 'libraries/Transaction_metier.php';
 class Compta extends Gvv_Controller {
     /**
      * Clé de session des pièces déposées pendant la saisie d'une écriture.
@@ -164,6 +165,9 @@ class Compta extends Gvv_Controller {
         );
         $this->data[$this->kid] = $id;
         $this->data['title'] = $this->lang->line("gvv_compta_title_line");
+        $this->data['annulable'] = $can_modify_entry
+            && !$this->gvv_model->refus_inverse($this->data);
+        $this->data['inversee_par'] = $this->gvv_model->inverse_de($id);
 
         $section = $this->gvv_model->section();
         if ($section) {
@@ -290,6 +294,15 @@ class Compta extends Gvv_Controller {
             return;
         }
 
+        // Écriture close : proposer de l'annuler par une écriture inverse
+        $close = $this->gvv_model->motif_cloture($this->data);
+        if ($close && $this->has_modification_rights(
+                isset($this->data['club']) ? $this->data['club'] : NULL)) {
+            $this->session->set_flashdata('error', $close);
+            redirect("compta/annuler/$id");
+            return;
+        }
+
         if ($this->data['achat']) {
             // 307 : la suppression reste un POST, jeton CSRF compris
             redirect("achats/delete/" . $this->data['achat'], 'location', 307);
@@ -315,63 +328,19 @@ class Compta extends Gvv_Controller {
 
         $this->load->model('ecritures_model');
         $delete_reason = null;
-        $deleted = $this->ecritures_model->delete_ecriture($id, $delete_reason);
+        try {
+            $deleted = $this->ecritures_model->delete_ecriture($id, $delete_reason);
+            $msg = $deleted ? '' : $this->ecritures_model->message_refus($delete_reason);
+        } catch (Exercice_clos $e) {
+            $deleted = false;
+            $msg = $e->getMessage();
+        }
         if (!$deleted) {
-            $msg = $this->session->userdata('popup');
-            if (!$msg) {
-                if ($delete_reason === 'before_freeze_date') {
-                    $this->load->model('clotures_model');
-                    $date_op = isset($this->data['date_op']) ? $this->data['date_op'] : '';
-                    $date_gel = $this->clotures_model->freeze_date(true);
-                    $msg = "Suppression impossible : l'écriture du $date_op est antérieure ou égale à la date de gel ($date_gel).";
-                } elseif ($delete_reason === 'linked_to_online_payment') {
-                    $msg = "Suppression impossible : l'écriture est liée à un paiement en ligne HelloAsso.";
-                } elseif ($delete_reason === 'entry_not_found') {
-                    $msg = "Suppression impossible : écriture introuvable.";
-                } elseif ($delete_reason === 'invalid_operation_date_format') {
-                    $msg = "Suppression impossible : format de date d'opération invalide.";
-                } elseif ($delete_reason === 'invalid_freeze_date_format') {
-                    $msg = "Suppression impossible : format de date de gel invalide.";
-                } elseif ($delete_reason === 'database_delete_error') {
-                    $msg = "Suppression impossible : erreur base de données lors de la suppression.";
-                } elseif ($delete_reason === 'no_row_deleted') {
-                    $msg = "Suppression impossible : aucune écriture supprimée (déjà supprimée ou inaccessible).";
-                } elseif ($delete_reason === 'entry_frozen') {
-                    $msg = "Suppression impossible : l'écriture est gelée.";
-                } else {
-                    $msg = "Suppression impossible : cause non déterminée.";
-                }
-            }
             $this->session->set_flashdata('popup', $msg);
             redirect(controller_url('compta/page') . '?delete_error=' . rawurlencode($msg));
             return;
         }
         $this->pop_return_url();
-    }
-
-    /**
-     * Modification d'une ecriture comptable.
-     * Annule la version précédente
-     * avent de remettre à jour la valeur.
-     *
-     * @param unknown_type $data
-     *            hash enregistrement
-     */
-    private function change_ecriture($data) {
-        $this->db->trans_start();
-
-        // Annule l'écritue précédente
-        $id = $data['id'];
-        $previous = $this->gvv_model->get_by_id('id', $id);
-
-        $previous_compte1 = $previous['compte1'];
-        $previous_compte2 = $previous['compte2'];
-        $previous_montant = $previous['montant'];
-        $this->comptes_model->maj_comptes($previous_compte1, $previous_compte2, -$previous_montant);
-
-        $this->gvv_model->update_ecriture('id', $data);
-
-        $this->db->trans_complete();
     }
 
     /**
@@ -481,6 +450,8 @@ class Compta extends Gvv_Controller {
             // get the processed data. It must not be done before because all the
             // processing is done by the run method.
             $processed_data = $this->form2database($action);
+            // Rattachements tenus par le modèle, jamais par le formulaire
+            unset($processed_data['cloture_id'], $processed_data['annule_id']);
 
             // L'année d'exercice suit toujours l'année de la date d'opération.
             if (isset($processed_data['date_op'])) {
@@ -535,10 +506,16 @@ class Compta extends Gvv_Controller {
                     $msg .= "</ul>";
                 } else {
                     // Normal mode: standard entry creation
-                    $id = $this->gvv_model->create_ecriture($processed_data);
+                    $errors = "ERREUR: Impossible de créer l'écriture.";
+                    try {
+                        $id = $this->gvv_model->create_ecriture($processed_data);
+                    } catch (Exercice_clos $e) {
+                        $id = false;
+                        $errors = texte_html($e->getMessage());
+                    }
 
                     if (!$id) {
-                        $this->data['errors'] = "ERREUR: Impossible de créer l'écriture.";
+                        $this->data['errors'] = $errors;
                         $this->form_static_element($action);
                         load_last_view($this->form_view, $this->data);
                         return;
@@ -592,7 +569,20 @@ class Compta extends Gvv_Controller {
                     return;
                 }
 
-                $this->change_ecriture($processed_data);
+                try {
+                    $this->gvv_model->update_ecriture($processed_data);
+                } catch (Exception $e) {
+                    gvv_error("Modification de l'écriture "
+                        . $processed_data['id'] . ' annulée : '
+                        . $e->getMessage());
+                    $this->data['errors'] = ($e instanceof Exercice_clos)
+                        ? texte_html($e->getMessage())
+                        : $this->lang->line(
+                            'gvv_compta_error_update_cancelled');
+                    $this->form_static_element($action);
+                    load_last_view($this->form_view, $this->data);
+                    return;
+                }
 
                 $message = isset($processed_data['gel']) && $processed_data['gel'] == 1
                     ? 'Écriture modifiée et gelée avec succès.'
@@ -619,7 +609,7 @@ class Compta extends Gvv_Controller {
     /**
      * Écriture entre deux comptes
      */
-    function ecriture(string $title_key, $emploi_selection, $resource_selection, $message = "") {
+    function ecriture(string $title_key, $emploi_selection, $resource_selection, $message = "", array $valeurs = array()) {
         // Check authorization - only users with modification_level role can create entries
         $authorized = $this->has_modification_rights();
         if (!$authorized) {
@@ -627,6 +617,7 @@ class Compta extends Gvv_Controller {
             return;
         }
         parent::create(FALSE);
+        $this->data = array_merge($this->data, $valeurs);
         $this->session->set_userdata('current_url', current_url());
 
         // Store account selection filters to preserve them during validation errors
@@ -651,10 +642,10 @@ class Compta extends Gvv_Controller {
         $ran_mode_enabled = $this->config->item('ran_mode_enabled') && $this->user_has_role('club-admin');
         $this->data['ran_mode_enabled'] = $ran_mode_enabled;
 
-        $compte1_selector = $this->comptes_model->selector_with_null($emploi_selection, TRUE);
+        $compte1_selector = $this->comptes_model->selector_with_null_force_include($emploi_selection, TRUE, $valeurs ? $valeurs['compte1'] : null);
         $this->gvvmetadata->set_selector('compte1_selector', $compte1_selector);
 
-        $compte2_selector = $this->comptes_model->selector_with_null($resource_selection, TRUE);
+        $compte2_selector = $this->comptes_model->selector_with_null_force_include($resource_selection, TRUE, $valeurs ? $valeurs['compte2'] : null);
         $this->gvvmetadata->set_selector('compte2_selector', $compte2_selector);
 
         $count_compte1_selector = count($compte1_selector) - 1;
@@ -678,6 +669,109 @@ class Compta extends Gvv_Controller {
     function create() {
         $this->require_roles(['tresorier']);
         $this->ecriture("gvv_compta_title_line", [], []);
+    }
+
+    /** Écriture que l'utilisateur peut corriger, sinon affiche le refus */
+    private function ecriture_a_corriger($id) {
+        $ecriture = $this->gvv_model->get_by_id('id', (int) $id);
+        if (!$ecriture) {
+            $this->element_introuvable($id);
+            return null;
+        }
+        if (!$this->has_modification_rights((int) $ecriture['club'])) {
+            $this->_deny_access();
+            return null;
+        }
+        return $ecriture;
+    }
+
+    /**
+     * Annule une écriture d'un exercice clos par l'écriture inverse, après
+     * confirmation, puis propose de saisir l'écriture correcte.
+     */
+    function annuler($id = 0) {
+        if (!($ecriture = $this->ecriture_a_corriger($id))) {
+            return;
+        }
+        $this->set_nav_back('compta/journal_compte/' . $ecriture['compte1'],
+            'db_btn_retour_liste');
+        $date = date('d/m/Y');
+        $description = sprintf(
+            $this->lang->line('gvv_compta_inverse_description'),
+            $ecriture['id'], date_db2ht($ecriture['date_op']),
+            $ecriture['description']);
+        $erreur = '';
+        if ($this->input->post('confirmer')) {
+            $date = trim((string) $this->input->post('date_op'));
+            $description = trim((string) $this->input->post('description'));
+            $erreur = $this->passer_inverse($ecriture, $date, $description);
+            if ($erreur === '') {
+                $this->session->set_flashdata('success',
+                    $this->lang->line('gvv_compta_inverse_ok'));
+                redirect('compta/annuler/' . $ecriture['id']);
+                return;
+            }
+        }
+        $comptes = array();
+        $resultat = false;
+        foreach (array('compte1', 'compte2') as $champ) {
+            $comptes[$champ] = $this->comptes_model->image($ecriture[$champ]);
+            $fiche = $this->comptes_model->get_by_id('id', $ecriture[$champ]);
+            $resultat = $resultat
+                || in_array(substr($fiche['codec'], 0, 1), array('6', '7'));
+        }
+        load_last_view('compta/annuler', array('ecriture' => $ecriture,
+            'comptes' => $comptes, 'resultat' => $resultat,
+            'date' => $date, 'description' => $description,
+            'erreur' => $erreur,
+            'refus' => $this->gvv_model->refus_inverse($ecriture),
+            'inverse' => $this->gvv_model->inverse_de($ecriture['id'])),
+            $this->unit_test);
+    }
+
+    /** @return string '' si l'écriture inverse est passée, sinon l'erreur */
+    private function passer_inverse($ecriture, $date, $description) {
+        $jour = Clotures_model::db_date($date);
+        if (!$jour || !checkdate((int) substr($jour, 5, 2),
+                (int) substr($jour, 8, 2), (int) substr($jour, 0, 4))) {
+            return $this->lang->line('gvv_compta_inverse_refus_date');
+        }
+        try {
+            $this->gvv_model->annuler($ecriture['id'], $jour, $description);
+            return '';
+        } catch (Transaction_annulee $e) {
+            gvv_error("Écriture inverse de {$ecriture['id']} : "
+                . $e->getMessage());
+            return $this->lang->line('gvv_compta_inverse_refus_erreur');
+        } catch (RuntimeException $e) {
+            return $e->getMessage();
+        } catch (InvalidArgumentException $e) {
+            return $e->getMessage();
+        }
+    }
+
+    /** Nouvelle écriture préremplie d'après une écriture annulée */
+    function corriger($id = 0) {
+        if (!($ecriture = $this->ecriture_a_corriger($id))) {
+            return;
+        }
+        // Une nouvelle écriture est enregistrée dans la section active
+        $active = $this->gvv_model->section();
+        if (!$active || $active['id'] != $ecriture['club']) {
+            $section = $this->sections_model->get_by_id('id',
+                $ecriture['club']);
+            $this->session->set_flashdata('error', sprintf(
+                $this->lang->line('gvv_compta_inverse_refus_section'),
+                $section ? $section['nom'] : $ecriture['club']));
+            redirect('compta/annuler/' . $ecriture['id']);
+            return;
+        }
+        $this->ecriture("gvv_compta_title_line", [], [], '', array(
+            'date_op' => date('d/m/Y'), 'compte1' => $ecriture['compte1'],
+            'compte2' => $ecriture['compte2'],
+            'montant' => $ecriture['montant'],
+            'description' => $ecriture['description'],
+            'num_cheque' => $ecriture['num_cheque']));
     }
 
     /**
@@ -1313,11 +1407,12 @@ class Compta extends Gvv_Controller {
             $num_cheque
         );
 
-        if ($result) {
+        if ($result === true) {
             $this->session->set_flashdata('success', $this->lang->line('gvv_compta_success_cotisation'));
             redirect('compta/saisie_cotisation');
         } else {
-            $this->data['error_message'] = $this->lang->line('gvv_compta_error_cotisation');
+            $this->data['error_message'] = is_string($result) ? $result
+                : $this->lang->line('gvv_compta_error_cotisation');
             $this->saisie_cotisation();
         }
     }
@@ -1325,7 +1420,7 @@ class Compta extends Gvv_Controller {
     /**
      * Traite la saisie de cotisation en créant les écritures et la licence
      *
-     * @return bool True si succès, false sinon
+     * @return bool|string true si succès, sinon false ou le motif du refus
      */
     private function process_saisie_cotisation(
         $pilote,
@@ -1338,109 +1433,102 @@ class Compta extends Gvv_Controller {
         $description,
         $num_cheque
     ) {
-        // Démarrer une transaction
-        $this->db->trans_start();
+        $club_id = $this->session->userdata('section');
+        $username = $this->dx_auth->get_username();
 
         try {
-            $club_id = $this->session->userdata('section');
-            $username = $this->dx_auth->get_username();
-            $annee_exercise = date('Y');
+            $ids = Transaction_metier::executer($this->db, function () use (
+                $pilote, $date_op, $annee_cotisation, $compte_banque,
+                $compte_pilote, $compte_recette, $montant, $description,
+                $num_cheque, $club_id, $username) {
+                $annee_exercise = date('Y');
 
-            log_message('debug', "Process cotisation - club_id: $club_id, username: $username, annee: $annee_exercise");
-            log_message('debug', "Comptes: banque=$compte_banque, pilote=$compte_pilote, recette=$compte_recette");
+                log_message('debug', "Process cotisation - club_id: $club_id, username: $username, annee: $annee_exercise");
+                log_message('debug', "Comptes: banque=$compte_banque, pilote=$compte_pilote, recette=$compte_recette");
 
-            // 1. Créer l'écriture encaissement (512 → 411)
-            $ecriture_encaissement = array(
-                'annee_exercise' => $annee_exercise,
-                'date_creation' => date('Y-m-d'),
-                'date_op' => $date_op,
-                'compte1' => $compte_banque,
-                'compte2' => $compte_pilote,
-                'montant' => $montant,
-                'description' => $description,
-                'type' => 0,
-                'num_cheque' => $num_cheque,
-                'saisie_par' => $username,
-                'gel' => 0,
-                'club' => $club_id,
-                'categorie' => 0
-            );
-            $this->load->model('ecritures_model');
-            $ecriture_id_1 = $this->ecritures_model->create_ecriture($ecriture_encaissement);
+                // 1. Créer l'écriture encaissement (512 → 411)
+                $ecriture_encaissement = array(
+                    'annee_exercise' => $annee_exercise,
+                    'date_creation' => date('Y-m-d'),
+                    'date_op' => $date_op,
+                    'compte1' => $compte_banque,
+                    'compte2' => $compte_pilote,
+                    'montant' => $montant,
+                    'description' => $description,
+                    'type' => 0,
+                    'num_cheque' => $num_cheque,
+                    'saisie_par' => $username,
+                    'gel' => 0,
+                    'club' => $club_id,
+                    'categorie' => 0
+                );
+                $this->load->model('ecritures_model');
+                $ecriture_id_1 = $this->ecritures_model->create_ecriture($ecriture_encaissement);
 
-            log_message('debug', "Ecriture encaissement créée: ID=$ecriture_id_1");
+                log_message('debug', "Ecriture encaissement créée: ID=$ecriture_id_1");
 
-            if (!$ecriture_id_1) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_encaissement");
-                throw new Exception('Erreur lors de la création de l\'écriture encaissement');
-            }
+                if (!$ecriture_id_1) {
+                    log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_encaissement");
+                    throw new Exception('Erreur lors de la création de l\'écriture encaissement');
+                }
 
-            // 2. Créer l'écriture facturation (411 → 700)
-            $ecriture_facturation = array(
-                'annee_exercise' => $annee_exercise,
-                'date_creation' => date('Y-m-d'),
-                'date_op' => $date_op,
-                'compte1' => $compte_pilote,
-                'compte2' => $compte_recette,
-                'montant' => $montant,
-                'description' => $description,
-                'type' => 0,
-                'num_cheque' => $num_cheque,
-                'saisie_par' => $username,
-                'gel' => 0,
-                'club' => $club_id,
-                'categorie' => 0
-            );
-            $ecriture_id_2 = $this->ecritures_model->create_ecriture($ecriture_facturation);
+                // 2. Créer l'écriture facturation (411 → 700)
+                $ecriture_facturation = array(
+                    'annee_exercise' => $annee_exercise,
+                    'date_creation' => date('Y-m-d'),
+                    'date_op' => $date_op,
+                    'compte1' => $compte_pilote,
+                    'compte2' => $compte_recette,
+                    'montant' => $montant,
+                    'description' => $description,
+                    'type' => 0,
+                    'num_cheque' => $num_cheque,
+                    'saisie_par' => $username,
+                    'gel' => 0,
+                    'club' => $club_id,
+                    'categorie' => 0
+                );
+                $ecriture_id_2 = $this->ecritures_model->create_ecriture($ecriture_facturation);
 
-            log_message('debug', "Ecriture facturation créée: ID=$ecriture_id_2");
+                log_message('debug', "Ecriture facturation créée: ID=$ecriture_id_2");
 
-            if (!$ecriture_id_2) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_facturation");
-                throw new Exception('Erreur lors de la création de l\'écriture facturation');
-            }
+                if (!$ecriture_id_2) {
+                    log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=ecriture_facturation");
+                    throw new Exception('Erreur lors de la création de l\'écriture facturation');
+                }
 
-            // 3. Créer la licence
-            $licence_id = $this->licences_model->create_cotisation(
-                $pilote,
-                0, // Type 0 = cotisation simple
-                $annee_cotisation,
-                $date_op,
-                'Cotisation enregistrée via saisie simplifiée'
-            );
+                // 3. Créer la licence
+                $licence_id = $this->licences_model->create_cotisation(
+                    $pilote,
+                    0, // Type 0 = cotisation simple
+                    $annee_cotisation,
+                    $date_op,
+                    'Cotisation enregistrée via saisie simplifiée'
+                );
 
-            log_message('debug', "Licence créée: ID=$licence_id");
+                log_message('debug', "Licence créée: ID=$licence_id");
 
-            if (!$licence_id) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=licence");
-                throw new Exception('Erreur lors de la création de la licence');
-            }
+                if (!$licence_id) {
+                    log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=licence");
+                    throw new Exception('Erreur lors de la création de la licence');
+                }
 
-            // 4. Gérer les pièces jointes (si présentes)
-            // Les justificatifs sont attachés uniquement à l'écriture d'encaissement (512 → 411)
-            if (isset($_FILES['attachment_files']) && !empty($_FILES['attachment_files']['name'][0])) {
-                $this->handle_file_uploads('ecritures', $ecriture_id_1);
-            }
+                // 4. Gérer les pièces jointes (si présentes)
+                // Les justificatifs sont attachés uniquement à l'écriture d'encaissement (512 → 411)
+                if (isset($_FILES['attachment_files']) && !empty($_FILES['attachment_files']['name'][0])) {
+                    $this->handle_file_uploads('ecritures', $ecriture_id_1);
+                }
 
-            // Compléter la transaction
-            $this->db->trans_complete();
+                return array($licence_id, $ecriture_id_1, $ecriture_id_2);
+            });
 
-            log_message('debug', "Transaction complétée, statut: " . ($this->db->trans_status() ? 'SUCCESS' : 'FAILED'));
-
-            // Vérifier le statut de la transaction
-            if ($this->db->trans_status() === FALSE) {
-                log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=transaction");
-                return false;
-            }
-
-            log_message('info', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ACTIF - licence_id=$licence_id - ecritures=$ecriture_id_1,$ecriture_id_2");
+            log_message('info', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ACTIF - licence_id={$ids[0]} - ecritures={$ids[1]},{$ids[2]}");
             return true;
-
+        } catch (Exercice_clos $e) {
+            return $e->getMessage();
         } catch (Exception $e) {
-            // En cas d'erreur, rollback automatique
-            $this->db->trans_rollback();
-            $username_log = isset($username) ? $username : 'inconnu';
-            log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username_log - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=exception:" . $e->getMessage());
+            // Rien n'a été enregistré
+            log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$username - membre=$pilote - annee=$annee_cotisation - etat_final=ECHEC - motif=exception:" . $e->getMessage());
             return false;
         }
     }
@@ -2315,6 +2403,10 @@ class Compta extends Gvv_Controller {
             $journal_section_id = isset($data['club']) ? (int) $data['club'] : NULL;
             $has_modification_rights = $this->has_modification_rights($journal_section_id);
 
+            // Écritures closes et pas encore annulées : proposer l'inverse
+            $gel = $this->clotures_model->section_freeze_date($journal_section_id);
+            $inverses = $this->gvv_model->annulees(array_column($ecritures, 'id'));
+
             // Format data for older DataTables format
             $aaData = [];
             foreach ($ecritures as $ecriture) {
@@ -2339,6 +2431,12 @@ class Compta extends Gvv_Controller {
                     $disabled_attr = $is_frozen ? ' disabled tabindex="-1" aria-disabled="true"' : '';
                     $delete_onclick = $is_frozen ? '' : ' onclick="return confirm(\'Êtes-vous sûr de vouloir supprimer cette écriture ?\')"';
                     $actions .= '<a href="' . site_url("compta/delete/{$ecriture['id']}") . '" data-gvv-post="1" class="btn btn-sm btn-danger delete-entry-btn' . $disabled_class . '" title="' . ($is_frozen ? 'Écriture gelée' : 'Supprimer') . '"' . $disabled_attr . $delete_onclick . ' data-ecriture-id="' . $ecriture['id'] . '"><i class="fas fa-trash"></i></a>';
+
+                    if ($journal_section_id && !isset($inverses[$ecriture['id']])
+                            && !Ecritures_model::est_de_cloture($ecriture)
+                            && Clotures_model::date_is_closed($ecriture['date_op'], $gel)) {
+                        $actions .= ' <a href="' . site_url("compta/annuler/{$ecriture['id']}") . '" class="btn btn-sm btn-warning annuler-entry-btn" title="' . texte_html($this->lang->line('gvv_compta_inverse_titre')) . '"><i class="fas fa-undo"></i></a>';
+                    }
 
                     $row[] = $actions;
                 }
@@ -2489,8 +2587,7 @@ class Compta extends Gvv_Controller {
             $this->load->model('ecritures_model');
 
             // Update the gel status
-            $update_data = ['gel' => intval($gel)];
-            $this->ecritures_model->update('id', $update_data, $id);
+            $this->ecritures_model->switch_line((int) $id, intval($gel));
             
             $this->output->set_output(json_encode(['success' => true, 'message' => 'Status updated']));
             
@@ -3954,6 +4051,16 @@ class Compta extends Gvv_Controller {
             }
         }
 
+        // Écriture d'un exercice clos : signalée dès la prévisualisation
+        if (empty($errors)) {
+            $motif = $this->gvv_model->motif_cloture([
+                'date_op' => $entry['date_op'] ?? '', 'club' => $section_id,
+                'compte1' => $compte1_id, 'compte2' => $compte2_id], false);
+            if ($motif) {
+                $errors[] = $motif;
+            }
+        }
+
         return [
             'valid'      => empty($errors),
             'errors'     => $errors,
@@ -4105,59 +4212,65 @@ class Compta extends Gvv_Controller {
         $insert_errors = [];
         $username    = $this->dx_auth->get_username();
 
-        $this->db->trans_begin();
+        // Toutes les écritures sélectionnées, ou aucune
+        try {
+            Transaction_metier::executer($this->db,
+                function () use ($selected_indices, $all_entries, $username,
+                    &$inserted, &$insert_errors) {
+                foreach ($selected_indices as $idx) {
+                    $idx = (int)$idx;
+                    if (!isset($all_entries[$idx])) continue;
 
-        foreach ($selected_indices as $idx) {
-            $idx = (int)$idx;
-            if (!isset($all_entries[$idx])) continue;
+                    $row = $all_entries[$idx];
 
-            $row = $all_entries[$idx];
+                    // Re-validation de sécurité
+                    $check = $this->_validate_import_entry($row['entry']);
+                    if (!$check['valid']) {
+                        $insert_errors[] = '[' . ($row['entry']['date_op'] ?? '?') . '] '
+                            . implode(', ', $check['errors']);
+                        continue;
+                    }
 
-            // Re-validation de sécurité
-            $check = $this->_validate_import_entry($row['entry']);
-            if (!$check['valid']) {
-                $insert_errors[] = '[' . ($row['entry']['date_op'] ?? '?') . '] '
-                    . implode(', ', $check['errors']);
-                continue;
-            }
+                    $entry = $row['entry'];
+                    $ecriture = [
+                        'annee_exercise' => $entry['annee_exercise'],
+                        'date_creation'  => date('Y-m-d'),
+                        'date_op'        => $entry['date_op'],
+                        'compte1'        => $check['compte1_id'],
+                        'compte2'        => $check['compte2_id'],
+                        'montant'        => $entry['montant'],
+                        'description'    => $entry['description'] ?? '',
+                        'type'           => $entry['type'] ?? 0,
+                        'num_cheque'     => $entry['num_cheque'] ?? '',
+                        'quantite'       => $entry['quantite'] ?? '0',
+                        'prix'           => $entry['prix'] ?? -1,
+                        'categorie'      => $entry['categorie'] ?? 0,
+                        'saisie_par'     => $username,
+                        'club'           => $check['section_id'],
+                        'gel'            => 0,
+                    ];
 
-            $entry = $row['entry'];
-            $ecriture = [
-                'annee_exercise' => $entry['annee_exercise'],
-                'date_creation'  => date('Y-m-d'),
-                'date_op'        => $entry['date_op'],
-                'compte1'        => $check['compte1_id'],
-                'compte2'        => $check['compte2_id'],
-                'montant'        => $entry['montant'],
-                'description'    => $entry['description'] ?? '',
-                'type'           => $entry['type'] ?? 0,
-                'num_cheque'     => $entry['num_cheque'] ?? '',
-                'quantite'       => $entry['quantite'] ?? '0',
-                'prix'           => $entry['prix'] ?? -1,
-                'categorie'      => $entry['categorie'] ?? 0,
-                'saisie_par'     => $username,
-                'club'           => $check['section_id'],
-                'gel'            => 0,
-            ];
+                    $id = $this->gvv_model->create_ecriture($ecriture);
 
-            // Mise à jour manuelle des soldes + insertion (sans trans interne)
-            $this->comptes_model->maj_comptes($check['compte1_id'], $check['compte2_id'], $entry['montant']);
-            $id = $this->gvv_model->create($ecriture);
-
-            if (!$id) {
-                $insert_errors[] = $this->lang->line('gvv_import_error_insert') . ' ' . $entry['date_op'];
-            } else {
-                $inserted++;
-            }
-        }
-
-        if (!empty($insert_errors) || $this->db->trans_status() === FALSE) {
-            $this->db->trans_rollback();
-            $inserted = 0;
-            $this->data['insert_errors'] = $insert_errors;
-        } else {
-            $this->db->trans_commit();
+                    if (!$id) {
+                        $insert_errors[] = $this->lang->line('gvv_import_error_insert') . ' ' . $entry['date_op'];
+                    } else {
+                        $inserted++;
+                    }
+                }
+                    if ($insert_errors) {
+                        throw new RuntimeException('import refusé');
+                    }
+                });
             $this->session->unset_userdata('import_preview');
+        } catch (Exception $e) {
+            gvv_error("Import d'écritures annulé : " . $e->getMessage());
+            $inserted = 0;
+            if (!$insert_errors) {
+                $insert_errors[] = $this->lang->line(
+                    'gvv_compta_error_update_cancelled');
+            }
+            $this->data['insert_errors'] = $insert_errors;
         }
 
         $this->data['count']     = $inserted;

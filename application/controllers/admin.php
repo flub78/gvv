@@ -1502,6 +1502,7 @@ class Admin extends MY_Controller {
      * @return int Number of records updated
      */
     private function _anonymize_ecritures($with_number = false) {
+        $this->load->model('ecritures_model');
         // Collect real member names BEFORE they are anonymized
         $membres = $this->db->select('mnom, mprenom')->from('membres')
             ->where('mnom !=', '')->where('mprenom !=', '')->get()->result_array();
@@ -1619,11 +1620,8 @@ class Admin extends MY_Controller {
             }
 
             if ($changed) {
-                $this->db->where('id', $ecriture['id']);
-                $this->db->update('ecritures', array(
-                    'description' => $desc,
-                    'num_cheque'  => $num_cheque,
-                ));
+                $this->ecritures_model->anonymiser($ecriture['id'],
+                    $desc, $num_cheque);
                 $count++;
             }
         }
@@ -2323,6 +2321,7 @@ class Admin extends MY_Controller {
      * @return array Result array with 'created' count
      */
     private function _create_test_gaulois_users() {
+        $this->load->model('ecritures_model');
         $result = array('created' => 0, 'errors' => array());
         
         // Role bits from program.php
@@ -2551,7 +2550,7 @@ class Admin extends MY_Controller {
                                               ->where('club',  $bal['section'])
                                               ->limit(1)->get('comptes')->row();
                     if ($compte_411 && $compte_512) {
-                        $this->db->insert('ecritures', array(
+                        $this->ecritures_model->create(array(
                             'annee_exercise' => (int) date('Y'),
                             'date_creation'  => date('Y-m-d'),
                             'date_op'        => date('Y-m-d'),

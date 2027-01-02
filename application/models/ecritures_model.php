@@ -2,6 +2,9 @@
 if (! defined('BASEPATH'))
     exit('No direct script access allowed');
 
+require_once APPPATH . 'libraries/Transaction_metier.php';
+require_once APPPATH . 'libraries/Exercice_clos.php';
+
 $CI = &get_instance();
 $CI->load->model('common_model');
 $CI->load->model('sections_model');
@@ -16,6 +19,8 @@ $CI->load->model('sections_model');
 class Ecritures_model extends Common_Model {
     public $table = 'ecritures';
     protected $primary_key = 'id';
+    /** Saisie en mode RAN en cours */
+    private $retrospective = false;
 
     public function __construct() {
         parent::__construct();
@@ -168,7 +173,7 @@ class Ecritures_model extends Common_Model {
         $filtrage = $this->filtrage('', $individual);
 
         $select = "ecritures.id, ecritures.annee_exercise, date_op, ";
-        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.club as club";
+        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.cloture_id, ecritures.club as club";
         $select .= ", ecritures.compte1, compte1.nom as nom_compte1, compte1.codec as code1";
         $select .= ", ecritures.compte2, compte2.nom as nom_compte2, compte2.codec as code2";
 
@@ -523,29 +528,287 @@ class Ecritures_model extends Common_Model {
      *            [saisie_par] => fpeignot )
      */
     public function create_ecriture($data) {
-        $compte1 = $data['compte1'];
-        $compte2 = $data['compte2'];
-        $montant = $data['montant'];
-
-
-        $this->db->trans_start();
-        $this->comptes_model->maj_comptes($compte1, $compte2, $montant);
-
-        $id = $this->create($data);
-
-        $this->db->trans_complete();
-
-        if ($this->db->trans_status() === FALSE) {
-            gvv_error('error', "Transaction failed for ecriture $id");
-            // Get MySQL error number
-            $errno = $this->db->_error_number();
-            // Get MySQL error message
-            $error = $this->db->_error_message();
-            gvv_error("MySQL Error #$errno: $error");
+        try {
+            return Transaction_metier::executer($this->db,
+                function () use ($data) {
+                    $this->comptes_model->maj_comptes($data['compte1'],
+                        $data['compte2'], $data['montant']);
+                    return $this->create($data);
+                });
+        } catch (Transaction_annulee $e) {
+            gvv_error('Écriture non enregistrée : ' . $e->getMessage());
             return FALSE;
         }
+    }
 
-        return $id;
+    // -----------------------------------------------------------------
+    // Verrou des exercices clos. Toute création, modification ou
+    // suppression passe par verifier_ouvertes().
+    // -----------------------------------------------------------------
+
+    /**
+     * Enregistre une écriture sans toucher aux cumuls des comptes.
+     *
+     * @throws Exercice_clos
+     */
+    public function create($data) {
+        return Transaction_metier::executer($this->db,
+            function () use ($data) {
+                $this->verifier_ouvertes(array($data));
+                return parent::create($data);
+            });
+    }
+
+    /**
+     * Modifie une écriture sans toucher aux cumuls des comptes.
+     *
+     * @throws Exercice_clos si son ancienne ou sa nouvelle version est close
+     */
+    public function update($keyid, $data, $keyvalue = '') {
+        if ($keyvalue == '') {
+            $keyvalue = $data[$keyid];
+        }
+        return Transaction_metier::executer($this->db,
+            function () use ($keyid, $data, $keyvalue) {
+                $lignes = $this->db->where($keyid, $keyvalue)
+                    ->get($this->table)->result_array();
+                foreach ($lignes as $ligne) {
+                    $this->verifier_ouvertes(array($ligne), $ligne['id']);
+                    $this->verifier_ouvertes(
+                        array(array_merge($ligne, $data)));
+                }
+                return parent::update($keyid, $data, $keyvalue);
+            });
+    }
+
+    /**
+     * Supprime des écritures sans toucher aux cumuls des comptes.
+     *
+     * @throws Exercice_clos
+     */
+    function delete($where = array()) {
+        Transaction_metier::executer($this->db, function () use ($where) {
+            $lignes = $this->db->where($where)->get($this->table)
+                ->result_array();
+            foreach ($lignes as $ligne) {
+                $this->verifier_ouvertes(array($ligne), $ligne['id']);
+            }
+            parent::delete($where);
+        });
+    }
+
+    /**
+     * Refuse les écritures closes : celles dont la date est dans la période
+     * close de leur section ou de la section d'un de leurs comptes, dont
+     * elles changeraient le solde.
+     *
+     * @param array $ecritures date_op, club, compte1, compte2
+     * @param int|null $id écriture existante, pour le message
+     * @throws Exercice_clos
+     */
+    private function verifier_ouvertes(array $ecritures, $id = null) {
+        foreach ($ecritures as $ecriture) {
+            $ecriture += array('club' => 0, 'date_op' => '');
+            $date = $this->date_enregistree($ecriture['date_op']);
+            if ($this->saisie_retrospective($date)) {
+                continue;
+            }
+            $gels = $this->clotures_model->dates_gel_garanties(
+                $this->sections_touchees($ecriture));
+            foreach ($gels as $section => $gel) {
+                if ($date <= $gel) {
+                    throw $this->refus_exercice_clos($date, $gel, $section,
+                        $id);
+                }
+            }
+        }
+    }
+
+    /** Date telle que la base l'enregistrerait, AAAA-MM-JJ */
+    private function date_enregistree($date) {
+        $date = trim((string) $date);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return $date;
+        }
+        $lue = $this->db->query('SELECT CAST('
+            . $this->db->escape($date) . ' AS DATE) AS d')->row()->d;
+        return $lue ?: '0000-00-00';
+    }
+
+    /** Sections dont cette écriture change des soldes */
+    private function sections_touchees(array $ecriture) {
+        $comptes = array((int) $ecriture['compte1'],
+            (int) $ecriture['compte2']);
+        $clubs = $this->db->query('SELECT DISTINCT club FROM comptes'
+            . ' WHERE id IN (' . implode(',', $comptes) . ')')
+            ->result_array();
+        return array_merge(array((int) $ecriture['club']),
+            array_column($clubs, 'club'));
+    }
+
+    private function refus_exercice_clos($date, $gel, $section, $id) {
+        $this->lang->load('compta');
+        $nom = $this->db->select('nom')->where('id', (int) $section)
+            ->get('sections')->row_array();
+        $message = sprintf($this->lang->line($id
+                ? 'gvv_compta_refus_ecriture_close'
+                : 'gvv_compta_refus_date_close'),
+            date_db2ht($date), $nom ? $nom['nom'] : $section,
+            date_db2ht($gel));
+        return new Exercice_clos($message, $gel, (int) $section, $id);
+    }
+
+    /**
+     * Motif du refus opposé à toute modification d'une écriture close, ou à
+     * la création d'une écriture.
+     *
+     * @return string '' si elle est ouverte, sinon le motif traduit
+     */
+    public function motif_cloture(array $ecriture, $existante = true) {
+        try {
+            $this->verifier_ouvertes(array($ecriture),
+                $existante ? $ecriture['id'] : null);
+        } catch (Exercice_clos $e) {
+            return $e->getMessage();
+        }
+        return '';
+    }
+
+    /**
+     * Vrai si un compte a des écritures closes.
+     */
+    public function compte_a_ecritures_closes($compte_id) {
+        $compte_id = (int) $compte_id;
+        // Gel de la section de l'écriture ou de celle du compte
+        return $this->db->query('SELECT e.id FROM ecritures e'
+            . " JOIN comptes c ON c.id = $compte_id"
+            . " WHERE (e.compte1 = $compte_id OR e.compte2 = $compte_id)"
+            . ' AND e.date_op <= (SELECT MAX(g.date) FROM clotures g'
+            . " WHERE g.statut = 'en_vigueur'"
+            . ' AND g.section IN (e.club, c.club)) LIMIT 1')
+            ->num_rows() > 0;
+    }
+
+    // Écriture inverse
+
+    /** L'écriture inverse de celle-ci, NULL si elle n'est pas annulée */
+    public function inverse_de($id) {
+        return $this->db->where('annule_id', (int) $id)->get($this->table)
+            ->row_array() ?: null;
+    }
+
+    /** @return array écritures annulées parmi celles-ci => écriture inverse */
+    public function annulees(array $ids) {
+        if (!$ids) {
+            return array();
+        }
+        return array_column($this->db->select('id, annule_id')
+            ->where_in('annule_id', $ids)->get($this->table)->result_array(),
+            'id', 'annule_id');
+    }
+
+    /** Écriture de clôture ; une ancienne n'a que son libellé */
+    public static function est_de_cloture(array $ecriture) {
+        return $ecriture['cloture_id'] || strpos(
+            (string) $ecriture['num_cheque'], 'Clôture exercice') === 0;
+    }
+
+    /**
+     * Ce qui empêche d'annuler une écriture par une écriture inverse.
+     *
+     * @return string '' si c'est possible, sinon le motif traduit
+     */
+    public function refus_inverse(array $ecriture) {
+        $raison = '';
+        if (!$this->motif_cloture($ecriture)) {
+            $raison = 'ouverte';
+        } elseif (self::est_de_cloture($ecriture)) {
+            $raison = 'cloture';
+        } elseif ($this->inverse_de($ecriture['id'])) {
+            $raison = 'deja';
+        }
+        $this->lang->load('compta');
+        return $raison
+            ? $this->lang->line('gvv_compta_inverse_refus_' . $raison) : '';
+    }
+
+    /**
+     * Annule une écriture close par l'écriture inverse, dans la période
+     * ouverte. Elle n'est pas rattachée à l'achat d'origine : sinon, modifier
+     * ou supprimer cet achat la supprimerait.
+     *
+     * @param string $date AAAA-MM-JJ
+     * @return int identifiant de l'écriture inverse
+     * @throws InvalidArgumentException annulation impossible, motif traduit
+     * @throws Exercice_clos la date est dans la période close
+     */
+    public function annuler($id, $date, $description) {
+        return Transaction_metier::executer($this->db,
+            function () use ($id, $date, $description) {
+                // Une seconde demande attend la fin de celle-ci
+                $origine = $this->db->query('SELECT * FROM ecritures'
+                    . ' WHERE id = ' . (int) $id . ' FOR UPDATE')->row_array();
+                $refus = $origine ? $this->refus_inverse($origine)
+                    : $this->message_refus('entry_not_found');
+                if ($refus) {
+                    throw new InvalidArgumentException($refus);
+                }
+                return $this->create(array(
+                    'annee_exercise' => substr($date, 0, 4),
+                    'date_creation' => date('Y-m-d'), 'date_op' => $date,
+                    'compte1' => $origine['compte2'],
+                    'compte2' => $origine['compte1'],
+                    'montant' => $origine['montant'],
+                    'description' => mb_substr($description, 0, 255),
+                    'num_cheque' => mb_substr(
+                        (string) $origine['num_cheque'], 0, 50),
+                    'saisie_par' => substr($this->current_username(), 0, 25),
+                    'gel' => 0, 'club' => $origine['club'],
+                    'categorie' => $origine['categorie'],
+                    'annule_id' => $origine['id']));
+            });
+    }
+
+    // Opérations sans effet sur les soldes, possibles sur une écriture close
+
+    /** Remplace le libellé et le numéro de pièce, pour l'anonymisation. */
+    public function anonymiser($id, $description, $num_cheque) {
+        return $this->db->where('id', $id)->update($this->table, array(
+            'description' => $description, 'num_cheque' => $num_cheque));
+    }
+
+    /**
+     * Fusion de membres : déplace toutes les écritures d'un compte vers un
+     * autre de même code et de même section. Les totaux par code et par
+     * section ne changent pas.
+     *
+     * @return int nombre d'écritures déplacées
+     */
+    public function deplacer_compte($source, $destination) {
+        return Transaction_metier::executer($this->db,
+            function () use ($source, $destination) {
+                $s = $this->db->where('id', $source)->get('comptes')
+                    ->row_array();
+                $d = $this->db->where('id', $destination)->get('comptes')
+                    ->row_array();
+                if (!$s || !$d || $s['id'] == $d['id']
+                        || $s['codec'] !== $d['codec']
+                        || $s['club'] != $d['club']) {
+                    throw new InvalidArgumentException(
+                        "Comptes $source et $destination : fusion impossible");
+                }
+                $this->clotures_model->dates_gel_garanties(
+                    array($s['club']));
+                $this->clotures_model->adapter_fusion($source, $destination);
+                $nombre = 0;
+                foreach (array('compte1', 'compte2') as $champ) {
+                    $nombre += $this->db->where($champ, $source)
+                        ->count_all_results($this->table);
+                    $this->db->where($champ, $source)
+                        ->update($this->table, array($champ => $destination));
+                }
+                return $nombre;
+            });
     }
 
     /**
@@ -599,152 +862,119 @@ class Ecritures_model extends Common_Model {
     }
 
     /**
-     * Creation d'une ecriture comptable.
-     * Enregistre l'écriture et modifie les soldes
-     * des comptes référencés.
+     * Modifie une écriture et les cumuls des comptes concernés, en entier ou
+     * pas du tout.
      *
-     * @param unknown_type $data
-     *            Array ( [id] => 0
-     *            [annee_exercise] => 2011
-     *            [date_creation] => 2011-03-20
-     *            [date_op] => 2011-03-20
-     *            [compte1] => 6
-     *            [compte2] => 7
-     *            [montant] => 100
-     *            [description] => heure de vol en fauconet
-     *            [num_cheque] => xxx
-     *            [saisie_par] => fpeignot )
+     * @param array $data écriture complète, avec son id
+     * @throws Exception rien n'est modifié
      */
-    public function update_ecriture($id, $data) {
-        $compte1 = $data['compte1'];
-        $compte2 = $data['compte2'];
-        $montant = $data['montant'];
-        // echo "$compte1 -> $compte2 : $montant<br>";
+    public function update_ecriture($data) {
+        Transaction_metier::executer($this->db, function () use ($data) {
+            $ancienne = $this->get_by_id('id', $data['id']);
+            $this->comptes_model->maj_comptes($ancienne['compte1'],
+                $ancienne['compte2'], -$ancienne['montant']);
+            $this->comptes_model->maj_comptes($data['compte1'],
+                $data['compte2'], $data['montant']);
+            $this->update('id', $data);
+        });
+    }
 
-        // Get previous state to check if we're freezing an unfrozen entry
-        $previous = $this->get_by_id('id', $id);
-        $was_frozen = isset($previous['gel']) && $previous['gel'] == 1;
-        $is_frozen = isset($data['gel']) && $data['gel'] == 1;
-
-        // Allow modification if:
-        // - Entry is not frozen (gel == 0)
-        // - OR we're freezing an unfrozen entry (was_frozen == false && is_frozen == true)
-        if ($data['gel'] == 0 || (!$was_frozen && $is_frozen)) {
-            $this->db->trans_start();
-            $this->comptes_model->maj_comptes($compte1, $compte2, $montant);
-            $this->update($id, $data);
-            $this->db->trans_complete();
-        } else {
-            // Entry was already frozen and we're trying to modify it (not just freezing it)
-            if (! $this->session->userdata('popup')) {
-                $this->session->set_flashdata('popup', "Modification impossible, écriture gelée");
-            }
+    /**
+     * Supprime une écriture, avec ses justificatifs et ses rapprochements, et
+     * corrige les cumuls des comptes.
+     *
+     * @param string|null $error_reason reçoit le motif d'un refus
+     * @return bool
+     * @throws Exercice_clos
+     */
+    public function delete_ecriture($id, &$error_reason = null) {
+        $error_reason = null;
+        try {
+            return Transaction_metier::executer($this->db,
+                function () use ($id, &$error_reason) {
+                    $ligne = $this->get_by_id('id', $id);
+                    $error_reason = $this->refus_suppression($ligne);
+                    if ($error_reason) {
+                        $this->session->set_flashdata('popup',
+                            $this->message_refus($error_reason));
+                        return false;
+                    }
+                    $this->load->model('comptes_model');
+                    $this->comptes_model->maj_comptes($ligne['compte1'],
+                        $ligne['compte2'], -$ligne['montant']);
+                    $this->delete_attachments_for_ecriture($id);
+                    $this->db->delete($this->table, array('id' => $id));
+                    $this->associations_ecriture_model
+                        ->delete_rapprochements($id);
+                    return true;
+                });
+        } catch (Transaction_annulee $e) {
+            $error_reason = 'database_delete_error';
+            $this->session->set_flashdata('popup',
+                $this->message_refus($error_reason));
+            return false;
         }
     }
 
     /**
-     * Destruction d'une ecriture comptable.
-     * Détruit l'écriture et modifie les soldes
-     * des comptes référencés.
-     *
-     * @param unknown_type $id
+     * @param array $ligne écriture, vide si elle n'existe pas
+     * @return string|null motif, null si la suppression est possible
+     * @throws Exercice_clos
      */
-    public function delete_ecriture($id, &$error_reason = null) {
-        $error_reason = null;
-
-        // Check if ecriture is referenced by a HelloAsso online payment
-        $ref = $this->db->where('ecriture_id', $id)->count_all_results('paiements_en_ligne');
-        if ($ref > 0) {
-            $error_reason = 'linked_to_online_payment';
-            $this->session->set_flashdata('popup',
-                "Suppression impossible : cette écriture est liée à un paiement en ligne HelloAsso.");
-            return false;
+    private function refus_suppression($ligne) {
+        if (empty($ligne['id'])) {
+            return 'entry_not_found';
         }
-
-        $previous = $this->ecritures_model->get_by_id('id', $id);
-        if (!$previous || !isset($previous['id'])) {
-            $error_reason = 'entry_not_found';
-            $this->session->set_flashdata('popup', "Suppression impossible : écriture introuvable.");
-            return false;
+        if ($this->db->where('ecriture_id', $ligne['id'])
+                ->count_all_results('paiements_en_ligne') > 0) {
+            return 'linked_to_online_payment';
         }
+        $this->verifier_ouvertes(array($ligne), $ligne['id']);
+        return $ligne['gel'] ? 'entry_frozen' : null;
+    }
 
-        $compte1 = $previous['compte1'];
-        $compte2 = $previous['compte2'];
-        $montant = $previous['montant'];
+    /** Motif de delete_ecriture(), traduit */
+    public function message_refus($raison) {
+        $this->lang->load('compta');
+        return $this->lang->line('gvv_compta_refus_' . $raison)
+            ?: $this->lang->line('gvv_compta_refus_unknown');
+    }
 
-        $date = $previous['date_op'];
-        $date_gel = $this->clotures_model->freeze_date(true);
-        $has_freeze_date = !empty($date_gel);
-
-        // format database
-        if (preg_match('/(\d+)\-(\d+)\-(\d+)/', $date, $matches)) {
-            $day = $matches[3];
-            $month = $matches[2];
-            $year = $matches[1];
-
-            $time = mktime(0, 0, 0, $month, $day, $year);
-
-            // Absence de date de gel: aucune restriction de suppression.
-            if ($has_freeze_date) {
-                // format français
-                if (preg_match('/(\d+)\/(\d+)\/(\d+)/', $date_gel, $matches)) {
-                    $day = $matches[1];
-                    $month = $matches[2];
-                    $year = $matches[3];
-                    $freeze_time = mktime(0, 0, 0, $month, $day, $year);
-                    if ($time <= $freeze_time) {
-                        $error_reason = 'before_freeze_date';
-                        $this->session->set_flashdata('popup', "Suppression impossible, écriture antérieure ou égale au " . $date_gel);
-                        return false;
+    /**
+     * Supprime plusieurs écritures, ou aucune si une seule est refusée.
+     *
+     * @param array $ids
+     * @param callable|null $controle reçoit une écriture, renvoie le motif
+     *     d'un refus propre à l'appelant
+     * @throws Ecritures_refusees avec le motif de chaque refus
+     */
+    public function supprimer_ecritures(array $ids, $controle = null) {
+        Transaction_metier::executer($this->db,
+            function () use ($ids, $controle) {
+                $refus = array();
+                foreach ($ids as $id) {
+                    $ligne = $this->get_by_id('id', $id);
+                    $motif = ($ligne && $controle) ? $controle($ligne) : null;
+                    try {
+                        if (!$motif
+                                && ($r = $this->refus_suppression($ligne))) {
+                            $motif = $this->message_refus($r);
+                        }
+                    } catch (Exercice_clos $e) {
+                        $motif = $e->getMessage();
                     }
-                } else {
-                    gvv_error("Erreur mauvais format de date de gel");
-                    $error_reason = 'invalid_freeze_date_format';
-                    $this->session->set_flashdata('popup', "Suppression impossible : format de date de gel invalide.");
-                    return false;
+                    if ($motif) {
+                        $refus[$id] = ($ligne ? $this->image($id) : $id)
+                            . ' : ' . $motif;
+                    }
                 }
-            }
-        } else {
-            gvv_error("Erreur mauvais format de date d'opération");
-            $error_reason = 'invalid_operation_date_format';
-            $this->session->set_flashdata('popup', "Suppression impossible : format de date d'opération invalide.");
-            return false;
-        }
-
-        if ($previous['gel'] == 0) { // Pas gel
-            $this->db->trans_start();
-            $this->load->model("comptes_model");
-            $this->comptes_model->maj_comptes($compte1, $compte2, -$montant);
-
-            // Delete associated attachments and their files before deleting the ecriture
-            $this->delete_attachments_for_ecriture($id);
-
-            $res = $this->db->delete($this->table, array(
-                'id' => $id
-            ));
-            $affected = $this->db->affected_rows(); // capture immediately before other queries change it
-            $this->associations_ecriture_model->delete_rapprochements($id);
-            $this->db->trans_complete();
-
-            if (!$res || $affected === 0) {
-                $db_error = $this->db->_error_message();
-                if (!empty($db_error)) {
-                    $error_reason = 'database_delete_error';
-                    $this->session->set_flashdata('popup', "Suppression impossible : erreur base de données ($db_error).");
-                } else {
-                    $error_reason = 'no_row_deleted';
-                    $this->session->set_flashdata('popup', "Suppression impossible : aucune écriture supprimée.");
+                if ($refus) {
+                    throw new Ecritures_refusees($refus);
                 }
-                return false;
-            }
-
-            return $res;
-        } else {
-            $msg = "Suppression impossible, écriture gelée";
-            $error_reason = 'entry_frozen';
-            $this->session->set_flashdata('popup', $msg);
-            return false;
-        }
+                foreach ($ids as $id) {
+                    $this->delete_ecriture($id);
+                }
+            });
     }
 
     /**
@@ -761,13 +991,16 @@ class Ecritures_model extends Common_Model {
         $result = $this->get_to_array($db_res);
 
         // Retourne FALSE si au moins une écriture n'a pas pu être supprimée
-        $all_deleted = TRUE;
-        foreach ($result as $row) {
-            if (!$this->ecritures_model->delete_ecriture($row['id'])) {
-                $all_deleted = FALSE;
-            }
-        }
-        return $all_deleted;
+        return Transaction_metier::executer($this->db,
+            function () use ($result) {
+                $all_deleted = TRUE;
+                foreach ($result as $row) {
+                    if (!$this->ecritures_model->delete_ecriture($row['id'])) {
+                        $all_deleted = FALSE;
+                    }
+                }
+                return $all_deleted;
+            });
     }
 
     /**
@@ -1199,7 +1432,7 @@ array (size=2)
      * (NULL si la section n'a pas de clôture).
      */
     private function freeze_date_sql() {
-        return "(SELECT MAX(clotures.date) FROM clotures WHERE clotures.section = ecritures.club)";
+        return "(SELECT MAX(clotures.date) FROM clotures WHERE clotures.section = ecritures.club AND clotures.statut = 'en_vigueur')";
     }
 
     /**
@@ -2236,16 +2469,16 @@ array (size=2)
             $file_path = gvv_file_path('uploads', $attachment['file']);
             $attachment_id = $attachment['id'];
 
-            // Delete physical file if it exists
+            // Fichier supprimé seulement si la suppression est enregistrée
             if ($file_path) {
-                $file_size = filesize($file_path);
-                if (@unlink($file_path)) {
-                    $deleted_files++;
-                    $total_size += $file_size;
-                    gvv_debug("Deleted attachment file: $file_path (size: " . round($file_size/1024, 2) . " KB)");
-                } else {
-                    gvv_error("Failed to delete attachment file: $file_path");
-                }
+                $total_size += filesize($file_path);
+                $deleted_files++;
+                Transaction_metier::apres_validation(
+                    function () use ($file_path) {
+                        if (!@unlink($file_path)) {
+                            gvv_error("Failed to delete attachment file: $file_path");
+                        }
+                    });
             } else {
                 gvv_debug("Attachment file not found or empty path: " . $attachment['file']);
             }
@@ -2347,7 +2580,7 @@ array (size=2)
         $filtrage = $this->filtrage('', $individual);
 
         $select = "ecritures.id, ecritures.annee_exercise, date_op, ";
-        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.club as club";
+        $select .= "montant, ecritures.description, num_cheque, quantite, achat, prix, gel, ecritures.cloture_id, ecritures.club as club";
         $select .= ", ecritures.compte1, compte1.nom as nom_compte1, compte1.codec as code1";
         $select .= ", ecritures.compte2, compte2.nom as nom_compte2, compte2.codec as code2";
 
@@ -2693,80 +2926,88 @@ array (size=2)
             return FALSE;
         }
 
-        $this->db->trans_start();
-
+        // $retrospective lève le verrou, uniquement pendant cette opération
+        $this->retrospective = (bool) $this->config->item('ran_mode_enabled');
         try {
-            // ÉTAPE 1 : Récupérer les soldes actuels au 01/01/2025
-            $soldes_avant = $this->get_soldes_au_01_01_2025($section_id);
-            gvv_debug("RAN: Soldes avant: " . count($soldes_avant) . " comptes");
+            return Transaction_metier::executer($this->db, function () use (
+                $data, $date, $compte1, $compte2, $montant, $section_id) {
+                // ÉTAPE 1 : Récupérer les soldes actuels au 01/01/2025
+                $soldes_avant = $this->get_soldes_au_01_01_2025($section_id);
+                gvv_debug("RAN: Soldes avant: " . count($soldes_avant) . " comptes");
 
-            // ÉTAPE 2 : Passer l'écriture 2024 normalement
-            $id_ecriture = $this->create_ecriture($data);
-            if (!$id_ecriture) {
-                throw new Exception("RAN: Échec de la création de l'écriture principale");
-            }
-            gvv_info("RAN: Écriture principale créée (ID: $id_ecriture)");
+                // ÉTAPE 2 : Passer l'écriture 2024 normalement
+                $id_ecriture = $this->create_ecriture($data);
+                if (!$id_ecriture) {
+                    throw new Exception("RAN: Échec de la création de l'écriture principale");
+                }
+                gvv_info("RAN: Écriture principale créée (ID: $id_ecriture)");
 
-            // ÉTAPE 3 : Identifier les comptes concernés (ayant une initialisation avec 102)
-            $comptes_a_compenser = $this->identifier_comptes_a_compenser($compte1, $compte2, $montant, $section_id);
-            gvv_debug("RAN: " . count($comptes_a_compenser) . " comptes à compenser");
+                // ÉTAPE 3 : Identifier les comptes concernés (ayant une initialisation avec 102)
+                $comptes_a_compenser = $this->identifier_comptes_a_compenser($compte1, $compte2, $montant, $section_id);
+                gvv_debug("RAN: " . count($comptes_a_compenser) . " comptes à compenser");
 
-            // ÉTAPE 4 : Pour chaque compte, passer les écritures de compensation
-            $compensations = array();
-            foreach ($comptes_a_compenser as $compte_id => $impact) {
-                $id_compensation = $this->passer_ecriture_compensation(
-                    $date,
-                    $compte_id,
-                    $impact,
-                    $section_id,
-                    $id_ecriture
-                );
-                $compensations[] = $id_compensation;
-            }
-
-            // ÉTAPE 5 : Vérifier la cohérence des soldes finaux
-            // IMPORTANT : Si aucune compensation n'a été générée (écriture avec compte 102),
-            // il est normal que les soldes changent, donc on ne vérifie pas
-            if (count($compensations) > 0) {
-                $soldes_apres = $this->get_soldes_au_01_01_2025($section_id);
-                gvv_debug("RAN: Soldes après: " . count($soldes_apres) . " comptes");
-
-                // Récupérer la liste des comptes initialisés avec 102 (ce sont les seuls à vérifier)
-                $comptes_a_verifier = $this->get_comptes_initialises($section_id);
-
-                $verification = $this->soldes_identiques($soldes_avant, $soldes_apres, $comptes_a_verifier);
-                if ($verification !== true) {
-                    // $verification contient le message d'erreur détaillé
-                    throw new Exception("ERREUR CRITIQUE: Soldes 01/01/2025 modifiés après compensation !\n\n" . $verification);
+                // ÉTAPE 4 : Pour chaque compte, passer les écritures de compensation
+                $compensations = array();
+                foreach ($comptes_a_compenser as $compte_id => $impact) {
+                    $id_compensation = $this->passer_ecriture_compensation(
+                        $date,
+                        $compte_id,
+                        $impact,
+                        $section_id,
+                        $id_ecriture
+                    );
+                    $compensations[] = $id_compensation;
                 }
 
-                gvv_info("RAN: Vérification réussie - Soldes 01/01/2025 inchangés");
-            } else {
-                gvv_info("RAN: Pas de compensation (écriture avec compte 102) - vérification des soldes ignorée");
-            }
+                // ÉTAPE 5 : Vérifier la cohérence des soldes finaux
+                // IMPORTANT : Si aucune compensation n'a été générée (écriture avec compte 102),
+                // il est normal que les soldes changent, donc on ne vérifie pas
+                if (count($compensations) > 0) {
+                    $soldes_apres = $this->get_soldes_au_01_01_2025($section_id);
+                    gvv_debug("RAN: Soldes après: " . count($soldes_apres) . " comptes");
 
-            $this->db->trans_complete();
+                    // Récupérer la liste des comptes initialisés avec 102 (ce sont les seuls à vérifier)
+                    $comptes_a_verifier = $this->get_comptes_initialises($section_id);
 
-            if ($this->db->trans_status() === FALSE) {
-                gvv_error("RAN: Transaction échouée");
-                return FALSE;
-            }
+                    $verification = $this->soldes_identiques($soldes_avant, $soldes_apres, $comptes_a_verifier);
+                    if ($verification !== true) {
+                        // $verification contient le message d'erreur détaillé
+                        throw new Exception("ERREUR CRITIQUE: Soldes 01/01/2025 modifiés après compensation !\n\n" . $verification);
+                    }
 
-            gvv_info("RAN: Transaction complétée avec succès - Écriture $id_ecriture avec " . count($compensations) . " compensations");
+                    gvv_info("RAN: Vérification réussie - Soldes 01/01/2025 inchangés");
+                } else {
+                    gvv_info("RAN: Pas de compensation (écriture avec compte 102) - vérification des soldes ignorée");
+                }
 
-            return array(
-                'id_principale' => $id_ecriture,
-                'compensations' => $compensations
-            );
+                $this->clotures_model->adapter_saisie_ran(
+                    array_merge(array($id_ecriture), $compensations));
+
+                gvv_info("RAN: Transaction complétée avec succès - Écriture $id_ecriture avec " . count($compensations) . " compensations");
+
+                return array(
+                    'id_principale' => $id_ecriture,
+                    'compensations' => $compensations
+                );
+            });
 
         } catch (Exception $e) {
-            $this->db->trans_rollback();
             gvv_error("RAN: Erreur - " . $e->getMessage());
             // Stocker l'erreur dans une variable de session temporaire (pas flashdata)
             // pour qu'elle soit accessible immédiatement dans le contrôleur
             $this->session->set_userdata('ran_error', "Mode RAN: " . $e->getMessage());
             return FALSE;
+        } finally {
+            $this->retrospective = false;
         }
+    }
+
+    /**
+     * Vrai pendant une saisie en mode RAN, pour une écriture de 2024 : seule
+     * exception au verrou des exercices clos.
+     */
+    private function saisie_retrospective($date) {
+        return $this->retrospective && substr($date, 0, 5) === '2024-';
     }
 
     /**

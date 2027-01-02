@@ -126,3 +126,5 @@ $lang['gvv_vd_error_date_vente_into_closed'] = "De verkoopdatum ligt op of vóó
 $lang['gvv_vd_error_date_vente_from_closed'] = "De verkoopdatum kan niet worden gewijzigd: de bon is verkocht in een afgesloten periode (afsluitdatum: %s).";
 $lang['gvv_vd_public_contact_us']        = "Voor vragen, neem contact met ons op:";
 $lang['gvv_vd_public_no_section_available'] = "De online boekingsservice voor ontdekkingsvluchten is momenteel niet beschikbaar.";
+
+$lang['gvv_vols_decouverte_debit_echec'] = "De bon is aangemaakt, maar uw rekening is niet gedebiteerd.";

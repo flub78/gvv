@@ -8,6 +8,8 @@ if (!defined('BASEPATH'))
  *  C'est un CRUD de base.
  */
 
+require_once APPPATH . 'libraries/Transaction_metier.php';
+
 $CI = & get_instance();
 $CI->load->model('common_model');
 
@@ -75,14 +77,16 @@ class Pompes_model extends Common_Model {
 	        $data['pprix'] = $product_info['prix']*$data['pqte']*-1;
 
         $this->inject_audit_fields($data, TRUE);
-        if ($this->db->insert($this->table, $data)) {
-            $id = $this->db->insert_id();
-            $data['pid'] = $id;
-            if ($data['ptype']=='D') $this->facture($data);	// on ne facture pas les remplissages ou les ajustements 
-            return $id;
-        } else {
-            return FALSE;
-        }
+        return Transaction_metier::executer($this->db,
+            function () use ($data) {
+                if (!$this->db->insert($this->table, $data)) {
+                    return FALSE;
+                }
+                $data['pid'] = $this->db->insert_id();
+                // on ne facture pas les remplissages ou les ajustements
+                if ($data['ptype']=='D') $this->facture($data);
+                return $data['pid'];
+            });
     }
     
         /*
@@ -122,9 +126,6 @@ class Pompes_model extends Common_Model {
         $this->achats_model->check_billing_modifiable(array('mvt_pompe' => $data[$keyid]),
             $data['ptype'] == 'D' ? $data['pdatemvt'] : null);
 
-        // detruit les lignes d'achat correspondante
-        $this->delete_facture($data[$keyid]);
-        
         if ($data['ptype']=='D' && $data['pqte']>0) $data['pqte']*=-1;		// les quantités débités sont négatives
 
         // récupération du prix à la date du mouvement.
@@ -134,13 +135,18 @@ class Pompes_model extends Common_Model {
 
         // MAJ du vol
         $this->inject_audit_fields($data, FALSE);
-        $keyvalue = $data[$keyid];
-        $this->db->where($keyid, $keyvalue);
-        $this->db->update($this->table, $data);
+        return Transaction_metier::executer($this->db,
+            function () use ($keyid, $data) {
+                // detruit les lignes d'achat correspondante
+                $this->delete_facture($data[$keyid]);
 
-        // Nouvelle facturation
-        if ($data['ptype']=='D') $this->facture($data);	// on ne facture pas les remplissages ou les ajustements 
+                $this->db->where($keyid, $data[$keyid]);
+                $result = $this->db->update($this->table, $data);
 
+                // Nouvelle facturation, sauf remplissages et ajustements
+                if ($data['ptype']=='D') $this->facture($data);
+                return $result;
+            });
     }    
      
     function delete($where = array ()) {
@@ -148,12 +154,14 @@ class Pompes_model extends Common_Model {
 
         // detruit les lignes d'achat correspondante
 
-        $selection = $this->select_all($where);
-        foreach ($selection as $row) {
-            $this->delete_facture($row['pid']);
-        }
-        // Detruit le mvt dans la table pompe
-        $this->db->delete($this->table, $where);
+        Transaction_metier::executer($this->db, function () use ($where) {
+            $selection = $this->select_all($where);
+            foreach ($selection as $row) {
+                $this->delete_facture($row['pid']);
+            }
+            // Detruit le mvt dans la table pompe
+            $this->db->delete($this->table, $where);
+        });
     }     
      
      

@@ -312,6 +312,8 @@ class OpenFlyers extends MY_Controller {
             throw new Exception("Compte de fonds associatif non trouvé pour la section " . $compte->id_section);
         }
 
+        Transaction_metier::executer($this->db, function () use (
+            $compte, $compte_gvv, $fonds_associatif, $solde, $date) {
         // On détruit les initialisations pour ce compte
         $this->ecritures_model->delete_all(["club" => $compte['club'], 'compte1' =>  $compte_gvv, 'compte2' => $fonds_associatif['id']]);
         $this->ecritures_model->delete_all(["club" => $compte['club'], 'compte1' =>  $fonds_associatif['id'], 'compte2' => $compte_gvv]);
@@ -339,6 +341,7 @@ class OpenFlyers extends MY_Controller {
         if (!$ecriture) {
             throw new Exception("Erreur pendant le passage d'écriture de solde:");
         }
+        });
     }
 
     /**
@@ -394,11 +397,14 @@ class OpenFlyers extends MY_Controller {
             $data['compte2'] = $params['compte1'];
         }
 
-        // Si elle existe détruit l'écriture avec le même numéro de flux OpenFlyers
-        $this->ecritures_model->delete_all(["club" => $data['club'], 'num_cheque' =>  $data['num_cheque']]);
+        $ecriture = Transaction_metier::executer($this->db,
+            function () use ($data) {
+                // Si elle existe détruit l'écriture avec le même numéro de flux OpenFlyers
+                $this->ecritures_model->delete_all(["club" => $data['club'], 'num_cheque' =>  $data['num_cheque']]);
 
-        // Insert l'écriture
-        $ecriture = $this->ecritures_model->create($data);
+                // Insert l'écriture
+                return $this->ecritures_model->create($data);
+            });
 
         if (!$ecriture) {
             throw new Exception("Erreur pendant le passage d'écriture de solde:");
@@ -443,40 +449,47 @@ class OpenFlyers extends MY_Controller {
             // On n'est pas en mode comparaison
             // On initialise les soldes
             $date = date_ht2db($import_date);
-            $posts = $this->input->post();
-            foreach ($posts as $key => $value) {
-                // echo "$key => $value<br>";
-                if (strpos($key, 'cb_') === 0) {
-                    // Key starts with "cb_"
-                    $line = str_replace("cb_", "", $key);
+            Transaction_metier::executer($this->db, function () use ($date) {
+                $posts = $this->input->post();
+                foreach ($posts as $key => $value) {
+                    // echo "$key => $value<br>";
+                    if (strpos($key, 'cb_') === 0) {
+                        // Key starts with "cb_"
+                        $line = str_replace("cb_", "", $key);
                     
-                    // Validate line parameter
-                    if (!ctype_digit($line)) {
-                        gvv_error("Invalid line parameter in create_soldes: $line");
-                        continue;
-                    }
+                        // Validate line parameter
+                        if (!ctype_digit($line)) {
+                            gvv_error("Invalid line parameter in create_soldes: $line");
+                            continue;
+                        }
 
-                    $import_key = "import_" . $line;
+                        $import_key = "import_" . $line;
                     
-                    // Check if import data exists
-                    if (!isset($posts[$import_key])) {
-                        gvv_error("Missing import data for solde line: $line");
-                        continue;
-                    }
+                        // Check if import data exists
+                        if (!isset($posts[$import_key])) {
+                            gvv_error("Missing import data for solde line: $line");
+                            continue;
+                        }
 
-                    // Validate and decode parameters securely
-                    $params = $this->validate_import_params($posts[$import_key], 'soldes');
-                    if ($params === false) {
-                        gvv_error("Invalid parameters for solde line: $line");
-                        continue;
-                    }
+                        // Validate and decode parameters securely
+                        $params = $this->validate_import_params($posts[$import_key], 'soldes');
+                        if ($params === false) {
+                            gvv_error("Invalid parameters for solde line: $line");
+                            continue;
+                        }
 
-                    // echo "id_of=$id_of, nom_of=$nom_of, profil=$profil, type=$type, solde=$solde" . "<br>";
-                    $this->solde_init($params['compte_gvv'], $params['solde'], $date);
+                        // echo "id_of=$id_of, nom_of=$nom_of, profil=$profil, type=$type, solde=$solde" . "<br>";
+                        $this->solde_init($params['compte_gvv'], $params['solde'], $date);
+                    }
                 }
-            }
+            });
 
             $this->import_soldes_from_file($file_soldes, $import_date);
+        } catch (Exercice_clos $e) {
+            $data['error'] = texte_html($e->getMessage());
+            $data['import_date'] = $import_date;
+            $data['soldes'] = $parser->arrayWithControls($soldes);
+            load_last_view('openflyers/tableSoldes', $data);
         } catch (Exception $e) {
             gvv_error("Erreur: " . $e->getMessage() . "\n");
         }
@@ -680,7 +693,13 @@ class OpenFlyers extends MY_Controller {
                 }
                 $msg = "$date : $intitule ,OpenFleyrs=$description, montant=$montant";
 
-                if ($this->insert_movement($params)) {
+                try {
+                    $importe = $this->insert_movement($params);
+                } catch (Exercice_clos $e) {
+                    $importe = false;
+                    $msg .= ' : ' . texte_html($e->getMessage());
+                }
+                if ($importe) {
                     $status .= '<div class="text-success">Import OK - ' . $msg . '</div>';
                 } else {
                     $status .= '<div class="text-danger">Erreur - ' . $msg . '</div>';
@@ -759,25 +778,43 @@ class OpenFlyers extends MY_Controller {
     }
 
     /**
+     * Supprime les écritures cochées, ou aucune si une seule est refusée.
+     *
+     * @param string $prefixe début du nom des cases à cocher
+     * @return string compte rendu, en HTML
+     */
+    private function supprimer_selection($prefixe) {
+        $ids = array();
+        $status = "";
+        foreach (array_keys($this->input->post() ?: array()) as $key) {
+            if (strpos($key, $prefixe) === 0) {
+                $id = substr($key, strlen($prefixe));
+                $ids[] = $id;
+                $status .= texte_html($this->ecritures_model->image($id))
+                    . ' supprimée<br>';
+            }
+        }
+        try {
+            $this->ecritures_model->supprimer_ecritures($ids);
+            return $status;
+        } catch (Ecritures_refusees $e) {
+            $this->lang->load('compta');
+            return '<div class="text-danger">'
+                . $this->lang->line('gvv_compta_refus_aucune') . '<br>'
+                . implode('<br>', array_map('texte_html', $e->refus))
+                . '</div>';
+        } catch (Transaction_annulee $e) {
+            return '<div class="text-danger">' . $this->ecritures_model
+                ->message_refus('database_delete_error') . '</div>';
+        }
+    }
+
+    /**
      * Scan les paramètres post et supprime les écritures d'import d'écritures
      * 
      */
     function delete_operations() {
-        $posts = $this->input->post();
-
-        $status = "";
-        $cnt = 0;
-        foreach ($posts as $key => $value) {
-            // echo "$key => $value<br>";
-            if (strpos($key, 'cb_') === 0) {
-                // Key starts with "cb_" ce sont les checkboxes actives
-                $id = str_replace("cb_", "", $key);
-                $image = $this->ecritures_model->image($id);
-                $cnt++;
-                $this->ecritures_model->delete_ecriture($id);
-                $status .= "$image supprimée<br>";
-            }
-        }
+        $status = $this->supprimer_selection('cb_');
 
         $data['section'] = $this->sections_model->section();
         $data['status'] = $status;
@@ -787,21 +824,7 @@ class OpenFlyers extends MY_Controller {
 
     function delete_all_ecritures() {
 
-        $posts = $this->input->post();
-
-        $status = "";
-        $cnt = 0;
-        foreach ($posts as $key => $value) {
-            // echo "$key => $value<br>";
-            if (strpos($key, 'cbdel_') === 0) {
-                // Key starts with "cbdel_" ce sont les checkboxes actives
-                $id = str_replace("cbdel_", "", $key);
-                $image = $this->ecritures_model->image($id);
-                $cnt++;
-                $this->ecritures_model->delete_ecriture($id);
-                $status .= "$image supprimée<br>";
-            }
-        }
+        $status = $this->supprimer_selection('cbdel_');
 
         $this->session->set_userdata('status', $status);
         redirect('openflyers/import_operations_from_file');

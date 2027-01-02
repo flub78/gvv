@@ -20,6 +20,7 @@ const path = require('path');
 const { clubPath, refPath } = require('./helpers/gvvPaths');
 const { DB_CONFIG } = require('./helpers/gvv-config');
 const { csrfPost } = require('./helpers/csrf');
+const { choisirAnneePrecedente } = require('./helpers/anneePrecedente');
 
 const LOGIN_URL        = '/index.php/auth/login';
 const VLD_LIST_URL     = '/index.php/vols_decouverte';
@@ -110,6 +111,7 @@ test('UC1: VLD list shows briefing icon column', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(VLD_LIST_URL);
     await page.waitForLoadState('networkidle');
+    await choisirAnneePrecedente(page);
 
     await expect(page).not.toHaveURL(/error|403|404/);
 
@@ -133,6 +135,7 @@ test('UC1: briefing icon opens upload form for that VLD', async ({ page }) => {
     await login(page, ADMIN_USER);
     await page.goto(VLD_LIST_URL);
     await page.waitForLoadState('load');
+    await choisirAnneePrecedente(page);
     // DataTables makes continuous AJAX requests — wait for the briefing link instead of networkidle
     await page.waitForSelector('a[href*="briefing_passager/upload"]', { timeout: 10000 });
 
@@ -238,6 +241,7 @@ test('upload form exposes a single permanent signature button (old "signer en li
     await login(page, ADMIN_USER);
     await page.goto(VLD_LIST_PAGE_URL);
     await page.waitForLoadState('load');
+    await choisirAnneePrecedente(page);
     await page.waitForSelector('a[href*="briefing_passager/upload"]', { timeout: 10000 });
     const firstLink = page.locator('a[href*="briefing_passager/upload"]').first();
     await firstLink.click();
@@ -354,7 +358,8 @@ test('briefing_vd icon turns green after briefing-passager-ulm submission, grey 
         // be located by its stable title, not by the upload href used before submission.
         await page.goto(VLD_LIST_PAGE_URL);
         await page.waitForLoadState('load');
-        await page.waitForSelector('a[href*="briefing_passager/upload"]', { timeout: 10000 });
+        // Ce vol a son briefing : il peut ne rester aucun autre vol à remplir
+        await page.waitForSelector(`a[href*="/vols_decouverte/edit/${vdId}"]`, { timeout: 10000 });
         const rowAfter = page.locator('table tr', { has: page.locator(`a[href*="/vols_decouverte/edit/${vdId}"]`) }).first();
         const briefingLinkAfter = rowAfter.locator('a[title="Briefing passager"]');
         await expect(briefingLinkAfter).toHaveClass(/btn-success/);

@@ -748,10 +748,16 @@ class Paiements_en_ligne extends MY_Controller {
             'club'           => $section['id'],
         );
 
-        $result = $this->ecritures_model->create_ecriture($ecriture_data);
+        $erreur = $this->lang->line('gvv_bar_error_creation');
+        try {
+            $result = $this->ecritures_model->create_ecriture($ecriture_data);
+        } catch (Exercice_clos $e) {
+            $result = false;
+            $erreur = $e->getMessage();
+        }
 
         if ($result === false) {
-            $this->session->set_flashdata('error', $this->lang->line('gvv_bar_error_creation'));
+            $this->session->set_flashdata('error', $erreur);
             redirect('paiements_en_ligne/bar_debit_solde');
             return;
         }
@@ -873,7 +879,7 @@ class Paiements_en_ligne extends MY_Controller {
         $description = $produit['libelle'] . ' ' . $annee;
 
         // Écriture comptable : débit 411 pilote → crédit compte cotisation
-        $ecriture_id = $this->ecritures_model->create_ecriture(array(
+        $ecriture = array(
             'annee_exercise' => date('Y'),
             'date_creation'  => date('Y-m-d'),
             'date_op'        => date('Y-m-d'),
@@ -887,20 +893,31 @@ class Paiements_en_ligne extends MY_Controller {
             'gel'            => 0,
             'club'           => $club_id,
             'categorie'      => 0,
-        ));
+        );
+
+        // L'écriture et la cotisation, ou rien
+        $erreur = $this->lang->line('gvv_bar_error_creation');
+        try {
+            list($ecriture_id, $licence_id) = Transaction_metier::executer(
+                $this->db, function () use ($ecriture, $mlogin, $annee) {
+                    $id = $this->ecritures_model->create_ecriture($ecriture);
+                    return array($id, $this->licences_model->create_cotisation(
+                        $mlogin, 0, $annee, date('Y-m-d'),
+                        'Cotisation enregistrée en ligne (débit compte)'));
+                });
+        } catch (Exercice_clos $e) {
+            $ecriture_id = false;
+            $erreur = $e->getMessage();
+        } catch (Transaction_annulee $e) {
+            $ecriture_id = false;
+        }
 
         if (!$ecriture_id) {
             log_message('error', "COTISATION/LICENCE - operation=CREATION - operateur=$mlogin - membre=$mlogin - annee=$annee - etat_final=ECHEC - motif=ecriture - canal=paiement_en_ligne");
-            $this->session->set_flashdata('error', $this->lang->line('gvv_bar_error_creation'));
+            $this->session->set_flashdata('error', $erreur);
             redirect('paiements_en_ligne/cotisation');
             return;
         }
-
-        // Création de la licence
-        $licence_id = $this->licences_model->create_cotisation(
-            $mlogin, 0, $annee, date('Y-m-d'),
-            'Cotisation enregistrée en ligne (débit compte)'
-        );
 
         log_message('info', "COTISATION/LICENCE - operation=CREATION - operateur=$mlogin - membre=$mlogin - annee=$annee - etat_final=ACTIF - licence_id=$licence_id - ecriture_id=$ecriture_id - canal=paiement_en_ligne");
 

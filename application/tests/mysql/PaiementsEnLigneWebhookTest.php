@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/PanneSql.php';
+
 /**
  * PHPUnit MySQL Tests — Webhook HelloAsso (EF2)
  *
@@ -13,17 +15,16 @@ use PHPUnit\Framework\TestCase;
  *  - type=cotisation_tresorier → deux écritures atomiques, solde net pilote inchangé
  *  - transaction introuvable → status=error, aucune écriture
  *
- * Prérequis :
- *  - migrations 096 (has_bar) et 097 (paiements_en_ligne) appliquées
- *  - section 4 avec has_bar=1, bar_account_id=763
- *  - utilisateur asterix (user_id=429) avec compte pilote 411 dans club=4 (id=1457)
- *  - au moins un compte 467 dans club=4
+ * Prérequis : l'utilisateur asterix et une section ayant un compte bar. Les
+ * comptes 411 d'asterix et 467 sont créés s'ils manquent, puis supprimés.
  *
  * @see application/models/paiements_en_ligne_model.php
  * @feature Paiements en ligne
  */
 class PaiementsEnLigneWebhookTest extends TestCase
 {
+    use PanneSql;
+
     protected static $CI;
     protected $db;
     protected $model;
@@ -39,13 +40,17 @@ class PaiementsEnLigneWebhookTest extends TestCase
     protected $created_config_ids = array();
     /** Ligne config compte_passage existante avant setUp (pour restauration) */
     protected $original_compte_passage = null;
+    /** Comptes de la section avant le test */
+    private $comptes;
 
-    // Fixtures stables (section 4, asterix)
-    protected static $club_id     = 4;
-    protected static $user_id     = 372;   // asterix
-    protected static $compte_pilote_id = 1472; // 411 asterix club=4
-    protected static $bar_account_id   = 763;  // 707 "Recettes du bar" club=4
-    protected static $compte_passage_id; // premier 467 dans club=4, déterminé en setUp
+    // Données lues ou créées par setUpBeforeClass()
+    protected static $club_id;
+    protected static $user_id;          // asterix
+    protected static $compte_pilote_id; // 411 d'asterix dans la section
+    protected static $bar_account_id;   // compte bar de la section
+    protected static $compte_passage_id; // premier 467 de la section
+    /** Comptes créés pour ces tests */
+    protected static $comptes_crees = array();
 
     public static function setUpBeforeClass(): void
     {
@@ -66,31 +71,48 @@ class PaiementsEnLigneWebhookTest extends TestCase
             return;
         }
 
-        // Vérifier compte pilote d'asterix dans club=4
-        $cp = self::$CI->db->where('id', self::$compte_pilote_id)->get('comptes')->row_array();
-        if (!$cp || (int) $cp['club'] !== self::$club_id) {
-            self::$skip_reason = 'Compte pilote asterix (id=1472) introuvable dans club=4';
+        $section = self::$CI->db->query('SELECT s.id, s.bar_account_id'
+            . ' FROM sections s JOIN comptes c ON c.id = s.bar_account_id'
+            . ' AND c.club = s.id WHERE s.id > 0 ORDER BY s.id LIMIT 1')
+            ->row_array();
+        $user = self::$CI->db->where('username', 'asterix')
+            ->get('users')->row_array();
+        if (!$section || !$user) {
+            self::$skip_reason = $section ? 'Utilisateur asterix absent'
+                : 'Aucune section avec un compte bar';
             return;
         }
+        self::$club_id = (int) $section['id'];
+        self::$bar_account_id = (int) $section['bar_account_id'];
+        self::$user_id = (int) $user['id'];
+        self::$compte_pilote_id = self::compte('411', 'asterix');
+        self::$compte_passage_id = self::compte('467');
+    }
 
-        // Vérifier compte bar dans club=4
-        $cb = self::$CI->db->where('id', self::$bar_account_id)->get('comptes')->row_array();
-        if (!$cb || (int) $cb['club'] !== self::$club_id) {
-            self::$skip_reason = 'Compte bar (id=763) introuvable dans club=4';
-            return;
+    /** Compte de la section, créé s'il n'existe pas */
+    private static function compte($codec, $pilote = null)
+    {
+        self::$CI->db->where('club', self::$club_id)->where('codec', $codec);
+        if ($pilote) {
+            self::$CI->db->where('pilote', $pilote);
         }
+        $ligne = self::$CI->db->order_by('id', 'ASC')->get('comptes')
+            ->row_array();
+        if ($ligne) {
+            return (int) $ligne['id'];
+        }
+        self::$CI->db->insert('comptes', array('nom' => 'phpunit webhook',
+            'codec' => $codec, 'pilote' => $pilote, 'actif' => 1,
+            'saisie_par' => 'phpunit', 'club' => self::$club_id));
+        return self::$comptes_crees[] = (int) self::$CI->db->insert_id();
+    }
 
-        // Premier compte 467 dans club=4 (ordre naturel par id)
-        $c467 = self::$CI->db
-            ->where('club', self::$club_id)
-            ->where('codec', '467')
-            ->order_by('id', 'ASC')
-            ->get('comptes')->row_array();
-        if (!$c467) {
-            self::$skip_reason = 'Aucun compte 467 dans club=4';
-            return;
+    public static function tearDownAfterClass(): void
+    {
+        foreach (self::$comptes_crees as $id) {
+            self::$CI->db->where('id', $id)->delete('comptes');
         }
-        self::$compte_passage_id = (int) $c467['id'];
+        self::$comptes_crees = array();
     }
 
     protected function setUp(): void
@@ -104,6 +126,9 @@ class PaiementsEnLigneWebhookTest extends TestCase
         $this->created_transaction_ids = array();
         $this->created_config_ids      = array();
         $this->original_compte_passage = null;
+        // Les écritures changent les cumuls des comptes : remis à la fin
+        $this->comptes = GvvTestLignes::relever($this->db, 'comptes',
+            'club = ' . self::$club_id);
 
         // Lire la config existante avant toute modification (pour restauration en tearDown)
         $existing = $this->db
@@ -133,6 +158,11 @@ class PaiementsEnLigneWebhookTest extends TestCase
 
     protected function tearDown(): void
     {
+        if (self::$skip_reason !== null) {
+            return;
+        }
+        $this->reparer();
+        GvvTestLignes::remettre($this->db, $this->comptes);
         // 1. Nullifier ecriture_id dans paiements_en_ligne pour lever la FK avant suppression
         if (!empty($this->created_ecriture_ids)) {
             $this->db->where_in('ecriture_id', $this->created_ecriture_ids)
@@ -602,5 +632,55 @@ class PaiementsEnLigneWebhookTest extends TestCase
 
         $this->assertFalse($result['ok']);
         $this->assertEquals('error', $result['status']);
+    }
+
+    /**
+     * Scénario: Un paiement interrompu par une panne pourra être repris
+     *   Étant donné une cotisation en attente pour un pilote
+     *   Quand HelloAsso notifie le paiement autorisé
+     *   Et qu'une panne empêche la seconde des deux écritures
+     *   Alors la première écriture n'est pas conservée
+     *   Et la transaction reste en attente
+     *   Et une nouvelle notification la termine, avec ses deux écritures
+     */
+    public function testInterruptedPaymentCanBeProcessedAgain()
+    {
+        $extra = array('compte_cotisation_id' => self::$bar_account_id);
+        $txid = 'test-wh-panne-' . uniqid();
+        $this->createPendingTransaction('cotisation_tresorier', array(
+            'transaction_id' => $txid,
+            'metadata' => json_encode($extra + array(
+                'type' => 'cotisation_tresorier',
+                'gvv_transaction_id' => $txid))));
+        $payload = $this->buildOrderPayload($txid, 'cotisation_tresorier',
+            'Authorized', $extra);
+        $ecritures = function () use ($txid) {
+            return $this->db->where('num_cheque', 'HelloAsso:' . $txid)
+                ->get('ecritures')->result_array();
+        };
+        $this->provoquer_panne('ecritures', 'INSERT', 'NEW.compte1 = '
+            . self::$compte_pilote_id . " AND NEW.num_cheque = 'HelloAsso:"
+            . $txid . "'");
+        try {
+            $this->vraie_base();
+            $r = $this->model->process_order_event($payload, self::$club_id);
+
+            $this->assertFalse($r['ok']);
+            $this->assertCount(0, $ecritures());
+            $this->assertEquals($this->comptes, GvvTestLignes::relever(
+                $this->db, 'comptes', $this->comptes['condition']));
+            $this->assertSame('pending', $this->db
+                ->where('transaction_id', $txid)
+                ->get('paiements_en_ligne')->row()->statut);
+
+            $this->reparer();
+            $r = $this->model->process_order_event($payload, self::$club_id);
+            $this->assertSame('completed', $r['status']);
+            $this->assertCount(2, $ecritures());
+        } finally {
+            $this->created_ecriture_ids = array_merge(
+                $this->created_ecriture_ids,
+                array_column($ecritures(), 'id'));
+        }
     }
 }

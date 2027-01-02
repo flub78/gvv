@@ -126,3 +126,5 @@ $lang['gvv_vd_error_date_vente_into_closed'] = "The sale date is on or before th
 $lang['gvv_vd_error_date_vente_from_closed'] = "The sale date cannot be changed: the voucher was sold in a closed period (freeze date: %s).";
 $lang['gvv_vd_public_contact_us']        = "For any questions, contact us:";
 $lang['gvv_vd_public_no_section_available'] = "The online discovery flight booking service is not available at the moment.";
+
+$lang['gvv_vols_decouverte_debit_echec'] = "The voucher was created, but your account was not debited.";

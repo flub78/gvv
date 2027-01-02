@@ -181,6 +181,11 @@ class Comptes extends Gvv_Controller {
             $solde = $this->gvv_model->solde($compte_id);
             $this->data['compte_solde'] = $solde;
             $this->data['can_mask'] = ($solde == 0);
+            $this->data['compte_fige'] = $this->gvv_model->est_fige($compte_id);
+            if ($this->data['compte_fige']) {
+                // Un champ désactivé n'est pas envoyé : la vue y pourvoit
+                $this->gvvmetadata->set_field_attr('comptes', 'codec', 'disabled', 'disabled');
+            }
             
             // Disable masked checkbox if balance is not 0
             if ($solde != 0) {
@@ -2098,7 +2103,7 @@ class Comptes extends Gvv_Controller {
      * @param unknown $selection
      */
     private function liste_comptes($selection, $date) {
-        $result = $this->gvv_model->select_page($selection, $date);
+        $result = $this->comptes_a_solder($selection, $date);
         $table = array();
         // Use specific header for clôture view: only 4 columns
         $table[] = $this->lang->line("comptes_cloture_list_header");
@@ -2119,7 +2124,7 @@ class Comptes extends Gvv_Controller {
      * $target : 'pdf' ou 'csv'
      */
     private function liste_comptes_pdf($selection, $date, $target = 'pdf') {
-        $result = $this->gvv_model->select_page($selection, $date);
+        $result = $this->comptes_a_solder($selection, $date);
         $header = $this->lang->line("comptes_cloture_list_header");
         $table = array();
         $table[] = array_map('strip_tags', $header);
@@ -2136,218 +2141,96 @@ class Comptes extends Gvv_Controller {
     }
 
     /**
-     * Retourne une liste de comptes
-     *
-     * @param unknown $selection
+     * Comptes présentés avant la clôture : ceux en service, et les comptes
+     * masqués dont le solde n'est pas nul, que la clôture solde aussi.
      */
-    private function comptes_de_resultat($selection, $date) {
-        $result = $this->gvv_model->select_page($selection, $date);
-
-        $exedant = 0;
-        $deficit = 0;
-        foreach ($result as $row) {
-            if ($row['codec'] == 120)
-                $exedant = $row['id'];
-            if ($row['codec'] == 129)
-                $deficit = $row['id'];
-        }
-        return array(
-            '120' => $exedant,
-            '129' => $deficit
-        );
+    private function comptes_a_solder($selection, $date) {
+        return array_filter(
+            $this->gvv_model->select_page($selection, $date, '', 0),
+            function ($row) {
+                return !$row['masked']
+                    || round($row['debit'] - $row['credit'], 2) != 0;
+            });
     }
 
     /**
-     * passe les écritures d'intégration
-     *
-     * @param unknown $selection
+     * Exercice à clôturer : le premier ouvert. Pour une section jamais close,
+     * celui de la date de la balance s'il est terminé, sinon le dernier.
      */
-    private function ecritures_integration($selection, $date, $year, $capital, $comment) {
-        $result = $this->gvv_model->select_page($selection, $date);
-        // var_dump($result);
-
-        /*
-         * Array ( [id] => 0
-         * [annee_exercise] => 2011
-         * [date_creation] => 2011-03-20
-         * [date_op] => 2011-03-20
-         * [compte1] => 6
-         * [compte2] => 7
-         * [montant] => 100
-         * [description] => heure de vol en fauconet
-         * [num_cheque] => xxx
-         * [saisie_par] => fpeignot )
-         * [club] => 1
-         */
-
+    private function annee_a_cloturer() {
+        $this->load->library('Cloture_exercice');
         $section = $this->gvv_model->section();
-        $line = array(
-            'annee_exercise' => $year,
-            'date_creation' => $date,
-            'date_op' => $date,
-            'description' => $comment,
-            'num_cheque' => "Clôture exercice $year",
-            'saisie_par' => $this->dx_auth->get_username(),
-            'club' => $section['id']
-        );
-
-        foreach ($result as $row) {
-
-            if ($row['solde_debit'] > 0.001) {
-                $line['montant'] = $row['solde_debit'];
-                $line['compte2'] = $row['id'];
-                $line['compte1'] = $capital;
-                $this->ecritures_model->create_ecriture($line);
-            }
-
-            if ($row['solde_credit'] > 0.001) {
-                $line['montant'] = $row['solde_credit'];
-                $line['compte1'] = $row['id'];
-                $line['compte2'] = $capital;
-                $this->ecritures_model->create_ecriture($line);
-            }
+        $ouvert = $section
+            ? $this->cloture_exercice->premier_ouvert($section['id']) : null;
+        if ($ouvert) {
+            return $ouvert;
         }
-    }
-
-    /**
-     * passe les écritures d'intégration
-     *
-     * @param unknown $selection
-     */
-    private function charges_integration($selection, $date, $year, $debiteur, $crediteur, $comment) {
-        $result = $this->gvv_model->select_page($selection, $date);
-        // var_dump($result);
-
-        $section = $this->gvv_model->section();
-        $line = array(
-            'annee_exercise' => $year,
-            'date_creation' => $date,
-            'date_op' => $date,
-            'description' => $comment,
-            'num_cheque' => "Clôture exercice $year",
-            'saisie_par' => $this->dx_auth->get_username(),
-            'club' => $section['id']
-        );
-
-        foreach ($result as $row) {
-
-            if ($row['solde_debit'] > 0.001) {
-                $line['montant'] = $row['solde_debit'];
-                $line['compte2'] = $row['id'];
-                $line['compte1'] = $debiteur;
-                $this->ecritures_model->create_ecriture($line);
-            }
-
-            if ($row['solde_credit'] > 0.001) {
-                $line['montant'] = $row['solde_credit'];
-                $line['compte1'] = $row['id'];
-                $line['compte2'] = $crediteur;
-                $this->ecritures_model->create_ecriture($line);
-            }
-        }
+        $annee = (int) substr(
+            (string) $this->session->userdata('balance_date'), -4);
+        $derniere = (int) date('Y') - 1;
+        return $annee && $annee < $derniere ? $annee : $derniere;
     }
 
     /**
      * Clôture de l'exercice
      */
     function cloture($action = MODIFICATION) {
-
-        // Accès réservé aux super_tresorier et admins
         $this->require_roles(['super-tresorier']);
-
-        // remplissage des dates
-        $balance_date = $this->session->userdata('balance_date');
-        if (!$balance_date) {
-            $balance_date = date("d/m/Y");
-        }
-        $year = substr($balance_date, 6, 4);
-        $date_fin = "31/12/$year";
-        $db_date_fin = "$year-12-31";
-        $date_gel = $this->clotures_model->freeze_date(true);
+        $this->load->library('Cloture_exercice');
 
         $section = $this->gvv_model->section();
+        $section_id = $section ? (int) $section['id'] : 0;
+        $year = $this->annee_a_cloturer();
+        $fonds = $this->input->post('capital');
+        $refus = array();
 
-        $this->data['controller'] = 'comptes';
-        $this->data['year_selector'] = $this->ecritures_model->getYearSelector("date_op");
-        $this->data['action'] = $action;
-        $this->data['balance_date'] = $balance_date;
-        $this->data['year'] = $year;
-        $this->data['date_fin'] = $date_fin;
-        $this->data['date_gel'] = $date_gel;
-        $this->data['section'] = $section;
-
-        // Si on vient de faire une clôture avec succès, ne pas afficher de message d'erreur
-        $success_message = $this->session->flashdata('success');
-        
-        if ($success_message) {
-            $error = "";
-        } else {
-            if ($this->clotures_model->before_freeze_date($db_date_fin)) {
-                $error = $this->lang->line("comptes_cloture_impossible") . " $date_gel.";
-            } else {
-                $error = "";
+        if ($action == VALIDATION && $this->input->post('annee')) {
+            // L'exercice confirmé est celui qui était affiché
+            $year = (int) annee_valide($this->input->post('annee'));
+            try {
+                $id = $this->cloture_exercice->cloturer($section_id, $year,
+                    $fonds);
+                $cloture = $this->clotures_model->get_by_id('id', $id);
+                $this->session->set_flashdata('success',
+                    $this->lang->line("comptes_cloture_success")
+                    . " 31/12/$year");
+                redirect($this->clotures_model
+                    ->changements_depuis_reouverture($cloture)
+                    ? "comptes/photographie_cloture/$id" : 'comptes/bilan');
+                return;
+            } catch (Cloture_refusee $e) {
+                $refus[] = $e;
+            } catch (Exception $e) {
+                gvv_error("Clôture $year annulée : " . $e->getMessage());
+                $refus[] = new Cloture_refusee('erreur');
             }
-
-            $error_120 = $this->lang->line("comptes_cloture_error_120");
-            $error_129 = $this->lang->line("comptes_cloture_error_129");
-
-            $where = [];
-            if ($section) $where['club'] = $section['id'];
-            $where["codec"] = "120";
-            if ($this->gvv_model->count($where) == 0)  $error .= "<BR>$error_120";
-            $where["codec"] = "129";
-            if ($this->gvv_model->count($where) == 0)  $error .= "<BR>$error_129";
+        } else {
+            $refus = $this->cloture_exercice->obstacles($section_id, $year);
         }
 
-        $this->data['error'] = $error;
-
-        // compte de fonds associatif ou capital à utiliser pour intégrer le résultat et les ecarts
-        // des exercices précédants.
-        $where = array(
-            "codec >=" => "10",
-            'codec <' => "11"
-        );
-        if ($section) $where['club'] = $section['id'];
-
-        // $this->gvvmetadata->set_selector('capital_selector', $this->gvv_model->selector($where));
-        $this->data['capital_selector'] = $this->gvv_model->selector($where);
-        $this->data['capital'] = '';
-
-        // liste_compte prend déjà la section active en compte
-        $this->data['a_integrer'] = $this->liste_comptes("codec >= \"110\" and codec < \"130\"", $balance_date);
-        $this->data['charges'] = $this->liste_comptes("codec >= \"6\" and codec < \"7\"", $balance_date);
-        $this->data['produits'] = $this->liste_comptes("codec >= \"7\" and codec < \"8\"", $balance_date);
-
-        if ($action == VALIDATION) {
-
-            $this->load->model('comptes_model');
-
-            $date_op = date_ht2db($balance_date);
-
-            $capital = $this->input->post('capital');
-            $comment = $this->lang->line("comptes_cloture") . " $year, " . $this->lang->line("comptes_cloture_reintegration_resultat") . " ($year -1)";
-            $this->ecritures_integration("codec >= \"110\" and codec < \"130\"", $date_op, $year, $capital, $comment);
-
-            $cpts_resultat = $this->comptes_de_resultat("codec >= \"110\" and codec < \"130\"", $date_op);
-            $resultat_debiteur = $cpts_resultat['129'];
-            $resultat_crediteur = $cpts_resultat['120'];
-
-            $comment = $this->lang->line("comptes_cloture") . " $year, " . $this->lang->line("comptes_cloture_raz_charges");
-            $this->charges_integration("codec >= \"6\" and codec < \"7\"", $date_op, $year, $resultat_debiteur, $resultat_crediteur, $comment);
-            $comment = $this->lang->line("comptes_cloture") . " $year, " . $this->lang->line("comptes_cloture_raz_produits");
-
-            $this->charges_integration("codec >= \"7\" and codec < \"8\"", $date_op, $year, $resultat_debiteur, $resultat_crediteur, $comment);
-
-            // Modifie la date de gel
-            $description = "Clôture $year - " . $section['nom'];
-            $this->clotures_model->create_freeze_date($db_date_fin, $description);
-
-            // Message de succès
-            $this->session->set_flashdata('success', $this->lang->line("comptes_cloture_success") . " " . $date_fin);
-
-            redirect($this->controller . "/bilan");
+        $date_fin = "31/12/$year";
+        $selection = array("codec >=" => "10", 'codec <' => "11");
+        if ($section) {
+            $selection['club'] = $section_id;
         }
-        return load_last_view($this->controller . "/cloture", $this->data, $this->unit_test);
+        $this->data = array_merge((array) $this->data, array(
+            'controller' => 'comptes', 'action' => MODIFICATION,
+            'year' => $year, 'date_fin' => $date_fin,
+            'date_gel' => $section
+                ? $this->clotures_model->freeze_date(true, $section_id) : '',
+            'section' => $section, 'refus' => $refus,
+            // compte de fonds associatif ou de capital qui reçoit le
+            // résultat et les écarts des exercices précédents
+            'capital_selector' => $this->gvv_model->selector($selection),
+            'capital' => $fonds ?: '',
+            'a_integrer' => $this->liste_comptes(
+                'codec >= "110" and codec < "130"', $date_fin),
+            'charges' => $this->liste_comptes(
+                'codec >= "6" and codec < "7"', $date_fin),
+            'produits' => $this->liste_comptes(
+                'codec >= "7" and codec < "8"', $date_fin)));
+        return load_last_view('comptes/cloture', $this->data,
+            $this->unit_test);
     }
 
     /**
@@ -2356,11 +2239,8 @@ class Comptes extends Gvv_Controller {
     function cloture_csv() {
         $this->require_roles(['super-tresorier']);
 
-        $balance_date = $this->session->userdata('balance_date');
-        if (!$balance_date) {
-            $balance_date = date("d/m/Y");
-        }
-        $year = substr($balance_date, 6, 4);
+        $year = $this->annee_a_cloturer();
+        $balance_date = "31/12/$year";
         $section = $this->gvv_model->section();
 
         $title = $this->lang->line("gvv_comptes_title_cloture");
@@ -2398,11 +2278,8 @@ class Comptes extends Gvv_Controller {
     function cloture_pdf() {
         $this->require_roles(['super-tresorier']);
 
-        $balance_date = $this->session->userdata('balance_date');
-        if (!$balance_date) {
-            $balance_date = date("d/m/Y");
-        }
-        $year = substr($balance_date, 6, 4);
+        $year = $this->annee_a_cloturer();
+        $balance_date = "31/12/$year";
         $section = $this->gvv_model->section();
 
         $title = $this->lang->line("gvv_comptes_title_cloture");
@@ -2438,93 +2315,105 @@ class Comptes extends Gvv_Controller {
     }
 
     /**
-     * Décloture de l'exercice courant — réservée aux administrateurs autorisés
-     * à corriger les données du club (développeurs en instance, EF16).
-     *
-     * Affiche la date de gel courante et les écritures de clôture associées,
-     * puis sur confirmation supprime ces écritures et retire l'enregistrement
-     * de clôture, ce qui recule effectivement la date de gel d'un an.
+     * Réouverture du dernier exercice clos, réservée aux administrateurs
+     * autorisés à corriger les données du club (développeurs en instance,
+     * EF16). Montre les écritures de clôture, puis les supprime et rétablit
+     * la date de gel précédente après confirmation motivée.
      */
     function decloture() {
-        // Accès réservé aux administrateurs
         if (!$this->user_has_role('club-admin')) {
             show_error('Accès réservé aux administrateurs.', 403);
         }
-        // Correction des données du club (EF16)
         if (!peut_corriger_donnees_club()) {
             show_error('Accès réservé aux personnes autorisées à corriger les données du club.', 403);
         }
+        $this->load->library('Cloture_exercice');
 
         $section = $this->gvv_model->section();
-        if (!$section) {
-            $this->data['error'] = "La décloture doit être faite section par section.";
-            $this->data['freeze_date'] = '';
-            $this->data['year'] = '';
-            $this->data['ecritures'] = [];
-            $this->data['controller'] = 'comptes';
-            return load_last_view('comptes/decloture', $this->data, $this->unit_test);
-        }
-
-        // Récupérer l'enregistrement de clôture le plus récent pour cette section
-        $this->db->where('section', $section['id'])
-                 ->order_by('date', 'DESC')
-                 ->order_by('id', 'DESC')
-                 ->limit(1);
-        $cloture_row = $this->db->get('clotures')->row_array();
-
-        if (!$cloture_row) {
-            $this->data['error'] = "Aucune clôture trouvée pour la section courante.";
-            $this->data['freeze_date'] = '';
-            $this->data['year'] = '';
-            $this->data['ecritures'] = [];
-            $this->data['section'] = $section;
-            $this->data['controller'] = 'comptes';
-            return load_last_view('comptes/decloture', $this->data, $this->unit_test);
-        }
-
-        $freeze_date = $cloture_row['date'];
-        $year = substr($freeze_date, 0, 4);
-        $num_cheque = "Clôture exercice $year";
-
-        // Écritures associées à cette clôture
-        $ecritures = $this->db->where('club', $section['id'])
-                              ->where('num_cheque', $num_cheque)
-                              ->get('ecritures')
-                              ->result_array();
-        $freeze_only = empty($ecritures);
-
-        if ($this->input->post('confirm_decloture')) {
-            // Supprimer les écritures de clôture
-            $this->db->where('club', $section['id'])
-                     ->where('num_cheque', $num_cheque)
-                     ->delete('ecritures');
-
-            // Supprimer l'enregistrement de clôture
-            $this->db->where('id', $cloture_row['id'])
-                     ->delete('clotures');
-
-            if ($freeze_only) {
-                $this->session->set_flashdata('success',
-                    $this->lang->line('comptes_decloture_success_freeze_only') . " ($year)."
-                );
-            } else {
-                $this->session->set_flashdata('success',
-                    "Décloture $year effectuée : " . count($ecritures) .
-                    " écriture(s) supprimée(s). La date de gel est maintenant reculée d'un an."
-                );
+        $erreurs = array();
+        if ($section && $this->input->post('cloture_id')) {
+            $id = (int) $this->input->post('cloture_id');
+            $ids = array_filter(explode(',',
+                (string) $this->input->post('ecritures')));
+            try {
+                $this->cloture_exercice->rouvrir((int) $section['id'], $id,
+                    $ids, $this->input->post('motif'));
+                $cloture = $this->clotures_model->get_by_id('id', $id);
+                $this->session->set_flashdata('success', sprintf(
+                    $this->lang->line('gvv_cloture_rouverte'),
+                    substr($cloture['date'], 0, 4), count($ids),
+                    $this->clotures_model->freeze_date(true, $section['id'])
+                        ?: '-'));
+                redirect('comptes/decloture');
+                return;
+            } catch (Ecritures_refusees $e) {
+                $erreurs = array_values($e->refus);
+            } catch (Cloture_refusee $e) {
+                $erreurs[] = $e->getMessage();
+            } catch (Exception $e) {
+                gvv_error("Réouverture de la clôture $id annulée : "
+                    . $e->getMessage());
+                $erreurs[] = (new Cloture_refusee('erreur'))->getMessage();
             }
-            redirect($this->controller . "/decloture");
         }
 
-        $this->data['error'] = '';
-        $this->data['freeze_date'] = date_db2ht($freeze_date);
-        $this->data['year'] = $year;
-        $this->data['ecritures'] = $ecritures;
-        $this->data['freeze_only'] = $freeze_only;
-        $this->data['cloture_description'] = $cloture_row['description'] ?? '';
-        $this->data['section'] = $section;
-        $this->data['controller'] = 'comptes';
-        return load_last_view('comptes/decloture', $this->data, $this->unit_test);
+        $cloture = $section
+            ? $this->clotures_model->derniere($section['id']) : null;
+        $ecritures = $cloture
+            ? $this->cloture_exercice->ecritures($cloture) : array();
+        foreach ($ecritures as &$ecriture) {
+            foreach (array('compte1', 'compte2') as $champ) {
+                $ecriture[$champ] =
+                    $this->gvv_model->image($ecriture[$champ]);
+            }
+        }
+        unset($ecriture);
+        $this->data = array_merge((array) $this->data, array(
+            'section' => $section, 'cloture' => $cloture,
+            'ecritures' => $ecritures, 'erreurs' => $erreurs,
+            'motif' => (string) $this->input->post('motif')));
+        return load_last_view('comptes/decloture', $this->data,
+            $this->unit_test);
+    }
+
+    /**
+     * Historique des clôtures, réouvertures et dates de gel de la section
+     * active, ou de toutes.
+     */
+    function historique_clotures() {
+        $this->lang->load('clotures');
+        $this->set_nav_back('welcome/compta');
+        $section = $this->gvv_model->section();
+        $lignes = $this->clotures_model->historique(
+            $section ? $section['id'] : null);
+        foreach ($lignes as &$ligne) {
+            $ligne['ecarts'] = $ligne['ecarts']
+                ? $this->clotures_model->ecarts($ligne['id']) : array();
+        }
+        unset($ligne);
+        return load_last_view('comptes/historique_clotures', array(
+            'section' => $section, 'lignes' => $lignes), $this->unit_test);
+    }
+
+    /** Soldes enregistrés à une clôture, et ce qui a changé après réouverture */
+    function photographie_cloture($id = 0) {
+        $this->lang->load('clotures');
+        $this->set_nav_back('comptes/historique_clotures');
+        $cloture = $this->clotures_model->get_by_id('id', (int) $id);
+        $section = $this->gvv_model->section();
+        if (!$cloture
+                || ($section && $section['id'] != $cloture['section'])) {
+            $this->element_introuvable($id);
+            return;
+        }
+        return load_last_view('comptes/photographie_cloture', array(
+            'cloture' => $cloture,
+            'section' => $this->sections_model->get_by_id('id',
+                $cloture['section']),
+            'soldes' => $this->clotures_model->photographie($cloture['id']),
+            'changements' => $this->clotures_model
+                ->changements_depuis_reouverture($cloture)),
+            $this->unit_test);
     }
 
     /**
