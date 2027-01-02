@@ -19,6 +19,25 @@ if (!defined('BASEPATH'))
  */
 class Transaction_metier
 {
+    /** Traitements en cours, emboîtés */
+    private static $niveaux = 0;
+    /** Actions en attente de la validation */
+    private static $apres = array();
+
+    /**
+     * Exécute une action impossible à annuler, comme supprimer un fichier,
+     * seulement quand tout est enregistré ; jamais si tout est annulé. Hors
+     * d'un traitement, elle est exécutée aussitôt.
+     */
+    public static function apres_validation(callable $action)
+    {
+        if (self::$niveaux > 0) {
+            self::$apres[] = $action;
+        } else {
+            $action();
+        }
+    }
+
     /**
      * @param object $db connexion CodeIgniter
      * @param callable $traitement
@@ -36,6 +55,7 @@ class Transaction_metier
             $db->_trans_depth = 1;
         }
         $niveau = (int) $db->_trans_depth;
+        self::$niveaux++;
 
         $erreur = NULL;
         $resultat = NULL;
@@ -58,12 +78,23 @@ class Transaction_metier
             $db->_trans_status = TRUE;
         }
 
+        self::$niveaux--;
+        $actions = self::$apres;
+        if (!$valide || self::$niveaux === 0) {
+            self::$apres = array();
+        }
+
         if ($erreur) {
             throw $erreur;
         }
         if (!$valide) {
             throw new Transaction_annulee(
                 'Erreur SQL : aucune modification enregistrée');
+        }
+        if (self::$niveaux === 0) {
+            foreach ($actions as $action) {
+                $action();
+            }
         }
         return $resultat;
     }

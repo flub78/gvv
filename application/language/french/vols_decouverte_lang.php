@@ -126,3 +126,5 @@ $lang['gvv_vd_error_date_vente_into_closed'] = "La date de vente est antérieure
 $lang['gvv_vd_error_date_vente_from_closed'] = "La date de vente ne peut pas être modifiée : le bon a été vendu dans une période clôturée (date de gel : %s).";
 $lang['gvv_vd_public_contact_us']        = "Pour toute question, contactez-nous :";
 $lang['gvv_vd_public_no_section_available'] = "Le service d'achat de vols de découverte en ligne n'est pas disponible en ce moment.";
+
+$lang['gvv_vols_decouverte_debit_echec'] = "Le bon est créé, mais votre compte n'a pas été débité.";

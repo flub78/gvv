@@ -4,12 +4,12 @@
 
 ## 1. Découpage
 
-Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse GVV utilisable, se termine par ses tests et se livre seul, dans une pull request distincte.
+Problème, objectifs et critères de succès sont dans le PRD. Chaque lot laisse GVV utilisable, se termine par ses tests et fait l'objet de commits distincts. Une seule pull request réunit tous les lots.
 
 | Lot | Contenu | Exigences | Réalisation | État |
 |---|---|---|---|---|
 | 0 | Transactions fiables | préalable à EF-06, EF-10, EF-17 | 10 à 15 min | fait |
-| 1 | Verrou dans le modèle | EF-01 à EF-09, EF-40, ENF-01, ENF-02 | 25 à 40 min | à faire |
+| 1 | Verrou dans le modèle | EF-01 à EF-09, EF-40, ENF-01, ENF-02 | 25 à 40 min | fait |
 | 2 | Clôture, réouverture, historique | EF-10 à EF-18, EF-20, EF-21, EF-38, EF-41 (historique) | 25 à 40 min | à faire |
 | 3 | Photographie et contrôle | EF-09, EF-10, EF-19, EF-22 à EF-28, EF-37, EF-41, ENF-03 | 25 à 35 min | à faire |
 | 4 | Écriture inverse | EF-05, EF-29 à EF-35 | 15 à 25 min | à faire |
@@ -66,10 +66,10 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 ### Réalisation
 
-- [ ] Vérification unique et exception dédiée ; verrou partagé sur la section.
-- [ ] `Ecritures_model` : création, modification, suppression, pointage, libellés, déplacement entre comptes pour la fusion.
-- [ ] Suppression : date de gel de la section de l'écriture (EF-03).
-- [ ] Raccordement des écritures directes :
+- [x] Vérification unique et exception dédiée ; verrou partagé sur la section.
+- [x] `Ecritures_model` : création, modification, suppression, pointage, libellés, déplacement entre comptes pour la fusion.
+- [x] Suppression : date de gel de la section de l'écriture (EF-03).
+- [x] Raccordement des écritures directes :
 
 | Fichier | Opération |
 |---|---|
@@ -77,15 +77,16 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 | `comptes.php` | réouverture |
 | `openflyers.php` | initialisation des soldes, mouvements, suppressions |
 | `oneshot.php` | conversions ponctuelles |
+| `rapprochements.php`, `dbchecks.php` | suppressions groupées |
 | `admin.php` | anonymisation, données de test |
 | `membres_fusion_model.php` | déplacement des écritures |
 
-- [ ] Modification et suppression d'un achat, création et modification d'un vol facturé : une seule opération, avec leurs écritures. Aujourd'hui, les écritures sont supprimées puis recréées sans transaction.
-- [ ] Traduction du refus en message clair dans chaque contrôleur, dont les réponses JSON ; liste des refus pour les opérations groupées (EF-06).
-- [ ] Import : écritures closes signalées dès la prévisualisation et non sélectionnables.
-- [ ] `Comptes_model` : code et section figés si le compte a des écritures closes (EF-08) ; champs désactivés et raison affichée dans le formulaire.
-- [ ] Mode RAN limité aux écritures de 2024 dans les formulaires et le modèle (EF-40).
-- [ ] Test d'architecture : aucune écriture dans `ecritures` hors du modèle.
+- [x] Modification et suppression d'un achat, création et modification d'un vol facturé : une seule opération, avec leurs écritures. Aujourd'hui, les écritures sont supprimées puis recréées sans transaction.
+- [x] Traduction du refus en message clair dans chaque contrôleur, dont les réponses JSON ; liste des refus pour les opérations groupées (EF-06).
+- [x] Import : écritures closes signalées dès la prévisualisation et non sélectionnables.
+- [x] `Comptes_model` : code et section figés si le compte a des écritures closes (EF-08) ; champs désactivés et raison affichée dans le formulaire.
+- [x] Mode RAN limité aux écritures de 2024 dans les formulaires et le modèle (EF-40).
+- [x] Test d'architecture : aucune écriture dans `ecritures` hors du modèle.
 
 ### Tests
 
@@ -184,7 +185,7 @@ Les durées sont des estimations du temps de Claude Code, corrections et tests c
 
 Dans `doc/users/fr/07_comptabilite.md`, avec le lot concerné :
 
-- [ ] Lot 1 : ce que bloque une date de gel, et pourquoi.
+- [x] Lot 1 : ce que bloque une date de gel, et pourquoi.
 - [ ] Lot 2 : clôturer un exercice, le rouvrir, lire l'historique.
 - [ ] Lot 3 : lire le contrôle et réagir à un écart.
 - [ ] Lot 4 : corriger une erreur d'un exercice clos, avec un exemple chiffré.

@@ -231,3 +231,13 @@ $lang['gvv_import_deselect_all']        = "Tout décocher";
 $lang['gvv_import_create_missing_account'] = "Créer le compte manquant";
 $lang['gvv_import_missing_account_context_msg'] = "Le compte %s %s n'existe pas sur cette instance. Complétez et validez le formulaire pour revenir à l'import.";
 $lang['gvv_import_missing_account_invalid_data'] = "Impossible de préparer la création du compte : données incomplètes.";
+
+$lang['gvv_compta_refus_ecriture_close'] = "Opération refusée : l'écriture du %1\$s appartient à un exercice clos de la section %2\$s (date de gel : %3\$s).";
+$lang['gvv_compta_refus_date_close'] = "Opération refusée : le %1\$s est dans un exercice clos de la section %2\$s (date de gel : %3\$s).";
+$lang['gvv_compta_refus_entry_not_found'] = "Suppression impossible : écriture introuvable.";
+$lang['gvv_compta_refus_linked_to_online_payment'] = "Suppression impossible : cette écriture est liée à un paiement en ligne HelloAsso.";
+$lang['gvv_compta_refus_entry_frozen'] = "Suppression impossible : écriture gelée.";
+$lang['gvv_compta_refus_database_delete_error'] = "Suppression impossible : erreur de la base de données. Rien n'a été modifié.";
+$lang['gvv_compta_refus_unknown'] = "Suppression impossible : cause non déterminée.";
+$lang['gvv_compta_refus_aucune'] = "Aucune écriture n'a été supprimée, car au moins une est refusée :";
+$lang['gvv_compta_ecritures_supprimees'] = "%d écriture(s) supprimée(s).";

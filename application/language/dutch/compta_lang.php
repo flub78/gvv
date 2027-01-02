@@ -232,3 +232,13 @@ $lang['gvv_import_missing_account_context_msg'] = "Rekening %s %s bestaat niet o
 $lang['gvv_import_missing_account_invalid_data'] = "Kan het aanmaken van de rekening niet voorbereiden: onvolledige gegevens.";
 
 $lang['gvv_compta_title_remb_capital'] = "Terugbetaling leningkapitaal";
+
+$lang['gvv_compta_refus_ecriture_close'] = "Bewerking geweigerd: de boeking van %1\$s hoort bij een afgesloten boekjaar van sectie %2\$s (blokkeringsdatum: %3\$s).";
+$lang['gvv_compta_refus_date_close'] = "Bewerking geweigerd: %1\$s valt in een afgesloten boekjaar van sectie %2\$s (blokkeringsdatum: %3\$s).";
+$lang['gvv_compta_refus_entry_not_found'] = "Verwijderen onmogelijk: boeking niet gevonden.";
+$lang['gvv_compta_refus_linked_to_online_payment'] = "Verwijderen onmogelijk: deze boeking is gekoppeld aan een HelloAsso-onlinebetaling.";
+$lang['gvv_compta_refus_entry_frozen'] = "Verwijderen onmogelijk: de boeking is geblokkeerd.";
+$lang['gvv_compta_refus_database_delete_error'] = "Verwijderen onmogelijk: databasefout. Er is niets gewijzigd.";
+$lang['gvv_compta_refus_unknown'] = "Verwijderen onmogelijk: onbekende oorzaak.";
+$lang['gvv_compta_refus_aucune'] = "Er is geen boeking verwijderd, omdat er minstens één geweigerd is:";
+$lang['gvv_compta_ecritures_supprimees'] = "%d boeking(en) verwijderd.";

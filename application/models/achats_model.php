@@ -319,6 +319,15 @@ class Achats_model extends Common_Model {
 
         $this->check_billing_modifiable(array('id' => $data[$keyid]), $data['date']);
 
+        // L'achat et son écriture changent ensemble, ou pas du tout
+        return Transaction_metier::executer($this->db,
+            function () use ($keyid, $data) {
+                return $this->remplacer($keyid, $data);
+            });
+    }
+
+    /** Suite de update(), dans sa transaction */
+    private function remplacer($keyid, $data) {
         // détruit la ligne d'écriture correspondante
         $this->load->model('ecritures_model');
         if (!$this->ecritures_model->delete_all(array('achat' => $data[$keyid]))) {
@@ -341,7 +350,7 @@ class Achats_model extends Common_Model {
 
         $keyvalue = $data[$keyid];
         $this->db->where($keyid, $keyvalue);
-        $this->db->update($this->table, $data);
+        $result = $this->db->update($this->table, $data);
 
         if (isset($data['format'])) {
             $is_time = TRUE;
@@ -351,6 +360,7 @@ class Achats_model extends Common_Model {
         }
 
         $this->gen_ecriture($data);
+        return $result;
     }
 
     /**
@@ -455,22 +465,24 @@ class Achats_model extends Common_Model {
 
         $this->check_billing_modifiable($where);
 
-        // détruit les lignes d'écriture correspondante
-        $selection = $this->select_all($where);
-        $this->load->model('ecritures_model');
-        $this->load->model('tickets_model');
+        Transaction_metier::executer($this->db, function () use ($where) {
+            // détruit les lignes d'écriture correspondante
+            $selection = $this->select_all($where);
+            $this->load->model('ecritures_model');
+            $this->load->model('tickets_model');
 
-        foreach ($selection as $row) {
-            if (!$this->ecritures_model->delete_all(array('achat' => $row['id']))) {
-                throw new Exception($this->lang->line('gvv_compta_error_billing_not_deleted'));
+            foreach ($selection as $row) {
+                if (!$this->ecritures_model->delete_all(array('achat' => $row['id']))) {
+                    throw new Exception($this->lang->line('gvv_compta_error_billing_not_deleted'));
+                }
+                $this->tickets_model->delete_all(array(
+                    'achat' => $row['id']
+                ));
             }
-            $this->tickets_model->delete_all(array(
-                'achat' => $row['id']
-            ));
-        }
 
-        // detruit la ligne d'achat
-        $this->db->delete($this->table, $where);
+            // detruit la ligne d'achat
+            $this->db->delete($this->table, $where);
+        });
     }
 
     /**

@@ -46,6 +46,7 @@ class ComptaTransactionMetierTest extends TestCase
 
     protected function tearDown(): void
     {
+        get_instance()->config->set_item('ran_mode_enabled', FALSE);
         $ids = implode(',', $this->comptes);
         $this->db->_trans_depth = 0;
         $this->db->trans_rollback();
@@ -223,6 +224,7 @@ class ComptaTransactionMetierTest extends TestCase
             'compte2' => $this->comptes['a']));
         $this->db->insert('ecritures', $initiale);
         get_instance()->session->set_userdata('user', 'phpunit');
+        get_instance()->config->set_item('ran_mode_enabled', TRUE);
         return $this->ecriture('b', 'a', array('annee_exercise' => 2024,
             'date_op' => '2024-06-15'));
     }
@@ -280,6 +282,7 @@ class ComptaTransactionMetierTest extends TestCase
      *   Quand le membre achète ce produit
      *   Et que l'écriture de l'achat ne peut pas être enregistrée
      *   Alors l'achat n'est pas enregistré non plus
+     *   Et un achat déjà enregistré ne peut être modifié sans son écriture
      */
     public function testPurchaseWithoutItsEntryIsNotSaved()
     {
@@ -314,6 +317,22 @@ class ComptaTransactionMetierTest extends TestCase
             $this->assertFalse($CI->achats_model->create($achat));
             $this->assertSame(1, $achats());
             $this->assertSame(1, $this->enregistrees());
+
+            $lire = function () use ($base) {
+                return $base->query('SELECT a.id, a.quantite, e.id AS ecriture,'
+                    . ' e.montant FROM achats a JOIN ecritures e'
+                    . " ON e.achat = a.id WHERE a.produit = '{$this->nom}'")
+                    ->result_array();
+            };
+            $avant = $lire();
+            try {
+                $CI->achats_model->update('id', array_merge($achat, array(
+                    'id' => $avant[0]['id'], 'quantite' => 3,
+                    'saisie_par' => 'phpunit')));
+                $this->fail('achat modifié');
+            } catch (Transaction_annulee $e) {
+                $this->assertEquals($avant, $lire());
+            }
         } finally {
             $base->query('DELETE FROM ecritures WHERE compte1 = '
                 . $this->comptes['a']);

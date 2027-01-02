@@ -222,3 +222,5 @@ $lang['comptes_decloture_no_cloture']     = "Geen afsluitregistratie gevonden vo
 $lang['comptes_decloture_entries_none']   = "Geen afsluitboeking gevonden.";
 $lang['comptes_decloture_warning_text_freeze_only'] = "Er zijn geen afsluitboekingen gevonden voor dit boekjaar. Openbreken verwijdert alleen de bevriezingsdatum (afsluitregistratie). Bevestig om door te gaan.";
 $lang['comptes_decloture_success_freeze_only'] = "Openbreken voltooid: geen boekingen te verwijderen, alleen de bevriezingsdatum is verwijderd";
+
+$lang['gvv_comptes_error_fige'] = "De rekeningcode en de sectie kunnen niet meer worden gewijzigd: deze rekening heeft boekingen in een afgesloten boekjaar.";

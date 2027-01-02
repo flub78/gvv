@@ -628,6 +628,17 @@ class Rapprochements extends MY_Controller {
             ->set_output($json);
     }
 
+    /** Supprime les rapprochements d'une écriture ; renvoie le compte rendu */
+    private function _supprimer_rapprochements($id) {
+        $status = '';
+        $rapproched = $this->associations_ecriture_model->get_rapproches($id);
+        foreach ($rapproched as $r) {
+            $status .= "rapprochement " . $r['id'] . " supprimé<br>";
+        }
+        $this->associations_ecriture_model->delete_rapprochements($id);
+        return $status;
+    }
+
     /**
      * Delete all selected reconciliations or accounting entries
      * 
@@ -649,46 +660,49 @@ class Rapprochements extends MY_Controller {
 
         $status = "";
         $errors = [];
-        foreach ($posts as $key => $value) {
-            // echo "$key => $value<br>";
+        $ids = [];
+        foreach (array_keys($posts) as $key) {
+            // Les cases cochées commencent par cbdel_
             if (strpos($key, 'cbdel_') === 0) {
-                // Key starts with "cbdel_" ce sont les checkboxes actives
-                $id = str_replace("cbdel_", "", $key);
+                $ids[] = str_replace("cbdel_", "", $key);
+            }
+        }
 
+        if ($rappro) {
+            foreach ($ids as $id) {
                 $refus = $this->_refus_ecriture($id);
                 if ($refus) {
                     $errors[] = htmlspecialchars($id) . " : $refus";
                     continue;
                 }
-
-                // supprimer les rapprochements
-                $rapproched = $this->associations_ecriture_model->get_rapproches($id);
-                foreach ($rapproched as $r) {
-                    $status .= "rapprochement " . $r['id'] . " supprimé<br>";
-                }
-                $this->associations_ecriture_model->delete_rapprochements($id);
-                if (!$rappro) {
-                    // les rapprochements et l'écriture
-                    $image = $this->ecritures_model->image($id);
-                    $error_reason = null;
-                    $result = $this->ecritures_model->delete_ecriture($id, $error_reason);
-                    if ($result) {
-                        $status .= "$image supprimée<br>";
-                    } else {
-                        $reasons = [
-                            'entry_frozen'              => "écriture gelée",
-                            'before_freeze_date'        => "écriture antérieure ou égale à la date de clôture",
-                            'linked_to_online_payment'  => "écriture liée à un paiement en ligne",
-                            'entry_not_found'           => "écriture introuvable",
-                            'database_delete_error'     => "erreur base de données",
-                            'no_row_deleted'            => "aucune écriture supprimée",
-                            'invalid_freeze_date_format'    => "format de date de clôture invalide",
-                            'invalid_operation_date_format' => "format de date d'opération invalide",
-                        ];
-                        $reason = isset($reasons[$error_reason]) ? $reasons[$error_reason] : "raison inconnue";
-                        $errors[] = "Suppression impossible ($reason) : $image";
-                    }
-                }
+                $status .= $this->_supprimer_rapprochements($id);
+            }
+        } elseif ($ids) {
+            // Toutes les écritures sélectionnées, ou aucune
+            try {
+                Transaction_metier::executer($this->db,
+                    function () use ($ids, &$status) {
+                        $images = [];
+                        foreach ($ids as $id) {
+                            $images[] = $this->ecritures_model->image($id);
+                        }
+                        $this->ecritures_model->supprimer_ecritures($ids,
+                            function ($ecriture) {
+                                return $this->_refus_ecriture($ecriture['id']);
+                            });
+                        foreach ($images as $image) {
+                            $status .= "$image supprimée<br>";
+                        }
+                    });
+            } catch (Ecritures_refusees $e) {
+                $errors = array_merge(
+                    [$this->lang->line('gvv_compta_refus_aucune')],
+                    array_map(function ($motif) {
+                        return htmlspecialchars($motif, ENT_NOQUOTES);
+                    }, array_values($e->refus)));
+            } catch (Transaction_annulee $e) {
+                $errors[] = $this->ecritures_model
+                    ->message_refus('database_delete_error');
             }
         }
 

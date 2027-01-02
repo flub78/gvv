@@ -350,18 +350,10 @@ class Membres_fusion_model extends CI_Model {
             if (isset($comptes_dst[$club])) {
                 // Conflit : les deux ont un compte 411 dans la même section → déplacer les écritures
                 $compte_dst = $comptes_dst[$club];
-                $n1 = $this->db->where('compte1', $compte_src['id'])->count_all_results('ecritures');
-                $n2 = $this->db->where('compte2', $compte_src['id'])->count_all_results('ecritures');
-                if ($n1 > 0) {
-                    $this->db->where('compte1', $compte_src['id'])
-                             ->update('ecritures', array('compte1' => $compte_dst['id']));
-                }
-                if ($n2 > 0) {
-                    $this->db->where('compte2', $compte_src['id'])
-                             ->update('ecritures', array('compte2' => $compte_dst['id']));
-                }
+                $nombre = $this->ecritures_model->deplacer_compte(
+                    $compte_src['id'], $compte_dst['id']);
                 $this->db->where('id', $compte_src['id'])->delete('comptes');
-                $log[] = "comptes 411 section {$compte_src['section_nom']} : " . ($n1 + $n2) . " écriture(s) déplacée(s), compte source supprimé.";
+                $log[] = "comptes 411 section {$compte_src['section_nom']} : " . $nombre . " écriture(s) déplacée(s), compte source supprimé.";
             } else {
                 // Pas de conflit : re-pointer le compte vers la destination
                 $this->db->where('id', $compte_src['id'])

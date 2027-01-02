@@ -24,6 +24,8 @@
 if (! defined('BASEPATH'))
     exit('No direct script access allowed');
 
+require_once APPPATH . 'libraries/Transaction_metier.php';
+
 $CI = & get_instance();
 $CI->load->model('common_model');
 
@@ -646,21 +648,17 @@ if ($where) {
             }
         }
 
-        if ($this->db->insert($this->table, $data)) {
-            $id = $this->db->insert_id();
-
-            try {
+        // Le vol et sa facturation sont enregistrés ensemble : si la
+        // facturation échoue (ex: tarif manquant), le vol n'est pas créé
+        return Transaction_metier::executer($this->db,
+            function () use ($data) {
+                if (!$this->db->insert($this->table, $data)) {
+                    return FALSE;
+                }
+                $id = $this->db->insert_id();
                 $this->facture($id);
-            } catch (Exception $e) {
-                // La facturation a échoué (ex: tarif manquant), le vol ne doit pas être créé
-                $this->delete(array('vpid' => $id));
-                throw $e;
-            }
-
-            return $id;
-        } else {
-            return FALSE;
-        }
+                return $id;
+            });
     }
 
     /**
@@ -697,16 +695,19 @@ if ($where) {
 
         $this->inject_audit_fields($data, FALSE);
 
-        // detruit les lignes d'achat correspondante
-        $this->delete_facture($data [$keyid]);
+        return Transaction_metier::executer($this->db,
+            function () use ($keyid, $data) {
+                // detruit les lignes d'achat correspondante
+                $this->delete_facture($data[$keyid]);
 
-        // MAJ du vol
-        $keyvalue = $data [$keyid];
-        $this->db->where($keyid, $keyvalue);
-        $this->db->update($this->table, $data);
+                // MAJ du vol
+                $this->db->where($keyid, $data[$keyid]);
+                $result = $this->db->update($this->table, $data);
 
-        // Nouvelle facturation
-        $this->facture($data [$keyid]);
+                // Nouvelle facturation
+                $this->facture($data[$keyid]);
+                return $result;
+            });
     }
 
     /**
@@ -718,13 +719,15 @@ if ($where) {
         $username = $this->dx_auth->get_username();
         gvv_info("delete requested, table=" . $this->table . ", by=" . $username . ", where=" . json_encode($where));
 
-        // detruit les lignes d'achat correspondante
-        $selection = $this->select_all($where);
-        foreach ( $selection as $row ) {
-            $this->delete_facture($row ['vpid']);
-        }
-        // Detruit le vol
-        $this->db->delete($this->table, $where);
+        Transaction_metier::executer($this->db, function () use ($where) {
+            // detruit les lignes d'achat correspondante
+            $selection = $this->select_all($where);
+            foreach ($selection as $row) {
+                $this->delete_facture($row['vpid']);
+            }
+            // Detruit le vol
+            $this->db->delete($this->table, $where);
+        });
     }
 
     /**

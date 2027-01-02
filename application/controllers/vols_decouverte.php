@@ -126,14 +126,23 @@ class Vols_decouverte extends Gvv_Controller {
         $this->load->model('achats_model');
         $username = $this->dx_auth->get_username();
 
-        $this->achats_model->create(array(
+        $achat = array(
             'date'        => $data['date_vente'],
             'produit'     => $data['product'],
             'quantite'    => 1,
             'description' => 'Vol découverte n°' . $data[$this->kid] . ' - ' . $data['beneficiaire'],
             'pilote'      => $username,
             'club'        => $data['club'],
-        ));
+        );
+        $msg = $this->lang->line('gvv_vols_decouverte_debit_echec');
+        try {
+            if ($this->achats_model->create($achat)) {
+                return;
+            }
+        } catch (Exception $e) {
+            $msg .= ' ' . texte_html($e->getMessage());
+        }
+        $this->session->set_flashdata('popup', $msg);
     }
 
     /**

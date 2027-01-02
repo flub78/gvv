@@ -181,6 +181,11 @@ class Comptes extends Gvv_Controller {
             $solde = $this->gvv_model->solde($compte_id);
             $this->data['compte_solde'] = $solde;
             $this->data['can_mask'] = ($solde == 0);
+            $this->data['compte_fige'] = $this->gvv_model->est_fige($compte_id);
+            if ($this->data['compte_fige']) {
+                // Un champ désactivé n'est pas envoyé : la vue y pourvoit
+                $this->gvvmetadata->set_field_attr('comptes', 'codec', 'disabled', 'disabled');
+            }
             
             // Disable masked checkbox if balance is not 0
             if ($solde != 0) {
@@ -2494,14 +2499,14 @@ class Comptes extends Gvv_Controller {
         $freeze_only = empty($ecritures);
 
         if ($this->input->post('confirm_decloture')) {
-            // Supprimer les écritures de clôture
-            $this->db->where('club', $section['id'])
-                     ->where('num_cheque', $num_cheque)
-                     ->delete('ecritures');
-
-            // Supprimer l'enregistrement de clôture
-            $this->db->where('id', $cloture_row['id'])
-                     ->delete('clotures');
+            // La période est rouverte, puis ses écritures supprimées
+            Transaction_metier::executer($this->db,
+                function () use ($cloture_row, $ecritures) {
+                    $this->clotures_model->delete(
+                        array('id' => $cloture_row['id']));
+                    $this->ecritures_model->supprimer_ecritures(
+                        array_column($ecritures, 'id'));
+                });
 
             if ($freeze_only) {
                 $this->session->set_flashdata('success',

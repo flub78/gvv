@@ -380,6 +380,8 @@ class Paiements_en_ligne_model extends CI_Model {
         } catch (Transaction_annulee $e) {
             return $this->_webhook_error(
                 'Erreur DB, rien n\'est enregistré : ' . $gvv_txid);
+        } catch (Exercice_clos $e) {
+            return $this->_webhook_error($e->getMessage());
         }
     }
 

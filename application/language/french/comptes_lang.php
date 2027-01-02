@@ -222,3 +222,5 @@ $lang['comptes_decloture_no_cloture']     = "Aucune clôture trouvée pour la se
 $lang['comptes_decloture_entries_none']   = "Aucune écriture de clôture trouvée.";
 $lang['comptes_decloture_warning_text_freeze_only'] = "Aucune écriture de clôture n'a été trouvée pour cet exercice. La décloture supprimera uniquement la date de gel (enregistrement de clôture). Confirmez pour poursuivre.";
 $lang['comptes_decloture_success_freeze_only'] = "Décloture effectuée : aucune écriture à supprimer, seule la date de gel a été supprimée";
+
+$lang['gvv_comptes_error_fige'] = "Le code comptable et la section ne peuvent plus être changés : ce compte a des écritures dans un exercice clos.";

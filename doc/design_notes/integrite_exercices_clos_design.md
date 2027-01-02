@@ -37,15 +37,17 @@ Les contrôles des formulaires restent, pour prévenir l'utilisateur plus tôt. 
 
 `system/` n'étant pas modifiable, `Transaction_metier` exécute un traitement en tenant elle-même le niveau d'imbrication : seul le niveau le plus externe valide ou annule. Une exception ou une erreur SQL, à n'importe quel niveau, annule l'ensemble. Le code existant qui appelle `trans_start()` fonctionne à l'intérieur sans changement.
 
+**Effets hors de la base** : la suppression d'un fichier joint ne s'annule pas. `Transaction_metier::apres_validation()` la reporte après la validation, et l'oublie si l'opération est annulée.
+
 **Attention aux tests** : la base simulée de `integration_bootstrap.php` compte correctement les niveaux et masque ce défaut. L'atomicité se vérifie donc avec le vrai pilote, par des tests HTTP.
 
 ## 4. Verrou
 
-* Chaque création, modification ou suppression passe par une même vérification, avec la section de l'écriture, l'ancienne date et la nouvelle.
+* Chaque création, modification ou suppression passe par une même vérification, avec l'ancienne date et la nouvelle, pour la section de l'écriture et celles de ses deux comptes. Une écriture sans section, ou rattachée à une autre, change en effet les soldes de ces comptes.
 * Un refus lève une exception dédiée, qui porte la date de gel, la section et l'écriture. Une valeur de retour pourrait être ignorée par l'appelant ; une exception annule aussi toute l'opération en cours (EF-06). Chaque contrôleur la traduit en message.
 * **Accès simultanés** : une écriture prend un verrou partagé sur la ligne de sa section, une clôture un verrou exclusif. Aucune écriture ne peut se glisser dans un exercice pendant sa clôture, et deux clôtures ne peuvent pas se croiser (EF-14).
 * **Opérations sans effet sur les soldes** (EF-07) : pointage et anonymisation des libellés ont leurs propres méthodes, qui n'acceptent ni date, ni compte, ni montant.
-* **Comptes** : `Comptes_model` refuse de changer le code ou la section d'un compte ayant des écritures closes (EF-08).
+* **Comptes** : `Comptes_model` refuse de changer le code ou la section d'un compte ayant des écritures closes (EF-08). `Plan_comptable_model` refuse de renommer un code utilisé par un tel compte, car la base reporterait le changement sur le compte.
 * **Garantie dans le temps** (ENF-01) : un test d'architecture interdit d'écrire dans `ecritures` hors de `Ecritures_model`, et dans `clotures` et ses tables hors de `Clotures_model`. Il suit le modèle de `ReservationsSingleWritePointTest`. Les migrations en sont exclues.
 
 ## 5. Clôture et réouverture

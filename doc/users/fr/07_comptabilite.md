@@ -291,6 +291,29 @@ Le rapprochement consiste à vérifier la concordance entre :
 - **Reports** des engagements
 - **Initialisation** des compteurs
 
+### Date de gel
+
+La **date de gel** d'une section est le dernier jour de sa période close. Les
+soldes sont calculés à partir de toutes les écritures depuis l'origine :
+modifier une écriture ancienne changerait donc des bilans déjà approuvés.
+
+Jusqu'à la date de gel comprise, GVV refuse :
+
+- de créer, modifier ou supprimer une écriture, quel que soit l'écran : saisie,
+  import, facturation d'un vol, achat, paiement en ligne, rapprochement ;
+- de faire entrer une écriture dans la période close, ou de l'en sortir ;
+- de changer le code comptable ou la section d'un compte qui a des écritures
+  closes. Son nom reste modifiable.
+
+Restent possibles : pointer une écriture, la rapprocher d'un relevé bancaire,
+lui ajouter un justificatif.
+
+Le message de refus indique la section et sa date de gel. C'est la section de
+l'écriture qui compte, et non la section active. Quand une opération porte sur
+plusieurs écritures et que l'une d'elles est refusée, aucune n'est enregistrée
+ni supprimée. À l'import, les écritures closes sont signalées dès la
+prévisualisation et ne peuvent pas être sélectionnées.
+
 ## Contrôles et audits
 
 ### Contrôles internes

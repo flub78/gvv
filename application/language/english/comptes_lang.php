@@ -222,3 +222,5 @@ $lang['comptes_decloture_no_cloture']     = "No closing record found for the cur
 $lang['comptes_decloture_entries_none']   = "No closing entry found.";
 $lang['comptes_decloture_warning_text_freeze_only'] = "No closing entry was found for this fiscal year. Un-closing will only remove the freeze date (closing record). Confirm to continue.";
 $lang['comptes_decloture_success_freeze_only'] = "Un-close completed: no entries to delete, only the freeze date was removed";
+
+$lang['gvv_comptes_error_fige'] = "The accounting code and the section can no longer be changed: this account has entries in a closed financial year.";

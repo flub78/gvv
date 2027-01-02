@@ -107,26 +107,32 @@ class Dbchecks extends Gvv_Controller {
         $supprimees = array();
         $refus = array();
 
-        foreach ($this->_selection() as $id) {
-            $ecriture = $this->ecritures_model->get_by_id('id', $id);
-            if (!$ecriture) {
-                $refus[] = $this->_texte('ecriture_introuvable', $id);
-                continue;
+        // Toutes les écritures cochées, ou aucune
+        $ids = $this->_selection();
+        foreach ($ids as $id) {
+            $supprimees[] = $this->_texte('ecriture_supprimee',
+                $this->ecritures_model->image($id));
+        }
+        try {
+            $this->ecritures_model->supprimer_ecritures($ids,
+                function ($ecriture) {
+                    return $this->dx_auth->is_admin()
+                        || $this->allow_roles('tresorier',
+                            (int) $ecriture['club'])
+                        ? NULL : $this->lang->line(
+                            'gvv_compta_other_section_cannot_modify');
+                });
+        } catch (Ecritures_refusees $e) {
+            $supprimees = array();
+            $refus = array_values($e->refus);
+            if (count($ids) > 1) {
+                array_unshift($refus,
+                    $this->lang->line('gvv_compta_refus_aucune'));
             }
-            $image = $this->ecritures_model->image($id);
-            if (!$this->dx_auth->is_admin()
-                && !$this->allow_roles('tresorier', (int) $ecriture['club'])) {
-                $refus[] = $image . ' : ' . $this->lang->line(
-                    'gvv_compta_other_section_cannot_modify');
-            } elseif ($this->ecritures_model->delete_ecriture($id, $raison)) {
-                $supprimees[] = $this->_texte('ecriture_supprimee', $image);
-            } else {
-                // Motif de Ecritures_model::delete_ecriture()
-                $motif = $this->lang->line('dbchecks_motif_' . $raison);
-                $refus[] = $motif
-                    ? $this->_texte('ecriture_refusee_motif', $image, $motif)
-                    : $this->_texte('ecriture_refusee', $image);
-            }
+        } catch (Transaction_annulee $e) {
+            $supprimees = array();
+            $refus[] = $this->ecritures_model
+                ->message_refus('database_delete_error');
         }
 
         $this->_bilan($supprimees, $refus,

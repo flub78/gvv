@@ -46,7 +46,7 @@ echo checkalert($this->session, isset($popup) ? $popup : "");
     <p class="mb-0">
         <strong>Attention:</strong> Mode de saisie rétrospective avec compensation automatique.
         Les écritures passées sont automatiquement compensées pour préserver les soldes finaux.
-        Le contrôle de date de gel est désactivé. Ne pas utiliser pour passer des écritures ordinaires.
+        Seules les écritures de 2024 échappent à la date de gel. Ne pas utiliser pour passer des écritures ordinaires.
     </p>
 </div>
 <?php endif; ?>

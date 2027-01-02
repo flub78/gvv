@@ -233,3 +233,13 @@ $lang['gvv_import_create_missing_account'] = "Create missing account";
 $lang['gvv_import_missing_account_context_msg'] = "Account %s %s does not exist on this instance. Complete and submit the form to return to import.";
 $lang['gvv_import_missing_account_invalid_data'] = "Cannot prepare account creation: incomplete data.";
 $lang['gvv_compta_title_remb_capital'] = "Loan capital repayment";
+
+$lang['gvv_compta_refus_ecriture_close'] = "Operation refused: the entry of %1\$s belongs to a closed financial year of section %2\$s (freeze date: %3\$s).";
+$lang['gvv_compta_refus_date_close'] = "Operation refused: %1\$s is in a closed financial year of section %2\$s (freeze date: %3\$s).";
+$lang['gvv_compta_refus_entry_not_found'] = "Cannot delete: entry not found.";
+$lang['gvv_compta_refus_linked_to_online_payment'] = "Cannot delete: this entry is linked to a HelloAsso online payment.";
+$lang['gvv_compta_refus_entry_frozen'] = "Cannot delete: the entry is frozen.";
+$lang['gvv_compta_refus_database_delete_error'] = "Cannot delete: database error. Nothing was changed.";
+$lang['gvv_compta_refus_unknown'] = "Cannot delete: unknown cause.";
+$lang['gvv_compta_refus_aucune'] = "No entry was deleted, because at least one is refused:";
+$lang['gvv_compta_ecritures_supprimees'] = "%d entries deleted.";

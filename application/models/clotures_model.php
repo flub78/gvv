@@ -104,6 +104,29 @@ class Clotures_model extends Common_Model {
     }
 
     /**
+     * Dates de gel de plusieurs sections, garanties jusqu'à la fin de la
+     * transaction : une clôture attend que les écritures en cours soient
+     * enregistrées, et réciproquement.
+     *
+     * @return array section => date AAAA-MM-JJ, sans les sections jamais closes
+     */
+    public function dates_gel_garanties(array $sections) {
+        $ids = array_unique(array_map('intval', $sections));
+        sort($ids);
+        if (!$ids) {
+            return array();
+        }
+        $liste = implode(',', $ids);
+        $this->db->query("SELECT id FROM sections WHERE id IN ($liste)"
+            . ' ORDER BY id LOCK IN SHARE MODE');
+        // Lecture verrouillante : elle voit une clôture qui vient d'aboutir
+        $lignes = $this->db->query('SELECT section, MAX(date) AS date'
+            . " FROM clotures WHERE section IN ($liste) GROUP BY section"
+            . ' LOCK IN SHARE MODE')->result_array();
+        return array_filter(array_column($lignes, 'date', 'section'));
+    }
+
+    /**
      * Vrai si $date est dans la période clôturée de la section
      * (antérieure ou égale à sa date de gel).
      *
