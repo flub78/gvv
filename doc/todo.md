@@ -18,17 +18,15 @@
    
 * [] Écrans de gestion des listes qui n'en ont pas encore (reliquat de « Unifier la configuration ») : types de vol (tableaux de `program.php`), types d'écriture comptable, types d'alerte.
   
-* [] Insérer la liste des documents et qualifications d'un pilote dans sa page membre.
-  
 * [] Informer le trésorier des renouvellement de cotisation par email
 
-* [] Configuration de la facturation
 
 ## Dette technique
 
 * [~] IA revues de code et refactoring
 * [] Import OpenFlyers, inutilisé : le retirer ; s'il est conservé, aligner `associations_of/associate` sur `associations_releve/associate`.
-* [] Justificatifs remplacés avant la PR 156 : leurs anciens fichiers sont restés sur le disque. Lister les fichiers de `attachments/` qu'aucun enregistrement ne référence, puis les supprimer après vérification de la liste.
+* [] Justificatifs d'Abbeville : effacer `backups/nettoyage_justificatifs/` sur le serveur (37 fichiers mis de côté le 2 janvier 2027, avec des données personnelles), une fois confirmé par le trésorier que rien ne manque. À faire début février 2027.
+* [] Justificatifs des autres clubs : rechercher les fichiers sans enregistrement dans `attachments/` et les dépôts abandonnés dans `attachments/temp/`, comme à Abbeville.
 
 
 ## Idées et suggestions

@@ -313,3 +313,10 @@
 * [x] Nettoyage des erreurs et des warning dans les logs
 
 * [x] Unifier le style des filtres (OpenFlyers, inutilisé, laissé de côté).
+
+* [x] Configuration de la facturation
+
+* [x] Justificatifs perdus ou laissés sur le disque (Abbeville, 2 janvier 2027)
+  * [x] Envoi de plusieurs justificatifs pendant la saisie d'une écriture : plus aucun fichier perdu (PR 193, déployée).
+  * [x] Justificatif 154 réparé ; quatre pièces perdues rattachées à leurs écritures (38671, 41191, 38958, 42229).
+  * [x] 37 fichiers inutiles mis de côté : 8 sans enregistrement, 25 dépôts abandonnés, 4 vignettes sans source.
